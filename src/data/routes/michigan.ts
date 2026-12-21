@@ -662,6 +662,8 @@ export const michiganRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-04125460/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 1700,
+      "upperLimitSource": "aw-runnable",
       "tooLow": 170,
       "thresholdSource": {
         "label": "American Whitewater Pine River flow correlation for the Hoxeyville gauge",
@@ -697,9 +699,9 @@ export const michiganRoutes: River[] = [
       },
       {
         "label": "Gauge and threshold",
-        "value": "170 cfs low floor",
-        "note": "American Whitewater ties Pine River conditions to USGS 04125460 and lists 170 cfs as the lower runnable floor. The gauge is downstream of this reach and may vary slightly, so the app uses only a conservative minimum floor.",
-        "sourceUrl": "https://www.americanwhitewater.org/content/River/show-gauge-info/?reachid=3223"
+        "value": "170 cfs minimum, skip above 1,700 cfs",
+        "note": "American Whitewater ties Pine River conditions to USGS 04125460 and lists 170 cfs as the lower runnable floor. Paddle Today uses the upper end of the community runnable range as a stop. Conditions can be dangerous below it. For Edgetts to Lincoln Bridge only. The downstream gauge can miss conditions at the launch. Check logjams and water levels locally.",
+        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/3223/main"
       },
       {
         "label": "Route character",

@@ -1188,7 +1188,9 @@ const routeStructuredData = {
             {isPlanningRoute
               ? `No published water-level range for this trip · ${river.gaugeSource.siteName}`
               : isMinimumOnlyRoute && hasMinimumOnlyFloor
-                ? `Minimum ${lowThresholdValue} · ${river.gaugeSource.siteName}`
+                ? river.profile.upperLimitSource
+                  ? `Minimum ${lowThresholdValue} · Skip above ${highThresholdValue} · ${river.gaugeSource.siteName}`
+                  : `Minimum ${lowThresholdValue} · ${river.gaugeSource.siteName}`
                 : isMinimumOnlyRoute && Number.isFinite(river.profile.tooHigh)
                   ? `Upper-flow screen ${highThresholdValue} · ${river.gaugeSource.siteName}`
                 : `${targetBandLabel}: ${targetBandValue} · ${river.gaugeSource.siteName}`}

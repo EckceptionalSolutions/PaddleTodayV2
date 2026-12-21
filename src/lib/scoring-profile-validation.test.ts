@@ -27,6 +27,17 @@ describe('validateScoringProfile', () => {
     ]);
   });
 
+  it('requires a separate upper limit to be finite, ordered and unambiguous', () => {
+    const base = { ...profile, thresholdModel: 'minimum-only' as const, upperLimitSource: 'nps-unsafe' as const };
+    expect(validateScoringProfile(base)).toEqual([]);
+    for (const patch of [{ tooHigh: 200 }, { tooHigh: undefined }, { tooHigh: Infinity },
+      { recommendedMaxExclusive: true }, { floodAtHigh: true }, { tooHighInclusive: true }]) {
+      expect(validateScoringProfile({ ...base, ...patch })).toEqual([
+        expect.objectContaining({ code: 'invalid-threshold-order', severity: 'error' }),
+      ]);
+    }
+  });
+
   it('accepts ordered two-sided thresholds', () => {
     expect(validateScoringProfile(profile)).toEqual([]);
   });

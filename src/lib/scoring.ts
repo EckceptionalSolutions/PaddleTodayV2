@@ -27,6 +27,7 @@ export function scoreRiverCondition(args: {
   weather: WeatherSnapshot | null;
   now?: Date;
   flowEvidence?: FlowEvidence;
+  launchGauge?: GaugeReading | null;
   stageEvidence?: import('@paddletoday/api-contract').StageSample[];
   winterPolicy?: boolean;
   independentIce?: string;
@@ -41,7 +42,7 @@ export function scoreRiverCondition(args: {
     ? { ...clean, next12hWindMphMax: peaks.wind, next12hGustMphMax: peaks.gust }
     : null;
   const result = scoreObservedConditions({ ...args, weather, now });
-  const guarded = applyFlowGuard(result, args.flowEvidence, now.getTime(), args.stageEvidence);
+  const guarded = applyFlowGuard(result, args.flowEvidence, now.getTime(), args.stageEvidence, args.launchGauge);
   const final = applyRouteAccessDetail({ ...guarded, weather: clean }, now.getTime());
   return { ...final, outlooks: compareFinalOutlooks(final) };
 }
@@ -194,7 +195,9 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
   });
   const score = scoreBreakdown.finalScore;
   const rating = ratingFromScore(score);
-  const outlooks = gaugeAssessment.flood ? buildOfflineOutlooks(gaugeAssessment.detail) : buildOutlooks({
+  const withholdOutlook = gaugeAssessment.flood ||
+    (args.river.profile.upperLimitSource && gaugeAssessment.band === 'too-high');
+  const outlooks = withholdOutlook ? buildOfflineOutlooks(gaugeAssessment.detail) : buildOutlooks({
     river: args.river,
     gauge: args.gauge,
     weather: args.weather,
@@ -266,7 +269,7 @@ function scoreBaseCondition(args: Parameters<typeof scoreRiverCondition>[0], win
     {
       id: 'threshold-model',
       label: 'Threshold model',
-      value: thresholdModelLabel(args.river.profile.thresholdModel),
+      value: args.river.profile.upperLimitSource ? 'Low and high limits' : thresholdModelLabel(args.river.profile.thresholdModel),
       detail: thresholdModelDetail(args.river),
       impact: thresholdModelImpact(args.river.profile.thresholdModel),
     },
@@ -393,7 +396,7 @@ function scoreWithoutGauge(args: {
       {
         id: 'threshold-model',
         label: 'Threshold model',
-        value: thresholdModelLabel(args.river.profile.thresholdModel),
+        value: args.river.profile.upperLimitSource ? 'Low and high limits' : thresholdModelLabel(args.river.profile.thresholdModel),
         detail: thresholdModelDetail(args.river),
         impact: thresholdModelImpact(args.river.profile.thresholdModel),
       },

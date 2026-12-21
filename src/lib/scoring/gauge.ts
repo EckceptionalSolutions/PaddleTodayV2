@@ -61,6 +61,14 @@ export function assessGauge(river: River, gauge: GaugeReading): {
 
   if (thresholdModel === 'minimum-only') {
     if (outsideRecommendation) return overRecommendation(recommendedLimit, 0);
+    const upper = river.profile.upperLimitSource && typeof tooHigh === 'number'
+      ? formatGauge(tooHigh, gauge.unit) + ' ' + gauge.unit : null;
+    if (upper && typeof tooHigh === 'number' && current > tooHigh) {
+      const reason = river.profile.upperLimitSource === 'nps-unsafe'
+        ? 'The National Park Service considers flows above ' + upper + ' unsafe at this station.'
+        : 'Above the American Whitewater runnable range ending at ' + upper + '.';
+      return { points: 0, impact: 'negative', band: 'too-high', detail: 'Skip this trip. ' + reason, bandDetail: reason };
+    }
     const minimum = typeof tooLow === 'number' ? tooLow : idealMin;
     if (typeof minimum !== 'number') {
       return {
@@ -89,11 +97,13 @@ export function assessGauge(river: River, gauge: GaugeReading): {
     return {
       points: 45 + marginBonus,
       impact: 'warning',
-      detail: recommendedLimit !== null
-        ? 'Above the estimated low-water mark and below the park limit. Check dam releases and the current trend.'
-        : `Above the known low-water mark of ${formatGauge(minimum, gauge.unit)} ${gauge.unit}, but there is not enough guidance yet to say what the upper end should be for this reach.`,
+      detail: upper
+        ? 'Minimum met. Skip above ' + upper + '. Check local conditions and skill requirements even below this limit.'
+        : recommendedLimit !== null
+          ? 'Above the estimated low-water mark and below the park limit. Check dam releases and the current trend.'
+          : `Above the known low-water mark of ${formatGauge(minimum, gauge.unit)} ${gauge.unit}, but there is not enough guidance yet to say what the upper end should be for this reach.`,
       band: 'minimum-met',
-      bandDetail: recommendedLimit !== null ? 'The ideal range remains uncertain.' : 'Above the low-water mark, but the upper end is still uncertain.',
+      bandDetail: upper || recommendedLimit !== null ? 'The ideal range remains uncertain.' : 'Above the low-water mark, but the upper end is still uncertain.',
     };
   }
 

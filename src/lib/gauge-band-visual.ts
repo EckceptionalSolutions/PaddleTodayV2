@@ -39,6 +39,17 @@ export function gaugeBandVisualModel(result: GaugeBandInput | null | undefined) 
   }
   const floor = profile.tooLow ?? profile.idealMin;
   if (profile.thresholdModel === 'minimum-only' && finite(floor) && (unit !== 'cfs' || floor > 0)) {
+    if (profile.upperLimitSource && finite(profile.tooHigh) && profile.tooHigh > floor) {
+      const high = profile.tooHigh;
+      const percent = createScale(Math.min(gauge.current, floor), Math.max(gauge.current, high));
+      const start = percent(floor);
+      return {
+        kind: 'minimum-only', currentPercent: percent(gauge.current), usableStart: start, usableWidth: percent(high) - start,
+        currentLabel: format(gauge.current), statusLabel, markerTone,
+        lowLabel: 'Below minimum', targetLabel: 'Minimum ' + format(floor), highLabel: 'Skip above ' + format(high),
+        ariaLabel: 'Gauge ' + format(gauge.current) + '. ' + statusLabel + '. Minimum ' + format(floor) + '. Skip above ' + format(high) + '.',
+      };
+    }
     const span = Math.max(Math.abs(gauge.current - floor), Math.abs(floor) * .5, unit === 'ft' ? 1 : 100);
     const percent = createScale(Math.min(gauge.current, floor - span * .55), Math.max(gauge.current, floor + span * 1.45));
     const start = percent(floor);

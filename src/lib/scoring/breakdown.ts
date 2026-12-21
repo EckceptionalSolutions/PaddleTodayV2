@@ -26,7 +26,9 @@ export function buildSafetyScoreLimits(args: {
   if (args.river.profile.thresholdModel === 'minimum-only') {
     limits.push({
       limit: MINIMUM_ONLY_SCORE_CAP,
-      reason: `This route has minimum-only gauge guidance, so today's score is limited to ${MINIMUM_ONLY_SCORE_CAP} or lower.`,
+      reason: args.river.profile.upperLimitSource
+        ? 'No preferred range is established, so the score is capped at ' + MINIMUM_ONLY_SCORE_CAP + '.'
+        : `This route has minimum-only gauge guidance, so today's score is limited to ${MINIMUM_ONLY_SCORE_CAP} or lower.`,
     });
   }
 

@@ -55,6 +55,14 @@ describe('stored-score eligibility and condition-zone applicability', () => {
     installSnapshot(old);
     await expectNoStoredRecommendation(route.slug, route.riverId!);
   });
+  it.each(['buffalo-river-ponca-steel-creek', 'ouachita-river-dragover-west-east'])(
+    'rejects a cached floor-only score before upper limits for %s', async slug => {
+      const route = getRiverBySlug(slug)!;
+      installSnapshot({ ...route, profile: { ...route.profile, upperLimitSource: undefined, tooHigh: undefined } },
+        false, route.profile.tooHigh! + 1);
+      await expectNoStoredRecommendation(slug, route.riverId!);
+    },
+  );
   it('rejects fresh Remmel scores calculated with the former 200-cfs condition zone', async () => {
     const route = getRiverBySlug('ouachita-river-remmel-whitewater-park')!;
     installSnapshot({ ...route, profile: { ...route.profile, tooLow: 200 } });

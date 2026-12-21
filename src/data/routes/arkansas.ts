@@ -1169,6 +1169,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 1600,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 130,
       "thresholdSource": { ...routeSources["American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence"] },
       "thresholdSourceStrength": "community",
@@ -1185,7 +1187,7 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says the upper Buffalo is largely rainfall dependent, usually begins in spring, and can move downstream quickly in dry years. Treat this as a recent-rain and cool-season opportunity, not a dependable summer float.",
       "difficulty": "hard",
       "difficultyNotes": "American Whitewater rates Ponca to Kyle's Landing as Class II. NPS describes the upper district as narrow and fast, and says more water makes it attractive for whitewater kayaking. This route is not a casual tube float.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS identifies Ponca and Kyle's Landing in the official Buffalo River access/mileage chart, NPS publishes access-area coordinates for Kyle's Landing and the Ponca corridor, USGS 07055660 showed same-day discharge and gage-height values during review, and American Whitewater has an exact Ponca-to-Kyle's Landing Class II reach tied to the Ponca gauge. The app uses only a conservative minimum-only floor because low-water calibration is based on AW/current-condition labels and same-gauge trip evidence rather than an official low/ideal paddling band. NPS's 1,600 cfs unsafe value is preserved as a route caveat, not treated as a full two-sided scoring model."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS identifies Ponca and Kyle's Landing in the official Buffalo River access/mileage chart, NPS publishes access-area coordinates for Kyle's Landing and the Ponca corridor, USGS 07055660 showed same-day discharge and gage-height values during review, and American Whitewater has an exact Ponca-to-Kyle's Landing Class II reach tied to the Ponca gauge. The app uses only a conservative minimum-only floor because low-water calibration is based on AW/current-condition labels and same-gauge trip evidence rather than an official low/ideal paddling band. NPS's 1,600 cfs unsafe value is preserved as a scoring limit, not treated as a full two-sided scoring model."
     },
     "evidenceNotes": [
       {
@@ -1209,7 +1211,7 @@ export const arkansasRoutes: River[] = [
       {
         "label": "High-water cutoff",
         "value": "NPS unsafe above 1,600 cfs at Ponca",
-        "note": "NPS says Buffalo River levels greater than 1,600 cfs at the Ponca gage are unsafe. Use that as a hard caution even though this route ships as minimum-only scoring.",
+        "note": "NPS says Buffalo River levels greater than 1,600 cfs at the Ponca gage are unsafe. The score switches to Skip above this level.",
         "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"
       },
       {
@@ -1279,6 +1281,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 1600,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 130,
       "thresholdSource": { ...routeSources["American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence"] },
       "thresholdSourceStrength": "community",
@@ -1295,7 +1299,7 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says the upper Buffalo usually starts first in spring and remains highly rainfall dependent. Treat this as a recent-rain and cool-season opportunity, not a dependable summer float.",
       "difficulty": "hard",
       "difficultyNotes": "NPS calls this section challenging whitewater and describes small rapids and chutes below Ponca. It is short, but it still belongs behind the whitewater route type because current, wood, and quick rises can change the day fast.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes the exact Ponca-to-Steel-Creek route page and confirms Steel Creek as public access; this record uses the mapped OSM slipway coordinate, distinct from the campground GPS; direct USGS 07055660 at Ponca exposed same-day discharge and gage-height values during review; and the same Ponca gauge already supports the adjoining upper-Buffalo route family. The app keeps the same conservative minimum-only 130 cfs floor used on the existing Ponca corridor and retains NPS's 1,600 cfs unsafe level as a route caveat rather than a full two-sided scoring band."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes the exact Ponca-to-Steel-Creek route page and confirms Steel Creek as public access; this record uses the mapped OSM slipway coordinate, distinct from the campground GPS; direct USGS 07055660 at Ponca exposed same-day discharge and gage-height values during review; and the same Ponca gauge already supports the adjoining upper-Buffalo route family. The app keeps the same conservative minimum-only 130 cfs floor used on the existing Ponca corridor and retains NPS's 1,600 cfs unsafe level as a scoring limit rather than a full two-sided scoring band."
     },
     "evidenceNotes": [
       {
@@ -1501,6 +1505,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07055660/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 1600,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 130,
       "thresholdSource": { ...routeSources["American Whitewater Ponca-to-Kyle's Landing reach and same-gauge trip evidence"] },
       "thresholdSourceStrength": "community",
@@ -1517,7 +1523,7 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says the upper Buffalo is largely rainfall dependent and usually practical in spring and early summer when consistent rainfall feeds the watershed. Treat this as a recent-water upper-district continuation rather than a dependable summer float.",
       "difficulty": "hard",
       "difficultyNotes": "This longer upper-district continuation combines the Ponca shoals, the classic Steel Creek to Kyles rapids and pools, and the swift Erbie corridor into one committed day. It stays behind the whitewater route type because current, wood, rough-road shuttle risk, and quick rises are first-class decisions.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Ponca to Steel Creek, Steel Creek to Kyle's Landing, and Kyle's Landing to Erbie; the Buffalo access mileage chart supports the combined corridor at about 16.3 miles; NPS Getting Around supplies Erbie coordinate anchors while USGS station metadata anchors Ponca; and direct USGS 07055660 at Ponca returned same-day values of 51.4 cfs and 3.53 ft at 2026-07-14 22:30 CDT during review. The app therefore keeps this continuation on the established Ponca-family 130 cfs minimum-only model and treats NPS's 1,600 cfs unsafe level as a route caveat rather than a full ideal band."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Ponca to Steel Creek, Steel Creek to Kyle's Landing, and Kyle's Landing to Erbie; the Buffalo access mileage chart supports the combined corridor at about 16.3 miles; NPS Getting Around supplies Erbie coordinate anchors while USGS station metadata anchors Ponca; and direct USGS 07055660 at Ponca returned same-day values of 51.4 cfs and 3.53 ft at 2026-07-14 22:30 CDT during review. The app therefore keeps this continuation on the established Ponca-family 130 cfs minimum-only model and treats NPS's 1,600 cfs unsafe level as a scoring limit rather than a full ideal band."
     },
     "evidenceNotes": [
       {
@@ -1611,6 +1617,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 100,
       "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
@@ -1627,7 +1635,7 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says the Buffalo is largely rainfall dependent, with upper-river paddling usually beginning in spring and shifting downstream as dry weather arrives. Pruitt-to-Hasty is the fallback when reaches above Pruitt are too low, but it still needs recent water and a stable or falling gauge.",
       "difficulty": "hard",
       "difficultyNotes": "NPS says this section is not recommended for beginners and requires paddlers who can maneuver in swift water with sharp bends and occasional obstacles. American Whitewater lists the reach as Class I-II, so the route is hidden behind the whitewater route type rather than treated as a casual Explore float.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes the exact 7-mile Pruitt-to-Hasty trip, identifies Hasty as the take-out across from Chimney Rock Bluff, confirms the route is a common lower-water alternative, and links the official Float Guide from the park homepage; USGS 07055680 showed same-day May 31, 2026 discharge and gage-height values during review; and the NPS/ArcGIS Float Guide publishes numeric Pruitt cfs bands. The app uses only the start of Low as a conservative minimum floor and keeps the 2,000 cfs unsafe/flood value as a caveat rather than claiming an ideal range."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes the exact 7-mile Pruitt-to-Hasty trip, identifies Hasty as the take-out across from Chimney Rock Bluff, confirms the route is a common lower-water alternative, and links the official Float Guide from the park homepage; USGS 07055680 showed same-day May 31, 2026 discharge and gage-height values during review; and the NPS/ArcGIS Float Guide publishes numeric Pruitt cfs bands. The app uses only the start of Low as a conservative minimum floor and keeps the 2,000 cfs unsafe/flood value as a scoring limit rather than claiming an ideal range."
     },
     "evidenceNotes": [
       {
@@ -1946,6 +1954,8 @@ export const arkansasRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 100,
       "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
@@ -1962,7 +1972,7 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says upper Buffalo paddling is extremely rainfall dependent and usually practical in spring and early summer when consistent rainfall feeds the watershed. This route should be treated as a recent-water, stable-or-falling-gauge trip, not a dependable summer float.",
       "difficulty": "hard",
       "difficultyNotes": "American Whitewater lists Kyle's to Pruitt as Class I-II. The route is longer than the common Ponca-to-Kyle's and Pruitt-to-Hasty day trips, includes remote gravel-road access at Kyle's, Erbie, and Ozark, and should stay behind the whitewater route type because swift water, wood, rough shuttles, and quick rises are first-class decisions.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS identifies Kyle's Landing, Erbie, Ozark, and Pruitt in the official Buffalo River access/mileage chart; NPS Getting Around supplies Kyle's and Pruitt coordinate anchors; AW documents the exact 13.2-mile I-II Kyle's-to-Pruitt reach with Erbie and Ozark intermediate access points; and USGS 07055680 exposed recent official Pruitt discharge and gage-height values during review. The app uses the NPS-linked Pruitt Float Guide's 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a caveat rather than an ideal range."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS identifies Kyle's Landing, Erbie, Ozark, and Pruitt in the official Buffalo River access/mileage chart; NPS Getting Around supplies Kyle's and Pruitt coordinate anchors; AW documents the exact 13.2-mile I-II Kyle's-to-Pruitt reach with Erbie and Ozark intermediate access points; and USGS 07055680 exposed recent official Pruitt discharge and gage-height values during review. The app uses the NPS-linked Pruitt Float Guide's 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a scoring limit rather than an ideal range."
     },
     "evidenceNotes": [
       {
@@ -2697,6 +2707,8 @@ export const arkansasRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 100,
       "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
@@ -2713,10 +2725,10 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says Buffalo paddling windows shift quickly with rainfall and that upper-district opportunities move downstream as the river drops. Treat this as a same-day level-and-trend decision rather than a dependable low-water float.",
       "difficulty": "moderate",
       "difficultyNotes": "This continuation links two short upper-Buffalo segments with riffles, bluff turns, shallow pools, and cold-water consequences, but it avoids the rougher Kyles start and stays shorter than the longer all-day upper continuations.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Erbie to Ozark and Ozark to Pruitt, the Buffalo access mileage chart supports the combined corridor, NPS Getting Around supplies coordinate anchors for Erbie, Ozark, and Pruitt, and direct USGS 07055680 at Pruitt returned same-day values during review. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a caveat rather than an ideal range."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Erbie to Ozark and Ozark to Pruitt, the Buffalo access mileage chart supports the combined corridor, NPS Getting Around supplies coordinate anchors for Erbie, Ozark, and Pruitt, and direct USGS 07055680 at Pruitt returned same-day values during review. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a scoring limit rather than an ideal range."
     },
     "evidenceNotes": [
-      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score switches to Skip above this limit. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Erbie to Pruitt, 7.6 miles",
@@ -2794,12 +2806,14 @@ export const arkansasRoutes: River[] = [
       "reviewStatus": "reviewed"
     },
     "summary": "Long upper Buffalo day from Steel Creek to Erbie, linking the classic Steel-Creek-to-Kyle's section with the Erbie continuation into one campground-backed trip. The direct Pruitt gauge remains the nearest official downstream check for a conservative low-water and unsafe-high call on this corridor.",
-    "statusText": "Use the Buffalo River at Pruitt gauge as the nearest downstream corridor check. The NPS-linked Float Guide still marks Pruitt very low below 100 cfs and the park still says levels above 2,000 cfs at Pruitt / Highway 7 are unsafe, so this route keeps a conservative minimum-only low-water floor and high-water caveat.",
+    "statusText": "Use the Buffalo River at Pruitt gauge as the nearest downstream corridor check. The NPS-linked Float Guide still marks Pruitt very low below 100 cfs and the park still says levels above 2,000 cfs at Pruitt / Highway 7 are unsafe, so this route keeps a conservative low-water floor and a high-water cutoff.",
     "latitude": 36.039309,
     "longitude": -93.336228,
     "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 100,
       "thresholdSource": {
         "label": "NPS-linked Buffalo River Float Guide Pruitt bands",
@@ -2815,7 +2829,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS still publishes exact current route pages for Steel Creek to Kyle's Landing and Kyle's Landing to Erbie; the Buffalo access mileage chart supports the combined corridor at 13.6 miles; NPS camping still documents both Steel Creek and Erbie as formal campground-backed accesses; and direct USGS Water Services returned 36.9 cfs and 3.21 ft at Pruitt at 2026-07-16 09:30 CDT during this run. The app keeps the established Pruitt minimum-only floor from the NPS-linked Float Guide rather than inventing an ideal range."
     },
     "evidenceNotes": [
-      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score switches to Skip above this limit. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Steel Creek to Erbie, 13.6 miles",
@@ -2836,7 +2850,7 @@ export const arkansasRoutes: River[] = [
       },
       {
         "label": "Threshold support",
-        "value": "Pruitt minimum-only 100 cfs floor; 2,000 cfs unsafe high caveat",
+        "value": "Pruitt minimum-only 100 cfs floor; unsafe above 2,000 cfs",
         "note": "The current NPS-linked Buffalo Float Guide still marks Pruitt very low below 100 cfs and the NPS paddling guidance still says levels above 2,000 cfs at Pruitt / Highway 7 are unsafe.",
         "sourceUrl": "https://www.nps.gov/buff/planyourvisit/upper-district-paddling.htm"
       },
@@ -2913,6 +2927,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 100,
       "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
@@ -2929,7 +2945,7 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says upper Buffalo paddling windows shift quickly with rainfall and usually start first in spring before moving downstream as the river drops. Treat this as a same-day level-and-trend decision rather than a dependable low-water float.",
       "difficulty": "hard",
       "difficultyNotes": "This route stacks the classic Steel Creek to Kyle's rapids with the Erbie and Ozark corridor before the Highway 7 finish at Pruitt. It is a long upper-district commitment with swift current, wood, rough-road shuttles, and cold-water consequences, so it stays behind the whitewater route type.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Steel Creek to Kyle's Landing, Kyle's Landing to Erbie, Erbie to Ozark, and Ozark to Pruitt; the Buffalo access mileage chart supports the combined corridor at 21.1 miles; NPS confirms the public Steel Creek, Ozark, and Pruitt accesses; this record uses the mapped OSM slipway for Steel Creek water entry rather than its campground pin; and direct USGS 07055680 at Pruitt returned same-day values of 43.0 cfs and 3.26 ft at 2026-07-14 22:30 CDT during review. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a caveat rather than an ideal range."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Steel Creek to Kyle's Landing, Kyle's Landing to Erbie, Erbie to Ozark, and Ozark to Pruitt; the Buffalo access mileage chart supports the combined corridor at 21.1 miles; NPS confirms the public Steel Creek, Ozark, and Pruitt accesses; this record uses the mapped OSM slipway for Steel Creek water entry rather than its campground pin; and direct USGS 07055680 at Pruitt returned same-day values of 43.0 cfs and 3.26 ft at 2026-07-14 22:30 CDT during review. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a scoring limit rather than an ideal range."
     },
     "evidenceNotes": [
       {
@@ -3001,7 +3017,7 @@ export const arkansasRoutes: River[] = [
     "region": "Ozark Highlands",
     "routeType": "whitewater",
     "summary": "Full upper Buffalo continuation from Ponca to Hasty through Steel Creek, Kyle's Landing, Erbie, Ozark, and Pruitt. NPS still publishes the current access ladder and mileage chart, and the direct Pruitt gauge keeps the lower-corridor low-water and unsafe-high warnings on one official source.",
-    "statusText": "Use the Buffalo River at Pruitt gauge as the direct lower-corridor check. The NPS-linked Float Guide still marks Pruitt very low below 100 cfs and the park still says levels above 2,000 cfs at Pruitt / Highway 7 are unsafe, so this route keeps a conservative minimum-only low-water floor and high-water caveat.",
+    "statusText": "Skip above 1,600 cfs at Ponca or above 2,000 cfs at Pruitt. Check both stations before launching. The NPS-linked Float Guide still marks Pruitt very low below 100 cfs and the park still says levels above 2,000 cfs at Pruitt / Highway 7 are unsafe, so this route keeps a conservative low-water floor and a high-water cutoff.",
     "latitude": 36.0225,
     "longitude": -93.354722,
     "safetyProfile": {
@@ -3023,6 +3039,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 100,
       "thresholdSource": {
         "label": "NPS-linked Buffalo River Float Guide Pruitt bands",
@@ -3038,7 +3056,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative Arkansas add: NPS still publishes the official upper-district mileage chart with Ponca to Hasty at 30.7 miles, the upper-district paddling page still says the corridor is rainfall dependent and should be checked against gauges, and direct USGS Water Services returned 36.9 cfs and 3.21 ft at Pruitt at 2026-07-16 09:30 CDT during this run. The app keeps the established Pruitt minimum-only floor from the NPS-linked Float Guide rather than inferring a broader ideal range."
     },
     "evidenceNotes": [
-      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
+      {"label": "NPS high-water warning", "value": "Unsafe above 1,600 cfs at Ponca or above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score switches to Skip above this limit. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Ponca to Hasty, 30.7 miles",
@@ -3059,7 +3077,7 @@ export const arkansasRoutes: River[] = [
       },
       {
         "label": "Threshold support",
-        "value": "Pruitt minimum-only 100 cfs floor; 2,000 cfs unsafe high caveat",
+        "value": "Pruitt minimum-only 100 cfs floor; unsafe above 2,000 cfs",
         "note": "The current NPS-linked Buffalo Float Guide still marks Pruitt very low below 100 cfs and the NPS paddling guidance still says levels above 2,000 cfs at Pruitt / Highway 7 are unsafe.",
         "sourceUrl": "https://www.nps.gov/buff/planyourvisit/upper-district-paddling.htm"
       },
@@ -3246,6 +3264,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 100,
       "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
@@ -3262,10 +3282,10 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says Buffalo paddling windows shift downstream as the river drops, and this Kyles-to-Hasty continuation should still be treated as a same-day rainfall-and-trend decision rather than a dependable summer float.",
       "difficulty": "hard",
       "difficultyNotes": "This continuation keeps the not-for-beginners Kyles corridor, adds the Ozark connector, and finishes on the quicker Pruitt-to-Hasty fallback. Swift current, rough-road logistics, wood, and cold-water consequences keep it behind the whitewater route type.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Kyle's Landing to Erbie, Erbie to Ozark, Ozark to Pruitt, and Pruitt to Hasty; the Buffalo access mileage chart supports the combined corridor at about 19.9 to 20.0 miles; NPS publishes Kyle's coordinates and Hasty route wording; and direct USGS 07055680 at Pruitt returned 36.9 cfs and 3.21 ft at 2026-07-15 22:30 CDT during this July 16, 2026 run. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a caveat rather than an ideal range."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Kyle's Landing to Erbie, Erbie to Ozark, Ozark to Pruitt, and Pruitt to Hasty; the Buffalo access mileage chart supports the combined corridor at about 19.9 to 20.0 miles; NPS publishes Kyle's coordinates and Hasty route wording; and direct USGS 07055680 at Pruitt returned 36.9 cfs and 3.21 ft at 2026-07-15 22:30 CDT during this July 16, 2026 run. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a scoring limit rather than an ideal range."
     },
     "evidenceNotes": [
-      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score switches to Skip above this limit. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Kyle's Landing to Hasty, about 19.9 to 20.0 miles",
@@ -3352,6 +3372,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07055680/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 100,
       "thresholdSource": { ...routeSources["NPS Buffalo National River Float Guide Pruitt gauge bands"] },
       "thresholdSourceStrength": "mixed",
@@ -3368,10 +3390,10 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "NPS says Buffalo paddling windows shift downstream with dropping water, and this Erbie-to-Hasty continuation should still be treated as a same-day level-and-trend decision rather than a dependable low-water float.",
       "difficulty": "hard",
       "difficultyNotes": "This continuation starts on the bluff-lined Erbie corridor and finishes on the quicker Pruitt-to-Hasty fallback where the Little Buffalo adds speed. Cold water, wood, and longer mileage keep it behind the whitewater route type.",
-      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Erbie to Ozark, Ozark to Pruitt, and Pruitt to Hasty; the Buffalo access mileage chart supports the combined corridor at about 14.4 to 14.5 miles; NPS publishes Erbie coordinates and Hasty route wording; and direct USGS 07055680 at Pruitt returned 36.9 cfs and 3.21 ft at 2026-07-15 22:30 CDT during this July 16, 2026 run. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a caveat rather than an ideal range."
+      "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Erbie to Ozark, Ozark to Pruitt, and Pruitt to Hasty; the Buffalo access mileage chart supports the combined corridor at about 14.4 to 14.5 miles; NPS publishes Erbie coordinates and Hasty route wording; and direct USGS 07055680 at Pruitt returned 36.9 cfs and 3.21 ft at 2026-07-15 22:30 CDT during this July 16, 2026 run. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a scoring limit rather than an ideal range."
     },
     "evidenceNotes": [
-      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score switches to Skip above this limit. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Erbie to Hasty, about 14.4 to 14.5 miles",
@@ -3532,7 +3554,7 @@ export const arkansasRoutes: River[] = [
     "region": "Ozark Highlands",
     "routeType": "whitewater",
     "summary": "Popular middle Buffalo National River day from Tyler Bend to Gilbert, with Grinder's Ferry as an optional short take-out. NPS supports the route and the direct St. Joe gauge is live, but this is still rain-sensitive Ozark moving water with swift I-II current, wood, and high-water judgment.",
-    "statusText": "Use the Buffalo River near St. Joe gauge. Around 120 cfs is the conservative low-water floor; below that, expect dragging and shortened float plans. Treat 2,000 cfs and higher as high or flood-stage water for casual paddlers. The National Park Service warns that flows above 8,000 cfs at Grinder’s Ferry are unsafe. The score checks only the low end.",
+    "statusText": "Use the Buffalo River near St. Joe gauge. Around 120 cfs is the conservative low-water floor; below that, expect dragging and shortened float plans. Treat 2,000 cfs and higher as high or flood-stage water for casual paddlers. The National Park Service warns that flows above 8,000 cfs at Grinder’s Ferry are unsafe. The score switches to Skip above 8,000 cfs.",
     "latitude": 35.9894782,
     "longitude": -92.766846,
     "safetyProfile": {
@@ -3554,6 +3576,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07056000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 8000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 120,
       "thresholdSource": {
         "label": "Rivers.MOHERP Buffalo River St. Joe gauge bands and same-route trip evidence",
@@ -3576,7 +3600,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded minimum-only add: NPS identifies Tyler Bend to Gilbert as the popular 5.5-mile middle-district float, documents Tyler Bend launch logistics, and lists 5.4 miles from Tyler Bend to Gilbert in the access mileage chart; the official NPS Buffalo River Accesses GIS layer identifies Gilbert's primary river-access anchor at 35.986558, -92.714936, distinct from the separately listed horse trailhead; USGS 07056000 showed same-day May 31, 2026 discharge and gage-height values during review; AW matches the exact Tyler Bend-to-Gilbert I-II reach to the St. Joe gauge; and Rivers.MOHERP publishes St. Joe low/high bands plus same-route Tyler Bend-to-Gilbert good-condition evidence. The threshold remains community-calibrated, so the app uses only a conservative 120 cfs floor and does not claim an ideal range."
     },
     "evidenceNotes": [
-      {"label": "NPS high-water warning", "value": "Unsafe above 8,000 cfs at Grinder’s Ferry (Highway 65)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
+      {"label": "NPS high-water warning", "value": "Unsafe above 8,000 cfs at Grinder’s Ferry (Highway 65)", "note": "The park warns against paddling above this level. The score switches to Skip above this limit. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Tyler Bend to Gilbert, about 5.4 to 5.5 miles",
@@ -3604,7 +3628,7 @@ export const arkansasRoutes: River[] = [
       {
         "label": "High-water caveat",
         "value": "2,000 cfs high; 4,313 cfs flood marker in MOHERP bands",
-        "note": "MOHERP labels 2,000 cfs and higher as high water for the St. Joe gauge and describes high/flood conditions as potentially dangerous for young or inexperienced paddlers. The app preserves this as a hard caveat, not a two-sided scoring model.",
+        "note": "MOHERP labels 2,000 cfs and higher as high water for the St. Joe gauge and describes high/flood conditions as potentially dangerous for young or inexperienced paddlers. This warning for less experienced paddlers applies below the separate NPS cutoff.",
         "sourceUrl": "https://rivers.moherp.org/gauge/?gauge=07056000&hours=0"
       },
       {
@@ -3700,6 +3724,8 @@ export const arkansasRoutes: River[] = [
     "gaugeSource": { ...routeGauges["usgs-07056000/direct/discharge_cfs"] },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 8000,
+      "upperLimitSource": "nps-unsafe",
       "tooLow": 120,
       "thresholdSource": {
         "label": "Rivers.MOHERP Buffalo River St. Joe gauge bands and same-route trip evidence",
@@ -4568,6 +4594,8 @@ export const arkansasRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 5,
+      "upperLimitSource": "aw-runnable",
       "tooLow": 3,
       "thresholdSource": {
         "label": "American Whitewater Dragover gauge range",
@@ -4580,7 +4608,7 @@ export const arkansasRoutes: River[] = [
       "seasonNotes": "USFS keeps Dragover Day Use open all year, but this short upper Ouachita run is highly rain-sensitive. Low summer water can get scrapey, while thunderstorms and fresh runoff can steepen the route quickly even though the mileage is short.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates Dragover Class I-II, but the run is still whitewater rather than a casual scenic float. Steep stair-and-roller access, rock contact at lower stages, and quick rises justify a moderate skill stance.",
-      "confidenceNotes": "Confidence is good for a conservative Arkansas whitewater add: USFS confirms Dragover Day Use is a public Ouachita River canoe-launching site with no-fee day-use access; American Whitewater identifies the exact 2.9-mile west-access-to-east-access reach, exposes distinct endpoint coordinates, and ties it directly to USGS 07356000 with a current 3.0-5.0 ft runnable range; and Water Services IV returned same-day June 17, 2026 stage and discharge values for 07356000 in this workspace. The app uses only the 3.0 ft floor and does not infer a broader preferred window from AW's high-runnable ceiling."
+      "confidenceNotes": "Confidence is good for a conservative Arkansas whitewater add: USFS confirms Dragover Day Use is a public Ouachita River canoe-launching site with no-fee day-use access; American Whitewater identifies the exact 2.9-mile west-access-to-east-access reach, exposes distinct endpoint coordinates, and ties it directly to USGS 07356000 with a current 3.0-5.0 ft runnable range; and Water Services IV returned same-day June 17, 2026 stage and discharge values for 07356000 in this workspace. The score checks both limits without assigning an ideal window."
     },
     "evidenceNotes": [
       {
@@ -4597,8 +4625,8 @@ export const arkansasRoutes: River[] = [
       },
       {
         "label": "Threshold floor",
-        "value": "3.0 ft minimum-only",
-        "note": "American Whitewater ties Dragover directly to USGS 07356000 and currently exposes a 3.0-5.0 ft runnable range. Paddle Today uses only the 3.0 ft low-water floor and keeps the higher end as a caveat rather than a scoring band.",
+        "value": "3.0 ft minimum, skip above 5.0 ft",
+        "note": "American Whitewater ties Dragover directly to USGS 07356000 and currently exposes a 3.0-5.0 ft runnable range. Paddle Today uses the upper end of the community runnable range as a stop. Conditions can be dangerous below it. Mount Ida stage applies to the Dragover loop. Use feet and scout the drops.",
         "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/2699/main"
       },
       {

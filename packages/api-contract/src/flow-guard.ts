@@ -12,6 +12,9 @@ export interface FlowGuard {
   reason: string;
 }
 
+// This itinerary starts at Ponca and passes Pruitt, its primary station.
+export const ponca = { siteId: '07055660', maxCfs: 1600, route: 'buffalo-river-ponca-hasty' } as const;
+
 export const mariscal = {
   slug: 'rio-grande-mariscal-canyon-talley-solis',
   siteId: 'TELT2',
@@ -91,6 +94,14 @@ export function assessmentDeadline(item: Timed) {
 
 export function flowCheckExpired(item: Timed, now: number) {
   const slug = item.river?.slug ?? item.slug;
+  if (slug === ponca.route) {
+    const guard = item.flowGuard;
+    if (guard?.station !== ponca.siteId || !(Date.parse(guard.validUntil) > now)) return true;
+    if (guard.action === 'skip' || guard.action === 'incomplete') return false;
+    const time = Date.parse(guard.observedAt ?? '');
+    return guard.action !== 'clear' || !Number.isFinite(guard.cfs) || guard.cfs! < 0 || guard.cfs! > ponca.maxCfs ||
+      !(time <= now && time + GAUGE_STALE_MINUTES.usgs * 60000 > now);
+  }
   if (slug === mariscal.slug) {
     const guard = item.flowGuard;
     if (guard?.station !== mariscal.siteId || !(Date.parse(guard.validUntil) > now)) return true;

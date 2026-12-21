@@ -8288,7 +8288,7 @@ export const wisconsinRoutes: River[] = [
       ],
       "safetyNotes": [
         "This is a 16.2-mile, 6-to-8-hour border-river day with Class I-II rapids, boulder gardens, and sparse roads. Carry repair and rescue gear, keep a daylight margin, and confirm the long shuttle before launching.",
-        "Use the US Highway 2 gauge as a minimum-only check: Wisconsin Trail Guide suggests at least 220 cfs / 3.5 ft. Below that, expect bony rock gardens and scraping; higher flows make the named rapids and narrow channels pushier.",
+        "Skip above 2,500 cfs at the US Highway 2 gauge. Wisconsin Trail Guide suggests at least 220 cfs / 3.5 ft. Below that, expect bony rock gardens and scraping; higher flows make the named rapids and narrow channels pushier.",
         "Scout or portage Two Foot Falls from the right bank and start looking early for the Forest Road 2150 take-out. The current can rip through the landing, and nearby shoreline or the private pier below it is not an assumed public exit."
       ],
       "reviewStatus": "reviewed"
@@ -8305,6 +8305,8 @@ export const wisconsinRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 2500,
+      "upperLimitSource": "aw-runnable",
       "tooLow": 220,
       "thresholdSource": {
         "label": "Wisconsin Trail Guide Brule River B2 minimum suggested flow",
@@ -8316,9 +8318,10 @@ export const wisconsinRoutes: River[] = [
       "seasonNotes": "Wisconsin Trail Guide says this reach is usually navigable through spring, summer, and fall, but it can become scrappy during periods with little rainfall. Cold water and remote access raise the planning bar outside warm weather.",
       "difficulty": "moderate",
       "difficultyNotes": "Mostly novice-friendly moving water for prepared paddlers, but the 16-mile length, isolation, low road access, boulder gardens, class I-II rapids, and fast take-out current make this more than a casual beginner float.",
-      "confidenceNotes": "Confidence is good for a conservative minimum-only add: Wisconsin Trail Guide documents the exact Highway 139/189 Bridge-to-Forest-Road-2150 route, endpoint WGS84 coordinates, named hand-carry landings, hazards, campsites, and a 220 cfs / 3.5 ft minimum tied to USGS 04060993. Travel Wisconsin corroborates that access on the border Brule is available at county and forest-service roads, and American Whitewater separately lists the same Highway 189-to-FS2150 reach with the same USGS gauge. The app does not claim a preferred upper range because the strongest published route guidance is a minimum rather than a full ladder."
+      "confidenceNotes": "The low and high limits come from separate sources. Wisconsin Trail Guide documents the exact Highway 139/189 Bridge-to-Forest-Road-2150 route, endpoint WGS84 coordinates, named hand-carry landings, hazards, campsites, and a 220 cfs / 3.5 ft minimum tied to USGS 04060993. Travel Wisconsin corroborates that access on the border Brule is available at county and forest-service roads, and American Whitewater separately lists the same Highway 189-to-FS2150 reach with the same USGS gauge. The upper cutoff uses the American Whitewater range for this reach. No preferred band was inferred."
     },
     "evidenceNotes": [
+      {"label": "American Whitewater upper flow limit", "value": "Skip above 2,500 cfs at USGS 04060993", "note": "Paddle Today uses the upper end of the community runnable range as a stop. Conditions can be dangerous below it. For Highway 189 to FS 2150. The US 2 station is downstream. Confirm conditions locally, particularly at the take-out.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/2282/main"},
       {
         "label": "Route-specific guide",
         "value": "16.2 miles; 6 to 8 hours",
@@ -11987,7 +11990,7 @@ export const wisconsinRoutes: River[] = [
     "state": "Wisconsin",
     "region": "Northwest Wisconsin",
     "summary": "Remote Bayfield/Ashland County White River run from Maple Ridge Road to the Highway 112 Dam landing, with long riffles, Class I-II rapids, flowage-drawdown caveats, and direct Ashland gauge support.",
-    "statusText": "Use the White River near Ashland direct gauge. American Whitewater marks the reach below recommended at 181 cfs and publishes a 201 cfs lower reading range; treat 201 cfs as a minimum-only floor, not an ideal range.",
+    "statusText": "Use the White River near Ashland direct gauge. American Whitewater marks the reach below recommended at 181 cfs and publishes a 201 cfs lower reading range; use 201 cfs as the low-water floor and skip above 1,200 cfs.",
     "latitude": 46.43763,
     "longitude": -91.0262,
     "gaugeSource": {
@@ -12014,6 +12017,8 @@ export const wisconsinRoutes: River[] = [
     ],
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 1200,
+      "upperLimitSource": "aw-runnable",
       "tooLow": 201,
       "thresholdSource": {
         "label": "American Whitewater White River WH1 flow guidance",
@@ -12032,7 +12037,7 @@ export const wisconsinRoutes: River[] = [
       "seasonNotes": "Best in spring or after rain when the Ashland gauge is at least near the AW lower reading floor. Avoid relying on late-summer baseflow, and verify the White River Flowage is not drawn down before committing to the Highway 112 take-out.",
       "difficulty": "hard",
       "difficultyNotes": "WTG and AW describe a long novice-to-intermediate whitewater day with nearly continuous riffles and Class I-II rapids in the lower half, remote banks, strainers, overhanging trees, and a dam/flowage boundary at the take-out.",
-      "confidenceNotes": "Confidence is good: Wisconsin Trail Guide documents WH1 as Maple Ridge Road Bridge to Highway 112 Dam with 14.9 miles, access names, map mileage, rapids, and camping context; AW ties the exact reach to USGS 04027500; Miles Paddled corroborates endpoint coordinates and a near-floor trip level. The threshold remains minimum-only because no official ideal range or upper cutoff was found."
+      "confidenceNotes": "Confidence is good: Wisconsin Trail Guide documents WH1 as Maple Ridge Road Bridge to Highway 112 Dam with 14.9 miles, access names, map mileage, rapids, and camping context; AW ties the exact reach to USGS 04027500; Miles Paddled corroborates endpoint coordinates and a near-floor trip level. The upper cutoff uses the American Whitewater runnable range, with no official ideal band assumed."
     },
     "routeType": "whitewater",
     "safetyProfile": {
@@ -12074,6 +12079,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "evidenceNotes": [
+      {"label": "American Whitewater upper flow limit", "value": "Skip above 1,200 cfs at USGS 04027500", "note": "Paddle Today uses the upper end of the community runnable range as a stop. Conditions can be dangerous below it. For Maple Ridge Road to the Highway 112 flowage. Use discharge only. Scout the continuous rapids and confirm the landing.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/2315/main"},
       {
         "label": "Official-style route family",
         "value": "WTG WH1 Maple Ridge Road Bridge to Highway 112 Dam, 14.9 miles",

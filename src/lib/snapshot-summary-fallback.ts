@@ -93,6 +93,7 @@ export function detailFromSummaryItem(item: RiverSummaryApiItem): RiverDetailApi
         idealMax: profile?.idealMax,
         tooLow: profile?.tooLow,
         tooHigh: profile?.tooHigh,
+        upperLimitSource: profile?.upperLimitSource,
         difficulty: normalized.river.difficulty,
       },
       putIn: normalized.river.putIn,
