@@ -29,6 +29,7 @@ type AdditionalRouteSpec = {
   gaugeUnit?: River['gaugeSource']['unit'];
   runnableMin?: number;
   runnableMax?: number;
+  awUpperLimit?: boolean;
   thresholdModel?: River['profile']['thresholdModel'];
   thresholdPageUrl: string;
   thresholdLabel: string;
@@ -127,6 +128,7 @@ function buildAdditionalNewYorkRoute(spec: AdditionalRouteSpec): River {
       thresholdModel: spec.thresholdModel ?? 'two-sided',
       ...(spec.thresholdModel === 'minimum-only'
         ? {
+            ...(spec.awUpperLimit ? { tooHigh: spec.runnableMax, upperLimitSource: 'aw-runnable' as const } : {}),
             ...(typeof spec.runnableMin === 'number' ? { tooLow: spec.runnableMin, idealMin: spec.runnableMin } : {}),
           }
         : {
@@ -1013,6 +1015,7 @@ export const newYorkRoutes: River[] = [
     seasonMonths: [3, 4, 5, 6, 7, 8, 9, 10],
     seasonNotes: 'American Whitewater describes this as a short, low-volume Class II reach that needs enough water to cover the ledges and keep the strainers manageable. Spring runoff and rainfall are the best planning windows; late-summer low water can make the run shallow and technical. Check USGS 01338000, trend, rainfall, debris, bridge conditions, and both access points before launching.',
     thresholdModel: 'minimum-only',
+    awUpperLimit: true,
     reach: 'Clinton second bridge to first bridge / Norton Avenue extension',
     aliases: ['Oriskany Creek Clinton', 'Oriskany Creek second bridge run', 'Clinton Oriskany Creek Class II(III)'],
     region: 'Oneida County / Mohawk Valley',
@@ -1068,6 +1071,7 @@ export const newYorkRoutes: River[] = [
       'unclear bridge parking or public status, unsafe carry, blocked landing, downstream Norton Avenue extension conditions, and a failed shuttle',
     ],
     evidenceNotes: [
+      {"label": "American Whitewater upper flow limit", "value": "Skip above 2,500 cfs at USGS 01338000", "note": "Paddle Today uses the upper end of the community runnable range as a stop. Conditions can be dangerous below it. For the short bridge run in Clinton only. The Norton Avenue extension requires a separate check.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/10867/main"},
       { label: 'Distinct New York corridor', value: 'Oriskany Creek Clinton; 1.1 miles; Class II(III)', note: 'American Whitewater publishes the matching short reach, bridge-to-bridge access sequence, waves/ledges, shuttle, and optional Norton Avenue extension.', sourceUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/10867/main' },
       { label: 'Direct live gauge', value: 'USGS 01338000, Oriskany Creek near Oriskany, NY', note: 'USGS documents current stage/discharge telemetry, the station location, period of record, and provisional-data posture. The station is downstream of Clinton and is used for same-river trend context.', sourceUrl: 'https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=01338000' },
       { label: 'Route-specific flow guidance', value: 'Approximately 350–2,500 cfs planning reference', note: 'American Whitewater supplies the lower and upper runnable correlation at the direct gauge. Preserve it as a planning band, not a guarantee of safe conditions.', sourceUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/10867/flow' },
@@ -6947,9 +6951,11 @@ export const newYorkRoutes: River[] = [
     seasonMonths: [3, 4, 5, 6, 7, 8, 9, 10, 11],
     seasonNotes: 'American Whitewater says the run is typically runnable after large rain events or during snowmelt. Check the direct gauge, recent rainfall, rapid-rise trend, wood, and the creek itself immediately before committing; normal summer flow is usually far below the route’s minimum screen.',
     thresholdModel: 'minimum-only',
+    awUpperLimit: true,
     runnableMin: 180,
+    runnableMax: 800,
     thresholdPageUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/11782/main',
-    thresholdLabel: 'American Whitewater Allens Creek minimum about 180 cfs; over 350 cfs is less scrapy, with no upper safety limit claimed',
+    thresholdLabel: 'American Whitewater Allens Creek runnable range of 180–800 cfs',
     distanceMiles: 0.21,
     distanceLabel: '0.21 river miles through the Corbett’s Glen ledge section',
     paddleTime: 'About 15–30 minutes on the water, plus scouting, portage, and park-access carry time',
@@ -6990,6 +6996,7 @@ export const newYorkRoutes: River[] = [
       'Park hours, parking signage, trail congestion, anglers, adjacent private property, and the lack of a dedicated boat ramp',
     ],
     evidenceNotes: [
+      {"label": "American Whitewater upper flow limit", "value": "Skip above 800 cfs at USGS 04232050", "note": "Paddle Today uses the upper end of the community runnable range as a stop. Conditions can be dangerous below it. For the three Corbett’s Glen drops. Scout from shore and verify legal access before committing.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/11782/main"},
       { label: 'Named New York corridor', value: 'Allens Creek Corbett’s Glen; 0.21 miles; Class II–III', note: 'American Whitewater publishes the distinct feature run, three named ledge features, distance, public-land context, and route-specific flow guidance.', sourceUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/11782/main' },
       { label: 'Route endpoint coordinates', value: 'AW geometry start 43.1295883, -77.52133679; finish 43.13075157, -77.51806188', note: 'The stored waterline anchors are extracted from the published route geometry and still require current carry and landing confirmation.', sourceUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/11782/main' },
       { label: 'Public park access context', value: 'Corbett’s Glen access areas at Glen Road and Penfield Road', note: 'The Town of Brighton documents public park parking/trail access and day-use limitations; it does not establish a dedicated boat ramp.', sourceUrl: 'https://www.brightonny.gov/262/Corbetts-Glen-Nature-Park' },

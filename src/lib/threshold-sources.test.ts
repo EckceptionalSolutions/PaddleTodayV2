@@ -34,7 +34,7 @@ describe('published gauge thresholds', () => {
 
   it('never publishes a high value that the minimum-only scorer ignores', () => {
     const ignored = scored.filter(({ profile: p }) => p.thresholdModel === 'minimum-only'
-      && p.tooHigh != null && !p.floodAtHigh && !p.recommendedMaxExclusive);
+      && p.tooHigh != null && !p.floodAtHigh && !p.recommendedMaxExclusive && !p.upperLimitSource);
     expect(ignored.map(r => r.slug)).toEqual([]);
   });
 });

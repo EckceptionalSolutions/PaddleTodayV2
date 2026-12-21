@@ -17,7 +17,7 @@ export function buildExplanation(args: {
   rating: ScoreRating;
   gauge: GaugeReading;
   weather: WeatherSnapshot | null;
-  gaugeAssessment: { band: string };
+  gaugeAssessment: { band: string; detail?: string };
   trendAssessment: { detail: string };
   weatherAssessment: { detail: string };
   temperatureAssessment: { detail: string; points: number };
@@ -77,7 +77,10 @@ export function buildExplanation(args: {
           : `${args.river.name} looks like a skip today.`;
 
   const gaugeSentence =
-    args.gaugeAssessment.band === 'ideal'
+    args.river.profile.upperLimitSource && args.gaugeAssessment.detail &&
+      ['too-high', 'minimum-met'].includes(args.gaugeAssessment.band)
+      ? args.gaugeAssessment.detail
+    : args.gaugeAssessment.band === 'ideal'
       ? `The gauge is in the recommended range at ${formatGauge(args.gauge.current, args.gauge.unit)} ${args.gauge.unit}.`
       : args.gaugeAssessment.band === 'minimum-met'
         ? `The gauge is above the minimum level at ${formatGauge(args.gauge.current, args.gauge.unit)} ${args.gauge.unit}, but we have less guidance on the high side.`
@@ -187,6 +190,9 @@ export function thresholdModelImpact(model: River['profile']['thresholdModel']):
 }
 
 export function thresholdModelDetail(river: River): string {
+  if (river.profile.upperLimitSource) {
+    return 'The low and high limits do not establish an ideal paddling range.';
+  }
   if (river.profile.thresholdModel === 'minimum-only') {
     return 'This reach has a known low-water mark, but not a full working range yet.';
   }

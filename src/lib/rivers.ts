@@ -10,7 +10,7 @@ import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
 import { UsgsQuotaDeferred } from './usgs-quota';
 import { isReviewedWaterStation, winterEnabled } from './winter-rating';
-import { flowPolicy, suwanneeLeg, usesKountzeStage } from '@paddletoday/api-contract';
+import { ponca, flowPolicy, suwanneeLeg, usesKountzeStage } from '@paddletoday/api-contract';
 import { fetchKountzeStages, fetchStageSample, fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot } from './weather';
@@ -230,7 +230,9 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<Ri
   const winterSource = winterEnabled(river.slug) && source.provider === 'usgs' && source.kind === 'direct';
   const policy = flowPolicy(river.slug);
   const leg = suwanneeLeg(river.slug);
-  const [gauge, weather, stationEvidence, flowEvidence, stages] = await Promise.all([
+  // Reuse the same USGS series and snapshot cache as the Ponca trips.
+  const launch = river.slug === ponca.route ? getRiverBySlug('buffalo-river-ponca-kyles-landing') : undefined;
+  const [gauge, weather, stationEvidence, flowEvidence, stages, launchGauge] = await Promise.all([
     getCachedGaugeReading(river).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return null;
@@ -248,9 +250,14 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<Ri
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return undefined;
     }))) : undefined,
+    launch ? getCachedGaugeReading(launch).catch(error => {
+      if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
+      return null;
+    }) : undefined,
   ]);
 
   return scoreRiverCondition({
+    launchGauge,
     river,
     gauge,
     weather,

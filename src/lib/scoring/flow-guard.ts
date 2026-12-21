@@ -1,7 +1,7 @@
 import { villageCreekCheck } from './village-creek';
 import { suwanneeCheck } from './suwannee';
-import { type StageSample, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
-import type { GaugeSample, RiverScoreResult } from '../types';
+import { ponca, type StageSample, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
+import type { GaugeReading, GaugeSample, RiverScoreResult } from '../types';
 import { ratingForScore } from '../winter-rating';
 import { recentRiseWarning } from './gauge';
 import { buildOfflineOutlooks } from './outlooks';
@@ -137,13 +137,35 @@ function evaluate(
   return decision('clear', 'No additional flow restriction. Check the crossing and local conditions.');
 }
 
+function poncaCheck(gauge: GaugeReading | null | undefined, now: number): FlowGuard {
+  const station = ponca.siteId;
+  const time = Date.parse(gauge?.observedAt ?? '');
+  if (!gauge || gauge.sourceId !== 'usgs-' + station || gauge.unit !== 'cfs' ||
+      !Number.isFinite(gauge.current) || gauge.current < 0 || !(time <= now && time + freshness > now)) {
+    return {
+      station, action: 'incomplete', validUntil: new Date(now + freshness).toISOString(),
+      reason: 'Wait for a current Ponca discharge reading. This trip also requires the Pruitt gauge.',
+    };
+  }
+  const high = gauge.current > ponca.maxCfs;
+  return {
+    station, observedAt: gauge.observedAt, cfs: gauge.current, validUntil: new Date(time + freshness).toISOString(),
+    action: high ? 'skip' : 'clear',
+    reason: high ? 'Skip this trip. The National Park Service considers flows above 1,600 cfs at Ponca unsafe.'
+      : 'Ponca is within its high-water limit. Recheck both Ponca and Pruitt before launching.',
+  };
+}
+
 export function applyFlowGuard(
   result: RiverScoreResult,
   data: FlowEvidence | undefined,
   now: number,
   stages?: StageSample[],
+  launchGauge?: GaugeReading | null,
 ): RiverScoreResult {
-  const flowGuard = villageCreekCheck(result, stages, now) ?? suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
+  const flowGuard = result.river.slug === ponca.route
+    ? poncaCheck(launchGauge, now)
+    : villageCreekCheck(result, stages, now) ?? suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
   if (!flowGuard) return result;
   const { action, reason } = flowGuard;
   if (action === 'clear') return { ...result, flowGuard };

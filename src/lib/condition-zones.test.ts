@@ -18,6 +18,11 @@ const base = {
 };
 
 describe('condition zones', () => {
+  it('keeps the Ponca launch check separate from Pruitt-only trips', () => {
+    const trip = getRiverBySlug('buffalo-river-ponca-hasty')!;
+    expect(conditionZoneIdForRiver(trip)).not.toBe(conditionZoneIdForRiver({ ...trip, slug: 'buffalo-river-erbie-hasty' }));
+  });
+
   it('distinguishes a legal closure, a recommendation and an ordinary upper shoulder', () => {
     const prior = conditionZoneIdForRiver(base);
     expect(prior).toBe('cedar-river::usgs:05457700:discharge_cfs:two-sided:400:600:200:1200:medium::::4,5,6,7,8,9');

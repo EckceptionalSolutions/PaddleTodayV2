@@ -1,5 +1,7 @@
 import { expect, it } from 'vitest';
-import { suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
+import { ponca, flowCheckExpired, suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
+import { listScoredRivers } from '../rivers';
+import { gaugeBandVisualModel } from '../gauge-band-visual';
 import { rivers } from '../../data/rivers';
 import { scoreRiverCondition } from '../scoring';
 import { embedConditions } from '../route-embed';
@@ -311,4 +313,91 @@ it('requires a continuous three-hour recovery and current evidence from the same
     expect(isCurrentCallUnavailable(serializeSummaryResult(result), +now)).toBe(true);
   }
   expect(run({ ...input, stageEvidence: [{ ...series[0], observedAt, value: 17 }] }).flowGuard?.action).toBe('skip');
+});
+
+const launch = { ...args(1600).gauge, sourceId: 'usgs-07055660' };
+const bounded = listScoredRivers().filter(r => r.profile.upperLimitSource);
+
+it('applies each Buffalo limit at its own station', () => {
+  const trips = listScoredRivers().filter(r => r.slug.startsWith('buffalo-river-'));
+  expect(trips).toHaveLength(13);
+  const limits: Record<string, number> = { '07055660': 1600, '07055680': 2000, '07056000': 8000 };
+  for (const trip of trips) {
+    expect(trip.gaugeSource).toMatchObject({ provider: 'usgs', metric: 'discharge_cfs', unit: 'cfs' });
+    expect(trip.profile).toMatchObject({ upperLimitSource: 'nps-unsafe', tooHigh: limits[trip.gaugeSource.siteId] });
+    expect(trip.evidenceNotes.some(note => note.sourceUrl === 'https://www.nps.gov/buff/planyourvisit/paddling.htm')).toBe(true);
+  }
+});
+
+it.each([
+  ['ouachita-river-dragover-west-east', '07356000', 'ft', 5, 2699],
+  ['upper-colorado-pumphouse-radium', '09058000', 'cfs', 5800, 379],
+  ['upper-colorado-pumphouse-state-bridge', '09058000', 'cfs', 5800, 379],
+  ['upper-colorado-radium-rancho', '09058000', 'cfs', 5800, 379],
+  ['blackberry-creek-jaycee-pond-river-road', '05551700', 'cfs', 600, 10906],
+  ['fox-river-yorkville-whitewater-course', '05551580', 'cfs', 5000, 4680],
+  ['pine-river-edgetts-lincoln', '04125460', 'cfs', 1700, 3223],
+  ['allens-creek-corbett-glen', '04232050', 'cfs', 800, 11782],
+  ['oriskany-creek-clinton', '01338000', 'cfs', 2500, 10867],
+  ['brule-river-highway-139-fr-2150', '04060993', 'cfs', 2500, 2282],
+  ['white-river-maple-ridge-highway-112', '04027500', 'cfs', 1200, 2315],
+] as const)('keeps the reviewed station, units and source on %s', (slug, siteId, unit, tooHigh, id) => {
+  const trip = bounded.find(r => r.slug === slug)!;
+  expect(trip.gaugeSource).toMatchObject({ provider: 'usgs', siteId, unit, kind: 'direct' });
+  expect(trip.profile).toMatchObject({ upperLimitSource: 'aw-runnable', tooHigh, thresholdModel: 'minimum-only' });
+  expect(trip.evidenceNotes.some(note => note.sourceUrl ===
+    'https://www.americanwhitewater.org/content/River/view/river-detail/' + id + '/main')).toBe(true);
+});
+
+it.each(bounded.map(r => [r.slug, r] as const))('checks upper and lower limits without upgrading %s', (_, trip) => {
+  const high = trip.profile.tooHigh!;
+  const unit = trip.gaugeSource.unit;
+  const step = unit === 'ft' ? 0.01 : 1;
+  const check = (value: number) => run({
+    river: trip, weather, now, launchGauge: launch,
+    gauge: { ...args(value).gauge, unit, sourceId: trip.gaugeSource.id,
+      dischargeNow: unit === 'cfs' ? value : null, gaugeHeightNow: unit === 'ft' ? value : null },
+  });
+  expect(check(trip.profile.tooLow! - step).gaugeBand).toBe('too-low');
+  for (const value of [high - step, high]) {
+    const result = check(value);
+    expect(result.gaugeBand).toBe('minimum-met');
+    expect(result.score).toBeLessThanOrEqual(74);
+    expect(result.readiness.status).not.toBe('ready');
+  }
+  const result = check(high + step);
+  expect(result.gaugeBand).toBe('too-high');
+  expect(result.readiness.status).toBe('skip');
+  expect(result.rating).toBe('No-go');
+  expect(result.score).toBeLessThanOrEqual(49);
+  expect(result.outlooks.every(o => o.score == null)).toBe(true);
+  const visual = gaugeBandVisualModel(serializeDetailResult(result))!;
+  expect(visual.highLabel).toBe('Skip above ' + high.toLocaleString('en-US') + ' ' + unit);
+  expect(visual.currentPercent).toBeGreaterThan(visual.usableStart + visual.usableWidth);
+});
+
+it('checks both Ponca and Pruitt on the through trip and rejects stale or mismatched launch evidence', () => {
+  const trip = bounded.find(r => r.slug === ponca.route)!;
+  const check = (launchGauge?: GaugeReading, primary = 500) => run({
+    river: trip, weather, now, launchGauge, gauge: { ...args(primary).gauge, sourceId: trip.gaugeSource.id },
+  });
+  const clear = check(launch);
+  expect(clear.flowGuard?.action).toBe('clear');
+  expect(check(launch, 2001).readiness.status).toBe('skip');
+  expect(check({ ...launch, current: 1599, dischargeNow: 1599 }).flowGuard?.action).toBe('clear');
+  expect(flowCheckExpired(clear, +now)).toBe(false);
+  expect(flowCheckExpired(clear, +now + 3 * 3600000)).toBe(true);
+  expect(flowCheckExpired({ river: trip }, +now)).toBe(true);
+  const high = check({ ...launch, current: 1601, dischargeNow: 1601 });
+  expect(high.readiness.status).toBe('skip');
+  expect(high.rating).toBe('No-go');
+  expect(high.flowGuard?.reason).toContain('Ponca');
+  expect(serializeSummaryResult(high).summary.cardText).toContain('Ponca');
+  expect(check(undefined, 2001).readiness.status).toBe('skip');
+  for (const patch of [null, { unit: 'ft' as const }, { sourceId: trip.gaugeSource.id }, { current: NaN },
+    { observedAt: new Date(+now - 3 * 3600000).toISOString() }, { observedAt: new Date(+now + 1).toISOString() }]) {
+    const missing = check(patch ? { ...launch, ...patch } : undefined);
+    expect(missing.flowGuard?.action).toBe('incomplete');
+    expect(missing.readiness.status).toBe('withheld');
+  }
 });

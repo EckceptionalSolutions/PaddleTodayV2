@@ -729,7 +729,7 @@ export const illinoisRoutes: River[] = [
     "state": "Illinois",
     "region": "Northern Illinois",
     "summary": "Short downtown Yorkville whitewater-play and bypass course around Glen D. Palmer Dam, with public access at both ends, a walk-back lap option, and a direct Yorkville gauge.",
-    "statusText": "Use the Fox River at Yorkville gauge. Around 250 cfs is the conservative minimum floor for the course. American Whitewater maps the reach runnable up to about 5,000 cfs, but Paddle Today keeps this as a minimum-only whitewater route rather than claiming a preferred band.",
+    "statusText": "Use the Fox River at Yorkville gauge. Around 250 cfs is the conservative minimum floor for the course. American Whitewater maps the reach runnable up to about 5,000 cfs, and Paddle Today skips higher flows. Check Illinois DNR closures at any level.",
     "latitude": 41.643002,
     "longitude": -88.445,
     "routeType": "whitewater",
@@ -759,6 +759,8 @@ export const illinoisRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 5000,
+      "upperLimitSource": "aw-runnable",
       "tooLow": 250,
       "thresholdSource": {
         "label": "American Whitewater Yorkville / Marge Cline Whitewater Course flow range",
@@ -771,7 +773,7 @@ export const illinoisRoutes: River[] = [
       "seasonNotes": "The city keeps the course open, but Yorkville levels still respond quickly to rain and warm-season usage. Winter ice, cold water, and storm pulses can all change usability on a short timeline.",
       "difficulty": "moderate",
       "difficultyNotes": "American Whitewater rates the course I-II at normal levels, but eddy lines, play features, crowding, and the dam-bypass setting keep it in the whitewater bucket rather than the casual-float bucket.",
-      "confidenceNotes": "Confidence is high enough for a conservative whitewater-play add: the City of Yorkville confirms the public open-use bypass chute, east-end boat launch, and designated downstream portage; American Whitewater maps exact put-in and take-out coordinates for the same reach and ties it directly to USGS 05551580; and USGS Water Services returned same-day gauge values during implementation. Paddle Today still scores it minimum-only because the best numeric support is American Whitewater's runnable envelope rather than a manager-published preferred band."
+      "confidenceNotes": "Confidence is high enough for a conservative whitewater-play add: the City of Yorkville confirms the public open-use bypass chute, east-end boat launch, and designated downstream portage; American Whitewater maps exact put-in and take-out coordinates for the same reach and ties it directly to USGS 05551580; and USGS Water Services returned same-day gauge values during implementation. The score uses both ends of the community range. No manager-published preferred band was confirmed."
     },
     "evidenceNotes": [
       {
@@ -781,10 +783,10 @@ export const illinoisRoutes: River[] = [
         "sourceUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-05551580/"
       },
       {
-        "label": "Conservative low-water floor",
-        "value": "250 cfs minimum-only",
-        "note": "Current American Whitewater flow data for the exact Yorkville reach exposes a 250-5,000 cfs runnable envelope. Paddle Today uses only the 250 cfs floor and does not infer a preferred or upper scoring band from that envelope alone.",
-        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/4680/flow"
+        "label": "Course flow limits",
+        "value": "250 cfs minimum, skip above 5,000 cfs",
+        "note": "Current American Whitewater flow data for the exact Yorkville reach exposes a 250-5,000 cfs runnable envelope. Paddle Today uses the upper end of the community runnable range as a stop. Conditions can be dangerous below it. For the Marge Cline course at Bicentennial Riverfront Park. Check Illinois DNR closures before launching.",
+        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/4680/main"
       },
       {
         "label": "Official route shape",
@@ -1163,6 +1165,8 @@ export const illinoisRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
+      "tooHigh": 600,
+      "upperLimitSource": "aw-runnable",
       "idealMin": 250,
       "tooLow": 70,
       "thresholdSource": {"label": "American Whitewater Blackberry Creek trip reports", "url": "https://www.americanwhitewater.org/content/River/view/river-detail/10906/main", "provider": "american_whitewater"},
@@ -1188,6 +1192,7 @@ export const illinoisRoutes: River[] = [
       "watchFor": ["Rock-arch drops", "River Road bridge ledge", "low water and exposed rock", "rapid rise/debris", "changing park and take-out access"]
     },
     "evidenceNotes": [
+      {"label": "American Whitewater upper flow limit", "value": "Skip above 600 cfs at USGS 05551700", "note": "Paddle Today uses the upper end of the community runnable range as a stop. Conditions can be dangerous below it. For the Jaycee Pond drops through River Road. Check debris and Fox River backwater.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/10906/main"},
       {"label": "Named route corridor", "value": "Jaycee Pond Park to River Road; approximately 0.34 mile", "note": "American Whitewater documents the reach, access points, feature sequence, and Class II rating.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/10906/main"},
       {"label": "Direct live gauge and observations", "value": "USGS 05551700; approximately 70 cfs observed and 250 cfs trip reports", "note": "Community observations tied to the Yorkville gauge; not a safety guarantee.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/10906/main"},
       {"label": "Public access", "value": "Jaycee Pond Park, 410 West Center Street, Yorkville", "note": "The City of Yorkville identifies the park and adjacent Blackberry Creek natural area.", "sourceUrl": "https://www.yorkville.il.us/facilities/facility/details/Jaycee-Pond-18"}

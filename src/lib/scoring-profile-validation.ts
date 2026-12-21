@@ -17,6 +17,13 @@ export function validateScoringProfile(profile: RiverScoringProfile): ScoringPro
   if (profile.floodAtHigh && !Number.isFinite(profile.tooHigh)) {
     return [{ code: 'missing-flood-threshold', severity: 'error', message: 'Flood guidance requires a finite upper threshold.' }];
   }
+  if (profile.upperLimitSource && (
+    profile.thresholdModel !== 'minimum-only' || profile.floodAtHigh || profile.recommendedMaxExclusive ||
+    profile.tooHighInclusive || typeof profile.tooHigh !== 'number' || !Number.isFinite(profile.tooHigh) ||
+    !(profile.tooHigh > (profile.tooLow ?? profile.idealMin ?? NaN))
+  )) {
+    return [{ code: 'invalid-threshold-order', severity: 'error', message: 'A separate upper limit requires a floor below it and no conflicting upper rule.' }];
+  }
   if (profile.thresholdModel === 'minimum-only') {
     const minimum = typeof profile.tooLow === 'number' ? profile.tooLow : profile.idealMin;
     return Number.isFinite(minimum)

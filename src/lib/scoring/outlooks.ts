@@ -148,7 +148,9 @@ function buildOutlook(args: {
       confidence: null,
       direction: 'uncertain',
       scoreRange: null,
-      explanation: `${label} is hidden because this reach only has a low-water mark, not a full working range.`,
+      explanation: args.river.profile.upperLimitSource
+        ? `${label} is hidden because this reach lacks a confirmed preferred range.`
+        : `${label} is hidden because this reach only has a low-water mark, not a full working range.`,
     };
   }
 

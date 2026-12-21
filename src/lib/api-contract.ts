@@ -193,7 +193,7 @@ function summarySourceBadges(result: RiverScoreResult): RiverSummaryApiItem['sou
   ];
 
   if (result.river.profile.thresholdModel === 'minimum-only') {
-    badges.push({ label: 'Low floor', tone: 'minimum' });
+    badges.push({ label: result.river.profile.upperLimitSource ? 'Flow limits' : 'Low floor', tone: 'minimum' });
   }
 
   return badges;
@@ -255,6 +255,7 @@ function detailFromCheckedResult(result: RiverScoreResult, zone?: string): River
         idealMax: result.river.profile.idealMax,
         tooLow: result.river.profile.tooLow,
         tooHigh: result.river.profile.tooHigh,
+        upperLimitSource: result.river.profile.upperLimitSource,
         difficulty: result.river.profile.difficulty,
       },
       putIn: result.river.putIn,
@@ -391,6 +392,7 @@ export function serializePlanningRoute(route: River, weather: RiverScoreResult['
         idealMax: route.profile.idealMax,
         tooLow: route.profile.tooLow,
         tooHigh: route.profile.tooHigh,
+        upperLimitSource: route.profile.upperLimitSource,
         difficulty: route.profile.difficulty,
       },
       putIn: route.putIn,

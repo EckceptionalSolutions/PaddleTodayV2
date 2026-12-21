@@ -346,6 +346,18 @@ const yampaDorseyCoordinateUrl = 'https://www.waterqualitydata.us/provider/STORE
 const yampaSouthBeachCoordinateUrl = 'https://www.waterqualitydata.us/provider/STORET/CORIVWCH_WQX/CORIVWCH_WQX-410/';
 const yampaImageUrl = 'https://commons.wikimedia.org/wiki/File%3AYampa_River_State_Park_boat_ramp.JPG';
 
+const pumphouseHigh = {
+  tooHigh: 5800,
+  upperLimitSource: 'aw-runnable',
+} as const;
+
+const pumphouseHighNote = {
+  label: 'American Whitewater upper flow limit',
+  value: 'Skip above 5,800 cfs at USGS 09058000',
+  note: 'Paddle Today uses the top of the Class III Pumphouse to State Bridge runnable range as a stop on this corridor. Check individual rapids well below that level. Eye of the Needle develops holes above 4,000 cfs.',
+  sourceUrl: upperColoradoAwUrl,
+};
+
 type UpperColoradoSectionSpec = {
   id: string;
   reach: string;
@@ -360,6 +372,7 @@ type UpperColoradoSectionSpec = {
   idealMin?: number;
   idealMax?: number;
   tooHigh?: number;
+  upperLimitSource?: 'aw-runnable';
   thresholdSource: River['profile']['thresholdSource'];
   difficulty: 'moderate' | 'hard';
   difficultyNotes: string;
@@ -400,6 +413,7 @@ const upperColoradoSectionRoute = (spec: UpperColoradoSectionSpec): River => ({
     idealMin: spec.idealMin,
     idealMax: spec.idealMax,
     tooHigh: spec.tooHigh,
+    upperLimitSource: spec.upperLimitSource,
     thresholdSource: spec.thresholdSource,
     thresholdSourceStrength: 'mixed',
     rainfallSensitivity: 'medium',
@@ -427,8 +441,9 @@ const upperColoradoSectionRoute = (spec: UpperColoradoSectionSpec): River => ({
     { id: `${spec.id}-take-out`, name: spec.takeOut.name, latitude: spec.takeOut.latitude, longitude: spec.takeOut.longitude, mileFromStart: spec.miles, segmentKind: 'transition', note: 'Use the documented endpoint ramp and leave the river before any downstream reach with different hazards or access rules.' },
   ],
   evidenceNotes: [
+    ...(spec.upperLimitSource ? [pumphouseHighNote] : []),
     { label: 'Named public corridor', value: `${spec.reach}; ${spec.distance}`, note: 'The current regional section guide identifies this as a distinct popular Upper Colorado section between named accesses.', sourceUrl: upperColoradoSectionsGuideUrl },
-    { label: 'Direct live gauge and flow gate', value: `${spec.gauge.siteName}; ${spec.tooLow} cfs minimum${spec.tooHigh ? `, ${spec.tooHigh} cfs maximum` : ''}`, note: 'USGS telemetry is on the same Upper Colorado River. Flow values are conservative planning cues, not a guarantee of safe runnable conditions.', sourceUrl: spec.thresholdSource.url },
+    { label: 'Direct live gauge and flow gate', value: `${spec.gauge.siteName}; ${spec.tooLow} cfs minimum${spec.tooHigh && !spec.upperLimitSource ? `, ${spec.tooHigh} cfs maximum` : ''}`, note: 'USGS telemetry is on the same Upper Colorado River. Flow values are conservative planning cues, not a guarantee of safe runnable conditions.', sourceUrl: spec.thresholdSource.url },
     { label: 'Lawful water access', value: `${spec.putIn.name} to ${spec.takeOut.name}`, note: spec.accessNote, sourceUrl: spec.sourceLinks[0]?.url },
     { label: 'Safety boundary', value: `${spec.difficulty} moving-water section; PFD, cold-water, rescue, weather, and wood checks required`, note: 'Current BLM guidance warns of dangerous rapids and changing access/parking conditions on the Upper Colorado corridor.', sourceUrl: upperColoradoRecreationBlmUrl },
     { label: 'Camping and logistics', value: spec.camping, note: 'Only designated or explicitly fee-based camping is included; no private-bank or dispersed camping is inferred.', sourceUrl: spec.sourceLinks[1]?.url },
@@ -461,7 +476,7 @@ const upperColoradoSectionRoutes: River[] = [
     putIn: { name: 'BLM Pumphouse Recreation Area Boat Ramp', latitude: 39.98727778, longitude: -106.50846667 },
     takeOut: { name: 'BLM Radium Recreation Area boat ramp', latitude: 39.95136, longitude: -106.55598 },
     gauge: { id: 'usgs-09058000', provider: 'usgs', siteId: '09058000', metric: 'discharge_cfs', unit: 'cfs', kind: 'direct', siteName: 'Colorado River near Kremmling, CO', detailUrl: upperColoradoUsgsDetailUrl, hydrographUrl: upperColoradoUsgsHydrographUrl },
-    thresholdModel: 'minimum-only', tooLow: 900,
+    thresholdModel: 'minimum-only', tooLow: 900, ...pumphouseHigh,
     thresholdSource: { label: 'Pumphouse section low-acceptable planning floor: 900 cfs at USGS 09058000', url: upperColoradoFlowEvidenceUrl, provider: 'american_whitewater' },
     difficulty: 'hard', difficultyNotes: 'Current section guidance rates the reach Class II–III, with Eye of the Needle as the principal named feature and larger holes above roughly 4,000 cfs.',
     camping: 'Designated BLM camping is available at Pumphouse and Radium by reservation/fee; both endpoints have developed river access. Do not infer on-river or private-bank camping.', campingClassification: 'endpoint_campground',
@@ -488,7 +503,7 @@ const upperColoradoSectionRoutes: River[] = [
     putIn: { name: 'BLM Radium Recreation Area boat ramp', latitude: 39.95136, longitude: -106.55598 },
     takeOut: { name: 'Rancho Del Rio fee river access', latitude: 39.8941534, longitude: -106.6075353 },
     gauge: { id: 'usgs-09058000', provider: 'usgs', siteId: '09058000', metric: 'discharge_cfs', unit: 'cfs', kind: 'direct', siteName: 'Colorado River near Kremmling, CO', detailUrl: upperColoradoUsgsDetailUrl, hydrographUrl: upperColoradoUsgsHydrographUrl },
-    thresholdModel: 'minimum-only', tooLow: 900,
+    thresholdModel: 'minimum-only', tooLow: 900, ...pumphouseHigh,
     thresholdSource: { label: 'Radium section low-acceptable planning floor: 900 cfs at USGS 09058000', url: upperColoradoFlowEvidenceUrl, provider: 'american_whitewater' },
     difficulty: 'hard', difficultyNotes: 'Current section guidance rates the reach Class II–III, including Red Eye and the named Class III Yarmony rapid. This is moving water for competent crews, not casual flatwater.',
     camping: 'Radium offers designated BLM campsites by reservation/fee. Rancho Del Rio is a private fee access and campground; confirm its current launch, parking, camping, and shuttle terms directly before relying on it.', campingClassification: 'endpoint_campground',
@@ -1284,7 +1299,7 @@ export const coloradoRoutes: River[] = [
     region: 'Upper Colorado River / Kremmling Field Office',
     routeType: 'whitewater',
     summary: 'A guarded approximately 15-mile Upper Colorado River reach from BLM’s Pumphouse Recreation Area to State Bridge Recreation Site. American Whitewater rates the named reach Class III; BLM confirms developed public endpoints and heavy use.',
-    statusText: 'Use direct USGS 09058000 Colorado River near Kremmling as the flow check. The station-linked conservative low-acceptable threshold is 900 cfs minimum-only; this is not a runnable guarantee or upper limit. Keep the route unavailable below 900 cfs and require current scouting, Class III competence, weather review, and a legal shuttle before launch.',
+    statusText: 'Use direct USGS 09058000 Colorado River near Kremmling as the flow check. Use 900 cfs as the low-water floor and skip above 5,800 cfs. Holes form at Eye of the Needle above 4,000 cfs. Keep the route unavailable below 900 cfs and require current scouting, Class III competence, weather review, and a legal shuttle before launch.',
     latitude: 39.98727778,
     longitude: -106.50846667,
     safetyProfile: {
@@ -1312,6 +1327,7 @@ export const coloradoRoutes: River[] = [
     profile: {
       thresholdModel: 'minimum-only',
       tooLow: 900,
+      ...pumphouseHigh,
       thresholdSource: {
         label: 'Pumphouse to State Bridge low-acceptable flow: 900 cfs at USGS 09058000',
         url: upperColoradoFlowEvidenceUrl,
@@ -1381,9 +1397,10 @@ export const coloradoRoutes: River[] = [
         note: 'BLM names the Pumphouse-to-State-Bridge public-use segment, and American Whitewater independently maps the exact reach as a 15-mile Class III run.',
         sourceUrl: upperColoradoAwUrl,
       },
+      pumphouseHighNote,
       {
         label: 'Direct live gauge and flow gate',
-        value: 'USGS 09058000; 900 cfs minimum-only',
+        value: '900 cfs minimum at USGS 09058000',
         note: 'USGS provides direct Colorado River near Kremmling telemetry. The CWCB/AW flow evidence reproduces 900 cfs as the low-acceptable Pumphouse-to-State-Bridge flow; the route remains unavailable below that floor and does not claim runnable conditions above it.',
         sourceUrl: upperColoradoFlowEvidenceUrl,
       },

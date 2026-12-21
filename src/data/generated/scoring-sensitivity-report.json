@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T13:26:01.561Z",
+  "generatedAt": "2026-12-21T15:01:05.759Z",
   "fixedEvaluationTime": "2026-06-15T12:00:00.000Z",
   "routeCount": 1535,
-  "scenarioCount": 33205,
+  "scenarioCount": 33253,
   "invariantFailureCount": 0,
   "findings": [
     {
@@ -4111,112 +4111,12 @@
   ],
   "comparison": {
     "baselineAvailable": true,
-    "addedRoutes": 11,
-    "removedRoutes": 1,
-    "changedScenarios": 9,
+    "addedRoutes": 0,
+    "removedRoutes": 0,
+    "changedScenarios": 0,
     "readinessChanges": 0,
-    "ratingChanges": 3,
-    "maxScoreDelta": 38
+    "ratingChanges": 0,
+    "maxScoreDelta": 0
   },
-  "baselineChanges": [
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "reference",
-      "scoreBefore": 48,
-      "scoreAfter": 86,
-      "scoreDelta": 38,
-      "ratingBefore": "No-go",
-      "ratingAfter": "Good",
-      "readinessBefore": "verify",
-      "readinessAfter": "verify"
-    },
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "cold-water",
-      "scoreBefore": 44,
-      "scoreAfter": 74,
-      "scoreDelta": 30,
-      "ratingBefore": "No-go",
-      "ratingAfter": "Fair",
-      "readinessBefore": "verify",
-      "readinessAfter": "verify"
-    },
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "missing-weather",
-      "scoreBefore": 48,
-      "scoreAfter": 74,
-      "scoreDelta": 26,
-      "ratingBefore": "No-go",
-      "ratingAfter": "Fair",
-      "readinessBefore": "withheld",
-      "readinessAfter": "withheld"
-    },
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "severe-weather",
-      "scoreBefore": 22,
-      "scoreAfter": 49,
-      "scoreDelta": 27,
-      "ratingBefore": "No-go",
-      "ratingAfter": "No-go",
-      "readinessBefore": "skip",
-      "readinessAfter": "skip"
-    },
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "boundary-0-left",
-      "scoreBefore": 41,
-      "scoreAfter": 24,
-      "scoreDelta": -17,
-      "ratingBefore": "No-go",
-      "ratingAfter": "No-go",
-      "readinessBefore": "skip",
-      "readinessAfter": "skip"
-    },
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "boundary-0-right",
-      "scoreBefore": 41,
-      "scoreAfter": 24,
-      "scoreDelta": -17,
-      "ratingBefore": "No-go",
-      "ratingAfter": "No-go",
-      "readinessBefore": "verify",
-      "readinessAfter": "verify"
-    },
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "adverse-trend-mild",
-      "scoreBefore": 29,
-      "scoreAfter": 37,
-      "scoreDelta": 8,
-      "ratingBefore": "No-go",
-      "ratingAfter": "No-go",
-      "readinessBefore": "skip",
-      "readinessAfter": "skip"
-    },
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "adverse-trend-rapid",
-      "scoreBefore": 21,
-      "scoreAfter": 29,
-      "scoreDelta": 8,
-      "ratingBefore": "No-go",
-      "ratingAfter": "No-go",
-      "readinessBefore": "skip",
-      "readinessAfter": "skip"
-    },
-    {
-      "routeSlug": "connecticut-river-turners-falls-bypass",
-      "scenarioId": "stale-gauge",
-      "scoreBefore": 48,
-      "scoreAfter": 49,
-      "scoreDelta": 1,
-      "ratingBefore": "No-go",
-      "ratingAfter": "No-go",
-      "readinessBefore": "withheld",
-      "readinessAfter": "withheld"
-    }
-  ]
+  "baselineChanges": []
 }

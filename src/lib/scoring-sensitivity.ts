@@ -1,10 +1,13 @@
 import type { River, GaugeReading, WeatherSnapshot, RiverScoreResult } from './types';
 import { callStateForDecision } from '@paddletoday/api-contract';
 import { scoreRiverCondition as score } from './scoring';
-import { kountze, usesKountzeStage, suwanneeLeg, flowPolicy } from '@paddletoday/api-contract';
+import { ponca, kountze, usesKountzeStage, suwanneeLeg, flowPolicy } from '@paddletoday/api-contract';
 
 // Isolate the primary curve in this sweep. Floods and evidence loss have dedicated tests.
 function scoreRiverCondition(args: Parameters<typeof score>[0]) {
+  if (args.river.slug === ponca.route && args.gauge) {
+    return score({ ...args, launchGauge: { ...args.gauge, sourceId: 'usgs-' + ponca.siteId, current: 400, dischargeNow: 400 } });
+  }
   if (usesKountzeStage(args.river.slug) && args.gauge) {
     const end = Date.parse(args.gauge.observedAt);
     return score({ ...args, stageEvidence: Array.from({ length: 4 }, (_, i) => ({
@@ -455,6 +458,10 @@ function thresholdGaugePoints(route: River): Array<{ id: string; value: number }
       { id: 'minimum-at', value: minimum },
       { id: 'minimum-above', value: minimum + step * 3 },
       { id: 'minimum-well-above', value: minimum + step * 10 },
+      ...(profile.upperLimitSource && profile.tooHigh != null ? [
+        { id: 'too-high', value: profile.tooHigh },
+        { id: 'above-too-high', value: profile.tooHigh + (route.gaugeSource.unit === 'ft' ? 0.01 : 1) },
+      ] : []),
     ];
   }
   const tooLow = finite(profile.tooLow);
