@@ -1,7 +1,9 @@
 import { loadRouteCatalog } from '../lib/deferred-route-catalog';
 import { routeOutlineNotice } from '../lib/route-outline';
 import { useQueryClient } from '@tanstack/react-query';
-import { isRouteLanding, routeAccessPoints, type RiverDetailApiResult } from '@paddletoday/api-contract';
+import { isRouteLanding, routeAccessPoints, routeSelectionFacts, type RiverDetailApiResult } from '@paddletoday/api-contract';
+import { compactPaddleTime } from '../lib/route-facts';
+import { selectionLabels } from './detail-format';
 import { useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { riverGeometryQueryOptions, useRiverGeometryQuery } from '../api/queries';
@@ -34,6 +36,13 @@ export function useDetailAccess({
   const linkedTakeOut = accessPoints.find(point => point.id && point.id === params.takeout);
   const validDeepLink = linkedPutIn && linkedTakeOut && linkedPutIn.mileFromStart < linkedTakeOut.mileFromStart;
   const needsReview = hasSelection && !validDeepLink;
+  const segmentLine = useMemo(() => {
+    if (!detail || !validDeepLink) return null;
+    const facts = routeSelectionFacts(detail.river, routePoints, linkedPutIn.id, linkedTakeOut.id);
+    if (facts.fullRoute) return null;
+    const { distanceLabel, paddleTime } = selectionLabels(facts);
+    return `Selected segment · ${facts.distanceMiles ? distanceLabel : 'Distance unknown'} · ${compactPaddleTime(paddleTime)}`;
+  }, [detail, validDeepLink, routePoints, linkedPutIn, linkedTakeOut]);
   const selectedPutInAccess = needsReview ? undefined : linkedPutIn ?? accessPoints[0];
   const selectedTakeOutAccess = needsReview ? undefined : linkedTakeOut ?? accessPoints.at(-1);
   const selectedPutInId = selectedPutInAccess?.id ?? null;
@@ -70,7 +79,7 @@ export function useDetailAccess({
   }, [canWarmAccess, detail, geometry, selectedPutIn, selectedTakeOut, snapAccessSpan]);
 
   return {
-    routePoints, accessPoints, landmarks, hasSelection, validDeepLink, needsReview,
+    routePoints, accessPoints, landmarks, hasSelection, validDeepLink, needsReview, segmentLine,
     selectedPutIn, selectedTakeOut, selectedPutInAccess, selectedTakeOutAccess, selectedPutInId, selectedTakeOutId,
     snapAccessSpan,
   };

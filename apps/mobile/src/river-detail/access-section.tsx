@@ -21,7 +21,7 @@ import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { LogisticsPanel, LogisticsBulletList, TripPlanningCard } from './route-facts';
 import { MetricPill } from './detail-header';
-import { capitalize } from './detail-format';
+import { capitalize, selectionLabels } from './detail-format';
 import { DetailAccessMap } from './access-map';
 import { type useDetailAccess } from './use-detail-access';
 
@@ -194,9 +194,9 @@ function AccessPlanner({
 
   const selectedPutIn = points.find((point) => point.id === selectedPutInId) ?? points[0];
   const selectedTakeOut = points.find((point) => point.id === selectedTakeOutId) ?? points[points.length - 1];
-  const { distanceMiles, minutes, timeLabel } = routeSelectionFacts(detail.river, routeAccessPoints(detail.river), selectedPutIn.id, selectedTakeOut.id);
-  const distanceLabel = distanceMiles ? formatSegmentDistance(distanceMiles) : 'Unknown';
-  const paddleTime = minutes && timeLabel ? timeLabel : 'Time unknown';
+  const { distanceLabel, paddleTime } = selectionLabels(
+    routeSelectionFacts(detail.river, routeAccessPoints(detail.river), selectedPutIn.id, selectedTakeOut.id),
+  );
   const takeOutOptions = points.filter((point) => point.mileFromStart > selectedPutIn.mileFromStart);
 
   return (
@@ -261,12 +261,4 @@ function AccessMetrics({
     {paddleTime ? <Text style={styles.accessPlannerRoute}>Selected paddle time: {normalizeApiText(paddleTime)}</Text> : null}
     </>
   );
-}
-
-function formatSegmentDistance(distance: number) {
-  if (!Number.isFinite(distance) || distance <= 0) {
-    return '0 mi';
-  }
-
-  return `${distance.toFixed(distance >= 10 ? 0 : 1).replace(/\.0$/, '')} mi`;
 }

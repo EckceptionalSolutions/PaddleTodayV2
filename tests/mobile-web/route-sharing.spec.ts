@@ -17,6 +17,8 @@ for (const kind of ['slug', 'coordinate']) {
     expect(await page.evaluate(() => localStorage.getItem('paddletoday:pending-launch-target:v1')))
       .toBe(path + '?' + pair);
     await proceed.click();
+    await expect(page.getByText(/^Selected segment · 3\.4 mi · 1h 7m–1h 34m/)).toBeInViewport();
+    await expect(page.getByText('Baldwin Lake carry-in to Lexington Avenue access', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
     await expect(page.getByRole('button', { name: /^Select Put-in, currently / }))
       .toHaveAccessibleName('Select Put-in, currently Baldwin Lake carry-in');
@@ -32,6 +34,26 @@ test('an incomplete shared route still needs landing review after welcome', asyn
   await page.goto('/river/' + fixture.result.river.slug + '?putin=baldwin-lake');
   await page.getByRole('button', { name: 'Explore PaddleToday', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Review published access' }).first()).toBeVisible();
+  await expect(page.getByText(/^Selected segment ·/)).toHaveCount(0);
+});
+
+test('a linked full route keeps its original estimates', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: fixture }));
+  await page.goto('/river/' + fixture.result.river.slug + '?putin=peltier-lake&takeout=long-lake');
+  await expect(page.getByText(/^Full route · 15\.2 mi.*5h–7h/)).toBeVisible();
+  await expect(page.getByText(/^Selected segment ·/)).toHaveCount(0);
+});
+
+test('a segment without a bounded estimate never borrows the full trip time', async ({ page }) => {
+  const detail = structuredClone(fixture);
+  detail.result.river.estimatedPaddleTime = '5+ hours';
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: detail }));
+  await page.goto('/river/' + fixture.result.river.slug + '?putin=baldwin-lake&takeout=lexington-avenue');
+  await expect(page.getByText('Selected segment · 3.4 mi · Time unknown', { exact: true })).toBeVisible();
 });
 
 for (const outcome of ['cancel', 'unavailable']) {
@@ -103,6 +125,9 @@ test('changing the segment invalidates an old share result and the next copy use
   await share.click();
   await expect(copy).toBeVisible();
   await expect(copy).toHaveValue(/Baldwin Lake carry-in/);
+  await expect(copy).toHaveValue(/Selected segment · 9\.5 mi · 3h 8m–4h 23m/);
+  await expect(copy).toHaveValue(/Full route · Peltier Lake to Long Lake · Easy difficulty/);
+  await expect(copy).not.toHaveValue(/15\.2 mi|5h–7h/);
   await expect(copy).toHaveValue(/putin=baldwin-lake/);
   const lines = (await copy.inputValue()).split('\n');
   const appLink = new URL(lines.find(line => line.startsWith('Open in app: '))!.slice('Open in app: '.length));
