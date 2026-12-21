@@ -1,3 +1,7 @@
+import { readFileSync } from 'node:fs';
+import { suwanneeLeg } from '@paddletoday/api-contract';
+import { availableGpxSegments } from '../../lib/gpx-segments';
+import { shuttleDirections, accessDirectionsHref } from '../../lib/trip-actions';
 import { describe, expect, it } from 'vitest';
 import { floridaSuwanneeRoutes } from './florida-suwannee';
 import { rivers } from '../rivers';
@@ -21,4 +25,18 @@ describe('Florida Suwannee starter routes', () => {
     expect(floridaSuwanneeRoutes.every(route => rivers.some(candidate => candidate.id === route.id))).toBe(true);
     expect(auditRouteSafety(floridaSuwanneeRoutes)).toEqual([]);
   });
+});
+
+it('offers a connected GPX and suppresses road directions to camp landings', () => {
+  for (const river of rivers.filter(r => suwanneeLeg(r.slug))) {
+    const { slug, putIn, takeOut } = river;
+    const leg = suwanneeLeg(slug)!;
+    const feature = JSON.parse(readFileSync('public/data/canonical-river-geometries/routes/' + slug + '.json', 'utf8'));
+    expect(availableGpxSegments(river, feature), slug).toContainEqual([slug + '-put-in', slug + '-take-out']);
+    expect(!!accessDirectionsHref(putIn)).toBe(!leg.fromCamp);
+    expect(!!accessDirectionsHref(takeOut)).toBe(!leg.toCamp);
+    expect(!!shuttleDirections(putIn, takeOut).google).toBe(!leg.fromCamp && !leg.toCamp);
+    expect(!!river.accessPoints?.at(-1)?.noVehicleAccess).toBe(leg.toCamp);
+    expect(!!river.accessPoints?.[0].noVehicleAccess).toBe(leg.fromCamp);
+  }
 });

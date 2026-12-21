@@ -1,4 +1,4 @@
-import { flowPolicy, flowCheckExpired, applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, hasRouteAccessRules } from '@paddletoday/api-contract';
+import { suwanneeLeg, flowPolicy, flowCheckExpired, applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, hasRouteAccessRules } from '@paddletoday/api-contract';
 import { routeInventory } from '../data/rivers';
 import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
@@ -159,7 +159,7 @@ const normalizedWeekends = new WeakMap<WeekendSummarySnapshot, Partial<Record<St
 
 export async function scoreRoutesForSnapshot(concurrency: number) {
   const routes = listScoredRivers();
-  const upstream = routes.flatMap(route => flowPolicy(route.slug)?.upstream ?? []);
+  const upstream = routes.flatMap(route => suwanneeLeg(route.slug)?.stations.map(s => s.siteId) ?? flowPolicy(route.slug)?.upstream ?? []);
   await prepareSnapshotGauges(routes.map(route => route.gaugeSource), upstream);
   const results = await getAllRiverScores({ concurrency, failOnGaugeDeferral: true });
   assertScoredCatalogCoverage(routes.map(route => route.slug), results.map(result => result.river.slug));

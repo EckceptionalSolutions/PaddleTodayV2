@@ -148,11 +148,11 @@ export function ExploreRouteDrawer({
                 disabled={!selectedDirectionsUrl}
                 onPress={() => selectedDirectionsUrl ? void openExternalUrl(selectedDirectionsUrl, 'Directions') : undefined}
                 accessibilityRole="button"
-                accessibilityLabel={`Directions to ${selectedPutIn?.name ?? selectedRiver.river.name} put-in`}
+                accessibilityLabel={selectedPutIn?.noVehicleAccess ? `Locate ${selectedPutIn.name} on map` : `Directions to ${selectedPutIn?.name ?? selectedRiver.river.name} put-in`}
               >
                 <MaterialCommunityIcons name="directions" color={selectedDirectionsUrl ? colors.accent : colors.textMuted} size={18} />
                 <Text style={[styles.mapDirectionsText, selectedDirectionsUrl ? null : styles.mapDirectionsTextDisabled]} numberOfLines={1}>
-                  Directions
+                  {selectedPutIn?.noVehicleAccess ? 'Map pin' : 'Directions'}
                 </Text>
               </Pressable>
               <Pressable

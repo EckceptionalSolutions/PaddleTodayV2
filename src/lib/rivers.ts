@@ -10,8 +10,8 @@ import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
 import { UsgsQuotaDeferred } from './usgs-quota';
 import { isReviewedWaterStation, winterEnabled } from './winter-rating';
-import { flowPolicy } from '@paddletoday/api-contract';
-import { fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
+import { flowPolicy, suwanneeLeg } from '@paddletoday/api-contract';
+import { fetchStageSample, fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot } from './weather';
 import { mapWithConcurrency } from './async-concurrency';
@@ -229,7 +229,8 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<Ri
   const source = river.gaugeSource;
   const winterSource = winterEnabled(river.slug) && source.provider === 'usgs' && source.kind === 'direct';
   const policy = flowPolicy(river.slug);
-  const [gauge, weather, stationEvidence, flowEvidence] = await Promise.all([
+  const leg = suwanneeLeg(river.slug);
+  const [gauge, weather, stationEvidence, flowEvidence, stages] = await Promise.all([
     getCachedGaugeReading(river).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return null;
@@ -240,6 +241,10 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<Ri
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return { siteId: site, samples: [] };
     }))).then(([primary, upstream]) => ({ primary, upstream })) : undefined,
+    leg ? Promise.all(leg.stations.map(({siteId}) => fetchStageSample(siteId).catch(error => {
+      if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
+      return undefined;
+    }))) : undefined,
   ]);
 
   return scoreRiverCondition({
@@ -247,6 +252,7 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<Ri
     gauge,
     weather,
     flowEvidence,
+    stageEvidence: stages?.filter(sample => sample !== undefined),
     independentWater: isReviewedWaterStation(river, source.id) ? stationEvidence?.water : undefined,
     independentIce: stationEvidence?.iceObservedAt,
   });

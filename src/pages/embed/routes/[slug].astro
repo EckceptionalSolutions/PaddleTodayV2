@@ -2,7 +2,7 @@
 import { listRivers } from '../../../lib/rivers';
 import { getRoutePreviewPhoto } from '../../../data/route-gallery';
 import { routeEmbedPlanUrl, routeEmbedBrandUrl } from '../../../lib/route-embed';
-import { flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
+import { suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
 import WeatherIcon from '../../../components/embed/WeatherIcon.astro';
 import BrandLockup from '../../../components/BrandLockup.astro';
 
@@ -11,6 +11,7 @@ export function getStaticPaths() {
 }
 const { river } = Astro.props;
 const policy = flowPolicy(river.slug);
+const leg = suwanneeLeg(river.slug);
 const photo = getRoutePreviewPhoto(river);
 const planning = river.scoreEligibility === 'planning';
 const origin = Astro.site?.origin ?? 'https://paddletoday.com';
@@ -69,6 +70,12 @@ const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.
         <p class="embed-band-unavailable" data-band-unavailable>{planning ? 'No calibrated water-level range for this trip.' : 'Checking the route’s water-level guidance…'}</p>
         </section>
         </div>
+        {leg && <aside class="embed-flow" aria-label="River access and stage">
+          <strong data-stage-warning>{leg.warning}</strong>
+          <p data-stage-reason aria-live="polite">Checking river levels...</p>
+          <a href="https://www.floridastateparks.org/parks-and-trails/suwannee-river-wilderness-trail" target="_blank" rel="noopener nofollow">Check trail closures</a>
+          <span data-stage-readings></span>
+        </aside>}
         {policy && <aside class="embed-flow" aria-label="River hazards">
           <strong>{policy.hazard}</strong>
           <p data-flow-reason aria-live="polite">Checking both gauges...</p>

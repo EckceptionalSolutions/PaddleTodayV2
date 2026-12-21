@@ -3208,7 +3208,7 @@ function mapQueryUrl(point) {
 }
 
 function appleDirectionsUrl(putIn, takeOut) {
-  if (!hasCoordinates(putIn) || !hasCoordinates(takeOut)) {
+  if (putIn?.noVehicleAccess || takeOut?.noVehicleAccess || !hasCoordinates(putIn) || !hasCoordinates(takeOut)) {
     return null;
   }
 
@@ -3216,7 +3216,7 @@ function appleDirectionsUrl(putIn, takeOut) {
 }
 
 function googleDirectionsUrl(putIn, takeOut) {
-  if (!hasCoordinates(putIn) || !hasCoordinates(takeOut)) {
+  if (putIn?.noVehicleAccess || takeOut?.noVehicleAccess || !hasCoordinates(putIn) || !hasCoordinates(takeOut)) {
     return null;
   }
 

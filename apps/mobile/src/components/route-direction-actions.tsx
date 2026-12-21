@@ -7,6 +7,7 @@ import { useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 
 export interface RouteDirectionPoint {
+  noVehicleAccess?: boolean;
   name: string;
   latitude?: number | null;
   longitude?: number | null;
@@ -50,7 +51,7 @@ export function RouteDirectionActions({
     }
   }
 
-  if (!hasCoordinates(putIn) || !hasCoordinates(takeOut)) {
+  if (putIn?.noVehicleAccess || takeOut?.noVehicleAccess || !hasCoordinates(putIn) || !hasCoordinates(takeOut)) {
     return null;
   }
 

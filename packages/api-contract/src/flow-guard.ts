@@ -1,4 +1,9 @@
+import { suwanneeLeg, type StageSample } from './suwannee';
+
+export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360 } as const;
+
 export interface FlowGuard {
+  stages?: StageSample[];
   station: string;
   observedAt?: string;
   cfs?: number;
@@ -39,7 +44,18 @@ export function assessmentDeadline(item: Timed) {
 }
 
 export function flowCheckExpired(item: Timed, now: number) {
-  const policy = flowPolicy(item.river?.slug ?? item.slug);
+  const slug = item.river?.slug ?? item.slug;
+  const leg = suwanneeLeg(slug);
+  if (leg) {
+    const guard = item.flowGuard;
+    if (!guard || guard.station !== '02315500' || !(Date.parse(guard.validUntil) > now)) return true;
+    if (guard.action === 'skip' || guard.action === 'incomplete') return false;
+    if (!['clear','review'].includes(guard.action) || !Array.isArray(guard.stages)) return true;
+    return ['02315500', ...leg.stations.map(s => s.siteId)].some(id =>
+      guard.stages!.filter(s => s.siteId === id && Number.isFinite(s.value) && Date.parse(s.observedAt) <= now &&
+        Date.parse(s.observedAt) + GAUGE_STALE_MINUTES.usgs * 60000 > now).length !== 1);
+  }
+  const policy = flowPolicy(slug);
   if (!policy) return false;
   const check = item.flowGuard;
   if (!check || check.station !== policy.upstream || !(Date.parse(check.validUntil) > now)) return true;

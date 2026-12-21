@@ -1,4 +1,4 @@
-import { flowPolicy } from '@paddletoday/api-contract';
+import { flowPolicy, suwanneeLeg } from '@paddletoday/api-contract';
 import { research } from './sources.mjs';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
@@ -38,12 +38,14 @@ export function catalog() {
         const trip = riverTripDetails[slug];
         const profile = r.profile;
         const policy = flowPolicy(slug);
+        const suwannee = suwanneeLeg(slug);
         lead.routes.push({
           catalogHash: createHash('sha256')
-            .update(JSON.stringify(policy ? [r, trip, policy] : [r, trip]))
+            .update(JSON.stringify(suwannee ? [r, trip, suwannee] : policy ? [r, trip, policy] : [r, trip]))
             .digest('hex'),
           facts: {
             ...(policy && { policy }),
+            ...(suwannee && { suwannee }),
             start: trip?.putIn ?? r.putIn,
             end: trip?.takeOut ?? r.takeOut,
             distance: trip?.logistics?.distanceLabel,
@@ -77,7 +79,7 @@ export function catalog() {
   return [...leads.values()];
 }
 
-async function checkCard(browser, r, dir) {
+export async function checkCard(browser, r, dir) {
   const page = await browser.newPage({
     viewport: { width: 395, height: 800 },
     deviceScaleFactor: 1,
@@ -119,7 +121,20 @@ async function checkCard(browser, r, dir) {
     );
     const policy = r.facts?.policy;
     const flowGuard = data?.flowGuard;
-    const flowVerified =
+    const leg = r.facts?.suwannee;
+    const warningVisible = async () => !leg || (await page.locator('[data-stage-warning]').isVisible()
+      && (await text('[data-stage-warning]')) === leg.warning
+      && (await page.locator('[data-stage-readings]').isVisible()));
+    const levels = leg && (await warningVisible()) ? await text('[data-stage-readings]') : '';
+    const flowVerified = leg ? (
+      !!levels && flowGuard?.station === '02315500' &&
+      flowGuard.action !== 'incomplete' &&
+      flowGuard.stages?.some(s => s.siteId === '02315500' && s.value === data.gauge?.current) &&
+      leg.stations.every(station => {
+        const stage = flowGuard.stages.find(s => s.siteId === station.siteId);
+        return stage && levels.includes(station.name + ' ' + (stage.value + station.offset).toFixed(2) + ' ft NAVD88');
+      })
+    ) :
       !!policy &&
       flowGuard?.station === policy.upstream &&
       Number.isFinite(flowGuard.cfs) &&
@@ -135,7 +150,7 @@ async function checkCard(browser, r, dir) {
     await page.setViewportSize({ width: 1280, height: 900 });
     const desktop = await layoutOK();
     return {
-      ...(policy && { flowVerified, flowGuard }),
+      ...((policy || leg) && { flowVerified: flowVerified && await warningVisible(), flowGuard }),
       mobile,
       desktop,
       routeLink,
