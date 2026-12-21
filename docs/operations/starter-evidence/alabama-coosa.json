@@ -26,7 +26,7 @@
     {
       "family": "USGS",
       "method": "Direct gauge relationship",
-      "result": "USGS 02411600 is the current stage station at Coosa River at Wetumpka and is used for the selected tailwater and downtown reach."
+      "result": "USGS 02411600 reports only stage. USGS 02411590 at Highway 14, between Corn Creek Park and Gold Star Park, reports discharge under parameter 00060."
     },
     {
       "family": "Wikimedia Commons",
@@ -40,8 +40,10 @@
     }
   ],
   "thresholdEvidence": {
-    "station": "02411600",
-    "metric": "gage_height_ft",
+    "reviewedAt": "2026-12-21",
+    "station": "02411590",
+    "stationUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-02411590/",
+    "metric": "discharge_cfs",
     "minimum": 2000,
     "idealMin": 4000,
     "idealMax": 6000,
@@ -49,7 +51,7 @@
     "model": "two-sided",
     "strength": "official",
     "source": "https://www.wetumpkaal.gov/DocumentCenter/View/722/Coosa-River-Whitewater-Map-PDF?bidId=",
-    "reachApplicability": "The city whitewater map describes the Jordan Dam-to-Wetumpka tailwater using 2,000, 4,000, 6,000 and 10,000 cfs flow cues. The selected 4,000–6,000 cfs preferred band is conservative planning guidance; verify same-day stage, release and trend."
+    "reachApplicability": "The city whitewater map describes the Jordan Dam-to-Wetumpka tailwater using 2,000, 4,000, 6,000 and 10,000 cfs flow cues. The selected 4,000–6,000 cfs preferred band is conservative planning guidance; the release schedule describes the dam and flow changes take time to reach Highway 14."
   },
   "endpointAudit": {
     "routeCount": 3,
@@ -64,7 +66,7 @@
     "River-specific public-domain gallery entry assigned to coosa-river-alabama."
   ],
   "pending": [
-    "Confirm current Alabama Power release, USGS stage trend, City of Wetumpka parking and access, water temperature, weather, road conditions and any event or closure notice before deployment.",
+    "Confirm current Alabama Power release, USGS discharge trend, City of Wetumpka parking and access, water temperature, weather, road conditions and any event or closure notice before deployment.",
     "Run the full production build and scoped coordinate audit after the new canonical route geometries are generated."
   ]
 }
