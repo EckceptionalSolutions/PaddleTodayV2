@@ -196,11 +196,25 @@ export const routeCorridorDefinitions: RouteCorridorDefinition[] = [
     slugPrefix: 'woonasquatucket-river-',
     segmentEdges: [],
   },
+  // Only the two documented legs can be combined. Keep the rest of the trail independent.
+  {
+    corridorId: 'fl-white-springs-outpost',
+    label: 'White Springs to Outpost via Woods Ferry',
+    continuityStatus: 'verified',
+    canonicalSlug: 'suwannee-river-white-springs-outpost',
+    slugs: ['suwannee-river-white-springs-outpost'],
+    segmentEdges: [
+      { fromId: 'suwannee-river-white-springs-outpost-put-in', toId: 'suwannee-river-white-springs-outpost-woods-ferry', status: 'verified' },
+      { fromId: 'suwannee-river-white-springs-outpost-woods-ferry', toId: 'suwannee-river-white-springs-outpost-take-out', status: 'verified' },
+    ],
+  },
   {
     corridorId: 'fl-suwannee-wilderness-trail',
     label: 'Suwannee River Wilderness Trail section family',
     continuityStatus: 'condition-family',
-    slugPrefix: 'suwannee-river-',
+    slugs: routeInventory
+      .filter(route => route.slug.startsWith('suwannee-river-') && route.slug !== 'suwannee-river-white-springs-outpost')
+      .map(route => route.slug),
     segmentEdges: [],
   },
   {

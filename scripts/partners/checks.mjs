@@ -258,20 +258,22 @@ test('Bergheim separates the public route from independently verified commercial
   assert.equal(qualification(route, saved).state, 'Expired');
 });
 
-test('Suwannee requires separate overnight evidence even for exact endpoints', () => {
-  const route = structuredClone(lead.routes[0]);
-  route.slug = 'suwannee-river-spirit-suwannee-state-park';
-  route.source = 'https://www.suwanneeoutpost.com/overnight-trips';
-  route.check.flowVerified = true;
-  route.check.flowGuard = { validUntil: new Date(Date.now() + 3600000).toISOString() };
-  const input = { ...assessment };
-  for (const key of ['boarding', 'limits', 'season', 'pickup'])
-    input[key] = { ...assessment.access, links: [route.source] };
-  assert.throws(() => recordReview(route, input), /rating/);
-  input.overnight = { ...assessment.access, rating: 'Review' };
-  const saved = recordReview(route, input);
-  assert.equal(qualification(route, saved).routeQuality, 'Pass');
-  assert.equal(qualification(route, saved).state, 'Review');
-  route.check.flowVerified = false;
-  assert.equal(qualification(route, saved).routeQuality, 'Review');
-});
+for (const slug of ['suwannee-river-spirit-suwannee-state-park', 'suwannee-river-white-springs-outpost']) {
+  test(slug + ' requires separate overnight and operator evidence even for exact endpoints', () => {
+    const route = structuredClone(lead.routes[0]);
+    route.slug = slug;
+    route.source = 'https://www.suwanneeoutpost.com/overnight-trips';
+    route.check.flowVerified = true;
+    route.check.flowGuard = { validUntil: new Date(Date.now() + 3600000).toISOString() };
+    const input = { ...assessment };
+    for (const key of ['boarding', 'limits', 'season', 'pickup'])
+      input[key] = { ...assessment.access, links: [route.source] };
+    assert.throws(() => recordReview(route, input), /rating/);
+    input.overnight = { ...assessment.access, rating: 'Review' };
+    const saved = recordReview(route, input);
+    assert.equal(qualification(route, saved).routeQuality, 'Pass');
+    assert.equal(qualification(route, saved).state, 'Review');
+    route.check.flowVerified = false;
+    assert.equal(qualification(route, saved).routeQuality, 'Review');
+  });
+}

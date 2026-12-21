@@ -2,6 +2,7 @@ export interface RiverOutfitter {
   name: string;
   url: string;
   service: string;
+  serviceByRoute?: Partial<Record<string, string>>;
   /** Only list trips where the described service is documented. */
   routes: string[];
   /** Additional evidence for service boundaries or landing names. */
@@ -5170,7 +5171,10 @@ export const riverOutfitterReviews: Record<string, RiverReview> = {
       name: 'Suwannee River Outpost',
       url: 'https://www.suwanneeoutpost.com/overnight-trips',
       service: 'The Outpost lists overnight trips from White Springs to the Music Park and from the Music Park to the state park or Branford. Holton Creek River Camp and the state park campground are closed. Confirm legal stops, shuttle endpoints and seasonal availability. River camps have no guest vehicle access.',
-      routes: ['suwannee-river-wayside-woods-ferry', 'suwannee-river-woods-ferry-spirit', 'suwannee-river-spirit-suwannee-state-park', 'suwannee-river-suwannee-state-park-dowling-park', 'suwannee-river-dowling-lafayette-blue', 'suwannee-river-lafayette-blue-peacock-slough', 'suwannee-river-peacock-slough-adams-tract', 'suwannee-river-spirit-dowling-park', 'suwannee-river-spirit-lafayette-blue', 'suwannee-river-spirit-adams-tract', 'suwannee-river-state-park-lafayette-blue', 'suwannee-river-state-park-adams-tract', 'suwannee-river-dowling-peacock-slough', 'suwannee-river-dowling-adams-tract'],
+      serviceByRoute: {
+        'suwannee-river-white-springs-outpost': 'The Outpost offers this 22.5-mile overnight and shuttle service. Meet inside the Music Park for a ride to Wayside Park, then paddle back via Woods Ferry. Reserve the camp separately and confirm parking and departure times.',
+      },
+      routes: ['suwannee-river-white-springs-outpost', 'suwannee-river-wayside-woods-ferry', 'suwannee-river-woods-ferry-spirit', 'suwannee-river-spirit-suwannee-state-park', 'suwannee-river-suwannee-state-park-dowling-park', 'suwannee-river-dowling-lafayette-blue', 'suwannee-river-lafayette-blue-peacock-slough', 'suwannee-river-peacock-slough-adams-tract', 'suwannee-river-spirit-dowling-park', 'suwannee-river-spirit-lafayette-blue', 'suwannee-river-spirit-adams-tract', 'suwannee-river-state-park-lafayette-blue', 'suwannee-river-state-park-adams-tract', 'suwannee-river-dowling-peacock-slough', 'suwannee-river-dowling-adams-tract'],
       sources: ['https://www.suwanneeoutpost.com/rentals-and-shuttles'],
     }],
   },

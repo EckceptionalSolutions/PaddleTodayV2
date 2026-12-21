@@ -219,7 +219,7 @@ function stageInput(route: typeof river, value = 55) {
 }
 
 it('limits Suwannee changes to the audited trips and preserves access flags on the public API', () => {
-  expect(corridor).toHaveLength(14);
+  expect(corridor).toHaveLength(15);
   expect(corridor.filter(r => suwanneeLeg(r.slug)?.overnightConflict)).toHaveLength(4);
   for (const r of corridor) {
     const leg = suwanneeLeg(r.slug)!;

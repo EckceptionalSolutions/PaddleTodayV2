@@ -310,6 +310,7 @@ export const endpointBoundedNamedRoutes = new Set([
   'ichetucknee-river-dampiers-south-takeout',
   'suwannee-river-stephen-foster-woods-ferry',
   'suwannee-river-wayside-woods-ferry',
+  'suwannee-river-white-springs-outpost',
   'suwannee-river-woods-ferry-spirit',
   'suwannee-river-stephen-foster-spirit',
   'suwannee-river-gibson-suwannee-state-park',
