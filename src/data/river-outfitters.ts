@@ -1981,11 +1981,11 @@ export const riverOutfitterReviews: Record<string, RiverReview> = {
     }],
   },
   'guadalupe-river': {
-    reviewedOn: '2026-11-24',
+    reviewedOn: '2026-12-20',
     outfitters: [{
       name: 'Bergheim Campground & River Outfitter',
       url: 'https://bergheimcampground.com/',
-      service: 'Rent a canoe or kayak for the FM 3351 to Guadalupe River State Park float. The outfitter also shuttles personal boats and asks paddlers to confirm state park pickups on busy weekends.',
+      service: 'Confirm the eight-mile canoe or kayak trip to Guadalupe River State Park, boarding and pickup. Arrange personal boats ahead. Weekend and holiday shuttles may be cancelled due to park entry delays.',
       routes: ['guadalupe-river-fm3351-state-park'],
     }],
   },

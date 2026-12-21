@@ -1,3 +1,4 @@
+import { flowCheckExpired, type FlowGuard } from './flow-guard';
 import type { DataFreshness, RiverDetailApiResult, RiverSummaryApiItem } from './index';
 import type { DecisionReadinessStatus } from './today-board';
 
@@ -24,11 +25,13 @@ export function staleSnapshotReadiness<T extends { status: DecisionReadinessStat
 export const WEATHER_STALE_MINUTES = 180;
 export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360 } as const;
 
-export function assessmentExpired(route: { winterValidUntil?: string }, now = Date.now()) {
-  return route.winterValidUntil !== undefined && !(Date.parse(route.winterValidUntil) > now);
+export function assessmentExpired(route: CurrentCallEvidence, now = Date.now()) {
+  return flowCheckExpired(route, now) || (route.winterValidUntil !== undefined && !(Date.parse(route.winterValidUntil) > now));
 }
 
 export type CurrentCallEvidence = {
+  river?: { slug?: string };
+  flowGuard?: FlowGuard;
   winterValidUntil?: string;
   readiness?: { status?: string };
   liveData?: {

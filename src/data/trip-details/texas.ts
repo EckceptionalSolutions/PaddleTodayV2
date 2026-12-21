@@ -460,22 +460,22 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "logistics": {
       "distanceLabel": "About 7.8 mi",
-      "estimatedPaddleTime": "About 3 hr to 5 hr at ordinary levels, longer if scouting, low-water dragging, Edge Falls Road debris, wind, or shuttle delays stack up",
-      "shuttle": "Stage Guadalupe River State Park first, then drive back to FM 3351 / Bergheim. Confirm state-park day-use entry or camping reservations, inspect the park landing, and use only the AW-described FM 3351 public highway-easement access or a separately arranged Bergheim Campground access plan.",
+      "estimatedPaddleTime": "About 3 hr to 5 hr of paddling at ordinary levels. Allow extra time for scouting, low water, park entry and shuttle delays.",
+      "shuttle": "Check park closures, reserve entry and inspect the right-bank take-out first. For a self-shuttle, confirm legal parking at both ends. For Bergheim, confirm fees, boarding and pickup in advance. Personal boats require prior arrangements. Weekend and holiday shuttles can be cancelled if park entry is delayed.",
       "permits": "No route-specific paddling permit is published. Normal Guadalupe River State Park entry or camping fees may apply at the take-out. Follow Texas boating and PFD rules, posted bridge and park rules, and current access signs.",
       "camping": "Use Guadalupe River State Park as the endpoint campground or basecamp if you have a valid reservation or day-use plan. Do not infer legal camping from private banks, gravel bars, Edge Falls Road, or the FM 3351 highway-easement access.",
       "campingClassification": "endpoint_campground",
-      "summary": "Launch at FM 3351 / Bergheim and take out at Guadalupe River State Park for the upstream Upper Guadalupe day run. Use USGS 08167500 near Spring Branch with TRPA's conservative Upper Guadalupe range, then make a same-day call on visible level, Edge Falls Road debris, private-bank limits, and storm risk.",
+      "summary": "Paddle downstream from FM 3351 to the right-bank park exit. Scout Edge Falls Road early. The public launch pin and park landing are not confirmed commercial meeting points.",
       "accessCaveats": [
-        "American Whitewater publishes FM 3351 and Guadalupe River State Park as access anchors. Treat these as arrival points, then follow current signs, traffic, parking, and safe-bank conditions for the exact water entry or exit.",
+        "Bergheim check-in is at 103 White Water Road, Boerne. Confirm the eight-mile canoe or kayak trip. The 3.8-mile tube trip ends at Edge Falls. The separate TPWD trail starts at the park about 600 m from the mapped landing.",
         "FM 3351 public access is described as river-left highway-easement access via a dirt or gravel road. If that access is posted, blocked, or unsafe, skip the route instead of inventing a private-bank launch.",
         "Guadalupe River State Park access is fee-controlled and can reach capacity. Reserve day-use or camping passes when needed and confirm current park river access before leaving the shuttle.",
         "The Spring Branch gauge is downstream of the state-park take-out and is used as an Upper Guadalupe flow check, not as a substitute for scouting the FM 3351 launch, Edge Falls Road, and the park landing."
       ],
       "watchFor": [
         "Rock Pile and Dog Leg Class II rock-garden rapids in the upper miles, especially when the gauge is near the low side or rising.",
-        "Edge Falls Road low-water crossing around mile 3.6; American Whitewater says it can clog with debris and records an entrapment drowning history there.",
-        "Flows near or below about 100 cfs, when the TRPA Upper Guadalupe minimum is not met and exposed limestone, dragging, or private-bank portage choices become more likely.",
+        "Edge Falls Road at mile 3.6 has a history of fatal entrapment. Scout for debris well upstream. Skip if safe passage or a legal, safe portage is uncertain. Private banks limit exits.",
+        "Below 200 cfs at Spring Branch, skip this recreational trip. Exposed limestone and dragging can leave you without a clear path.",
         "High or rising water after storms, when Hill Country current, strainers, crossings, and low banks can change quickly.",
         "Private-property boundaries, limited exits, hot-weather exposure, crowded state-park access, and the temptation to continue below the state park without the separate TPWD route plan."
       ]
@@ -497,7 +497,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
         "longitude": -98.4858,
         "mileFromStart": 7.8,
         "segmentKind": "creek",
-        "note": "American Whitewater access anchor for the state-park take-out; state-park entry, hours, and capacity rules apply."
+        "note": "Right-bank park exit per American Whitewater. Confirm entry, parking and pickup separately."
       }
     ]
   },

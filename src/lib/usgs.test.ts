@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetCache } from './server-cache';
 import type { RiverGaugeSource } from './types';
-import { fetchUsgsGaugeReading, fetchUsgsWinterEvidence, prepareSnapshotGauges } from './usgs';
+import { fetchFlowHistory, fetchUsgsGaugeReading, fetchUsgsWinterEvidence, prepareSnapshotGauges } from './usgs';
 
 const now = new Date('2026-11-30T15:00:00Z');
 const site = 'USGS-05331000';
@@ -31,6 +31,25 @@ describe('USGS scoring observations', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it('shares dense flow evidence with the chart and fails closed on conflicting observations', async () => {
+    const siteId = '08167200';
+    const sample = (ago: number, value: number, props = {}) =>
+      point('00060', ago, value, { monitoring_location_id: 'USGS-' + siteId, ...props });
+    const observations = Array.from({ length: 100 }, (_, i) => sample(i / 4, i === 13 ? 6000 : 400));
+    const fetch = vi.fn().mockResolvedValueOnce(page([...observations, sample(0, 999, { unit_of_measure: 'ft' }),
+      point('00060', 0, 999), sample(0, 400)])).mockResolvedValueOnce(page([...observations, sample(0, 500)]));
+    vi.stubGlobal('fetch', fetch);
+    forgetCache(siteId);
+    const [flow, series] = await Promise.all([fetchUsgsGaugeReading({ ...discharge, siteId }), fetchFlowHistory(siteId)]);
+    expect(flow?.current).toBe(400);
+    expect(series.samples).toHaveLength(100);
+    expect(series.samples.at(-14)?.value).toBe(6000);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    forgetCache(siteId);
+    expect((await fetchFlowHistory(siteId)).samples).toEqual([]);
+    forgetCache(siteId);
   });
 
   it('retains an intraday trough before thinning a flat 24-hour series for the chart', async () => {

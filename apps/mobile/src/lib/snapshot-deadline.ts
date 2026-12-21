@@ -1,4 +1,4 @@
-import { SNAPSHOT_MAX_AGE_MS, type ExploreCatalogResponse, type RiverDetailResponse, type RiverGroupResponse,
+import { type FlowGuard, SNAPSHOT_MAX_AGE_MS, type ExploreCatalogResponse, type RiverDetailResponse, type RiverGroupResponse,
   type RiverSummaryResponse, type WeekendSummaryResponse } from '@paddletoday/api-contract';
 
 export type TimedSnapshot = ExploreCatalogResponse | RiverSummaryResponse | RiverGroupResponse |
@@ -13,7 +13,8 @@ export function nextSnapshotDeadline(data: TimedSnapshot | undefined, projectedA
     if (time > projectedAt && time < next) next = time;
   }
   if (data.generatedAt) consider(Date.parse(data.generatedAt) + SNAPSHOT_MAX_AGE_MS + 1);
-  function visit(item: { generatedAt: string; winterValidUntil?: string }) {
+  function visit(item: { generatedAt: string; winterValidUntil?: string; flowGuard?: FlowGuard }) {
+    if (item.flowGuard) consider(Date.parse(item.flowGuard.validUntil));
     if (item.winterValidUntil) consider(Date.parse(item.winterValidUntil));
     if (item.generatedAt !== data?.generatedAt) consider(Date.parse(item.generatedAt) + SNAPSHOT_MAX_AGE_MS + 1);
   }

@@ -53,7 +53,7 @@ type Score = RiverSummarySnapshot['rivers'][number] | RiverDetailSnapshot['resul
 function callFields(row: Score) {
   return JSON.stringify([row.generatedAt, row.river.slug, row.river.conditionZoneId, row.river.scoreEligibility,
     row.score, row.rating, row.readiness?.status, row.confidence?.label,
-    row.liveData?.overall, !!row.gaugeContext, row.winter?.exclude, row.winterValidUntil]);
+    row.liveData?.overall, !!row.gaugeContext, row.winter?.exclude, row.winterValidUntil, ...(row.flowGuard ? [row.flowGuard] : [])]);
 }
 
 // Pin the worker to the producer's last summary commit, not the latest detail
@@ -104,7 +104,7 @@ export async function readAreaAlertBoards(
           row.generatedAt !== generatedAt || row.current.score !== source.score ||
           row.current.rating !== source.rating || row.liveData.overall !== source.liveData.overall ||
           row.river.latitude !== source.river.latitude || row.river.longitude !== source.river.longitude ||
-          row.winterValidUntil !== source.winterValidUntil) return todayOnly;
+          row.flowGuard?.validUntil !== source.flowGuard?.validUntil || row.winterValidUntil !== source.winterValidUntil) return todayOnly;
       routes.delete(row.river.slug);
     }
     return {

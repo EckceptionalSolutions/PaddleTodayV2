@@ -1,7 +1,7 @@
 import { currentCallBlocker } from './alert-policy';
 import { allowPush, pushPolicy } from './alert-push-policy';
 import { AlertNotSent } from './alert-delivery';
-import type { RiverSummaryApiItem, WeekendSummaryApiItem } from '@paddletoday/api-contract';
+import { flowCheckExpired, type RiverSummaryApiItem, type WeekendSummaryApiItem } from '@paddletoday/api-contract';
 import { areaWindow, blockedAttempt, eligibleTodayRoutes, eligibleWeekendRoutes, fresh, providerExpiration,
   recentRouteCutoff } from './area-notification-rules';
 export { eligibleTodayRoutes, eligibleWeekendRoutes, hasTodayNotificationForWindow } from './area-notification-rules';
@@ -169,6 +169,7 @@ async function deliver(job: DeliveryWindow, boards: Boards, recent: Awaited<Retu
     if (conflict || !current || !fresh(generatedAt, at) || !latest || !sameAreaDecision(claimed, latest, weekend) ||
         !isAreaNotificationsEnabled() || deliveryWindow(latest, weekend, at) !== windowKey ||
         today.some(row => currentCallBlocker(row, 'good', at)) ||
+        outlook.some(row => flowCheckExpired(row, at.getTime())) ||
         outlook.some(row => row.winterValidUntil != null && !(Date.parse(row.winterValidUntil) > at.getTime())) ||
         (history && hasRecentRouteAlert(subscription, today, history.alerts, history.events, at))) {
       stats.skipped++;

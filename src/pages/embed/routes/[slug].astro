@@ -2,7 +2,7 @@
 import { listRivers } from '../../../lib/rivers';
 import { getRoutePreviewPhoto } from '../../../data/route-gallery';
 import { routeEmbedPlanUrl, routeEmbedBrandUrl } from '../../../lib/route-embed';
-import { formatPaddleTimeLabel } from '@paddletoday/api-contract';
+import { flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
 import WeatherIcon from '../../../components/embed/WeatherIcon.astro';
 import BrandLockup from '../../../components/BrandLockup.astro';
 
@@ -10,6 +10,7 @@ export function getStaticPaths() {
   return listRivers().map(river => ({ params: { slug: river.slug }, props: { river } }));
 }
 const { river } = Astro.props;
+const policy = flowPolicy(river.slug);
 const photo = getRoutePreviewPhoto(river);
 const planning = river.scoreEligibility === 'planning';
 const origin = Astro.site?.origin ?? 'https://paddletoday.com';
@@ -68,6 +69,12 @@ const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.
         <p class="embed-band-unavailable" data-band-unavailable>{planning ? 'No calibrated water-level range for this trip.' : 'Checking the route’s water-level guidance…'}</p>
         </section>
         </div>
+        {policy && <aside class="embed-flow" aria-label="River hazards">
+          <strong>{policy.hazard}</strong>
+          <p data-flow-reason aria-live="polite">Checking both gauges...</p>
+          <a href={'https://waterdata.usgs.gov/monitoring-location/USGS-' + policy.upstream + '/'} target="_blank" rel="noopener nofollow">Upstream USGS {policy.upstream}</a>
+          <span data-flow-observed></span>
+        </aside>}
         <section class="embed-weather" aria-label="Route weather" data-weather-state="unavailable">
           <div class="embed-weather-heading"><span class="embed-section-label">Weather</span><span data-weather-status>Checking weather</span></div>
           <div class="embed-weather-summary"><WeatherIcon size={28}/><strong data-weather-temp>—</strong><span data-weather-condition>Weather unavailable</span></div>

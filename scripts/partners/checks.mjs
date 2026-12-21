@@ -4,7 +4,7 @@ import { createServer } from 'node:http';
 import { once } from 'node:events';
 import { openStore, migration } from './store.mjs';
 import { handler } from './desk.mjs';
-import { criteria } from './qualification.mjs';
+import { criteria, recordReview, qualification } from './qualification.mjs';
 import { rentals } from './sources.mjs';
 
 const at = new Date().toISOString();
@@ -231,4 +231,29 @@ test('stale evidence, a changed catalog and bad product checks invalidate qualif
   assert.equal(state(), 'Expired');
   assert.equal(db.list()[0].status, 'research');
   assert.equal(db.list()[0].routes[0].qualification.review.match, 'Exact');
+});
+
+test('Bergheim separates the public route from independently verified commercial logistics', () => {
+  const route = structuredClone(lead.routes[0]);
+  route.slug = 'guadalupe-river-fm3351-state-park';
+  route.source = lead.url;
+  route.check.flowVerified = true;
+  route.check.flowGuard = { validUntil: new Date(Date.now() + 3600000).toISOString() };
+  const input = { ...assessment };
+  assert.throws(() => recordReview(route, input), /rating/);
+  for (const name of ['boarding', 'limits', 'season', 'pickup']) input[name] = { ...assessment.access };
+  const check = () => qualification(route, recordReview(route, input));
+  assert.equal(check().state, 'Qualified');
+  input.pickup.rating = 'Review';
+  assert.equal(check().routeQuality, 'Pass');
+  assert.equal(check().state, 'Review');
+  input.pickup.rating = 'Pass';
+  input.pickup.links = ['https://example.net/'];
+  assert.throws(check, /operator/);
+  input.pickup.links = [lead.url];
+  route.check.flowGuard.validUntil = at;
+  assert.equal(check().state, 'Review');
+  const saved = recordReview(route, input);
+  route.catalogHash = 'new';
+  assert.equal(qualification(route, saved).state, 'Expired');
 });

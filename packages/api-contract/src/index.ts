@@ -579,6 +579,7 @@ export interface RiverSummaryApiItem {
   gaugeProvider?: GaugeProvider;
   gaugeObservedAt?: string;
   weatherObservedAt?: string;
+  flowGuard?: import('./flow-guard').FlowGuard;
   winterValidUntil?: string;
   winter?: import('./winter-conditions').WinterAssessment;
   river: {
@@ -643,6 +644,7 @@ export interface RiverSummaryApiItem {
 }
 
 export interface WeekendSummaryApiItem {
+  flowGuard?: import('./flow-guard').FlowGuard;
   winterValidUntil?: string;
   river: {
     scoreEligibility?: 'scored' | 'planning';
@@ -700,6 +702,7 @@ export interface WeekendSummaryApiItem {
 export * from './route-planning';
 export * from './sawtooth-access';
 export * from './route-access';
+export * from './flow-guard';
 // Preserve the original access transform names for existing app builds.
 export {
   applyRouteAccessSummary as applySawtoothSummary,
@@ -713,6 +716,7 @@ export interface RiverDetailApiResult {
   gaugeObservedAt?: string;
   weatherObservedAt?: string;
   gaugeContext?: GaugeContext;
+  flowGuard?: import('./flow-guard').FlowGuard;
   winterValidUntil?: string;
   winterTrip?: import('./winter-conditions').WinterTripEvidence;
   winter?: import('./winter-conditions').WinterAssessment;

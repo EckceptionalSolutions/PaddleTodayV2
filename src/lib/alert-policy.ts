@@ -2,7 +2,7 @@ import { AlertNotSent } from './alert-delivery';
 import type { RiverDetailSnapshot } from './river-snapshots';
 import type { RiverAlertState, RiverAlertThreshold } from './alerts';
 import type { ScoreRating } from './types';
-import { routeAccessBlocker, type RiverSummaryApiItem } from '@paddletoday/api-contract';
+import { flowCheckExpired, routeAccessBlocker, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 
 export const DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS = 2 * 60 * 60 * 1000;
 
@@ -12,6 +12,7 @@ export function thresholdPushExpiration({ generatedAt, result }: RiverDetailSnap
   return Math.floor(Math.min(
     Date.parse(generatedAt) + maxAge,
     Date.parse(result.generatedAt ?? generatedAt) + maxAge,
+    result.flowGuard ? Date.parse(result.flowGuard.validUntil) : Infinity,
     result.winterValidUntil == null ? Infinity : Date.parse(result.winterValidUntil),
   ) / 1000);
 }
@@ -45,6 +46,7 @@ export function currentCallBlocker(
 ): AlertSnapshotIneligibility | null {
   const access = routeAccessBlocker(result.river?.slug, now.getTime());
   if (access) return access;
+  if (flowCheckExpired(result, now.getTime())) return 'stale_snapshot';
   if (result.gaugeContext) return 'unscored_gauge';
   if (result.river?.scoreEligibility === 'planning') return 'planning';
   if (result.winter?.exclude) return 'winter_excluded';

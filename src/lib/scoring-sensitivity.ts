@@ -1,6 +1,22 @@
 import type { River, GaugeReading, WeatherSnapshot, RiverScoreResult } from './types';
 import { callStateForDecision } from '@paddletoday/api-contract';
-import { scoreRiverCondition } from './scoring';
+import { scoreRiverCondition as score } from './scoring';
+import { flowPolicy } from '@paddletoday/api-contract';
+
+// Isolate the primary curve in this sweep. Floods and evidence loss have dedicated tests.
+function scoreRiverCondition(args: Parameters<typeof score>[0]) {
+  const rule = flowPolicy(args.river.slug);
+  if (!rule || !args.gauge) return score(args);
+  const end = Date.parse(args.gauge.observedAt);
+  const history = (siteId: string, value: number) => ({ siteId,
+    samples: Array.from({ length: 97 }, (_, i) => ({
+      observedAt: new Date(end - (96 - i) * 900000).toISOString(), value,
+    })),
+  });
+  return score({ ...args, flowEvidence: {
+    primary: history(rule.primary, args.gauge.current), upstream: history(rule.upstream, 400),
+  } });
+}
 
 export const SCORING_SENSITIVITY_SCHEMA_VERSION = 1;
 export const SCORING_SENSITIVITY_NOW = '2026-06-15T12:00:00.000Z';
