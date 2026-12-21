@@ -53,6 +53,12 @@ type ObservationPage = {
   features: Array<{ properties?: Record<string, unknown> }>;
   links?: Array<{ rel?: string; href?: string }>;
 };
+export async function fetchStageSample(siteId: string) {
+  const reading = (await getSiteReadings(siteId))['00065'];
+  if (!reading || reading.iceObservedAt) return;
+  return { siteId, value: reading.current, observedAt: reading.observedAt };
+}
+
 export async function fetchFlowHistory(siteId: string) {
   const data = await getSiteReadings(siteId);
   return { siteId, samples: data.history ?? [] };

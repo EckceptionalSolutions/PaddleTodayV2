@@ -7,7 +7,17 @@ const confirmations = {
   limits: 'Operator flow and closure limits',
   season: 'Operating season',
 };
-const requiredFor = (r) => (r.slug === 'guadalupe-river-fm3351-state-park' ? confirmations : {});
+const outpostChecks = {
+  ...confirmations,
+  pickup: 'Exact shuttle endpoints and access restrictions',
+  overnight: 'Legal overnight stops and reservations',
+};
+function requiredFor(r) {
+  if (r.slug === 'guadalupe-river-fm3351-state-park') return confirmations;
+  // Include legacy rows before the next inventory refresh.
+  if (r.facts?.suwannee || (r.slug?.startsWith('suwannee-river-') && r.source === 'https://www.suwanneeoutpost.com/overnight-trips')) return outpostChecks;
+  return {};
+}
 const matches = ['Exact', 'Near', 'Partial', 'Unverified', 'Mismatch'];
 const ratings = ['Pass', 'Review', 'Fail'];
 const recent = (stamp, days) => {
@@ -95,7 +105,9 @@ export function qualification(r, review) {
   const partner = requiredFor(r);
   const pilot = Object.keys(partner).length > 0;
   if (pilot && (!c?.flowVerified || !(Date.parse(c.flowGuard?.validUntil) > Date.now())))
-    issues.push('Verify both gauges and the crossing warning on the published card');
+    issues.push(partner === outpostChecks
+      ? 'Verify current river stages and access warnings on the published card'
+      : 'Verify both gauges and the crossing warning on the published card');
   let routeQuality = 'Pending';
   let state = 'Pending';
   if (!review) issues.push('Complete the route qualification');

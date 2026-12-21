@@ -1,4 +1,4 @@
-import type { RiverDetailApiResult } from '@paddletoday/api-contract';
+import { suwanneeLeg, type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
 import { embedOptions, embedConditions, embedDateTime, routeEmbedPlanUrl, routeEmbedBrandUrl } from '../lib/route-embed';
 
@@ -95,6 +95,21 @@ if (card) {
     set('[data-score-value]', score.value === null ? '—' : String(score.value));
     set('[data-score-label]', score.label);
     set('[data-score-detail]', score.detail);
+    const leg = suwanneeLeg(slug);
+    if (leg) {
+      const guard = last?.result.flowGuard;
+      const current = guard && Date.parse(guard.validUntil) > Date.now() && !failed && last?.snapshotStatus !== 'stale';
+      const levels = leg.stations.map(station => {
+        const sample = guard?.stages?.find(s => s.siteId === station.siteId);
+        const date = embedDateTime(sample?.observedAt, forecast.reference, forecast.timeZone);
+        return current && sample && date
+          ? station.name + ' ' + (sample.value + station.offset).toFixed(2) + ' ft NAVD88 · ' + date.timeLabel + ' ' + date.zoneLabel
+          : station.name + ' unavailable';
+      });
+      const reason = current && guard.reason !== leg.warning ? guard.reason : '';
+      set('[data-stage-reason]', !current ? 'Wait for current river readings.' : reason);
+      set('[data-stage-readings]', levels.length ? ' · ' + levels.join(' · ') : ' · White Springs USGS 02315500');
+    }
     if (card!.querySelector('[data-flow-reason]')) {
       const result = last?.result;
       const guard = result?.flowGuard;
@@ -152,7 +167,7 @@ if (card) {
     bandVisual.hidden = !band;
     const noBand = card!.querySelector<HTMLElement>('[data-band-unavailable]')!;
     noBand.hidden = !!band;
-    noBand.textContent = planning ? 'No calibrated water-level range for this trip.' : 'Water-level guidance unavailable for this reading.';
+    noBand.textContent = leg ? 'White Springs · Watch at or below 52 ft or above 58 ft. Skip above 62 ft.' : planning ? 'No calibrated water-level range for this trip.' : 'Water-level guidance unavailable for this reading.';
     if (band) {
       bandVisual.dataset.kind = band.kind;
       bandVisual.dataset.tone = reading?.stale || failed ? 'old' : band.markerTone;
@@ -186,7 +201,7 @@ if (card) {
     }
     status(failed || reading.stale ? 'stale' : 'live', failed ? 'Refresh unavailable' : reading.stale ? 'Older reading' : 'Latest reading');
     set('[data-reading-value]', reading.value);
-    set('[data-metric]', card!.querySelector('[data-flow-reason]') ? 'Spring Branch' : reading.metric);
+    set('[data-metric]', card!.querySelector('[data-flow-reason]') ? 'Spring Branch' : leg ? 'White Springs' : reading.metric);
     set('[data-reading-unit]', reading.unit);
     set('[data-observed]', `Observed ${localTime(reading.observedAt)}`);
     card!.querySelector<HTMLElement>('[data-observed]')!.title = fullTime(reading.observedAt);

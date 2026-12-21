@@ -27,6 +27,7 @@ export function scoreRiverCondition(args: {
   weather: WeatherSnapshot | null;
   now?: Date;
   flowEvidence?: FlowEvidence;
+  stageEvidence?: import('@paddletoday/api-contract').StageSample[];
   winterPolicy?: boolean;
   independentIce?: string;
   /** Temperature-only reading pre-authorized by isReviewedWaterStation in the provider path. */
@@ -40,7 +41,7 @@ export function scoreRiverCondition(args: {
     ? { ...clean, next12hWindMphMax: peaks.wind, next12hGustMphMax: peaks.gust }
     : null;
   const result = scoreObservedConditions({ ...args, weather, now });
-  const guarded = applyFlowGuard(result, args.flowEvidence, now.getTime());
+  const guarded = applyFlowGuard(result, args.flowEvidence, now.getTime(), args.stageEvidence);
   const final = applyRouteAccessDetail({ ...guarded, weather: clean }, now.getTime());
   return { ...final, outlooks: compareFinalOutlooks(final) };
 }

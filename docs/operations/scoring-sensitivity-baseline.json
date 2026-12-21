@@ -75591,32 +75591,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 34,
-        "weekendScore": 26
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 63,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 100,
@@ -75639,24 +75639,24 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 25,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 25,
-        "weekendScore": 17
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 100,
@@ -75711,32 +75711,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 88,
@@ -75747,44 +75747,44 @@
         "weekendScore": 82
       },
       "boundary-2-right": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-stephen-foster-woods-ferry": {
@@ -75995,32 +75995,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 34,
-        "weekendScore": 26
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 63,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 100,
@@ -76043,24 +76043,24 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 25,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 25,
-        "weekendScore": 17
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 100,
@@ -76115,32 +76115,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 88,
@@ -76151,44 +76151,44 @@
         "weekendScore": 82
       },
       "boundary-2-right": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-stephen-foster-spirit": {
@@ -76601,32 +76601,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 86,
@@ -76649,24 +76649,24 @@
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 86,
@@ -76721,32 +76721,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
@@ -76761,40 +76761,40 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-dowling-lafayette-blue": {
@@ -76803,32 +76803,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 34,
-        "weekendScore": 26
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 63,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 100,
@@ -76851,24 +76851,24 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 25,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 25,
-        "weekendScore": 17
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 100,
@@ -76923,32 +76923,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 88,
@@ -76959,44 +76959,44 @@
         "weekendScore": 82
       },
       "boundary-2-right": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-lafayette-blue-peacock-slough": {
@@ -77005,32 +77005,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 34,
-        "weekendScore": 26
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 63,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 100,
@@ -77053,24 +77053,24 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 25,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 25,
-        "weekendScore": 17
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 100,
@@ -77125,32 +77125,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 88,
@@ -77161,44 +77161,44 @@
         "weekendScore": 82
       },
       "boundary-2-right": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-gibson-dowling-park": {
@@ -77409,32 +77409,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 86,
@@ -77457,24 +77457,24 @@
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 86,
@@ -77529,32 +77529,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
@@ -77569,40 +77569,40 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-gibson-lafayette-blue": {
@@ -78419,32 +78419,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 86,
@@ -78467,24 +78467,24 @@
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 86,
@@ -78539,32 +78539,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
@@ -78579,40 +78579,40 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-peacock-slough-adams-tract": {
@@ -78621,32 +78621,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 34,
-        "weekendScore": 26
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 63,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 100,
@@ -78669,24 +78669,24 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 63,
-        "weekendScore": 55
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 25,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 25,
-        "weekendScore": 17
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 100,
@@ -78741,32 +78741,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 88,
@@ -78777,44 +78777,44 @@
         "weekendScore": 82
       },
       "boundary-2-right": {
-        "score": 88,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 38,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 43,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 27,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-spirit-suwannee-state-park": {
@@ -78823,80 +78823,80 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
-        "score": 86,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-max": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "high-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
-        "score": 86,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "missing-gauge": {
         "score": 24,
@@ -78927,96 +78927,96 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "severe-weather": {
         "score": 49,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-left": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-spirit-dowling-park": {
@@ -79025,80 +79025,80 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
-        "score": 86,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-max": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "high-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
-        "score": 86,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "missing-gauge": {
         "score": 24,
@@ -79129,96 +79129,96 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "severe-weather": {
         "score": 49,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-left": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-spirit-lafayette-blue": {
@@ -79227,80 +79227,80 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
-        "score": 86,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-max": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "high-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
-        "score": 86,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "missing-gauge": {
         "score": 24,
@@ -79331,96 +79331,96 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "severe-weather": {
         "score": 49,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-left": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-state-park-peacock-slough": {
@@ -79631,32 +79631,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 86,
@@ -79679,24 +79679,24 @@
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 86,
@@ -79751,32 +79751,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
@@ -79791,40 +79791,40 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-dowling-adams-tract": {
@@ -79833,32 +79833,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
         "score": 86,
@@ -79881,24 +79881,24 @@
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 86,
@@ -79953,32 +79953,32 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
@@ -79993,40 +79993,40 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-holton-lafayette-blue": {
@@ -83671,80 +83671,80 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 20,
-        "weekendScore": 20
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-min": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-center": {
-        "score": 86,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "ideal-max": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "high-shoulder": {
         "score": 49,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 49,
-        "weekendScore": 49
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-high": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 11,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 11,
-        "weekendScore": 11
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
-        "score": 86,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "missing-gauge": {
         "score": 24,
@@ -83775,96 +83775,96 @@
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "severe-weather": {
         "score": 49,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "ideal",
-        "tomorrowScore": 88,
-        "weekendScore": 88
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-left": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-left": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 76,
-        "weekendScore": 76
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-2-right": {
         "score": 74,
         "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 74,
-        "weekendScore": 74
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-left": {
         "score": 24,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-3-right": {
         "score": 24,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 24,
-        "weekendScore": 24
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-rapid": {
         "score": 29,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 13,
-        "weekendScore": 5
+        "tomorrowScore": null,
+        "weekendScore": null
       }
     },
     "suwannee-river-woods-ferry-peacock-slough": {

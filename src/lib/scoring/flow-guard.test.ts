@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
+import { suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
 import { rivers } from '../../data/rivers';
 import { scoreRiverCondition } from '../scoring';
 import { embedConditions } from '../route-embed';
@@ -205,4 +205,52 @@ it.each([
   });
   expect(result.flowGuard?.reason).toContain('Recent flood');
   expect(result.readiness.status).toBe('skip');
+});
+
+const corridor = rivers.filter(r => suwanneeLeg(r.slug));
+function stageInput(route: typeof river, value = 55) {
+  const input = args();
+  const gauge = { ...input.gauge, sourceId: 'usgs-02315500', current: value, unit: 'ft' as const,
+    gaugeHeightNow: value, dischargeNow: null };
+  const stageEvidence = suwanneeLeg(route.slug)!.stations.map(s => ({
+    siteId: s.siteId, value: s.action - s.offset - 1, observedAt,
+  }));
+  return { river: route, now, weather, gauge, stageEvidence };
+}
+
+it('limits Suwannee changes to the audited trips and preserves access flags on the public API', () => {
+  expect(corridor).toHaveLength(14);
+  expect(corridor.filter(r => suwanneeLeg(r.slug)?.overnightConflict)).toHaveLength(4);
+  for (const r of corridor) {
+    const leg = suwanneeLeg(r.slug)!;
+    const result = run(stageInput(r));
+    expect(result.flowGuard?.action).toBe(leg.overnightConflict ? 'review' : 'clear');
+    if (leg.overnightConflict) expect(result.score).toBeLessThanOrEqual(74);
+    const detail = serializeDetailResult(result);
+    const summary = serializeSummaryResult(result);
+    expect(summary.flowGuard).toEqual(detail.flowGuard);
+    expect(!!detail.river.putIn?.noVehicleAccess).toBe(leg.fromCamp);
+    expect(!!detail.river.takeOut?.noVehicleAccess).toBe(leg.toCamp);
+    expect(isCurrentCallUnavailable({ ...summary, flowGuard: undefined }, +now)).toBe(true);
+    expect(embedConditions(detail, 'fresh', { now: +now }).score.value).toBe(result.score);
+    expect(isCurrentCallUnavailable(summary, +now + 3 * 3600000)).toBe(true);
+    for (const value of [52, 58.01, 62, 62.01]) {
+      expect(run(stageInput(r, value)).flowGuard?.action).toBe(value > 62 ? 'skip' : 'review');
+    }
+  }
+});
+
+it.each(Object.values(suwanneeStages))('uses station-specific USGS zeros and requires fresh $name data', s => {
+  const route = corridor.find(r => r.slug === 'suwannee-river-state-park-adams-tract')!;
+  const input = stageInput(route);
+  const row = input.stageEvidence.find(sample => sample.siteId === s.siteId)!;
+  row.value = s.action - s.offset;
+  expect(run(input).flowGuard?.action).toBe('review');
+  row.value = s.stop - s.offset;
+  expect(run(input).flowGuard?.action).toBe('skip');
+  row.observedAt = new Date(+now - 3 * 3600000).toISOString();
+  expect(run(input).flowGuard?.action).toBe('incomplete');
+  expect(isCurrentCallUnavailable(serializeSummaryResult(run(input)), +now)).toBe(true);
+  input.gauge.current = 63;
+  expect(run(input).flowGuard?.action).toBe('skip');
 });

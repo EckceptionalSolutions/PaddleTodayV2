@@ -2,7 +2,7 @@ import type { River } from './types';
 import { routeLandings, tripGpxPath } from '@paddletoday/api-contract';
 import { routePageHref } from '../data/route-page-consolidations';
 
-type Point = { latitude?: number; longitude?: number } | undefined;
+type Point = { noVehicleAccess?: boolean; latitude?: number; longitude?: number } | undefined;
 export function accessCoordinates(point: Point): string | undefined {
   return point && Number.isFinite(point.latitude) && Number.isFinite(point.longitude)
     && Math.abs(point.latitude!) <= 90 && Math.abs(point.longitude!) <= 180
@@ -13,12 +13,13 @@ export function accessMapHref(point: Point) {
   return coordinates ? `https://www.google.com/maps?q=${coordinates}` : undefined;
 }
 export function accessDirectionsHref(point: Point) {
+  if (point?.noVehicleAccess) return;
   const coordinates = accessCoordinates(point);
   return coordinates ? `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(coordinates)}&travelmode=driving` : undefined;
 }
 export function shuttleDirections(putIn: Point, takeOut: Point) {
   const start = accessCoordinates(putIn), end = accessCoordinates(takeOut);
-  return start && end ? {
+  return start && end && !putIn?.noVehicleAccess && !takeOut?.noVehicleAccess ? {
     google: `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(start)}&destination=${encodeURIComponent(end)}`,
     apple: `https://maps.apple.com/?saddr=${encodeURIComponent(start)}&daddr=${encodeURIComponent(end)}&dirflg=d`,
   } : {};

@@ -694,6 +694,11 @@ function renderReviews() {
         ') · ' +
         esc(f.levels.map((z) => z ?? '–').join(' / ')) +
         '</p>' +
+        (f.suwannee
+          ? '<p>' + esc(f.suwannee.warning) + '</p><p>White Springs · Watch at or below 52 ft or above 58 ft. Skip above 62 ft. ' +
+            esc(f.suwannee.stations.map(s => s.name + ' USGS ' + s.siteId).join(' · ')) +
+            '</p><p>' + esc(c?.flowGuard?.reason ?? 'Check unavailable') + '</p>'
+          : '') +
         (f.policy
           ? '<p>Recreational minimum ' +
             esc(f.policy.minimum) +

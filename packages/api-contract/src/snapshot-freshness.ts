@@ -1,4 +1,4 @@
-import { flowCheckExpired, type FlowGuard } from './flow-guard';
+import { GAUGE_STALE_MINUTES, flowCheckExpired, type FlowGuard } from './flow-guard';
 import type { DataFreshness, RiverDetailApiResult, RiverSummaryApiItem } from './index';
 import type { DecisionReadinessStatus } from './today-board';
 
@@ -23,7 +23,7 @@ export function staleSnapshotReadiness<T extends { status: DecisionReadinessStat
 }
 
 export const WEATHER_STALE_MINUTES = 180;
-export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360 } as const;
+export { GAUGE_STALE_MINUTES } from './flow-guard';
 
 export function assessmentExpired(route: CurrentCallEvidence, now = Date.now()) {
   return flowCheckExpired(route, now) || (route.winterValidUntil !== undefined && !(Date.parse(route.winterValidUntil) > now));

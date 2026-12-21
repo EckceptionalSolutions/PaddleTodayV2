@@ -1,4 +1,4 @@
-import { flowPolicy, SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MAX_CLOCK_SKEW_MS, buildRiverWeatherViewModel, hourlyWeatherConditionKind, callLabelForDecision, callStateForDecision } from '@paddletoday/api-contract';
+import { suwanneeLeg, flowPolicy, SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MAX_CLOCK_SKEW_MS, buildRiverWeatherViewModel, hourlyWeatherConditionKind, callLabelForDecision, callStateForDecision } from '@paddletoday/api-contract';
 import type { RiverDetailApiResult, WeatherSnapshot } from '@paddletoday/api-contract';
 import { isCurrentCallUnavailable } from './current-call-availability.js';
 import { gaugeBandVisualModel } from './gauge-band-visual';
@@ -131,6 +131,7 @@ export function embedConditions(result: EmbedConditionsInput | null, snapshotSta
   const weather = buildRiverWeatherViewModel(weatherAvailable ? weatherSource : null);
   const policy = flowPolicy(result?.river?.slug);
   const forecast = embedForecast(weatherAvailable ? weatherSource : null, result?.generatedAt);
+  if (!forecast.timeZone && suwanneeLeg(result?.river?.slug)) forecast.timeZone = 'America/New_York';
   if (policy && !forecast.timeZone) forecast.timeZone = policy.timeZone;
   const finite = (value: number | null | undefined) => typeof value === 'number' && Number.isFinite(value);
   const validScore = !!result && finite(result.score) && result.score >= 0 && result.score <= 100
@@ -144,7 +145,7 @@ export function embedConditions(result: EmbedConditionsInput | null, snapshotSta
     forecast,
     date: embedDateTime(result?.generatedAt, forecast.reference, forecast.timeZone),
     reading,
-    band: !isPlanning && reading ? gaugeBandVisualModel(result) : null,
+    band: !isPlanning && reading && !suwanneeLeg(result?.river?.slug) ? gaugeBandVisualModel(result) : null,
     score: {
       value: scoreAvailable ? Math.round(result!.score) : null,
       label: isPlanning ? 'Planning route' : scoreAvailable ? callLabelForDecision(result!.rating, result!.readiness?.status) : 'Score unavailable',

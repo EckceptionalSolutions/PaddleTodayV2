@@ -83,8 +83,8 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
             <Text style={styles.label}>{String(label)}: {p.name}</Text>
             <Text selectable style={styles.body}>{p.latitude.toFixed(6)}, {p.longitude.toFixed(6)}</Text>
             {p.note ? <Text style={styles.body}>{p.note}</Text> : null}
-            <AppButton label={`Directions to ${p.name}`} variant="secondary" hint="Opens an external map app; directions may require a connection or downloaded maps."
-              onPress={() => void openExternalUrl(`https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`, 'Directions')} />
+            {p.noVehicleAccess ? <Text style={styles.body}>River camp · No guest vehicle access</Text> : <AppButton label={`Directions to ${p.name}`} variant="secondary" hint="Opens an external map app; directions may require a connection or downloaded maps."
+              onPress={() => void openExternalUrl(`https://www.google.com/maps/dir/?api=1&destination=${p.latitude},${p.longitude}`, 'Directions')} />}
           </View>;
         })}
         <Text style={styles.body}>Directions open another app and may need a connection or previously downloaded maps.</Text>

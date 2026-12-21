@@ -219,6 +219,7 @@ export interface GaugeSourceDisplay {
 }
 
 export interface RiverAccessPoint {
+  noVehicleAccess?: true;
   accessPointRole?: 'public-access' | 'navigation-waypoint';
   id?: string;
   name: string;
@@ -703,6 +704,7 @@ export * from './route-planning';
 export * from './sawtooth-access';
 export * from './route-access';
 export * from './flow-guard';
+export * from './suwannee';
 // Preserve the original access transform names for existing app builds.
 export {
   applyRouteAccessSummary as applySawtoothSummary,
