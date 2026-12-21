@@ -164,6 +164,25 @@ describe('launch safety boundaries', () => {
     expect(score(1300).readiness.status).toBe('skip');
   });
 
+  it.each([
+    ['north-santiam-river-buell-miller-greens', 1400, 'Greens Bridge'],
+    ['john-day-river-service-creek-twickenham', 3000, 'permit'],
+  ] as const)('keeps access verification separate from flow on %s', (slug, flow, check) => {
+    const river = rivers.find(r => r.slug === slug)!;
+    const input = { river, weather: current, now, winterPolicy: false };
+    const favorable = scoreRiverCondition({ ...input, gauge: makeRiverGauge(river, flow, 'steady', 0) });
+    expect(favorable.gaugeBand).toBe('ideal');
+    expect(favorable.readiness).toMatchObject({ status: 'verify', reviewRequired: true });
+    expect(favorable.readiness.reason).toContain(check);
+    expect(favorable.score).toBeLessThanOrEqual(74);
+    for (const outlook of favorable.outlooks) {
+      if (outlook.score != null) expect(outlook.score).toBeLessThanOrEqual(74);
+    }
+    expect(scoreRiverCondition({ ...input, gauge: null }).readiness.status).toBe('withheld');
+    const flood = makeRiverGauge(river, 10000, 'steady', 0);
+    expect(scoreRiverCondition({ ...input, gauge: flood }).readiness.status).toBe('skip');
+  });
+
   it('only credits observed trend evidence and gives no advantage to missing weather', () => {
     const gauge = makeRiverGauge(baseRiver, 480, 'steady', 0);
     const input = { river: baseRiver, weather: current, now, winterPolicy: false };

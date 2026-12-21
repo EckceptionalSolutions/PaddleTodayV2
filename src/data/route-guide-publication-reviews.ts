@@ -29,6 +29,86 @@ const contoocookGuide = {
 
 export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] = [
   {
+    riverId: 'north-santiam-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-21',
+    rationale: 'Hess Road divides a short Stayton trip from a longer leg with a gated exit. The club itinerary combines both legs.',
+    retainedGuides: ['north-santiam-river-stayton-buell-miller', 'north-santiam-river-buell-miller-greens'], hubOptions: [],
+    guide: {
+      title: 'Choose a North Santiam float at Hess Road',
+      introduction: 'Buell Miller, Hess Road and Railroad Trestle refer to the same landing. Choose which side of it to paddle before you set the shuttle.',
+      decisions: [{
+        heading: 'Finish at Hess Road for the shorter trip',
+        text: 'Start below Stayton Bridge for about five miles of riffles and bends. Walk the wooded landing first so you can spot it from upstream.',
+        source: { label: 'North Santiam River Shuttles trip descriptions', url: 'https://northsantiamrivershuttles.com/river-trips/' },
+        route: { label: 'Stayton Bridge to Buell Miller', slug: 'north-santiam-river-stayton-buell-miller' },
+      }, {
+        heading: 'Check the Greens Bridge gate for the longer float',
+        text: 'Start at Buell Miller for nearly eight miles. Check the latest gate and key notice for Greens Bridge before leaving a vehicle there.',
+        source: { label: 'Oregon boating access report', url: 'https://www.oregon.gov/osmb/boater-info/pages/opportunities-and-access.aspx' },
+        route: { label: 'Buell Miller to Greens Bridge', slug: 'north-santiam-river-buell-miller-greens' },
+      }],
+    },
+  },
+  {
+    riverId: 'alsea-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-21',
+    rationale: 'The county park gives the upper part of the 32-mile Mill Creek guide a distinct day shuttle and campground exit.',
+    retainedGuides: ['alsea-river-mill-creek-salmonberry'], hubOptions: [],
+    guide: {
+      title: 'Plan the Alsea shuttle from Salmonberry Park',
+      introduction: 'The short upper trip follows the highway past Campbell. The flow gauge sits much farther downstream near Tidewater.',
+      decisions: [{
+        heading: 'Locate the landing above the park bridge',
+        text: 'Walk from day parking to the left bank. Check the gate hours and leave enough daylight to scout wood on the way down from Mill Creek.',
+        source: { label: 'Benton County Salmonberry Campground', url: 'https://nape.bentoncountyor.gov/directory/salmonberry-campground/' },
+        route: { label: 'Mill Creek to Salmonberry Park', slug: 'alsea-river-mill-creek-salmonberry' },
+      }],
+    },
+  },
+  {
+    riverId: 'john-day-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-21',
+    rationale: 'A day permit, two named rapids and a limited easement at Twickenham distinguish this trip from the longer Clarno itinerary.',
+    retainedGuides: ['john-day-river-service-creek-twickenham'], hubOptions: [],
+    guide: {
+      title: 'Prepare for a John Day permit check at Service Creek',
+      introduction: 'A single day in the canyon still requires advance paperwork, waste equipment and a plan for Russo Rapid.',
+      decisions: [{
+        heading: 'Register at the launch and carry your permit',
+        text: 'Print the day permit and leave the registration portion at Service Creek. Carry the rest along with an approved toilet system. Use the Twickenham easement for landing and parking only.',
+        source: { label: 'Recreation.gov John Day day permits', url: 'https://www.recreation.gov/permits/621745' },
+        route: { label: 'Service Creek to Twickenham', slug: 'john-day-river-service-creek-twickenham' },
+      }],
+    },
+  },
+  {
+    riverId: 'sacramento-river-california', mode: 'reach-guides', reviewedOn: '2026-12-21',
+    rationale: 'The Jellys Ferry canoe trip ends above China Rapids and leaves the upstream Cottonwood Creek rapid outside the trip.',
+    retainedGuides: ['sacramento-river-jellys-ferry-bend-bridge'], hubOptions: [],
+    guide: {
+      title: 'Plan a Sacramento River float through the Bend area',
+      introduction: 'Allow for a primitive carry at Jellys Ferry. The big outside bends and cold current call for a crew with moving-water skills.',
+      decisions: [{
+        heading: 'Scout the ramp just below Bend Bridge',
+        text: 'Identify the landing on the east bank before shuttling. Leave room for trailers and return for your car the same day. The county prohibits overnight parking.',
+        source: { label: 'Tehama County Bend Bridge Park', url: 'https://www.tehama.gov/government/departments/parks/bend-bridge-park-boat-ramp/' },
+        route: { label: 'Jellys Ferry to Bend Bridge', slug: 'sacramento-river-jellys-ferry-bend-bridge' },
+      }],
+    },
+  },
+  {
+    riverId: 'middle-fork-snoqualmie-river-washington', mode: 'reach-guides', reviewedOn: '2026-12-21',
+    rationale: 'The Club Stretch uses a separate fork, gauge and whitewater skill level from the lower Snoqualmie trips.',
+    retainedGuides: ['middle-fork-snoqualmie-river-tanner-three-forks'], hubOptions: [],
+    guide: {
+      title: 'Use the public ends of the Middle Fork Club Stretch',
+      introduction: 'This short North Bend whitewater trip uses old bridge approaches at both ends. Blue Hole has private banks.',
+      decisions: [{
+        heading: 'Walk the old road at Three Forks first',
+        text: 'Find the carry trail above the 428th Avenue bridge. Then use the marked parking on Tanner Road and keep the boat carry inside the public right-of-way.',
+        source: { label: 'American Whitewater Club Stretch access', url: 'https://www.americanwhitewater.org/content/River/view/river-detail/2221/main' },
+        route: { label: 'Tanner Road to Three Forks', slug: 'middle-fork-snoqualmie-river-tanner-three-forks' },
+      }],
+    },
+  },
+  {
     riverId: 'luckiamute-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-20',
     rationale: 'The hand launch west of Buena Vista Road ends the woodland shuttle before the confluence. The longer club mileage covers additional water.',
     retainedGuides: ['luckiamute-river-helmick-paddle-access'], hubOptions: [],
