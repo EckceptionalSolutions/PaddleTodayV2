@@ -1410,7 +1410,7 @@ export const texasRoutes: River[] = [
         "label": "Camping",
         "value": "Endpoint campground",
         "note": "Bergheim Campground publishes primitive campsites and RV sites at the take-out plus private-boat landing fees. No private-bank, gravel-bar, county-park, or informal on-route camping is inferred.",
-        "sourceUrl": "https://bergheimcampground.com/index.php?id=pricing"
+        "sourceUrl": "https://bergheimcampground.com/"
       },
       {
         "label": "Safety",
@@ -1438,7 +1438,7 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "Bergheim Campground pricing and private boat landing",
-        "url": "https://bergheimcampground.com/index.php?id=pricing",
+        "url": "https://bergheimcampground.com/",
         "provider": "local"
       },
       {
@@ -1537,7 +1537,7 @@ export const texasRoutes: River[] = [
       {
         "label": "Commercial trip",
         "value": "Confirm the eight-mile park shuttle",
-        "note": "Bergheim lists a different 3.8-mile tube trip to Edge Falls. Confirm launch, pickup, fees and personal boats in advance. Weekend and holiday park shuttles can be cancelled.",
+        "note": "Bergheim lists the eight-mile canoe and kayak trip from its campground at 103 White Water Road. The 3.8-mile tube trip ends at Edge Falls. Confirm rental launch and park pickup directly. Private boats need advance arrangements. Weekend and holiday park shuttles can be cancelled.",
         "sourceUrl": "https://bergheimcampground.com/"
       },
       {

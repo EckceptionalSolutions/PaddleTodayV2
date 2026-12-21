@@ -26063,29 +26063,34 @@
       ]
     },
     {
-      "id": "fl_peacock_slough_river_camp_access_anchor",
-      "name": "Florida State Parks Peacock Slough River Camp GPS anchor",
+      "id": "fl_dep_peacock_slough_landing",
+      "name": "Florida DEP Suwannee River Wilderness Trail data book, p. 4",
       "state": "Florida",
-      "sourceUrl": "https://www.floridastateparks.org/parks-and-trails/peacock-slough-river-camp",
+      "sourceUrl": "https://floridadep.gov/sites/default/files/Suwannee%20River%20Wilderness%20Trail%20overview%20and%20data%20book_0.pdf",
       "sourceType": "official-coordinate-table",
       "sourceDocumentDate": null,
       "sourceSha256": null,
       "coordinateRole": "authoritative-access-anchor",
-      "method": "Florida State Parks publishes the river-camp GPS as N 30 6.09, W 83 8.23 and says the camp is on the Suwannee River at river mile 95.8. Conversion gives 30.1015,-83.137167. The state’s general River Camps guidance says river camps are accessed only from the river or, in some cases, hiking trails. This is the camp/access-area anchor; the exact water-side landing is not published, so do not call it a surveyed entry edge.",
+      "method": "Use the DEP river-left approach at mile 95.8. The State Parks GPS at 30.1015,-83.137167 identifies the camp inland. The DEP point is within about 6 m of the lower stairs visible in USGS 3DEP lidar. Verify current landing conditions. This is not a surveyed shoreline.",
       "controls": [
         {
-          "featureId": "florida-state-parks-peacock-slough-river-camp",
-          "name": "Peacock Slough River Camp access-area anchor",
+          "featureId": "fl-dep-peacock-slough-landing",
+          "name": "Peacock Slough River Camp landing",
           "aliases": [
             "Peacock Slough River Camp"
           ],
           "waterbody": "Suwannee River",
           "riverMile": 95.8,
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "uncertaintyFeet": 300,
-          "matchedRiverDistanceFeet": 267,
-          "coordinateText": "Florida State Parks GPS N 30 6.09, W 83 8.23 converted to 30.1015,-83.137167; camp access anchor, not a surveyed landing coordinate."
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "uncertaintyFeet": 100,
+          "matchedRiverDistanceFeet": 176,
+          "coordinateText": "DEP mile 95.8, river left, 30.1025, -83.1380. Approach by water only.",
+          "routeIds": [
+            "suwannee-river-dowling-peacock-slough",
+            "suwannee-river-lafayette-blue-peacock-slough",
+            "suwannee-river-peacock-slough-adams-tract"
+          ]
         }
       ]
     },
