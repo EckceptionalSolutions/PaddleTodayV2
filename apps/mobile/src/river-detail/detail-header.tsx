@@ -44,13 +44,17 @@ export function RouteDetailLoadingState({ river, bottomInset }: {
   );
 }
 
+export function routeDifficulty(detail: RiverDetailApiResult) {
+  return `${capitalize(detail.river.profile.difficulty)} difficulty`;
+}
+
 export function routeHeroLine(detail: RiverDetailApiResult) {
   const distance = compactRouteDistanceLabel(detail.river.distanceLabel);
   const paddleTime = compactHeroPaddleTime(detail.river.estimatedPaddleTime);
   return [
     distance,
     paddleTime,
-    `${capitalize(detail.river.profile.difficulty)} difficulty`,
+    routeDifficulty(detail),
   ].filter(Boolean).join(' - ');
 }
 

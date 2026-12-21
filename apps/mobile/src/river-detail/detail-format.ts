@@ -1,5 +1,14 @@
+import type { routeSelectionFacts } from '@paddletoday/api-contract';
 import { ratingColors } from '../components/rating-pill';
 import { type AppColors } from '../theme/tokens';
+
+export function selectionLabels({ distanceMiles, minutes, timeLabel }: ReturnType<typeof routeSelectionFacts>) {
+  return {
+    distanceLabel: distanceMiles ? `${distanceMiles.toFixed(distanceMiles >= 10 ? 0 : 1).replace(/\.0$/, '')} mi` : 'Unknown',
+    // Without a bounded segment estimate, timeLabel may describe the full route.
+    paddleTime: minutes && timeLabel ? timeLabel : 'Time unknown',
+  };
+}
 
 export function ratingBackground(rating: string, colors: AppColors) {
   return { backgroundColor: ratingColors(rating, colors).backgroundColor };

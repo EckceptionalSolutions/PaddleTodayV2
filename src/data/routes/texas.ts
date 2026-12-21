@@ -3944,7 +3944,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "Prairies and Lakes",
     "summary": "Official 14-mile Wilbarger trail from Utley / FM 969 down to Fisherman's Park in Bastrop. TPWD publishes the public endpoints and route identity, the Bastrop USGS gauge gives a direct downstream condition check, and the route stays conservative because the long mileage is not a beginner float.",
-    "statusText": "Use the Colorado River at Bastrop gauge. Treat about 200 cfs as the conservative lower-Colorado floating floor, with better travel above that. Low water can make the 14-mile day shallow and slow, while high or rising water adds wood, stronger current, and sandbar uncertainty.",
+    "statusText": "Check Bastrop USGS 08159200. The wider FM 969 to Smithville guide suggests 500-3,000 cfs. Skip below 200 cfs, above 5,000 cfs or at 14 ft and higher. Confirm releases, snags and access locally even within the range.",
     "latitude": 30.1683,
     "longitude": -97.4023,
     "safetyProfile": {
@@ -3963,16 +3963,24 @@ export const texasRoutes: River[] = [
     },
     "gaugeSource": { ...routeGauges["usgs-08159200/direct/discharge_cfs"] },
     "profile": {
-      "thresholdModel": "minimum-only",
+      "requiredAccessCheck": "Regional flow guidance only. Confirm releases, debris, access and enough daylight for the full Wilbarger trip.",
+      "thresholdModel": "two-sided",
       "tooLow": 200,
-      "thresholdSource": { ...routeSources["Texas River Flows lower Colorado table"] },
+      "idealMin": 500,
+      "idealMax": 3000,
+      "tooHigh": 5000,
+      "thresholdSource": {
+        "label": "Southwest Paddler regional guide, FM 969 to Smithville",
+        "url": "http://southwestpaddler.com/docs/colorado5.html",
+        "provider": "local"
+      },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "medium",
       "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The lower Colorado near Bastrop can work year-round when releases, runoff, wind, heat, and access conditions cooperate. Low flow makes the 14-mile day slower and more scrape-prone, while storms or upstream release changes can quickly alter current, debris, and water quality.",
       "difficulty": "moderate",
       "difficultyNotes": "Most of the reach is calm, but 14 river miles, a full-day shuttle, limited public exits, and low-water wood or dragging make this a moderate commitment rather than a beginner outing.",
-      "confidenceNotes": "Confidence is good for a conservative Texas add: TPWD publishes the Wilbarger Paddling Trail with Utley / FM 969 as the put-in and Fisherman's Park as the take-out, including GPS coordinates; Bastrop River Co. corroborates the 14-mile full-day route and not-for-beginners handling; USGS 08159200 is a direct downstream Bastrop gauge; and the legacy Texas River Flows lower-Colorado table gives a 200 cfs minimum floating level. Confidence remains conservative because the numeric floor is broad lower-Colorado guidance rather than a modern route-manager gauge band, so the route ships minimum-only."
+      "confidenceNotes": "TPWD names Bastrop 08159200 for Wilbarger. Southwest Paddler includes this trip in its longer FM 969 to Smithville reach and lists Bastrop alongside Austin and Smithville. These are regional planning estimates. Neither TPWD nor the outfitter sets this operating range. NOAA identifies low-bank overflow at 14 ft at Bastrop."
     },
     "evidenceNotes": [
       {
@@ -3988,16 +3996,22 @@ export const texasRoutes: River[] = [
         "sourceUrl": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/bastrop-wilbarger/"
       },
       {
-        "label": "Direct live gauge",
-        "value": "USGS 08159200 at 579 cfs / 2.90 ft",
-        "note": "USGS Water Services returned same-day values for Colorado River at Bastrop, TX at 2026-08-09 21:40 CDT during this run.",
-        "sourceUrl": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08159200&parameterCd=00060,00065&siteStatus=all"
+        "label": "Local gauge",
+        "value": "Colorado River at Bastrop, USGS 08159200",
+        "note": "TPWD points Wilbarger paddlers to this station near the take-out. Upstream releases and rain can change conditions along the trail.",
+        "sourceUrl": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/bastrop-wilbarger/"
       },
       {
-        "label": "Conservative low-water floor",
-        "value": "200 cfs minimum-only",
-        "note": "Texas River Flows sets the first lower-Colorado floating-water level at 200 cfs. Treat it as a low-water cue for Wilbarger; check current conditions and do not read it as a safety limit.",
-        "sourceUrl": "https://theworld.com/~reichert/riverflo.htm"
+        "label": "Regional paddling estimate",
+        "value": "200-5,000 cfs, with 500-3,000 cfs preferred",
+        "note": "Southwest Paddler lists Bastrop for the longer FM 969 to Smithville trip through Fisherman's Park. Verify conditions for the shorter Wilbarger trail before launch.",
+        "sourceUrl": "http://southwestpaddler.com/docs/colorado5.html"
+      },
+      {
+        "label": "High water at Bastrop",
+        "value": "Skip at 14 ft or higher",
+        "note": "NOAA reports water over low banks at action stage. Paddle Today requires three hours below 14 ft after high water. Check for debris and access damage.",
+        "sourceUrl": "https://water.noaa.gov/gauges/BRTT2"
       },
       {
         "label": "Safety and access context",
@@ -4017,10 +4031,13 @@ export const texasRoutes: River[] = [
         "url": "https://apps.mycitybikes.org/usa-tx/bastrop/water-trails-map-3.php",
         "provider": "local"
       },
-      { ...routeSources["Texas River Flows for 5 Levels of Paddling"] },
+      {
+        "label": "NOAA Bastrop river stages",
+        "url": "https://water.noaa.gov/gauges/BRTT2",
+        "provider": "local"
+      },
       { ...routeSources["LCRA Paddle the Colorado"] },
       { ...routeSources["USGS 08159200 monitoring location"] },
-      { ...routeSources["USGS 08159200 Water Services current values"] },
       {
         "label": "TPWD Bastrop State Park",
         "url": "https://tpwd.texas.gov/state-parks/bastrop",
@@ -8784,8 +8801,8 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "Big Bend",
     "routeType": "whitewater",
-    "summary": "Remote Mariscal Canyon route through the shortest Big Bend Rio Grande canyon, from Talley to Solis. NPS names the public access plan, 10-mile route, Class II-III character, permit requirements, and high-clearance road constraints, while American Whitewater ties the run to the Rio Grande Village USGS gauge.",
-    "statusText": "Use the Rio Grande at Rio Grande Village gauge as the selected product-supported flow check. Treat about 200 cfs as the conservative floor, 300-1000 cfs as the strongest open-boat window, and avoid novice or open-boat plans when the river is high, rising, or above the NPS high-water caution cues.",
+    "summary": "Paddle 10 miles through remote Mariscal Canyon from Talley to Solis. Plan for Class II-III rapids, a long shuttle, a river permit and primitive roads requiring high clearance and true four-wheel drive.",
+    "statusText": "Check Johnson Ranch for a Mariscal day trip. NPS describes a day float above 300 cfs and urges open-boat caution above 1,000 cfs. Paddle Today skips day trips at or below 300 or above 2,000 cfs. Confirm water, upstream rises, boat requirements, permit and road access with the park.",
     "latitude": 28.9832,
     "longitude": -103.184,
     "safetyProfile": {
@@ -8804,15 +8821,25 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": { ...routeGauges["usgs-08375300/direct/discharge_cfs"] },
+    "gaugeSource": {
+      "id": "nwps-TELT2",
+      "provider": "nwps",
+      "siteId": "TELT2",
+      "metric": "discharge_cfs",
+      "unit": "cfs",
+      "kind": "direct",
+      "siteName": "Rio Grande at Johnson Ranch",
+      "detailUrl": "https://water.noaa.gov/gauges/TELT2"
+    },
     "profile": {
+      "requiredAccessCheck": "Confirm the river permit, boat suitability, upstream rises and high-clearance 4WD access to Talley and Solis with NPS.",
       "thresholdModel": "two-sided",
-      "tooLow": 200,
-      "idealMin": 300,
+      "tooLow": 301,
+      "idealMin": 301,
       "idealMax": 1000,
       "tooHigh": 2000,
       "thresholdSource": {
-        "label": "NPS Mariscal Canyon and American Whitewater flow guidance",
+        "label": "NPS Mariscal day-trip and open-boat guidance",
         "url": "https://www.nps.gov/rigr/planyourvisit/mariscal_cyn.htm",
         "provider": "local"
       },
@@ -8822,7 +8849,7 @@ export const texasRoutes: River[] = [
       "seasonNotes": "Mariscal can be a day or overnight trip when access roads, weather, and water cooperate, but Big Bend river decisions are highly sensitive to low-water dragging, summer heat, storms, flash rises, and remote shuttle logistics. NPS says the canyon can be floated in a day above 300 cfs and open boats should use caution above 1000 cfs.",
       "difficulty": "hard",
       "difficultyNotes": "The whitewater routeType and advanced profile reflect a remote Class II-III desert canyon, rough high-clearance access roads, limited exits, permit and camping rules, low-water dragging risk, and named rapid features rather than raw mileage.",
-      "confidenceNotes": "Confidence is good for a conservative Texas add: NPS names Talley as the Mariscal put-in and Solis as the common take-out, describes the 10-mile canyon, high-clearance access, Class II-III rapids, backcountry permit requirement, and 300 cfs day-float cue; American Whitewater publishes the 10.2-mile Mariscal Canyon reach, access coordinates, Rio Grande Village gauge relationship, and 200 cfs recommended floor; USGS 08375300 is product-live. The route ships two-sided but currently below floor because USGS Water Services returned 30.4 cfs during this run."
+      "confidenceNotes": "NPS names Johnson Ranch for Mariscal. NOAA reports observed flow in thousands of cfs. The 301-1,000 cfs planning range uses the first whole cfs above the NPS day-trip cue and the open-boat caution level. This is a conservative day-trip screen, not an overnight minimum or a park closure rule."
     },
     "evidenceNotes": [
       {
@@ -8838,22 +8865,22 @@ export const texasRoutes: River[] = [
         "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/point-of-interest/access/111304"
       },
       {
-        "label": "Direct live gauge",
-        "value": "USGS 08375300 at 30.4 cfs / 2.32 ft",
-        "note": "USGS Water Services returned same-day Rio Grande at Rio Grande Village discharge and gage height at 2026-08-10 11:00 CDT during this implementation run.",
-        "sourceUrl": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08375300&parameterCd=00060,00065&siteStatus=all"
+        "label": "Mariscal reference gauge",
+        "value": "Johnson Ranch (NOAA TELT2)",
+        "note": "NPS directs Mariscal paddlers to Johnson Ranch. Check the upstream trend as well as the latest reading.",
+        "sourceUrl": "https://www.nps.gov/bibe/planyourvisit/weather.htm"
       },
       {
-        "label": "Threshold posture",
-        "value": "200 cfs floor; 300-1000 cfs preferred open-boat window; 2000 cfs high-water caution",
-        "note": "American Whitewater gives Mariscal a lowest recommended flow of 200 cfs; NPS says Mariscal can be floated in a day above 300 cfs and open boats should use caution above 1000 cfs. NPS river regulations add high-water equipment cautions at 2000 cfs for Mariscal and other canyon sections.",
-        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/1824/main"
+        "label": "Day-trip guidance",
+        "value": "Above 300 cfs for a day float, open-boat caution above 1,000 cfs",
+        "note": "Paddle Today also skips above 2,000 cfs because NPS advises permit restrictions for high water or an upstream rise. Ask the park about craft and equipment before launching.",
+        "sourceUrl": "https://www.nps.gov/bibe/learn/management/riverregs.htm"
       },
       {
         "label": "Camping and permits",
         "value": "NPS backcountry permit required; overnight-capable with restricted zones",
         "note": "NPS requires a backcountry use permit before watercraft is placed on the Rio Grande in Big Bend and restricts camping near vehicle-accessible river-road sites unless separately permitted; overnight plans must use legal river camps above the high-water mark.",
-        "sourceUrl": "https://www.nps.gov/rigr/planyourvisit/riverregs.htm"
+        "sourceUrl": "https://www.nps.gov/bibe/learn/management/riverregs.htm"
       },
       {
         "label": "Safety",
@@ -8870,7 +8897,7 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "NPS river regulations",
-        "url": "https://www.nps.gov/rigr/planyourvisit/riverregs.htm",
+        "url": "https://www.nps.gov/bibe/learn/management/riverregs.htm",
         "provider": "local"
       },
       {
@@ -8903,11 +8930,20 @@ export const texasRoutes: River[] = [
         "url": "https://txrivers.org/discover-texas-rivers/big-bend-trans-pecos/mariscal-canyon-talley-solis-10-miles/",
         "provider": "local"
       },
-      { ...routeSources["USGS 08375300 monitoring location"] },
       {
-        "label": "USGS 08375300 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08375300&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
+        "label": "NPS river gauges by canyon",
+        "url": "https://www.nps.gov/bibe/planyourvisit/weather.htm",
+        "provider": "local"
+      },
+      {
+        "label": "NPS road conditions",
+        "url": "https://www.nps.gov/bibe/planyourvisit/conditions.htm",
+        "provider": "local"
+      },
+      {
+        "label": "NOAA Johnson Ranch",
+        "url": "https://water.noaa.gov/gauges/TELT2",
+        "provider": "local"
       }
     ]
   },

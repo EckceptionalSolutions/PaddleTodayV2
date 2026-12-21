@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Share } from 'react-native';
 import { mapUrlForAccessPoint } from '../lib/maps';
 import { trackAppEvent } from '../lib/observability';
-import { routeHeroLine } from './detail-header';
+import { routeDifficulty, routeHeroLine } from './detail-header';
 import { type useDetailAccess } from './use-detail-access';
 
 export function useRouteSharing(
@@ -31,7 +31,7 @@ export function useRouteSharing(
       return;
     }
 
-    const message = buildRouteShareMessage(detail, selectedPutIn, selectedTakeOut, isStaleSnapshot);
+    const message = buildRouteShareMessage(detail, selectedPutIn, selectedTakeOut, isStaleSnapshot, access.segmentLine);
     const request = {};
     shareRequest.current = request;
     setSharePending(true);
@@ -74,7 +74,8 @@ function buildRouteShareMessage(
   detail: RiverDetailApiResult,
   putIn: RiverAccessPoint | undefined,
   takeOut: RiverAccessPoint | undefined,
-  isStale: boolean
+  isStale: boolean,
+  segmentLine: string | null,
 ) {
   const putInUrl = mapUrlForAccessPoint(putIn);
   const takeOutUrl = mapUrlForAccessPoint(takeOut);
@@ -90,9 +91,10 @@ function buildRouteShareMessage(
   const isPlanning = detail.river.scoreEligibility === 'planning';
   const lines = [
     `PaddleToday - ${detail.river.name}`,
-    `${detail.river.reach}`,
+    segmentLine,
+    segmentLine ? `Full route · ${detail.river.reach} · ${routeDifficulty(detail)}` : detail.river.reach,
     isPlanning ? 'Planning route - no same-day score' : `${hasCurrentScore ? `Score ${detail.score}` : 'Current score unavailable'} · ${readiness.verdictLabel}`,
-    routeHeroLine(detail),
+    segmentLine ? null : routeHeroLine(detail),
     `Open in app: ${appUrl}`,
     `Web link: ${routeUrl.toString()}`,
     putInUrl ? `Put-in: ${putIn?.name ?? 'Open map'} ${putInUrl}` : null,

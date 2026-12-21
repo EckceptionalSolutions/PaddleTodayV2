@@ -2,7 +2,7 @@
 
 [Route decisions and sources](upper-limits-2026-12-21.csv) · [Original research log](threshold-sources-2026-12-21.csv)
 
-The review started at `ae257c8e4`. Three Ponca routes appear in both the 13 Buffalo National River trips and the 50 American Whitewater leads. Of 60 distinct trips, 13 use park warnings, 11 use community runnable limits and 36 remain open for research. The 1,416 public scores now include 1,014 profiles with both bounds. Profiles without an upper value fell from 426 to 402.
+The review started at `ae257c8e4`. Three Ponca routes appear in both the 13 Buffalo National River trips and the 50 American Whitewater leads. Of 60 distinct trips, 13 use park warnings, 11 use community runnable limits and 36 remain open for research. This review adds 24 limits to the original 990 profiles with both bounds. [An independent Texas change](https://github.com/EckceptionalSolutions/PaddleTodayV2/pull/424) added one more while the review was underway. Against updated main at `010d37ab2`, the 1,416 public scores now include 1,015 profiles with both bounds. Profiles without an upper value fell from 425 to 401.
 
 ## Buffalo National River
 

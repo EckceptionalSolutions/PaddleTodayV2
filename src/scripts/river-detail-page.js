@@ -2679,8 +2679,8 @@ function gaugeSourceDisplay(result) {
 
   return {
     provider: provider || 'usgs',
-    label: 'USGS Water Data',
-    shortLabel: 'USGS',
+    label: provider === 'nwps' ? 'NOAA National Water Prediction Service' : 'USGS Water Data',
+    shortLabel: provider === 'nwps' ? 'NOAA' : 'USGS',
     primaryMetricLabel,
     secondaryMetricLabel,
     interpretationLabel: null,

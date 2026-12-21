@@ -15,7 +15,7 @@ export type LiveDataState = 'live' | 'stale' | 'unavailable';
 export type LiveDataOverall = 'live' | 'degraded' | 'offline';
 export type GaugeUnit = 'cfs' | 'ft';
 export type GaugeMetric = 'discharge_cfs' | 'gage_height_ft';
-export type GaugeProvider = 'usgs' | 'mn_dnr';
+export type GaugeProvider = 'usgs' | 'mn_dnr' | 'nwps';
 export type SourceProvider =
   | 'usgs'
   | 'mn_dnr'

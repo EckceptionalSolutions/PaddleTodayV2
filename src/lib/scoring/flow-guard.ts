@@ -1,6 +1,6 @@
-import { villageCreekCheck } from './village-creek';
+import { checkStageHistory } from './stage-history';
 import { suwanneeCheck } from './suwannee';
-import { ponca, type StageSample, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
+import { ponca, type StageSample, mariscal, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
 import type { GaugeReading, GaugeSample, RiverScoreResult } from '../types';
 import { ratingForScore } from '../winter-rating';
 import { recentRiseWarning } from './gauge';
@@ -50,6 +50,23 @@ function evaluate(
   now: number,
 ): FlowGuard | undefined {
   const { river, gauge } = result;
+  if (river.slug === mariscal.slug) {
+    if (!gauge || gauge.sourceId !== 'nwps-TELT2' || result.liveData.gauge.state !== 'live') return;
+    const cfs = gauge.current;
+    const low = cfs < mariscal.dayMinimum;
+    const high = cfs > mariscal.highWater;
+    const reason = low
+      ? 'Skip the day trip. NPS describes a Mariscal day float above 300 cfs at Johnson Ranch.'
+      : high
+        ? 'Skip above 2,000 cfs at Johnson Ranch. Check NPS high-water permit restrictions.'
+        : (cfs > mariscal.openBoatCaution ? 'Open boats need extra caution above 1,000 cfs. ' : '') +
+          river.profile.requiredAccessCheck;
+    return {
+      station: mariscal.siteId, cfs, observedAt: gauge.observedAt,
+      validUntil: new Date(Date.parse(gauge.observedAt) + GAUGE_STALE_MINUTES.nwps * 60000).toISOString(),
+      action: low || high ? 'skip' : 'review', reason,
+    };
+  }
   const rule = flowPolicy(river.slug);
   if (!rule) return;
   const up = windowFor(data?.upstream, rule.upstream, now);
@@ -165,7 +182,7 @@ export function applyFlowGuard(
 ): RiverScoreResult {
   const flowGuard = result.river.slug === ponca.route
     ? poncaCheck(launchGauge, now)
-    : villageCreekCheck(result, stages, now) ?? suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
+    : checkStageHistory(result, stages, now) ?? suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
   if (!flowGuard) return result;
   const { action, reason } = flowGuard;
   if (action === 'clear') return { ...result, flowGuard };

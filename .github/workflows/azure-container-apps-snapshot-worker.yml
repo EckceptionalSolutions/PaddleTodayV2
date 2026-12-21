@@ -32,6 +32,7 @@ on:
       - 'src/lib/http.ts'
       - 'src/lib/json-guards.ts'
       - 'src/lib/mn-dnr.ts'
+      - 'src/lib/nwps.ts'
       - 'src/lib/noaa-precip.ts'
       - 'src/lib/nws-request-gate.ts'
       - 'src/lib/nws.ts'
