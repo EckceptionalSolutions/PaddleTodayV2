@@ -254,3 +254,61 @@ it.each(Object.values(suwanneeStages))('uses station-specific USGS zeros and req
   input.gauge.current = 63;
   expect(run(input).flowGuard?.action).toBe('skip');
 });
+
+const village = rivers.filter(r => r.gaugeSource.siteId === '08041500');
+function kountzeInput(route = village[0], height = 4, flow = 400) {
+  const gauge = { ...args(flow).gauge, sourceId: route.gaugeSource.id, gaugeHeightNow: height };
+  const stageEvidence = Array.from({ length: 13 }, (_, i) => ({
+    siteId: '08041500', value: height, observedAt: new Date(+now - (12 - i) * 900000).toISOString(),
+  }));
+  return { river: route, now, weather, gauge, stageEvidence };
+}
+
+it('stops every Village Creek trip at the NPS swift-current threshold, including flood stages', () => {
+  expect(village).toHaveLength(8);
+  for (const route of village) {
+    for (const feet of [10, 10.01, 12, 17, 21, 22.5]) {
+      const result = run(kountzeInput(route, feet, feet === 22.5 ? 28000 : 1500));
+      expect(result.flowGuard?.action).toBe('skip');
+      expect(result.readiness.status).toBe('skip');
+      expect(result.score).toBeLessThanOrEqual(49);
+      expect(serializeWeekendSummaryResult(result)).toBeNull();
+      const summary = serializeSummaryResult(result);
+      const detail = serializeDetailResult(result);
+      expect(summary.summary.cardText).toContain('Kountze');
+      expect(summary.flowGuard).toEqual(detail.flowGuard);
+      expect(embedConditions(detail, 'fresh', { now: +now }).score.tone).toBe('skip');
+    }
+    for (const cfs of [185, 199, 200, 400, 1200]) {
+      const input = kountzeInput(route, 9.99, cfs);
+      const result = run(input);
+      const control = run({ ...input, river: { ...route, slug: 'control' } });
+      expect(result.flowGuard?.action).toBe('clear');
+      expect(result.score).toBe(control.score);
+      expect(result.readiness.status).toBe(control.readiness.status);
+      const summary = serializeSummaryResult(result);
+      expect(isCurrentCallUnavailable({ ...summary, flowGuard: undefined }, +now)).toBe(true);
+      expect(isCurrentCallUnavailable(summary, +now + 3 * 3600000)).toBe(true);
+    }
+  }
+});
+
+it('requires a continuous three-hour recovery and current evidence from the same site', () => {
+  const input = kountzeInput();
+  const series = input.stageEvidence;
+  series[1].value = 10;
+  expect(run(input).flowGuard?.action).toBe('skip');
+  series[1].value = 4;
+  expect(run(input).flowGuard?.action).toBe('clear');
+  for (const stageEvidence of [undefined, [], series.slice(1), [...series.slice(0, 2), ...series.slice(6)],
+    [...series, series.at(-1)!], ...[
+      { observedAt: new Date(+now + 1).toISOString() }, { siteId: 'other' }, { value: NaN }, { value: -1 },
+    ].map(patch => [...series.slice(0, -1), { ...series.at(-1)!, ...patch }]),
+    series.map(s => ({ ...s, observedAt: new Date(Date.parse(s.observedAt) - 3 * 3600000).toISOString() })),
+  ]) {
+    const result = run({ ...input, stageEvidence });
+    expect(result.flowGuard?.action).toBe('incomplete');
+    expect(isCurrentCallUnavailable(serializeSummaryResult(result), +now)).toBe(true);
+  }
+  expect(run({ ...input, stageEvidence: [{ ...series[0], observedAt, value: 17 }] }).flowGuard?.action).toBe('skip');
+});

@@ -1,4 +1,4 @@
-import { suwanneeLeg, type RiverDetailApiResult } from '@paddletoday/api-contract';
+import { kountze, flowCheckExpired, usesKountzeStage, suwanneeLeg, type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
 import { embedOptions, embedConditions, embedDateTime, routeEmbedPlanUrl, routeEmbedBrandUrl } from '../lib/route-embed';
 
@@ -95,6 +95,17 @@ if (card) {
     set('[data-score-value]', score.value === null ? '—' : String(score.value));
     set('[data-score-label]', score.label);
     set('[data-score-detail]', score.detail);
+    if (usesKountzeStage(slug)) {
+      const guard = last?.result.flowGuard;
+      const stage = guard?.stages?.[0];
+      const current = last && !failed && last.snapshotStatus !== 'stale' &&
+        !flowCheckExpired(last.result, Date.now());
+      const time = embedDateTime(stage?.observedAt, forecast.reference, forecast.timeZone);
+      set('[data-kountze-stage]', current && stage && time
+        ? stage.value.toFixed(2) + ' ft at ' + time.timeLabel + ' ' + time.zoneLabel +
+          (guard?.action === 'skip' && stage.value < kountze.stopFeet ? ' · ' + guard.reason : '')
+        : 'Wait for current water levels before planning a trip.');
+    }
     const leg = suwanneeLeg(slug);
     if (leg) {
       const guard = last?.result.flowGuard;

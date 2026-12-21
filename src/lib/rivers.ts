@@ -10,8 +10,8 @@ import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
 import { UsgsQuotaDeferred } from './usgs-quota';
 import { isReviewedWaterStation, winterEnabled } from './winter-rating';
-import { flowPolicy, suwanneeLeg } from '@paddletoday/api-contract';
-import { fetchStageSample, fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
+import { flowPolicy, suwanneeLeg, usesKountzeStage } from '@paddletoday/api-contract';
+import { fetchKountzeStages, fetchStageSample, fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot } from './weather';
 import { mapWithConcurrency } from './async-concurrency';
@@ -241,7 +241,10 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<Ri
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return { siteId: site, samples: [] };
     }))).then(([primary, upstream]) => ({ primary, upstream })) : undefined,
-    leg ? Promise.all(leg.stations.map(({siteId}) => fetchStageSample(siteId).catch(error => {
+    usesKountzeStage(river.slug) ? fetchKountzeStages().catch(error => {
+      if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
+      return undefined;
+    }) : leg ? Promise.all(leg.stations.map(({siteId}) => fetchStageSample(siteId).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return undefined;
     }))) : undefined,
@@ -252,7 +255,7 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<Ri
     gauge,
     weather,
     flowEvidence,
-    stageEvidence: stages?.filter(sample => sample !== undefined),
+    stageEvidence: stages?.flatMap(sample => sample ? [sample] : []),
     independentWater: isReviewedWaterStation(river, source.id) ? stationEvidence?.water : undefined,
     independentIce: stationEvidence?.iceObservedAt,
   });

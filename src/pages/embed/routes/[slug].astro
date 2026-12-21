@@ -2,7 +2,7 @@
 import { listRivers } from '../../../lib/rivers';
 import { getRoutePreviewPhoto } from '../../../data/route-gallery';
 import { routeEmbedPlanUrl, routeEmbedBrandUrl } from '../../../lib/route-embed';
-import { suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
+import { kountze, usesKountzeStage, suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
 import WeatherIcon from '../../../components/embed/WeatherIcon.astro';
 import BrandLockup from '../../../components/BrandLockup.astro';
 
@@ -70,6 +70,11 @@ const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.
         <p class="embed-band-unavailable" data-band-unavailable>{planning ? 'No calibrated water-level range for this trip.' : 'Checking the route’s water-level guidance…'}</p>
         </section>
         </div>
+        {usesKountzeStage(river.slug) && <aside class="embed-flow" aria-label="Kountze water level">
+          <strong>{kountze.warning}</strong>
+          <p data-kountze-stage aria-live="polite">Checking the water level...</p>
+          <a href="https://www.nps.gov/thingstodo/paddle-village-creek.htm" target="_blank" rel="noopener nofollow">National Park Service guidance</a>
+        </aside>}
         {leg && <aside class="embed-flow" aria-label="River access and stage">
           <strong data-stage-warning>{leg.warning}</strong>
           <p data-stage-reason aria-live="polite">Checking river levels...</p>

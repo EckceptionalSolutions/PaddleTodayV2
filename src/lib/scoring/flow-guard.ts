@@ -1,3 +1,4 @@
+import { villageCreekCheck } from './village-creek';
 import { suwanneeCheck } from './suwannee';
 import { type StageSample, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
 import type { GaugeSample, RiverScoreResult } from '../types';
@@ -142,7 +143,7 @@ export function applyFlowGuard(
   now: number,
   stages?: StageSample[],
 ): RiverScoreResult {
-  const flowGuard = suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
+  const flowGuard = villageCreekCheck(result, stages, now) ?? suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
   if (!flowGuard) return result;
   const { action, reason } = flowGuard;
   if (action === 'clear') return { ...result, flowGuard };

@@ -12,6 +12,27 @@ export interface FlowGuard {
   reason: string;
 }
 
+export const kountze = {
+  siteId: '08041500',
+  stopFeet: 10,
+  warning: 'Skip at 10 ft or higher at Kountze. Swift water can sweep boats into trees and debris.',
+} as const;
+
+const villageTrips = new Set([
+  'village-creek-fm418-sh327',
+  'village-creek-sh327-baby-galvez',
+  'village-creek-fm418-baby-galvez',
+  'village-creek-baby-galvez-us-96',
+  'village-creek-sh327-us-96',
+  'village-creek-us-96-state-park',
+  'village-creek-baby-galvez-state-park',
+  'village-creek-fm418-state-park',
+]);
+
+export function usesKountzeStage(slug?: string) {
+  return !!slug && villageTrips.has(slug);
+}
+
 // Explicit reach opt-in. Two trips sharing a primary gauge can have different hazards.
 const policies = {
   'guadalupe-river-fm3351-state-park': {
@@ -45,6 +66,15 @@ export function assessmentDeadline(item: Timed) {
 
 export function flowCheckExpired(item: Timed, now: number) {
   const slug = item.river?.slug ?? item.slug;
+  if (usesKountzeStage(slug)) {
+    const guard = item.flowGuard;
+    if (guard?.station !== kountze.siteId || !(Date.parse(guard.validUntil) > now)) return true;
+    if (guard.action === 'skip') return false;
+    const stage = guard.stages?.[0];
+    return guard.action !== 'clear' || guard.stages?.length !== 1 || stage?.siteId !== kountze.siteId ||
+      !Number.isFinite(stage.value) || stage.value < 0 || stage.value >= kountze.stopFeet ||
+      !(Date.parse(stage.observedAt) <= now && Date.parse(stage.observedAt) + GAUGE_STALE_MINUTES.usgs * 60000 > now);
+  }
   const leg = suwanneeLeg(slug);
   if (leg) {
     const guard = item.flowGuard;
