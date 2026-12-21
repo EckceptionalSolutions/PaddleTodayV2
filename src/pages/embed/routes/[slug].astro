@@ -1,4 +1,5 @@
 ---
+import { gaugeDisplayForSource } from '../../../lib/source-adapters';
 import { listRivers } from '../../../lib/rivers';
 import { getRoutePreviewPhoto } from '../../../data/route-gallery';
 import { routeEmbedPlanUrl, routeEmbedBrandUrl } from '../../../lib/route-embed';
@@ -105,7 +106,7 @@ const photoContext = photo.isPlaceholder ? 'Representative river image' : photo.
           <svg viewBox="0 0 320 64" preserveAspectRatio="none" role="img" aria-label="Recent gauge observations" data-chart><defs><linearGradient id="chart-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="currentColor" stop-opacity=".19"/><stop offset="100%" stop-color="currentColor" stop-opacity="0"/></linearGradient></defs><path data-chart-area fill="url(#chart-fill)"/><path data-chart-line fill="none" stroke="currentColor" stroke-width="2.4" vector-effect="non-scaling-stroke" stroke-linecap="round" stroke-linejoin="round"/></svg>
           <div class="embed-chart-labels"><span data-chart-start></span><span data-chart-end></span></div>
         </div></details>
-        <p class="embed-gauge-name"><span>{planning ? 'Explore access points, maps, and route notes' : river.gaugeSource.siteName}</span>{!planning && <a class="embed-source" href={river.gaugeSource.detailUrl} target="_blank" rel="noopener nofollow">{river.gaugeSource.provider === 'usgs' ? 'USGS' : 'MN DNR'} ↗</a>}</p>
+        <p class="embed-gauge-name"><span>{planning ? 'Explore access points, maps, and route notes' : river.gaugeSource.siteName}</span>{!planning && <a class="embed-source" href={river.gaugeSource.detailUrl} target="_blank" rel="noopener nofollow">{gaugeDisplayForSource(river.gaugeSource).shortLabel} ↗</a>}</p>
         <a class="embed-plan-link" href={routeUrl} target="_blank" rel="noopener" data-plan-link>Plan this paddle <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <p class="embed-caveat">Scores are planning aids. Check access, hazards, and local conditions before you go.</p>
       </div>

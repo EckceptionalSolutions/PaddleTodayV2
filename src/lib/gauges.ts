@@ -1,9 +1,12 @@
+import { fetchJohnsonRanch } from './nwps';
 import { fetchMnDnrGaugeReading } from './mn-dnr';
 import { fetchUsgsGaugeReading } from './usgs';
 import type { GaugeReading, RiverGaugeSource } from './types';
 
 export async function fetchGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {
   switch (source.provider) {
+    case 'nwps':
+      return fetchJohnsonRanch(source);
     case 'usgs':
       return fetchUsgsGaugeReading(source);
     case 'mn_dnr':

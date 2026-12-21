@@ -312,3 +312,26 @@ it('requires a continuous three-hour recovery and current evidence from the same
   }
   expect(run({ ...input, stageEvidence: [{ ...series[0], observedAt, value: 17 }] }).flowGuard?.action).toBe('skip');
 });
+
+it('scores only Mariscal day trips on current Johnson Ranch water, retaining the permit and road check', () => {
+  const trip = rivers.find(r => r.slug === 'rio-grande-mariscal-canyon-talley-solis')!;
+  const sample = (flow: number) => ({ ...args(flow).gauge, sourceId: 'nwps-TELT2' });
+  for (const flow of [0, 300, 301, 650, 1000, 1001, 2000, 2001]) {
+    const result = run({ river: trip, gauge: sample(flow), now, weather });
+    const skip = flow <= 300 || flow > 2000;
+    expect(result.flowGuard?.action).toBe(skip ? 'skip' : 'review');
+    expect(result.score).toBeLessThanOrEqual(skip ? 49 : 74);
+    if (!skip) expect(result.flowGuard?.reason).toContain('4WD');
+    if (flow === 1001) expect(result.flowGuard?.reason).toContain('Open boats');
+    const summary = serializeSummaryResult(result);
+    expect(summary.gaugeProvider).toBe('nwps');
+    expect(isCurrentCallUnavailable(summary, +now)).toBe(false);
+    expect(isCurrentCallUnavailable({ ...summary, flowGuard: undefined }, +now)).toBe(true);
+    expect(isCurrentCallUnavailable(summary, +now + 180 * 60000)).toBe(true);
+  }
+  for (const gauge of [null, { ...sample(650), sourceId: 'usgs-08375300' },
+    { ...sample(650), observedAt: new Date(+now - 4 * 3600000).toISOString() }]) {
+    const result = run({ river: trip, now, weather, gauge });
+    expect(isCurrentCallUnavailable(serializeSummaryResult(result), +now)).toBe(true);
+  }
+});

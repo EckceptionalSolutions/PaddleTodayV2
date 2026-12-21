@@ -8784,8 +8784,8 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "Big Bend",
     "routeType": "whitewater",
-    "summary": "Remote Mariscal Canyon route through the shortest Big Bend Rio Grande canyon, from Talley to Solis. NPS names the public access plan, 10-mile route, Class II-III character, permit requirements, and high-clearance road constraints, while American Whitewater ties the run to the Rio Grande Village USGS gauge.",
-    "statusText": "Use the Rio Grande at Rio Grande Village gauge as the selected product-supported flow check. Treat about 200 cfs as the conservative floor, 300-1000 cfs as the strongest open-boat window, and avoid novice or open-boat plans when the river is high, rising, or above the NPS high-water caution cues.",
+    "summary": "Paddle 10 miles through remote Mariscal Canyon from Talley to Solis. Plan for Class II-III rapids, a long shuttle, a river permit and primitive roads requiring high clearance and true four-wheel drive.",
+    "statusText": "Check Johnson Ranch for a Mariscal day trip. NPS describes a day float above 300 cfs and urges open-boat caution above 1,000 cfs. Paddle Today skips day trips at or below 300 or above 2,000 cfs. Confirm water, upstream rises, boat requirements, permit and road access with the park.",
     "latitude": 28.9832,
     "longitude": -103.184,
     "safetyProfile": {
@@ -8804,15 +8804,25 @@ export const texasRoutes: River[] = [
       ],
       "reviewStatus": "reviewed"
     },
-    "gaugeSource": { ...routeGauges["usgs-08375300/direct/discharge_cfs"] },
+    "gaugeSource": {
+      "id": "nwps-TELT2",
+      "provider": "nwps",
+      "siteId": "TELT2",
+      "metric": "discharge_cfs",
+      "unit": "cfs",
+      "kind": "direct",
+      "siteName": "Rio Grande at Johnson Ranch",
+      "detailUrl": "https://water.noaa.gov/gauges/TELT2"
+    },
     "profile": {
+      "requiredAccessCheck": "Confirm the river permit, boat suitability, upstream rises and high-clearance 4WD access to Talley and Solis with NPS.",
       "thresholdModel": "two-sided",
-      "tooLow": 200,
-      "idealMin": 300,
+      "tooLow": 301,
+      "idealMin": 301,
       "idealMax": 1000,
       "tooHigh": 2000,
       "thresholdSource": {
-        "label": "NPS Mariscal Canyon and American Whitewater flow guidance",
+        "label": "NPS Mariscal day-trip and open-boat guidance",
         "url": "https://www.nps.gov/rigr/planyourvisit/mariscal_cyn.htm",
         "provider": "local"
       },
@@ -8822,7 +8832,7 @@ export const texasRoutes: River[] = [
       "seasonNotes": "Mariscal can be a day or overnight trip when access roads, weather, and water cooperate, but Big Bend river decisions are highly sensitive to low-water dragging, summer heat, storms, flash rises, and remote shuttle logistics. NPS says the canyon can be floated in a day above 300 cfs and open boats should use caution above 1000 cfs.",
       "difficulty": "hard",
       "difficultyNotes": "The whitewater routeType and advanced profile reflect a remote Class II-III desert canyon, rough high-clearance access roads, limited exits, permit and camping rules, low-water dragging risk, and named rapid features rather than raw mileage.",
-      "confidenceNotes": "Confidence is good for a conservative Texas add: NPS names Talley as the Mariscal put-in and Solis as the common take-out, describes the 10-mile canyon, high-clearance access, Class II-III rapids, backcountry permit requirement, and 300 cfs day-float cue; American Whitewater publishes the 10.2-mile Mariscal Canyon reach, access coordinates, Rio Grande Village gauge relationship, and 200 cfs recommended floor; USGS 08375300 is product-live. The route ships two-sided but currently below floor because USGS Water Services returned 30.4 cfs during this run."
+      "confidenceNotes": "NPS names Johnson Ranch for Mariscal. NOAA reports observed flow in thousands of cfs. The 301-1,000 cfs planning range uses the first whole cfs above the NPS day-trip cue and the open-boat caution level. This is a conservative day-trip screen, not an overnight minimum or a park closure rule."
     },
     "evidenceNotes": [
       {
@@ -8838,22 +8848,22 @@ export const texasRoutes: River[] = [
         "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/point-of-interest/access/111304"
       },
       {
-        "label": "Direct live gauge",
-        "value": "USGS 08375300 at 30.4 cfs / 2.32 ft",
-        "note": "USGS Water Services returned same-day Rio Grande at Rio Grande Village discharge and gage height at 2026-08-10 11:00 CDT during this implementation run.",
-        "sourceUrl": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08375300&parameterCd=00060,00065&siteStatus=all"
+        "label": "Mariscal reference gauge",
+        "value": "Johnson Ranch (NOAA TELT2)",
+        "note": "NPS directs Mariscal paddlers to Johnson Ranch. Check the upstream trend as well as the latest reading.",
+        "sourceUrl": "https://www.nps.gov/bibe/planyourvisit/weather.htm"
       },
       {
-        "label": "Threshold posture",
-        "value": "200 cfs floor; 300-1000 cfs preferred open-boat window; 2000 cfs high-water caution",
-        "note": "American Whitewater gives Mariscal a lowest recommended flow of 200 cfs; NPS says Mariscal can be floated in a day above 300 cfs and open boats should use caution above 1000 cfs. NPS river regulations add high-water equipment cautions at 2000 cfs for Mariscal and other canyon sections.",
-        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/1824/main"
+        "label": "Day-trip guidance",
+        "value": "Above 300 cfs for a day float, open-boat caution above 1,000 cfs",
+        "note": "Paddle Today also skips above 2,000 cfs because NPS advises permit restrictions for high water or an upstream rise. Ask the park about craft and equipment before launching.",
+        "sourceUrl": "https://www.nps.gov/bibe/learn/management/riverregs.htm"
       },
       {
         "label": "Camping and permits",
         "value": "NPS backcountry permit required; overnight-capable with restricted zones",
         "note": "NPS requires a backcountry use permit before watercraft is placed on the Rio Grande in Big Bend and restricts camping near vehicle-accessible river-road sites unless separately permitted; overnight plans must use legal river camps above the high-water mark.",
-        "sourceUrl": "https://www.nps.gov/rigr/planyourvisit/riverregs.htm"
+        "sourceUrl": "https://www.nps.gov/bibe/learn/management/riverregs.htm"
       },
       {
         "label": "Safety",
@@ -8870,7 +8880,7 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "NPS river regulations",
-        "url": "https://www.nps.gov/rigr/planyourvisit/riverregs.htm",
+        "url": "https://www.nps.gov/bibe/learn/management/riverregs.htm",
         "provider": "local"
       },
       {
@@ -8903,11 +8913,20 @@ export const texasRoutes: River[] = [
         "url": "https://txrivers.org/discover-texas-rivers/big-bend-trans-pecos/mariscal-canyon-talley-solis-10-miles/",
         "provider": "local"
       },
-      { ...routeSources["USGS 08375300 monitoring location"] },
       {
-        "label": "USGS 08375300 Water Services current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08375300&parameterCd=00060,00065&siteStatus=all",
-        "provider": "usgs"
+        "label": "NPS river gauges by canyon",
+        "url": "https://www.nps.gov/bibe/planyourvisit/weather.htm",
+        "provider": "local"
+      },
+      {
+        "label": "NPS road conditions",
+        "url": "https://www.nps.gov/bibe/planyourvisit/conditions.htm",
+        "provider": "local"
+      },
+      {
+        "label": "NOAA Johnson Ranch",
+        "url": "https://water.noaa.gov/gauges/TELT2",
+        "provider": "local"
       }
     ]
   },

@@ -1,6 +1,6 @@
 import { suwanneeLeg, type StageSample } from './suwannee';
 
-export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360 } as const;
+export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360, nwps: 180 } as const;
 
 export interface FlowGuard {
   stages?: StageSample[];
@@ -11,6 +11,14 @@ export interface FlowGuard {
   action: 'clear' | 'review' | 'skip' | 'incomplete';
   reason: string;
 }
+
+export const mariscal = {
+  slug: 'rio-grande-mariscal-canyon-talley-solis',
+  siteId: 'TELT2',
+  dayMinimum: 301,
+  openBoatCaution: 1000,
+  highWater: 2000,
+} as const;
 
 export const kountze = {
   siteId: '08041500',
@@ -66,6 +74,14 @@ export function assessmentDeadline(item: Timed) {
 
 export function flowCheckExpired(item: Timed, now: number) {
   const slug = item.river?.slug ?? item.slug;
+  if (slug === mariscal.slug) {
+    const guard = item.flowGuard;
+    if (guard?.station !== mariscal.siteId || !(Date.parse(guard.validUntil) > now)) return true;
+    const time = Date.parse(guard.observedAt ?? '');
+    return !(time <= now && time + GAUGE_STALE_MINUTES.nwps * 60000 > now) ||
+      !Number.isFinite(guard.cfs) || guard.cfs! < 0 ||
+      guard.action !== (guard.cfs! < mariscal.dayMinimum || guard.cfs! > mariscal.highWater ? 'skip' : 'review');
+  }
   if (usesKountzeStage(slug)) {
     const guard = item.flowGuard;
     if (guard?.station !== kountze.siteId || !(Date.parse(guard.validUntil) > now)) return true;

@@ -4258,23 +4258,23 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "logistics": {
       "distanceLabel": "About 10.2 mi",
-      "estimatedPaddleTime": "Often a long day or overnight because of rough access roads and shuttle time; NPS says the canyon can be floated in a day above about 300 cfs",
+      "estimatedPaddleTime": "Often a long day or overnight because of rough access roads and shuttle time; NPS says the canyon can be floated in a day above 300 cfs",
       "shuttle": "Stage Solis first and scout the take-out from the road so it is recognizable from the river, then drive the high-clearance River Road approach to Talley. NPS says Panther Junction-to-Talley can take two to two and a half hours and road conditions should be checked before final plans.",
       "permits": "An NPS backcountry use permit is required before placing watercraft on the Rio Grande in Big Bend, including day-use and overnight Mariscal trips. Parties must carry required PFDs, spare equipment, survival gear, and overnight waste and fire-pan systems where applicable.",
       "camping": "This is overnight-capable only with a valid NPS river permit and a legal camp plan. NPS advises river parties not to camp at vehicle-accessible river-road sites unless a separate permit for that car camp has been secured, and camps must be above the high-water mark and out of arroyos. Do not infer camping from random banks, the Mexican side, or road-accessible sites.",
       "campingClassification": "overnight_capable",
-      "summary": "Launch at Talley and finish at Solis for the remote Mariscal Canyon run. Use the Rio Grande Village USGS gauge with a conservative 200 cfs floor and NPS 300 cfs day-float cue, then make a same-day call on permits, River Road access, low-water dragging, Rock Pile, Tight Squeeze, heat, and storms.",
+      "summary": "Launch at Talley and finish at Solis. Check Johnson Ranch flow for the day trip, then confirm the permit, boat, road access and upstream conditions with NPS. Scout Rock Pile and Tight Squeeze.",
       "accessCaveats": [
         "American Whitewater coordinates are access anchors, not guaranteed wetted-edge launch points. Follow NPS signs, current road and bank conditions, and ranger guidance on arrival.",
-        "NPS says high-clearance vehicles are usually required for both Mariscal access locations and the river road is rarely passable to passenger cars. Loose sand near the Talley road end is specifically called out.",
-        "The route is currently below the 200 cfs conservative floor. Low water can mean dragging, longer exposure, harder lining choices, and more consequential boulder moves in the canyon.",
+        "NPS requires high clearance and true four-wheel drive on primitive dirt roads. Check River Road and both spurs before departure. Loose sand near the Talley road end is specifically called out.",
+        "Low water can mean dragging, longer exposure, harder lining choices, and more consequential boulder moves in the canyon.",
         "Solis is the common take-out, but NPS warns not to overshoot it because the next access is far downstream. Scout the take-out before launching.",
         "The route is border-adjacent and remote. Use only lawful U.S.-side access, respect international/private-land limits, and carry reliable emergency communication and enough treated water capacity."
       ],
       "watchFor": [
         "Rock Pile rapid around mile 2.6 and Tight Squeeze around mile 3.3; scout, line, or portage when the line or group skill is not clearly appropriate.",
-        "Flows below about 200 cfs, when American Whitewater's lowest recommended level is not met and shallow dragging can dominate the day.",
-        "Open-boat caution above about 1000 cfs and NPS high-water equipment cautions around 2000 cfs, especially on a rising hydrograph or after upstream storms.",
+        "At 300 cfs or less at Johnson Ranch, skip the day plan. Ask NPS about a separate overnight plan.",
+        "Use open-boat caution above 1,000 cfs. Skip above 2,000 cfs and check upstream rises and NPS permit restrictions even at lower flows.",
         "Extreme heat, limited shade, dehydration, treated-water planning, summer thunderstorms, sudden rises, flash flooding, and camps placed too low or in arroyos.",
         "Long rough-road shuttle exposure, vehicle security at remote accesses, poor cell coverage, wind, water-quality changes, and the temptation to continue downstream after Solis without the separate Boquillas or Great Unknown route plan."
       ]

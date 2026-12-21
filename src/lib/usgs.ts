@@ -1,10 +1,10 @@
 import { kountze, needsFlowHistory } from '@paddletoday/api-contract';
-import { recentLow } from './scoring/recent-gauge';
+import { gaugeHistory } from './scoring/recent-gauge';
 import { fetchJson, UpstreamRateLimitError } from './http';
 import { UsgsQuotaDeferred, usgsRetryDelayMs } from './usgs-quota';
 import { remember } from './server-cache';
 import { readingSourceLabelForProvider } from './source-adapters';
-import type { GaugeMetric, GaugeReading, GaugeSample, RiverGaugeSource, TrendDirection } from './types';
+import type { GaugeMetric, GaugeReading, GaugeSample, RiverGaugeSource } from './types';
 
 const CONTINUOUS = new URL('https://api.waterdata.usgs.gov/ogcapi/v1/collections/continuous/items');
 const HOUR = 3_600_000;
@@ -263,21 +263,8 @@ function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number,
   const toReading = (metric: GaugeMetric, samples: GaugeSample[]): SiteReadings['00060'] => {
     const latest = samples.at(-1);
     if (!latest) return null;
-    const target = Date.parse(latest.observedAt) - 24 * HOUR;
-    // Keep the original at-or-before baseline for regularly reporting gauges,
-    // but don't treat a recent startup or a multi-hour gap as 24-hour change.
-    const baseline = samples.findLast((sample) => Date.parse(sample.observedAt) <= target);
-    const comparison = baseline && Date.parse(baseline.observedAt) >= target - HOUR ? baseline : null;
-    const delta24h = comparison ? latest.value - comparison.value : null;
     return {
-      observedAt: latest.observedAt,
-      current: latest.value,
-      iceObservedAt: latest.iceAffected ? latest.observedAt : undefined,
-      trend: delta24h === null ? 'unknown' : classifyTrend(metric, delta24h, latest.value),
-      delta24h,
-      changePercent24h: comparison && comparison.value !== 0 ? ((latest.value - comparison.value) / comparison.value) * 100 : null,
-      recentLow: recentLow(samples, latest.observedAt),
-      recentSamples: sampleSeries(samples, 56),
+      ...gaugeHistory(metric, samples, latest),
       gaugeHeightNow: stage.at(-1)?.value ?? null,
       dischargeNow: flow.at(-1)?.value ?? null,
       waterTempF: temperature ? temperature.value * 9 / 5 + 32 : null,
@@ -306,36 +293,4 @@ function decodeObservationPage(body: unknown): ObservationPage {
     throw new Error('USGS scoring observation count mismatch');
   }
   return page as ObservationPage;
-}
-
-function classifyTrend(metric: GaugeMetric, delta24h: number, current: number): TrendDirection {
-  if (!Number.isFinite(delta24h) || !Number.isFinite(current)) {
-    return 'unknown';
-  }
-
-  if (metric === 'gage_height_ft') {
-    if (delta24h >= 0.18) return 'rising';
-    if (delta24h <= -0.18) return 'falling';
-    return 'steady';
-  }
-
-  const threshold = Math.max(30, current * 0.08);
-  if (delta24h >= threshold) return 'rising';
-  if (delta24h <= -threshold) return 'falling';
-  return 'steady';
-}
-
-function sampleSeries(samples: GaugeSample[], maxSamples: number): GaugeSample[] {
-  if (samples.length <= maxSamples) {
-    return samples;
-  }
-
-  const sampled: GaugeSample[] = [];
-  const step = (samples.length - 1) / Math.max(maxSamples - 1, 1);
-
-  for (let index = 0; index < maxSamples; index += 1) {
-    sampled.push(samples[Math.round(index * step)]);
-  }
-
-  return sampled.filter((sample, index) => index === 0 || sample !== sampled[index - 1]);
 }
