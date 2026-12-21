@@ -672,7 +672,8 @@ function renderReviews() {
     '</div>' +
     '<p class="help">Reviewed ' +
     date(v?.checked) +
-    ' · Valid for 30 days while the route is unchanged. Only an exact match and six passes qualify.</p>' +
+    ' · Valid for 30 days while the route is unchanged. Requires an exact match and six route passes' +
+    (q.partner ? ' plus operator confirmation.</p>' : '.</p>') +
     (q.issues.length ? '<div class="panel caution">' + esc(q.issues.join(' · ')) + '</div>' : '') +
     (v ? '<p><b>Next step</b> ' + esc(v.next) + '</p>' : '') +
     (f
@@ -693,6 +694,15 @@ function renderReviews() {
         ') · ' +
         esc(f.levels.map((z) => z ?? '–').join(' / ')) +
         '</p>' +
+        (f.policy
+          ? '<p>Recreational minimum ' +
+            esc(f.policy.minimum) +
+            ' cfs · Upstream USGS ' +
+            esc(f.policy.upstream) +
+            ' · ' +
+            esc(c?.flowGuard?.reason ?? 'Check unavailable') +
+            '</p>'
+          : '') +
         link(f.threshold?.url, f.threshold?.label) +
         '<details><summary>Catalog citations</summary>' +
         (f.citations ?? []).map((s) => '<p>' + link(s.url, s.label) + '</p>').join('') +
@@ -708,10 +718,19 @@ function renderReviews() {
     '<form id="rating"><fieldset ' +
     (x.status === 'suppressed' ? 'disabled' : '') +
     '>' +
-    section('itinerary', 'Partner itinerary') +
+    (q.partner
+      ? '<h3>Public route · ' + esc(q.routeQuality) + '</h3>'
+      : section('itinerary', 'Partner itinerary')) +
     Object.entries(categories)
       .map(([id, title]) => section(id, title))
       .join('') +
+    (q.partner
+      ? '<h3>Operator confirmation</h3><p>Pass only with current operator evidence for this specific trip.</p>' +
+        section('itinerary', 'Partner itinerary') +
+        Object.entries(q.partner)
+          .map(([id, title]) => section(id, title))
+          .join('')
+      : '') +
     field(v ?? {}, 'next', 'Recommended next step', 3) +
     field(v ?? {}, 'reviewer', 'Reviewer') +
     '<p class="help">Saving records this trip only and resets any approval for it. The draft and public route stay unchanged.</p><button class="primary">Save qualification</button></fieldset></form>';
@@ -723,7 +742,7 @@ function renderReviews() {
     e.preventDefault();
     const data = Object.fromEntries(new FormData(form));
     const changes = { slug: r.slug, match: data.itinerary, next: data.next, reviewer: data.reviewer };
-    for (const id of ['itinerary', ...Object.keys(categories)])
+    for (const id of ['itinerary', ...Object.keys(categories), ...Object.keys(q.partner ?? {})])
       changes[id] = {
         rating: data[id],
         note: data[id + 'Note'],

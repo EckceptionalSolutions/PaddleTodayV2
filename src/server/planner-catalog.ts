@@ -1,5 +1,5 @@
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
-import { routeRestrictionNow, routeWindowRestriction, winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
+import { flowCheckExpired, routeRestrictionNow, routeWindowRestriction, winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
 import { winterEnabled, winterEvidenceExpired } from '../lib/winter-rating';
 import { listRivers, getRiverBySlug } from '../lib/rivers';
 import type { River } from '../lib/types';
@@ -48,6 +48,10 @@ export function plannerConditions(port: number, includeColdWaterTrips = false) {
       const accessBlock = routeRestrictionNow(slug);
       if (accessBlock) return { status: 'unavailable', accessBlock };
       if (result.river.slug !== slug || result.river.scoreEligibility === 'planning') return missing();
+      if (flowCheckExpired(result, Date.now()) || (result.flowGuard && result.flowGuard.action !== 'clear')) {
+        return { status: 'unavailable', accessBlock: result.flowGuard?.action && result.flowGuard.action !== 'clear'
+          ? result.flowGuard.reason : 'Check both flow stations before planning this trip.' };
+      }
       const assessed = result.winterValidUntil !== undefined;
       if (winterEvidenceExpired(slug, result.winterValidUntil) || (result.winter && !assessed)
         || (assessed && snapshotStatus === 'stale')) {
@@ -135,7 +139,7 @@ export async function catalogSearch(args: Record<string, unknown>, seen: Map<str
       if (!board.generatedAt || !['live', 'fresh'].includes(board.snapshotStatus ?? '')) throw new Error('Missing current board');
       generatedAt = board.generatedAt;
       for (const row of board.rivers) {
-        if (winterEvidenceExpired(row.slug, row.winterValidUntil)) continue;
+        if (flowCheckExpired(row, Date.now()) || winterEvidenceExpired(row.slug, row.winterValidUntil)) continue;
         if ('weekend' in row) {
           const w = row.weekend;
           if (routeWindowRestriction(row.slug, w.forecastStartDate, w.forecastEndDate)) continue;

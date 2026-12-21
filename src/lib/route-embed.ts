@@ -1,4 +1,4 @@
-import { SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MAX_CLOCK_SKEW_MS, buildRiverWeatherViewModel, hourlyWeatherConditionKind, callLabelForDecision, callStateForDecision } from '@paddletoday/api-contract';
+import { flowPolicy, SNAPSHOT_MAX_AGE_MS, SNAPSHOT_MAX_CLOCK_SKEW_MS, buildRiverWeatherViewModel, hourlyWeatherConditionKind, callLabelForDecision, callStateForDecision } from '@paddletoday/api-contract';
 import type { RiverDetailApiResult, WeatherSnapshot } from '@paddletoday/api-contract';
 import { isCurrentCallUnavailable } from './current-call-availability.js';
 import { gaugeBandVisualModel } from './gauge-band-visual';
@@ -52,7 +52,7 @@ export function routeEmbedSnippet(url: URL, title: string) {
 }
 
 export type EmbedReadingInput = Pick<RiverDetailApiResult, 'gauge' | 'liveData' | 'generatedAt'>;
-export type EmbedConditionsInput = Pick<RiverDetailApiResult, 'river' | 'score' | 'rating' | 'winter' | 'winterValidUntil' | 'readiness' | 'confidence' | 'gauge' | 'gaugeBand' | 'gaugeBandLabel' | 'liveData' | 'weather' | 'generatedAt'>;
+export type EmbedConditionsInput = Pick<RiverDetailApiResult, 'river' | 'score' | 'rating' | 'flowGuard' | 'winter' | 'winterValidUntil' | 'readiness' | 'confidence' | 'gauge' | 'gaugeBand' | 'gaugeBandLabel' | 'liveData' | 'weather' | 'generatedAt'>;
 
 /** Prefer the forecast location's timezone, retaining an explicit source-time fallback. */
 export function embedDateTime(timestamp: string | null | undefined, reference = timestamp, timeZone?: string | null) {
@@ -129,7 +129,9 @@ export function embedConditions(result: EmbedConditionsInput | null, snapshotSta
   const weatherStale = failed || snapshotStatus === 'stale' || !fresh(result?.generatedAt)
     || !fresh(weatherSource?.observedAt) || result?.liveData.weather?.state !== 'live';
   const weather = buildRiverWeatherViewModel(weatherAvailable ? weatherSource : null);
+  const policy = flowPolicy(result?.river?.slug);
   const forecast = embedForecast(weatherAvailable ? weatherSource : null, result?.generatedAt);
+  if (policy && !forecast.timeZone) forecast.timeZone = policy.timeZone;
   const finite = (value: number | null | undefined) => typeof value === 'number' && Number.isFinite(value);
   const validScore = !!result && finite(result.score) && result.score >= 0 && result.score <= 100
     && ['Strong', 'Good', 'Fair', 'No-go'].includes(result.rating);

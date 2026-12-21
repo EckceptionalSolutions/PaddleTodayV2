@@ -87,7 +87,7 @@ function summaryFromCheckedResult(result: RiverScoreResult): RiverSummaryApiItem
   const thresholdEvidenceFactor = result.factors.find((factor) => factor.id === 'threshold-quality');
   const difficultyFactor = result.factors.find((factor) => factor.id === 'difficulty');
   // Avoid repeating route-specific detail prose in packed summaries for unavailable gauges.
-  const guidance = access || result.winter ? result.explanation
+  const guidance = access || result.winter || (result.flowGuard && result.flowGuard.action !== 'clear') ? result.explanation
     : result.readiness.reviewRequired || result.readiness.status === 'withheld' ? result.readiness.reason : null;
 
   return {
@@ -100,6 +100,7 @@ function summaryFromCheckedResult(result: RiverScoreResult): RiverSummaryApiItem
     sources: summarySourceBadges(result),
     score: result.score,
     rating: result.rating,
+    flowGuard: result.flowGuard,
     winterValidUntil: result.winterValidUntil,
     winter: result.winter,
     readiness: result.readiness,
@@ -147,6 +148,7 @@ function weekendFromCheckedResult(result: RiverScoreResult, river?: RiverSummary
 
   return {
     river: river ?? serializeSummaryRiver(result.river),
+    flowGuard: result.flowGuard,
     winterValidUntil: result.winterValidUntil,
     current: {
       score: result.score,
@@ -265,6 +267,7 @@ function detailFromCheckedResult(result: RiverScoreResult, zone?: string): River
     score: result.score,
     rating: result.rating,
     winterTrip: result.winterTrip,
+    flowGuard: result.flowGuard,
     winterValidUntil: result.winterValidUntil,
     winter: result.winter,
     readiness: result.readiness,

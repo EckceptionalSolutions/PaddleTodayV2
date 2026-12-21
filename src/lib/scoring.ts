@@ -1,3 +1,4 @@
+import { applyFlowGuard, type FlowEvidence } from './scoring/flow-guard';
 import { gaugeAuthority } from './gauge-compatibility';
 import type { GaugeReading, LiveDataStatus, River, RiverScoreResult, ScoreFactor, WeatherSnapshot } from './types';
 import {
@@ -25,6 +26,7 @@ export function scoreRiverCondition(args: {
   gauge: GaugeReading | null;
   weather: WeatherSnapshot | null;
   now?: Date;
+  flowEvidence?: FlowEvidence;
   winterPolicy?: boolean;
   independentIce?: string;
   /** Temperature-only reading pre-authorized by isReviewedWaterStation in the provider path. */
@@ -38,7 +40,8 @@ export function scoreRiverCondition(args: {
     ? { ...clean, next12hWindMphMax: peaks.wind, next12hGustMphMax: peaks.gust }
     : null;
   const result = scoreObservedConditions({ ...args, weather, now });
-  const final = applyRouteAccessDetail({ ...result, weather: clean }, now.getTime());
+  const guarded = applyFlowGuard(result, args.flowEvidence, now.getTime());
+  const final = applyRouteAccessDetail({ ...guarded, weather: clean }, now.getTime());
   return { ...final, outlooks: compareFinalOutlooks(final) };
 }
 

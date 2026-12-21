@@ -1,3 +1,4 @@
+import { needsFlowHistory } from '@paddletoday/api-contract';
 import { recentLow } from './scoring/recent-gauge';
 import { fetchJson, UpstreamRateLimitError } from './http';
 import { UsgsQuotaDeferred, usgsRetryDelayMs } from './usgs-quota';
@@ -52,7 +53,12 @@ type ObservationPage = {
   features: Array<{ properties?: Record<string, unknown> }>;
   links?: Array<{ rel?: string; href?: string }>;
 };
-type SiteReadings = Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null> & { water?: import('@paddletoday/api-contract').WinterWater; iceTime?: Partial<Record<'00060' | '00065', string>> };
+export async function fetchFlowHistory(siteId: string) {
+  const data = await getSiteReadings(siteId);
+  return { siteId, samples: data.history ?? [] };
+}
+
+type SiteReadings = { history?: GaugeSample[] } & Record<'00060' | '00065', Omit<GaugeReading, 'sourceId' | 'unit' | 'gaugeSource'> | null> & { water?: import('@paddletoday/api-contract').WinterWater; iceTime?: Partial<Record<'00060' | '00065', string>> };
 
 function getSiteReadings(siteId: string) {
   return remember({
@@ -69,8 +75,8 @@ function getSiteReadings(siteId: string) {
 
 // Fill the same cache used by route scoring. Form full batches across routes
 // instead of relying on gauge loads to coincide with slower weather requests.
-export async function prepareSnapshotGauges(sources: RiverGaugeSource[]) {
-  const sites = [...new Set(sources.filter(source => source.provider === 'usgs').map(source => source.siteId))];
+export async function prepareSnapshotGauges(sources: RiverGaugeSource[], extraSites: string[] = []) {
+  const sites = [...new Set(sources.filter(source => source.provider === 'usgs').map(source => source.siteId).concat(extraSites))];
   const sitesPerWave = 6 * SITES_PER_REQUEST;
   // Always leave the last ten minutes of the job for scoring and publication.
   const waitDeadline = Date.now() + 20 * 60_000;
@@ -150,6 +156,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
   // hybrid hydrograph or compare today's sensor with yesterday's other sensor.
   type SiteSeries = Map<ParameterCode, Map<string, Map<number, GaugeSample>>>;
   const sites = new Map<string, SiteSeries>();
+  const conflicts = new Set<string>();
   const latestIce = new Map<string, NonNullable<SiteReadings['iceTime']>>();
   const visited = new Set<string>();
   const deadline = Date.now() + 20_000;
@@ -195,6 +202,10 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
       seriesByCode.set(code, series);
       const samples = series.get(seriesId) ?? new Map<number, GaugeSample>();
       series.set(seriesId, samples);
+      const previous = samples.get(timestamp);
+      if (code === '00060' && previous && (previous.value !== value || !!previous.iceAffected !== ice)) {
+        conflicts.add(siteId);
+      }
       samples.set(timestamp, {
         observedAt: new Date(timestamp).toISOString(), value,
         ...(ice && { iceAffected: true }),
@@ -216,11 +227,11 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
   if (next) throw new Error('USGS scoring observation page limit exceeded');
 
   return new Map(siteIds.map(siteId => [siteId, {
-    ...toSiteReadings(sites.get(siteId) ?? new Map()), iceTime: latestIce.get(siteId),
+    ...toSiteReadings(sites.get(siteId) ?? new Map(), needsFlowHistory(siteId) && !conflicts.has(siteId)), iceTime: latestIce.get(siteId),
   }]));
 }
 
-function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number, GaugeSample>>>): SiteReadings {
+function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number, GaugeSample>>>, unambiguous: boolean): SiteReadings {
   const samplesFor = (code: ParameterCode): GaugeSample[] => {
     let selected: GaugeSample[] = [];
     for (const [, samples] of [...(seriesByCode.get(code) ?? [])].sort(([a], [b]) => a.localeCompare(b))) {
@@ -258,7 +269,9 @@ function toSiteReadings(seriesByCode: Map<ParameterCode, Map<string, Map<number,
       waterTempSource: temperature ? 'USGS Water Data' : null,
     };
   };
-  return { '00060': toReading('discharge_cfs', flow), '00065': toReading('gage_height_ft', stage),
+  // Keep dense observations inside the site cache only. Chart samples miss short crests.
+  return { history: unambiguous ? flow : undefined,
+    '00060': toReading('discharge_cfs', flow), '00065': toReading('gage_height_ft', stage),
     water: temperature && { waterTempF: temperature.value * 9 / 5 + 32,
       waterTempObservedAt: temperature.observedAt, waterTempSource: 'USGS Water Data' } };
 }

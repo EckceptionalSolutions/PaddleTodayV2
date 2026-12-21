@@ -1,3 +1,4 @@
+import { flowCheckExpired } from './flow-guard';
 import type { RiverDetailResponse } from './index';
 import { effectiveRiverLiveData } from './river-detail-readiness-view-model';
 import { snapshotFreshnessMetadata } from './snapshot-freshness';
@@ -10,6 +11,7 @@ export function currentDecision(payload: RiverDetailResponse | undefined, slug: 
   return !!slug && !!result && result.river?.slug === slug && result.river.scoreEligibility !== 'planning'
     && payload.snapshotStatus !== 'stale'
     && snapshotFreshnessMetadata(result, now)?.snapshotStatus === 'fresh'
+    && !flowCheckExpired(result, now)
     && (result.winterValidUntil === undefined || Date.parse(result.winterValidUntil) > now)
     && Number.isFinite(result.score) && result.score >= 0 && result.score <= 100
     && ['ready', 'verify', 'skip'].includes(result.readiness?.status)

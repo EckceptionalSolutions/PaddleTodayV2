@@ -1456,8 +1456,8 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "Texas Hill Country",
     "routeType": "whitewater",
-    "summary": "Upper Guadalupe day run from the FM 3351 / Bergheim crossing to Guadalupe River State Park. American Whitewater documents this 7.8-mile Class II trip with public access anchors, route hazards, and a state-park take-out, while the Spring Branch USGS gauge gives a product-supported Upper Guadalupe flow check.",
-    "statusText": "Use the Guadalupe River near Spring Branch gauge. TRPA lists 100 cfs as the Upper Guadalupe minimum, 300-1,200 cfs as the ideal window, and 5,000 cfs as the high-side ceiling; scout FM 3351, Edge Falls Road, and the state-park landing before committing.",
+    "summary": "Paddle 7.8 miles downstream from FM 3351 to the right-bank landing in Guadalupe River State Park. Class II rock gardens lead to Edge Falls Road at mile 3.6. Debris there can trap paddlers. Scout early and skip if safe passage or a legal, safe carry is uncertain.",
+    "statusText": "Spring Branch (USGS 08167500) is downstream of the take-out. Paddle Today skips recreational trips below 200 cfs and prefers 300-1,200 cfs. FM 474 (08167200) upstream can only restrict the call. Check storms, closures and the crossing before launch.",
     "latitude": 29.8922,
     "longitude": -98.559,
     "gaugeSource": { ...routeGauges["usgs-08167500/direct/discharge_cfs"] },
@@ -1471,9 +1471,9 @@ export const texasRoutes: River[] = [
         "private_banks"
       ],
       "safetyNotes": [
+        "Edge Falls Road at mile 3.6 has a history of fatal entrapment. Scout well upstream. Skip if blocked or uncertain. No carry route across private land is confirmed.",
         "American Whitewater lists this as a Class II Upper Guadalupe reach with short rock-garden rapids separated by pools; treat it as swiftwater, not casual tubing.",
-        "Edge Falls Road low-water crossing can collect debris and has a documented entrapment drowning history; scout early and portage or skip the trip if the crossing looks blocked or pushy.",
-        "Use the FM 3351 public highway-easement access and the Guadalupe River State Park river access only. Private banks between them are not casual stops or camps."
+        "Use the public highway easement or arrange a private launch in advance. Confirm the right-bank park exit before leaving. Respect private banks."
       ],
       "reviewStatus": "reviewed"
     },
@@ -1490,7 +1490,7 @@ export const texasRoutes: River[] = [
       "seasonNotes": "The Upper Guadalupe can work year-round when spring flow, rain, and access conditions line up, but TRPA notes the upper river is rain dependent and dry periods can mean dragging. After storms, use same-day USGS, road-crossing visibility, debris, and park-access checks before launching.",
       "difficulty": "moderate",
       "difficultyNotes": "The mileage is a practical half-day, but this remains Class II Hill Country water with rock gardens, a debris-prone low-water crossing, private-bank limits, and fast rises. The whitewater filter keeps it out of casual Explore discovery.",
-      "confidenceNotes": "Confidence is good for a conservative Upper Guadalupe add: American Whitewater documents FM 3351-to-Guadalupe-River-State-Park as a popular 7.8-mile day trip inside its Farm Road 3351-to-Rebecca Creek reach, publishes access coordinates for FM 3351 and the state park, and identifies the main hazards. USGS 08167500 is the product-supported Spring Branch flow check used by the adjacent Upper Guadalupe routes, and TRPA supplies the 100 / 300-1,200 / 5,000 cfs numeric guidance. Route copy still requires same-day visual scouting because the gauge is downstream of the take-out and Hill Country access/hazard conditions change quickly."
+      "confidenceNotes": "Reviewed December 20, 2026. American Whitewater covers a longer reach. Its flow guidance informs our 200 cfs recreational cutoff. TRPA supplies regional guidance. Its Spring Branch link points to Kerrville, so verify station 08167500 directly. Neither gauge measures the crossing. Outfitter limits may differ. No flow guarantees safe passage."
     },
     "evidenceNotes": [
       {
@@ -1506,16 +1506,40 @@ export const texasRoutes: River[] = [
         "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/point-of-interest/access/104701"
       },
       {
-        "label": "Live Upper Guadalupe gauge",
-        "value": "USGS 08167500 at 328 cfs / 3.23 ft",
-        "note": "USGS Water Services returned same-day Guadalupe River near Spring Branch discharge and gage height at 2026-08-11 01:00 CDT during this implementation run.",
-        "sourceUrl": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08167500&parameterCd=00060,00065&siteStatus=all"
+        "label": "Primary gauge",
+        "value": "Spring Branch, USGS 08167500",
+        "note": "About 10 river miles beyond the park. Flow here can lag conditions along this trip.",
+        "sourceUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/"
       },
       {
-        "label": "Threshold posture",
-        "value": "100 cfs minimum; 300-1,200 cfs ideal; 5,000 cfs maximum",
-        "note": "TRPA publishes Upper Guadalupe flow guidance tied to the Spring Branch gauge family; Paddle Today uses the full range conservatively and keeps the route behind the whitewater filter.",
+        "label": "Upstream check",
+        "value": "FM 474 near Bergheim, USGS 08167200",
+        "note": "Paddle Today limits the call to Watch for rapid rise or above 1,200 cfs and skips at 5,000 cfs upstream or during flood recovery. Missing evidence cannot support a positive call.",
+        "sourceUrl": "https://waterdata.usgs.gov/monitoring-location/USGS-08167200/"
+      },
+      {
+        "label": "Recreational minimum",
+        "value": "Skip below 200 cfs at Spring Branch",
+        "note": "American Whitewater rates lower flows below recommendation for its longer reach. Paddle Today applies that floor separately from the regional scoring curve.",
+        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/1811/flow"
+      },
+      {
+        "label": "Regional guidance",
+        "value": "300-1,200 cfs preferred",
+        "note": "TRPA lists 100 / 300-1,200 / 5,000 cfs for the upper river. Its regional low end is below our recreational minimum.",
         "sourceUrl": "https://txrivers.org/discover-texas-rivers/guadalupe-river/"
+      },
+      {
+        "label": "Commercial trip",
+        "value": "Confirm the eight-mile park shuttle",
+        "note": "Bergheim lists a different 3.8-mile tube trip to Edge Falls. Confirm launch, pickup, fees and personal boats in advance. Weekend and holiday park shuttles can be cancelled.",
+        "sourceUrl": "https://bergheimcampground.com/"
+      },
+      {
+        "label": "Park exit",
+        "value": "Check the right-bank landing before launch",
+        "note": "The state paddling trail starts a separate trip at the park. Its launch pin is about 600 m from the American Whitewater exit. Neither pin confirms a shuttle pickup.",
+        "sourceUrl": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/guadalupe-river/"
       },
       {
         "label": "Camping",
@@ -1553,9 +1577,29 @@ export const texasRoutes: River[] = [
         "provider": "local"
       },
       {
-        "label": "USGS 08167500 current values",
-        "url": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08167500&parameterCd=00060,00065&siteStatus=all",
+        "label": "USGS 08167500 Spring Branch",
+        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08167500/",
         "provider": "usgs"
+      },
+      {
+        "label": "USGS 08167200 FM 474",
+        "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08167200/",
+        "provider": "usgs"
+      },
+      {
+        "label": "American Whitewater flow guidance",
+        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/1811/flow",
+        "provider": "local"
+      },
+      {
+        "label": "Bergheim trips and shuttle policies",
+        "url": "https://bergheimcampground.com/",
+        "provider": "local"
+      },
+      {
+        "label": "TPWD separate trail below the park",
+        "url": "https://tpwd.texas.gov/boating/paddling-trails/hill-country/guadalupe-river/",
+        "provider": "local"
       }
     ]
   },

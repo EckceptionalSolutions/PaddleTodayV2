@@ -1,6 +1,6 @@
 import { currentCallBlocker, DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS } from './alert-policy';
 import {
-  routeWindowRestriction,
+  flowCheckExpired, type FlowGuard, routeWindowRestriction,
   distanceMiles,
   estimateTravelMinutes,
   type RiverSummaryApiItem,
@@ -51,7 +51,7 @@ export function fresh(generatedAt: string, now: Date) {
 // The OS controls presentation. Bound provider retention by the shortest
 // remaining evidence lifetime, local sending window and 30 minutes.
 export function providerExpiration(job: { subscription: Pick<WindowSettings, 'timeZone'>; weekend: boolean },
-  at: Date, generatedAt: string, routes: Array<{ winterValidUntil?: string }>) {
+  at: Date, generatedAt: string, routes: Array<{ winterValidUntil?: string; flowGuard?: FlowGuard }>) {
   const timeZone = job.subscription.timeZone;
   const hours = deliveryHours(job.weekend, at, timeZone);
   if (!hours) return 0;
@@ -62,6 +62,7 @@ export function providerExpiration(job: { subscription: Pick<WindowSettings, 'ti
   let expiry = Math.min(at.getTime() + 30 * 60_000, at.getTime() + remaining * 1000,
     Date.parse(generatedAt) + DEFAULT_ALERT_MAX_SNAPSHOT_AGE_MS);
   for (const row of routes) {
+    if (row.flowGuard) expiry = Math.min(expiry, Date.parse(row.flowGuard.validUntil));
     if (row.winterValidUntil != null) expiry = Math.min(expiry, Date.parse(row.winterValidUntil));
   }
   return Math.floor(expiry / 1000);
@@ -98,6 +99,7 @@ function coversWeekend({ forecastStartDate: start, forecastEndDate: end }: Weeke
 export function eligibleWeekendRoutes(rivers: WeekendSummaryApiItem[], subscription: Pick<AreaNotificationSubscription, 'latitude' | 'longitude' | 'maxTravelMinutes'>, target?: string, now = new Date()) {
   return rivers
     .filter(row => row.weekend && coversWeekend(row.weekend, target))
+    .filter(row => !flowCheckExpired(row, now.getTime()))
     .filter(row => row.winterValidUntil == null || Date.parse(row.winterValidUntil) > now.getTime())
     .filter((river) => river.river.scoreEligibility !== 'planning')
     .filter(({ river, weekend }) => !routeWindowRestriction(river.slug, weekend.forecastStartDate, weekend.forecastEndDate))

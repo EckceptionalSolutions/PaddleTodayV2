@@ -1,4 +1,4 @@
-import { SNAPSHOT_MAX_AGE_MS, snapshotFreshnessMetadata } from '@paddletoday/api-contract';
+import { flowCheckExpired, assessmentDeadline, SNAPSHOT_MAX_AGE_MS, snapshotFreshnessMetadata } from '@paddletoday/api-contract';
 
 // Use the server's freshness policy for cached responses and open browser tabs.
 // Display labels deliberately do not participate in date comparisons.
@@ -18,8 +18,9 @@ export function weekendOutlookAvailability(payload, now = Date.now()) {
     if (snapshotFreshnessMetadata({ generatedAt }, now)?.snapshotStatus !== 'fresh') return false;
     const endDate = item?.weekend?.forecastEndDate;
     if (endDate && (!/^\d{4}-\d{2}-\d{2}$/.test(endDate) || endDate < localDate)) return false;
-    if (item?.winterValidUntil !== undefined) {
-      const deadline = Date.parse(item.winterValidUntil);
+    if (item) {
+      if (flowCheckExpired(item, now)) return false;
+      const deadline = assessmentDeadline(item);
       if (!(deadline > now)) return false;
       expiresAt = Math.min(expiresAt, deadline);
     }

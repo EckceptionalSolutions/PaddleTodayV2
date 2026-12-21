@@ -1,4 +1,4 @@
-import { applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, hasRouteAccessRules } from '@paddletoday/api-contract';
+import { flowPolicy, flowCheckExpired, applyRouteAccessDetail, applyRouteAccessSummary, applyRouteAccessWeekend, hasRouteAccessRules } from '@paddletoday/api-contract';
 import { routeInventory } from '../data/rivers';
 import { winterEvidenceExpired } from './winter-rating';
 import { readFile } from 'node:fs/promises';
@@ -159,7 +159,8 @@ const normalizedWeekends = new WeakMap<WeekendSummarySnapshot, Partial<Record<St
 
 export async function scoreRoutesForSnapshot(concurrency: number) {
   const routes = listScoredRivers();
-  await prepareSnapshotGauges(routes.map(route => route.gaugeSource));
+  const upstream = routes.flatMap(route => flowPolicy(route.slug)?.upstream ?? []);
+  await prepareSnapshotGauges(routes.map(route => route.gaugeSource), upstream);
   const results = await getAllRiverScores({ concurrency, failOnGaugeDeferral: true });
   assertScoredCatalogCoverage(routes.map(route => route.slug), results.map(result => result.river.slug));
   assertSnapshotQuality(results);
@@ -245,7 +246,7 @@ export async function getStoredRiverSummarySnapshot(
   // The river's calendar can change while this generation remains fresh.
   const now = Date.now();
   const current = rivers.map(item => {
-    const expired = metadata.snapshotStatus !== 'stale' && winterExpired(item);
+    const expired = metadata.snapshotStatus !== 'stale' && evidenceExpired(item);
     return applyRouteAccessSummary(expired ? expireSummaryAssessment(item, now) : item, now);
   });
   if (rivers.length === 0) return null;
@@ -365,7 +366,7 @@ export async function getStoredWeekendSummarySnapshot(
     .map((item) => metadata.snapshotStatus === 'stale' ? markWeekendSnapshotItemStale(item) : item);
   normalizedWeekends.set(snapshot, versions);
   const now = Date.now();
-  const eligible = rivers.map(item => winterExpired(item) ? null : applyRouteAccessWeekend(item, now));
+  const eligible = rivers.map(item => evidenceExpired(item) ? null : applyRouteAccessWeekend(item, now));
   const current = eligible.every((item, i) => item === rivers[i]) ? rivers : eligible.filter(item => item !== null);
   if (rivers.length === 0) return null;
 
@@ -520,8 +521,8 @@ export function storedSnapshotMetadata(snapshot: { generatedAt: string }): Store
   return snapshotFreshnessMetadata(snapshot);
 }
 
-function winterExpired(item: { winterValidUntil?: string; river: { slug: string } }) {
-  return winterEvidenceExpired(item.river.slug, item.winterValidUntil);
+function evidenceExpired(item: { winterValidUntil?: string; river: { slug: string } }) {
+  return flowCheckExpired(item, Date.now()) || winterEvidenceExpired(item.river.slug, item.winterValidUntil);
 }
 
 function markSummarySnapshotItemStale(item: RiverSummaryApiItem): RiverSummaryApiItem {
@@ -559,7 +560,7 @@ function markWeekendSnapshotItemStale(item: WeekendSummaryApiItem): WeekendSumma
 
 function projectDetailAvailability(result: RiverDetailApiResult, stale: boolean) {
   if (stale) return markDetailSnapshotResultStale(result);
-  return winterExpired(result) ? expireDetailAssessment(result, Date.now()) : result;
+  return evidenceExpired(result) ? expireDetailAssessment(result, Date.now()) : result;
 }
 
 function markDetailSnapshotResultStale(result: RiverDetailApiResult): RiverDetailApiResult {
@@ -703,7 +704,7 @@ export async function openAreaAlertBoards(includeWeekend: boolean) {
   const boards = await readAreaAlertBoards(snapshotStorage(), summaryBlobName(), weekendSummaryBlobName(),
     alertCatalog(listRivers()), includeWeekend);
   const eligible = (item: RiverSummaryApiItem | WeekendSummaryApiItem) =>
-    isCurrentScoreSnapshot(item.river) && !winterExpired(item);
+    isCurrentScoreSnapshot(item.river) && !evidenceExpired(item);
   return { ...boards, today: boards.today.filter(eligible), weekend: boards.weekend?.filter(eligible) ?? null };
 }
 

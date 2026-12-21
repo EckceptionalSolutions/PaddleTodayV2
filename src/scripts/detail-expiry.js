@@ -1,4 +1,4 @@
-import { expiredAssessmentMessage as expiredMessage } from '@paddletoday/api-contract';
+import { assessmentDeadline, flowCheckExpired, expiredAssessmentMessage as expiredMessage } from '@paddletoday/api-contract';
 
 function expiredDetail(result) {
   const keepWarning = ['skip', 'withheld'].includes(result.readiness?.status);
@@ -30,7 +30,7 @@ export function createDetailRenderer(render) {
   function recheck() {
     if (!pending) return;
     clearTimeout(timer);
-    const remaining = Date.parse(pending.winterValidUntil) - Date.now();
+    const remaining = assessmentDeadline(pending) - Date.now();
     if (remaining > 0) {
       timer = setTimeout(recheck, Math.min(remaining, 2_147_483_647));
       return;
@@ -42,7 +42,9 @@ export function createDetailRenderer(render) {
 
   function show(result) {
     clearTimeout(timer);
-    pending = result.winterValidUntil === undefined ? undefined : result;
+    pending = undefined;
+    if (flowCheckExpired(result, Date.now())) return render(expiredDetail(result));
+    pending = assessmentDeadline(result) === Infinity ? undefined : result;
     if (pending) {
       recheck();
       if (!pending) return;

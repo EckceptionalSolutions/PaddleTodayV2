@@ -10,7 +10,8 @@ import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
 import { UsgsQuotaDeferred } from './usgs-quota';
 import { isReviewedWaterStation, winterEnabled } from './winter-rating';
-import { fetchUsgsWinterEvidence } from './usgs';
+import { flowPolicy } from '@paddletoday/api-contract';
+import { fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot } from './weather';
 import { mapWithConcurrency } from './async-concurrency';
@@ -227,19 +228,25 @@ export async function getRiverGroupScores(riverId: string): Promise<RiverScoreRe
 async function scoreRiver(river: River, failOnGaugeDeferral = false): Promise<RiverScoreResult> {
   const source = river.gaugeSource;
   const winterSource = winterEnabled(river.slug) && source.provider === 'usgs' && source.kind === 'direct';
-  const [gauge, weather, stationEvidence] = await Promise.all([
+  const policy = flowPolicy(river.slug);
+  const [gauge, weather, stationEvidence, flowEvidence] = await Promise.all([
     getCachedGaugeReading(river).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return null;
     }),
     getCachedWeatherSnapshot(river).catch(() => null),
     winterSource ? fetchUsgsWinterEvidence(source).catch(() => null) : null,
+    policy ? Promise.all([policy.primary, policy.upstream].map(site => fetchFlowHistory(site).catch(error => {
+      if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
+      return { siteId: site, samples: [] };
+    }))).then(([primary, upstream]) => ({ primary, upstream })) : undefined,
   ]);
 
   return scoreRiverCondition({
     river,
     gauge,
     weather,
+    flowEvidence,
     independentWater: isReviewedWaterStation(river, source.id) ? stationEvidence?.water : undefined,
     independentIce: stationEvidence?.iceObservedAt,
   });

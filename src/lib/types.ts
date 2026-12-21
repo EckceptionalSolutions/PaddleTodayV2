@@ -235,6 +235,7 @@ export interface GaugeReading {
 
 export interface RiverScoreResult {
   gaugeContext?: import('@paddletoday/api-contract').GaugeContext;
+  flowGuard?: import('@paddletoday/api-contract').FlowGuard;
   winterValidUntil?: string;
   winterTrip?: import('@paddletoday/api-contract').WinterTripEvidence;
   winter?: import('@paddletoday/api-contract').WinterAssessment;

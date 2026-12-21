@@ -1,3 +1,4 @@
+import { assessmentDeadline } from '@paddletoday/api-contract';
 import { readCachedPayload, writeCachedPayload } from './client-cache.js';
 import { ageBoardSnapshot } from './board-snapshot-age.js';
 
@@ -78,8 +79,7 @@ export function createHomeExpiryTimer(render) {
     const now = Date.now();
     deadline = Infinity;
     for (const route of routes) {
-      if (!route.winterValidUntil) continue;
-      const time = Date.parse(route.winterValidUntil);
+      const time = assessmentDeadline(route);
       if (time > now && time < deadline) deadline = time;
     }
     if (Number.isFinite(deadline)) timer = setTimeout(recheck, Math.min(deadline - now, 2_147_483_647));

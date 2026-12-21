@@ -95,6 +95,19 @@ if (card) {
     set('[data-score-value]', score.value === null ? '—' : String(score.value));
     set('[data-score-label]', score.label);
     set('[data-score-detail]', score.detail);
+    if (card!.querySelector('[data-flow-reason]')) {
+      const result = last?.result;
+      const guard = result?.flowGuard;
+      const valid = guard && Date.parse(guard.validUntil) > Date.now() && !failed && last?.snapshotStatus !== 'stale';
+      const reason = score.value === null && guard?.action !== 'incomplete'
+        ? 'Refresh both gauges before relying on a call.'
+        : result?.readiness.status === 'skip' || (guard?.action === 'clear' && result?.readiness.status !== 'ready')
+          ? result?.readiness.reason : guard?.reason;
+      set('[data-flow-reason]', valid && reason ? reason : 'Verify both gauges before launch.');
+      const time = embedDateTime(guard?.observedAt, forecast.reference, forecast.timeZone);
+      set('[data-flow-observed]', valid && time && guard?.cfs != null
+        ? ' · ' + guard.cfs + ' cfs · ' + time.shortDate + ' ' + time.timeLabel + ' ' + time.zoneLabel : ' · unavailable');
+    }
     set('[data-weather-temp]', weather.temperature);
     set('[data-weather-condition]', weather.condition);
     set('[data-weather-wind]', weather.wind);
@@ -173,7 +186,7 @@ if (card) {
     }
     status(failed || reading.stale ? 'stale' : 'live', failed ? 'Refresh unavailable' : reading.stale ? 'Older reading' : 'Latest reading');
     set('[data-reading-value]', reading.value);
-    set('[data-metric]', reading.metric);
+    set('[data-metric]', card!.querySelector('[data-flow-reason]') ? 'Spring Branch' : reading.metric);
     set('[data-reading-unit]', reading.unit);
     set('[data-observed]', `Observed ${localTime(reading.observedAt)}`);
     card!.querySelector<HTMLElement>('[data-observed]')!.title = fullTime(reading.observedAt);

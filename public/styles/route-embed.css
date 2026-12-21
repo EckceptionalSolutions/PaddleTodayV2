@@ -178,3 +178,7 @@
   :root[data-layout="compact"] .embed-hero { padding:7px 16px 10px; }
 }
 @media(prefers-reduced-motion:reduce) { * { transition:none !important; } }
+
+.embed-flow { margin:12px 0; padding:12px; border:1px solid var(--embed-line); border-radius:12px; font-size:13px; line-height:1.4; }
+.embed-flow p { margin:6px 0; }
+.embed-flow a { color:inherit; text-decoration:underline; }

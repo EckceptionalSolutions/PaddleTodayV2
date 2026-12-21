@@ -1,3 +1,4 @@
+import { flowPolicy } from '@paddletoday/api-contract';
 import { research } from './sources.mjs';
 import { chromium } from 'playwright';
 import { mkdir } from 'node:fs/promises';
@@ -36,11 +37,13 @@ export function catalog() {
         url.searchParams.set('preview', '1');
         const trip = riverTripDetails[slug];
         const profile = r.profile;
+        const policy = flowPolicy(slug);
         lead.routes.push({
           catalogHash: createHash('sha256')
-            .update(JSON.stringify([r, trip]))
+            .update(JSON.stringify(policy ? [r, trip, policy] : [r, trip]))
             .digest('hex'),
           facts: {
+            ...(policy && { policy }),
             start: trip?.putIn ?? r.putIn,
             end: trip?.takeOut ?? r.takeOut,
             distance: trip?.logistics?.distanceLabel,
@@ -114,11 +117,25 @@ async function checkCard(browser, r, dir) {
     const gaugeLink = links.some(
       (url) => url.startsWith('https://waterdata.usgs.gov/') && url.includes(r.station.replace('usgs-', '')),
     );
+    const policy = r.facts?.policy;
+    const flowGuard = data?.flowGuard;
+    const flowVerified =
+      !!policy &&
+      flowGuard?.station === policy.upstream &&
+      Number.isFinite(flowGuard.cfs) &&
+      flowGuard.action !== 'incomplete' &&
+      links.some(
+        (url) => url === 'https://waterdata.usgs.gov/monitoring-location/USGS-' + policy.upstream + '/',
+      ) &&
+      (await page.locator('[data-flow-reason]').isVisible()) &&
+      (await text('.embed-flow')).includes(policy.hazard) &&
+      (await text('[data-flow-observed]')).includes(flowGuard.cfs + ' cfs');
     const image = r.slug + '.png';
     await page.screenshot({ path: join(dir, image), fullPage: true, timeout: 12000 });
     await page.setViewportSize({ width: 1280, height: 900 });
     const desktop = await layoutOK();
     return {
+      ...(policy && { flowVerified, flowGuard }),
       mobile,
       desktop,
       routeLink,

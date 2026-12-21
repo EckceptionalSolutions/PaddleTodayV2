@@ -1,6 +1,13 @@
 import { createHash } from 'node:crypto';
 
 export const criteria = ['accuracy', 'access', 'safety', 'scoring', 'sources', 'product'];
+const confirmations = {
+  boarding: 'Commercial boarding point',
+  pickup: 'Park pickup and shuttle restrictions',
+  limits: 'Operator flow and closure limits',
+  season: 'Operating season',
+};
+const requiredFor = (r) => (r.slug === 'guadalupe-river-fm3351-state-park' ? confirmations : {});
 const matches = ['Exact', 'Near', 'Partial', 'Unverified', 'Mismatch'];
 const ratings = ['Pass', 'Review', 'Fail'];
 const recent = (stamp, days) => {
@@ -44,7 +51,8 @@ export function recordReview(route, input) {
     checked: new Date().toISOString(),
     fingerprint: fingerprint(route),
   };
-  for (const key of ['itinerary', ...criteria]) {
+  const partner = requiredFor(route);
+  for (const key of ['itinerary', ...criteria, ...Object.keys(partner)]) {
     const item = input[key];
     if (key !== 'itinerary' && !ratings.includes(item?.rating)) throw Error('Choose a rating for ' + key);
     if (!Array.isArray(item?.links) || !item.links.length || item.links.length > 10)
@@ -54,6 +62,13 @@ export function recordReview(route, input) {
       if (url.protocol !== 'https:' || url.username || url.password) throw Error('Cite a public HTTPS link.');
       return url.href;
     });
+    if (
+      partner[key] &&
+      item.rating === 'Pass' &&
+      !links.some((link) => route.source && new URL(link).origin === new URL(route.source).origin)
+    ) {
+      throw Error('Cite the operator to confirm ' + partner[key]);
+    }
     result[key] = {
       note: required(item.note),
       links,
@@ -77,15 +92,28 @@ export function qualification(r, review) {
     [c?.mobile && c.desktop && c.routeLink && c.gaugeLink, 'Verify both layouts and card links'],
   ];
   const issues = checks.filter(([ok]) => !ok).map(([, reason]) => reason);
+  const partner = requiredFor(r);
+  const pilot = Object.keys(partner).length > 0;
+  if (pilot && (!c?.flowVerified || !(Date.parse(c.flowGuard?.validUntil) > Date.now())))
+    issues.push('Verify both gauges and the crossing warning on the published card');
+  let routeQuality = 'Pending';
   let state = 'Pending';
   if (!review) issues.push('Complete the route qualification');
   else if (review.fingerprint !== fingerprint(r) || !recent(review.checked, 30)) {
     state = 'Expired';
     issues.push('Recheck changed or expired route evidence');
   } else {
-    if (review.match !== 'Exact') issues.push('Itinerary match · ' + review.match);
     const open = criteria.filter((k) => review[k].rating !== 'Pass');
     if (open.length) issues.push('Resolve ' + open.join(', '));
+    routeQuality = open.some((k) => review[k].rating === 'Fail')
+      ? 'Blocked'
+      : issues.length
+        ? 'Review'
+        : 'Pass';
+    if (review.match !== 'Exact') issues.push('Itinerary match · ' + review.match);
+    for (const [key, name] of Object.entries(partner)) {
+      if (review[key]?.rating !== 'Pass') issues.push('Operator confirmation needed · ' + name);
+    }
     state =
       review.match === 'Mismatch' || open.some((k) => review[k].rating === 'Fail')
         ? 'Blocked'
@@ -93,5 +121,10 @@ export function qualification(r, review) {
           ? 'Review'
           : 'Qualified';
   }
-  return { state, issues, review };
+  return {
+    state,
+    issues,
+    review,
+    ...(pilot ? { partner, routeQuality: state === 'Expired' ? state : routeQuality } : {}),
+  };
 }

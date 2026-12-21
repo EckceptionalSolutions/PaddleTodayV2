@@ -175037,16 +175037,16 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 35,
-        "weekendScore": 27
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "too-low": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "low-shoulder": {
         "score": 63,
@@ -175091,18 +175091,18 @@
       "too-high": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "high-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "above-too-high": {
         "score": 8,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 8,
-        "weekendScore": 0
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "reference": {
         "score": 100,
@@ -175157,16 +175157,16 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-0-right": {
         "score": 38,
         "rating": "No-go",
-        "readiness": "verify",
+        "readiness": "skip",
         "gaugeBand": "low-shoulder",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "boundary-1-left": {
         "score": 88,
@@ -175213,8 +175213,8 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 38,
-        "weekendScore": 30
+        "tomorrowScore": null,
+        "weekendScore": null
       },
       "adverse-trend-mild": {
         "score": 48,
