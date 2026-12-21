@@ -13,6 +13,7 @@ type Leg = [start: string, end: string, ...stations: Station[]];
 // Deliberately opt in individual itinerary pairs, including the four composites
 // that share the Outpost-to-state-park overnight conflict.
 const legs: Record<string, Leg> = {
+  'white-springs-outpost': ['wayside', 'spirit'],
   'wayside-woods-ferry': ['wayside', 'woods'],
   'woods-ferry-spirit': ['woods', 'spirit'],
   'spirit-suwannee-state-park': ['spirit', 'park', 'ellaville'],
@@ -39,7 +40,9 @@ export function suwanneeLeg(slug?: string) {
   return { start, end, fromCamp: camp(start), toCamp: camp(end),
     overnightConflict: start === 'spirit',
     stations: stations.map(station => suwanneeStages[station]),
-    warning: start === 'spirit'
+    warning: key === 'white-springs-outpost'
+      ? 'Reserve Woods Ferry separately. No guest vehicle access at camp. Check the river and weather again before day two.'
+      : start === 'spirit'
       ? 'Holton Creek River Camp and the Suwannee River State Park campground are closed. Confirm a legal overnight plan.' + (camp(end) ? ' No guest vehicle access at camp.' : '')
       : 'River camps have no guest vehicle access. Confirm camp space and a separate road shuttle before launch.',
   };

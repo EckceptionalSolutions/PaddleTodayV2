@@ -23,7 +23,7 @@ const Heading = routeSlug ? 'h3' : 'h2';
         const servedTrips = trips.filter(trip => operator.routes.includes(trip.slug));
         return <li>
           <a href={operator.url}>{operator.name}</a>
-          <p>{operator.service}</p>
+          <p>{(routeSlug && operator.serviceByRoute?.[routeSlug]) || operator.service}</p>
           {servedTrips.length > 0 && <ul>
             {servedTrips.map(trip => <li><a href={routePageHref(trip.slug)}>{trip.reach}</a></li>)}
           </ul>}

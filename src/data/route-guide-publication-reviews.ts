@@ -256,7 +256,7 @@ export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[
     },
   },
   {
-    riverId: 'suwannee-river-florida', mode: 'reach-guides', reviewedOn: '2026-11-25',
+    riverId: 'suwannee-river-florida', mode: 'reach-guides', reviewedOn: '2026-12-20',
     rationale: 'The Outpost identifies Wayside as the White Springs launch and Woods Ferry as the reserved overnight stop. Starting at Wayside adds 2.7 river miles upstream of the Stephen Foster launch and requires a different parking and shuttle plan. Day two starts at the same river-only landing. Preserve the existing publication choices for the other trail sections.',
     retainedGuides: [
       'suwannee-river-dowling-lafayette-blue',
@@ -268,6 +268,7 @@ export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[
       'suwannee-river-stephen-foster-woods-ferry',
       'suwannee-river-suwannee-state-park-dowling-park',
       'suwannee-river-wayside-woods-ferry',
+      'suwannee-river-white-springs-outpost',
       'suwannee-river-woods-ferry-spirit',
     ],
     hubOptions: [
@@ -298,8 +299,14 @@ export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[
       introduction: 'The White Springs overnight starts at Wayside Park, passes the Stephen Foster launch and reaches Woods Ferry River Camp on river left. From camp, the second day continues to Spirit of the Suwannee Music Park.',
       decisions: [
         {
+          heading: 'Plan both days as one trip',
+          text: 'The full 22.5-mile trip follows the Outpost shuttle route. Check the live score before each leg and confirm camp space separately.',
+          source: { label: 'White Springs to Outpost', url: 'https://www.suwanneeoutpost.com/overnight-trips' },
+          route: { label: 'White Springs to Outpost via Woods Ferry', slug: 'suwannee-river-white-springs-outpost' },
+        },
+        {
           heading: 'Arrange the shuttle before launching at Wayside',
-          text: 'For the Outpost itinerary, meet at the Outpost for the shuttle to the US 41 launch. Reserve Woods Ferry in advance if you plan to stay there. Guests reach the camp from the river or on foot.',
+          text: 'For the Outpost itinerary, meet at the Outpost for the shuttle to the US 41 launch. Reserve Woods Ferry in advance if you plan to stay there. Arrive by river. Guests cannot drive to camp.',
           source: { label: 'Suwannee River Outpost overnight itinerary', url: 'https://www.suwanneeoutpost.com/overnight-trips' },
           route: { label: 'Wayside Park to Woods Ferry River Camp', slug: 'suwannee-river-wayside-woods-ferry' },
         },

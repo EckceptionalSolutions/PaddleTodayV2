@@ -66,7 +66,7 @@ export function catalog() {
             .filter((url) => url?.startsWith('https://tpwd.texas.gov/boating/paddling-trails/')),
           source: operator.url,
           sources: operator.sources ?? [],
-          service: operator.service,
+          service: operator.serviceByRoute?.[slug] ?? operator.service,
           reviewed: review.reviewedOn,
           preview: url.href,
           snippet,

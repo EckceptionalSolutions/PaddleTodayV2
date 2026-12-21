@@ -562,6 +562,7 @@ export const officialNamedRouteAliases: Record<string, string[]> = {
   'ichetucknee-river-dampiers-south-takeout': ['Ichetucknee River'],
   'suwannee-river-stephen-foster-woods-ferry': ['Suwannee River'],
   'suwannee-river-wayside-woods-ferry': ['Suwannee River'],
+  'suwannee-river-white-springs-outpost': ['Suwannee River'],
   'suwannee-river-woods-ferry-spirit': ['Suwannee River'],
   'suwannee-river-stephen-foster-spirit': ['Suwannee River'],
   'suwannee-river-gibson-suwannee-state-park': ['Suwannee River'],

@@ -178,10 +178,76 @@ function corridorRoute(route: River, mileage: string): River {
   };
 }
 
+const musicParkLanding = { name: 'Spirit of the Suwannee Music Park launch/take-out', latitude: 30.406, longitude: -82.9491 };
+const overnightId = 'suwannee-river-white-springs-outpost';
+const overnightSummary = 'Meet at Suwannee River Outpost inside Spirit of the Suwannee Music Park for the shuttle to White Springs. Paddle from the Wayside Park ramp to Woods Ferry River Camp on day one. Return by river to the Outpost on day two.';
+const overnightWarning = suwanneeLeg(overnightId)!.warning;
+const woodsCamp = { label: 'Florida State Parks · Woods Ferry reservations, access and mileage', url: parkUrl + 'woods-ferry-river-camp', provider: 'local' as const };
+const shuttleRates = { label: 'Outpost shuttle service and meeting arrangements', url: 'https://www.suwanneeoutpost.com/rentals-and-shuttles', provider: 'local' as const };
+const overnight: River = {
+  ...common,
+  id: overnightId,
+  slug: overnightId,
+  reach: 'White Springs to Suwannee River Outpost via Woods Ferry',
+  aliases: ['White Springs to Outpost', 'Wayside Park to Spirit of the Suwannee Music Park'],
+  summary: overnightSummary,
+  statusText: overnightWarning + ' ' + stageAdvice,
+  latitude: waysideLaunch.latitude,
+  longitude: waysideLaunch.longitude,
+  putIn: waysideLaunch,
+  takeOut: musicParkLanding,
+  profile: {
+    ...common.profile,
+    difficulty: 'hard',
+    difficultyNotes: 'Two full paddling days with loaded boats, a steep camp approach and limited road exits. Leave daylight for unloading and setting up camp.',
+    seasonNotes: 'The Outpost operates year-round as conditions allow. Confirm shorter winter hours, shuttle times and park entry before travel.',
+    confidenceNotes: 'White Springs measures the launch area. The daily score cannot confirm camp availability or conditions for the return day.',
+  },
+  accessPoints: [
+    { ...waysideLaunch, id: overnightId + '-put-in', mileFromStart: 0, segmentKind: 'transition',
+      note: 'Use the public ramp on the northeast side of the US 41 bridge. The Stephen Foster launch is 2.7 miles downstream.' },
+    { ...woodsFerryLanding, id: overnightId + '-woods-ferry', mileFromStart: 11.7, segmentKind: 'transition', noVehicleAccess: true,
+      note: 'Overnight stop on river left. Look for the boardwalk up the bluff. No guest vehicle access. The tract boat ramp is separate.' },
+    { ...musicParkLanding, id: overnightId + '-take-out', mileFromStart: 22.5, segmentKind: 'transition',
+      note: 'Land on river left inside the Music Park. Confirm the Outpost return point and check-in procedure before the shuttle.' },
+  ],
+  logistics: {
+    summary: overnightSummary,
+    distanceLabel: '22.5 river miles · overnight',
+    estimatedPaddleTime: 'Two paddling days with one night at Woods Ferry',
+    shuttle: 'Meet at the Outpost first at 2461 95th Drive, Live Oak. Confirm overnight parking, park entry, shuttle time and equipment transport in advance. The drive upriver takes about 25–30 minutes. Paddle back to the Music Park.',
+    camping: 'Reserve a screened platform or tent space at Woods Ferry before departure. Confirm availability separately from boat rental. No guest vehicle access.',
+    campingClassification: 'on_route_campsite',
+    permits: 'Confirm Music Park registration and fees. Complete Outpost waivers and verify the State Parks reservation separately.',
+    accessCaveats: [
+      'Plan for about 12–13 miles on day one and 10–11 on day two. Scout the left-bank camp early. Published camp mileposts differ.',
+      'Do not rely on overnight parking at Wayside or a road pickup at camp. Confirm an exit plan before launching.',
+      'The GPX is a planning aid. River bends, landings and obstacles can change.',
+    ],
+    watchFor: ['Fast rises and flooded banks after rain', 'Strainers and exposed limestone at low water', 'Steep boardwalks and limited daylight at camp'],
+  },
+  safetyProfile: { ...common.safetyProfile, safetyNotes: [
+    common.safetyProfile.safetyNotes[0], overnightWarning, stageAdvice,
+    'Check the stage trend, thunderstorms and closures before each leg. Carry cold-water protection and a communication plan for remote stretches.',
+    'Scout strainers and steep landings early. Never assume a private bank or sandbar is available for a stop.',
+  ] },
+  sourceLinks: [outpostOvernight, woodsCamp, depDataBook, stateTrailPage, shuttleRates, outpostHours, trailGuide,
+    { label: 'Outpost meeting point and driving directions', url: 'https://www.suwanneeoutpost.com/directions', provider: 'local' },
+    { label: 'Outpost reservations, waivers and changing conditions', url: 'https://www.suwanneeoutpost.com/faq', provider: 'local' },
+    { label: 'USGS 02315500 · White Springs stage', url: gauge.detailUrl, provider: 'usgs' }],
+  evidenceNotes: [
+    { label: 'Itinerary', value: 'White Springs to Outpost · 22.5 miles', note: 'The Outpost lists the Wayside shuttle, Woods Ferry overnight option and return to the Outpost.', sourceUrl: outpostOvernight.url },
+    { label: 'Camp split', value: 'About 11.7 and 10.8 miles', note: 'Use the State Parks camp mile of 159.3 and its 10.8-mile second day. The camp has no road shuttle.', sourceUrl: woodsCamp.url },
+    { label: 'Landing coordinates', value: 'DEP river miles 171, 158 and 148.5', note: 'DEP places the same camp at mile 158, giving 13 and 9.5 miles. Both sets total 22.5 miles. Use the landing and signs to locate camp.', sourceUrl: depDataBook.url },
+    { label: 'Daily stage check', value: stageAdvice, note: 'DEP warns of danger and possible closures above 62 ft. Check the gauge again before leaving camp.', sourceUrl: depDataBook.url },
+  ],
+};
+
 export const floridaSuwanneeRoutes: River[] = [
+  overnight,
   corridorRoute(waysideToWoodsFerry, "DEP mileposts 171 and 158 imply 13 miles. State Parks places camp at 159.3, about 11.7 miles from the ramp."),
   makeRoute({ id: 'suwannee-river-stephen-foster-woods-ferry', reach: 'Stephen Foster Folk Culture Center State Park to Woods Ferry River Camp', putIn: stephenFosterLaunch, takeOut: woodsFerryLanding, miles: 10.3, summary: 'A source-mapped upper Suwannee reach from the managed Stephen Foster launch to Woods Ferry River Camp.', time: 'Allow 5–7 hours with current, stops and shuttle timing', note: 'Stephen Foster is a state-park launch with road access. Woods Ferry is a designated Suwannee River Wilderness Trail river camp; confirm the landing and road access before staging.' }),
-  corridorRoute(makeRoute({ id: 'suwannee-river-woods-ferry-spirit', reach: 'Woods Ferry River Camp to Spirit of the Suwannee Music Park', putIn: woodsFerryLanding, takeOut: { name: 'Spirit of the Suwannee Music Park launch/take-out', latitude: 30.406, longitude: -82.9491 }, miles: 10.8, summary: "Continue from the Woods Ferry camp landing to the managed landing at Spirit of the Suwannee Music Park on river left. Confirm check-in and take-out arrangements with the Outpost.", time: "Allow 5–7 hours of paddling plus unloading and transport.", note: '' }),
+  corridorRoute(makeRoute({ id: 'suwannee-river-woods-ferry-spirit', reach: 'Woods Ferry River Camp to Spirit of the Suwannee Music Park', putIn: woodsFerryLanding, takeOut: musicParkLanding, miles: 10.8, summary: "Continue from the Woods Ferry camp landing to the managed landing at Spirit of the Suwannee Music Park on river left. Confirm check-in and take-out arrangements with the Outpost.", time: "Allow 5–7 hours of paddling plus unloading and transport.", note: '' }),
     "State Parks lists 10.8 miles. DEP mileposts 158 and 148.5 imply 9.5 miles. Treat the camp as a landmark and scout the landing."),
   makeRoute({ id: 'suwannee-river-stephen-foster-spirit', reach: 'Stephen Foster Folk Culture Center State Park to Spirit of the Suwannee Music Park', putIn: { name: 'Stephen Foster Folk Culture Center State Park canoe launch', latitude: 30.3271, longitude: -82.7695 }, takeOut: { name: 'Spirit of the Suwannee Music Park launch/take-out', latitude: 30.406, longitude: -82.9491 }, miles: 20.2, summary: 'The published Stephen Foster-to-Spirit of the Suwannee Wilderness Trail day, combining the two access-bounded reaches for an advanced long paddle.', time: 'Allow a full 8–12 hour day only with an early start, reliable shuttle and daylight margin', note: 'Florida Paddling Trails publishes this approximately 20-mile advanced itinerary. Woods Ferry is an intermediate river-camp bail-out, but do not rely on it without confirming landing and road logistics.', difficulty: 'hard', watch: ['Long distance and remote shoreline', 'Strainers, steep banks and fast rises', 'Limited daylight and bailout options'] }),
   makeRoute({ id: 'suwannee-river-gibson-suwannee-state-park', reach: 'Gibson County Park to Suwannee River State Park', putIn: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, takeOut: { name: 'Suwannee River State Park boat ramp', latitude: 30.3877, longitude: -83.1689 }, miles: 7.7, summary: 'A mid-Suwannee Wilderness Trail day reach from the Gibson County Park landing to Suwannee River State Park.', time: 'Allow 4–6 hours with current, stops and shuttle timing', note: 'The Florida DEP data book places Gibson County Park at river mile 135.4 and Suwannee River State Park at mile 127.7, both on the river’s public access chain. Confirm current county-park landing, state-park hours, parking and shuttle logistics before launch.', watch: ['Steep limestone banks and strainers', 'High water after rain and thunderstorms', 'State-park landing, hours and parking'] }),
