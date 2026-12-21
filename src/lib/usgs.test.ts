@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { forgetCache } from './server-cache';
 import type { RiverGaugeSource } from './types';
-import { fetchFlowHistory, fetchUsgsGaugeReading, fetchUsgsWinterEvidence, prepareSnapshotGauges } from './usgs';
+import { fetchKountzeStages, fetchFlowHistory, fetchUsgsGaugeReading, fetchUsgsWinterEvidence, prepareSnapshotGauges } from './usgs';
 
 const now = new Date('2026-11-30T15:00:00Z');
 const site = 'USGS-05331000';
@@ -31,6 +31,27 @@ describe('USGS scoring observations', () => {
     vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.unstubAllEnvs();
+  });
+
+  it('shares Kountze stage timestamps with the flow request and rejects conflicting sensors', async () => {
+    const siteId = '08041500';
+    const sample = (code: string, age: number, value: number, props = {}) =>
+      point(code, age, value, { monitoring_location_id: 'USGS-' + siteId, ...props });
+    const rows = [sample('00060', 0, 1500), sample('00065', 0.25, 10), sample('00065', 0.5, 9.9)];
+    const fetch = vi.fn().mockResolvedValueOnce(page(rows))
+      .mockResolvedValueOnce(page([...rows, sample('00065', 0.25, 5)]))
+      .mockResolvedValueOnce(page([...rows, sample('00065', 0.25, 5, { time_series_id: 'another' })]));
+    vi.stubGlobal('fetch', fetch);
+    forgetCache(siteId);
+    const [flow, levels] = await Promise.all([fetchUsgsGaugeReading({ ...discharge, siteId }), fetchKountzeStages()]);
+    expect(flow?.current).toBe(1500);
+    expect(levels?.at(-1)).toEqual({ siteId, value: 10, observedAt: new Date(+now - 900000).toISOString() });
+    expect(fetch).toHaveBeenCalledTimes(1);
+    for (let i = 0; i < 2; i++) {
+      forgetCache(siteId);
+      expect(await fetchKountzeStages()).toBeUndefined();
+    }
+    forgetCache(siteId);
   });
 
   it('shares dense flow evidence with the chart and fails closed on conflicting observations', async () => {

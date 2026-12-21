@@ -322,6 +322,11 @@ const routeSources = {
     "url": "https://tpwd.texas.gov/boating/paddling-trails/pineywoods/village-creek/",
     "provider": "local"
   },
+  "NPS Kountze stage guidance": {
+    "label": "NPS Village Creek water levels and swift current",
+    "url": "https://www.nps.gov/thingstodo/paddle-village-creek.htm",
+    "provider": "nps"
+  },
   "NPS FM 418 Boat Launch": {
     "label": "NPS FM 418 Boat Launch",
     "url": "https://www.nps.gov/places/village-creek-fm-418-boat-launch.htm",
@@ -5528,7 +5533,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "East Texas",
     "summary": "Easy Big Thicket flatwater day from FM 418 to TX 327. TPWD and NPS still document the exact 8.6-mile segment, and the Kountze USGS gauge gives a direct same-creek condition check.",
-    "statusText": "Use the Village Creek near Kountze gauge. Around 200 cfs is the conservative low-water floor for FM 418 to TX 327; near that level, expect marginal low-water conditions. No route-specific upper cfs band is claimed, so check the live gauge and trend before launch.",
+    "statusText": "Check both readings at Kountze. Skip at 10 ft or higher because swift current can sweep boats into debris. After high water, wait for three hours below 10 ft and check local access. The 200 cfs minimum only addresses low water.",
     "latitude": 30.397794,
     "longitude": -94.265024,
     "safetyProfile": {
@@ -5598,11 +5603,7 @@ export const texasRoutes: River[] = [
     ],
     "sourceLinks": [
       { ...routeSources["TPWD Village Creek Paddling Trail"] },
-      {
-        "label": "NPS Paddle Village Creek",
-        "url": "https://home.nps.gov/thingstodo/paddle-village-creek.htm",
-        "provider": "nps"
-      },
+      { ...routeSources["NPS Kountze stage guidance"] },
       { ...routeSources["NPS FM 418 Boat Launch"] },
       { ...routeSources["NPS TX 327 Boat Launch"] },
       { ...routeSources["TPWD Analysis of Texas Waterways - Village Creek"] },
@@ -5623,7 +5624,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "East Texas",
     "summary": "Short Big Thicket Village Creek link from TX 327 to Baby Galvez Road. NPS and TPWD still document both public launches, and the Kountze USGS gauge gives the same direct same-creek condition check used on the rest of the trail.",
-    "statusText": "Use the Village Creek near Kountze gauge. Around 200 cfs is the conservative low-water floor for TX 327 to Baby Galvez. No route-specific upper cfs band is claimed; low water exposes more sandbars and logs, while heavy rain can turn this easy-looking segment swift quickly.",
+    "statusText": "Check both readings at Kountze. Skip at 10 ft or higher because swift current can sweep boats into debris. After high water, wait for three hours below 10 ft and check local access. The 200 cfs minimum only addresses low water.",
     "latitude": 30.346944,
     "longitude": -94.239385,
     "safetyProfile": {
@@ -5687,6 +5688,7 @@ export const texasRoutes: River[] = [
     ],
     "sourceLinks": [
       { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Kountze stage guidance"] },
       { ...routeSources["NPS Paddling Trails - Village Creek"] },
       { ...routeSources["NPS TX 327 Boat Launch"] },
       { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
@@ -5708,7 +5710,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "East Texas",
     "summary": "Longer Big Thicket Village Creek day from FM 418 to Baby Galvez Road. TPWD and NPS keep the public access chain live, and the direct Kountze USGS gauge still gives the same same-creek condition check used on the shorter trail splits.",
-    "statusText": "Use the Village Creek near Kountze gauge. Around 200 cfs is the conservative low-water floor for FM 418 to Baby Galvez. No route-specific upper cfs band is claimed; low water exposes more sandbars and logs, while heavy rain can turn this longer flatwater day swift quickly.",
+    "statusText": "Check both readings at Kountze. Skip at 10 ft or higher because swift current can sweep boats into debris. After high water, wait for three hours below 10 ft and check local access. The 200 cfs minimum only addresses low water.",
     "latitude": 30.397794,
     "longitude": -94.265024,
     "safetyProfile": {
@@ -5772,6 +5774,7 @@ export const texasRoutes: River[] = [
     ],
     "sourceLinks": [
       { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Kountze stage guidance"] },
       { ...routeSources["NPS Paddling Trails - Village Creek"] },
       { ...routeSources["NPS FM 418 Boat Launch"] },
       { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
@@ -5793,7 +5796,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "East Texas",
     "summary": "Longer Big Thicket Village Creek day from Baby Galvez Road to the public US 96 launch near Lumberton. NPS keeps both launches and the 7.1-mile relationship current, and USGS 08041500 remains the direct gauge check.",
-    "statusText": "Use the Village Creek near Kountze gauge. Around 200 cfs is the conservative low-water floor for Baby Galvez to US 96. No route-specific upper cfs band is claimed; this lower corridor still gets swifter and more debris-prone after heavy rain.",
+    "statusText": "Check both readings at Kountze. Skip at 10 ft or higher because swift current can sweep boats into debris. After high water, wait for three hours below 10 ft and check local access. The 200 cfs minimum only addresses low water.",
     "latitude": 30.3345,
     "longitude": -94.20391,
     "safetyProfile": {
@@ -5857,6 +5860,7 @@ export const texasRoutes: River[] = [
     ],
     "sourceLinks": [
       { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Kountze stage guidance"] },
       { ...routeSources["NPS Paddling Trails - Village Creek"] },
       { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
       { ...routeSources["NPS US 96 Boat Launch"] },
@@ -5878,7 +5882,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "East Texas",
     "summary": "Longer middle-corridor Village Creek float from TX 327 to the public US 96 launch near Lumberton. NPS keeps both launches live, TPWD still documents the access chain, and the direct Kountze gauge remains the same conservative condition check.",
-    "statusText": "Use the Village Creek near Kountze gauge. Around 200 cfs is the conservative low-water floor for TX 327 to US 96. No route-specific upper cfs band is claimed; this longer middle corridor gets slower and woodier near the floor and markedly swifter after heavy rain.",
+    "statusText": "Check both readings at Kountze. Skip at 10 ft or higher because swift current can sweep boats into debris. After high water, wait for three hours below 10 ft and check local access. The 200 cfs minimum only addresses low water.",
     "latitude": 30.346944,
     "longitude": -94.239385,
     "safetyProfile": {
@@ -5942,6 +5946,7 @@ export const texasRoutes: River[] = [
     ],
     "sourceLinks": [
       { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Kountze stage guidance"] },
       { ...routeSources["NPS Paddling Trails - Village Creek"] },
       { ...routeSources["NPS TX 327 Boat Launch"] },
       { ...routeSources["NPS Baby Galvez Road Boat Launch"] },
@@ -5963,7 +5968,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "East Texas",
     "summary": "Short lower Village Creek finish from the public US 96 launch to Village Creek State Park. NPS and TPWD still document the access pair, and the same direct Kountze USGS gauge anchors a conservative flow check before you commit.",
-    "statusText": "Use the Village Creek near Kountze gauge. Around 200 cfs is the conservative low-water floor for US 96 to Village Creek State Park. No route-specific upper cfs band is claimed; flooding can affect the state-park launch and higher water can turn the quiet park finish much faster.",
+    "statusText": "Check both readings at Kountze. Skip at 10 ft or higher because swift current can sweep boats into debris. After high water, wait for three hours below 10 ft and check local access. The 200 cfs minimum only addresses low water.",
     "latitude": 30.2857,
     "longitude": -94.19145,
     "safetyProfile": {
@@ -6027,6 +6032,7 @@ export const texasRoutes: River[] = [
     ],
     "sourceLinks": [
       { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Kountze stage guidance"] },
       { ...routeSources["TPWD Village Creek State Park"] },
       { ...routeSources["TPWD Village Creek State Park trails info"] },
       { ...routeSources["NPS Paddling Trails - Village Creek"] },
@@ -6048,7 +6054,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "East Texas",
     "summary": "Longer lower Village Creek day from Baby Galvez Road to Village Creek State Park. TPWD and NPS still document the lower public access chain, and the same direct Kountze USGS gauge anchors a conservative same-day flow check before you commit.",
-    "statusText": "Use the Village Creek near Kountze gauge. Around 200 cfs is the conservative low-water floor for Baby Galvez to Village Creek State Park. No route-specific upper cfs band is claimed; flooding can affect the state-park launch and higher water can turn this longer lower corridor much faster.",
+    "statusText": "Check both readings at Kountze. Skip at 10 ft or higher because swift current can sweep boats into debris. After high water, wait for three hours below 10 ft and check local access. The 200 cfs minimum only addresses low water.",
     "latitude": 30.3345,
     "longitude": -94.20391,
     "safetyProfile": {
@@ -6112,6 +6118,7 @@ export const texasRoutes: River[] = [
     ],
     "sourceLinks": [
       { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Kountze stage guidance"] },
       { ...routeSources["TPWD Village Creek State Park"] },
       { ...routeSources["TPWD Village Creek State Park trails info"] },
       { ...routeSources["NPS Paddling Trails - Village Creek"] },
@@ -6134,7 +6141,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "East Texas",
     "summary": "Complete Village Creek trail from FM 418 to Village Creek State Park. TPWD still documents the full 20.9-mile route and the entire public access chain, and the Kountze USGS gauge gives a direct same-creek condition check before a long day or overnight.",
-    "statusText": "Use the Village Creek near Kountze gauge. Around 200 cfs is the conservative low-water floor for the full FM 418 to Village Creek State Park route. No route-specific upper cfs band is claimed; stage below about 3 ft exposes more sandbars and logs, while 10+ ft can turn a long flatwater outing into a fast, hazardous commitment.",
+    "statusText": "Check both readings at Kountze. Skip at 10 ft or higher because swift current can sweep boats into debris. After high water, wait for three hours below 10 ft and check local access. The 200 cfs minimum only addresses low water.",
     "latitude": 30.3978,
     "longitude": -94.2647,
     "safetyProfile": {
@@ -6198,6 +6205,7 @@ export const texasRoutes: River[] = [
     ],
     "sourceLinks": [
       { ...routeSources["TPWD Village Creek Paddling Trail"] },
+      { ...routeSources["NPS Kountze stage guidance"] },
       { ...routeSources["TPWD Village Creek State Park"] },
       { ...routeSources["TPWD Village Creek State Park trails info"] },
       { ...routeSources["NPS Paddling Trails - Village Creek"] },

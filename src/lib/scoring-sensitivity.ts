@@ -1,10 +1,16 @@
 import type { River, GaugeReading, WeatherSnapshot, RiverScoreResult } from './types';
 import { callStateForDecision } from '@paddletoday/api-contract';
 import { scoreRiverCondition as score } from './scoring';
-import { suwanneeLeg, flowPolicy } from '@paddletoday/api-contract';
+import { kountze, usesKountzeStage, suwanneeLeg, flowPolicy } from '@paddletoday/api-contract';
 
 // Isolate the primary curve in this sweep. Floods and evidence loss have dedicated tests.
 function scoreRiverCondition(args: Parameters<typeof score>[0]) {
+  if (usesKountzeStage(args.river.slug) && args.gauge) {
+    const end = Date.parse(args.gauge.observedAt);
+    return score({ ...args, stageEvidence: Array.from({ length: 4 }, (_, i) => ({
+      siteId: kountze.siteId, value: 4, observedAt: new Date(end - (3 - i) * 3600000).toISOString(),
+    })) });
+  }
   const leg = suwanneeLeg(args.river.slug);
   if (leg && args.gauge) return score({ ...args, stageEvidence: leg.stations.map(s => ({
     siteId: s.siteId, value: s.action - s.offset - 5, observedAt: args.gauge!.observedAt,

@@ -265,7 +265,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific paddling permit is known for this segment. Follow Texas boating and PFD rules, use only the named public launches, and obey current Big Thicket National Preserve regulations and any posted bridge-access signs.",
       "camping": "Treat the standard FM 418 to TX 327 run as a day trip. For longer multi-segment Village Creek trips, Big Thicket says overnight camping permits are free through the visitor center, and Village Creek State Park is a nearby base-camp option farther downstream.",
       "campingClassification": "nearby_basecamp",
-      "summary": "Launch at FM 418 and take out at TX 327 for the easiest upper Village Creek day in Big Thicket. Use USGS 08041500 near Kountze with a conservative 200 cfs floor, then make a same-day call on water level, wood, weather, and private-boundary discipline before committing.",
+      "summary": "Launch at FM 418 and take out at TX 327 for the easiest upper Village Creek day in Big Thicket. Check USGS 08041500 near Kountze. Skip at 10 ft or higher or below 200 cfs. Check water level, wood, weather, and private-boundary discipline before committing.",
       "accessCaveats": [
         "NPS identifies both FM 418 and TX 327 as TxDOT-managed canoe/kayak/small-boat launches with auto and trailer parking, but both are still unpaved bridge accesses rather than improved ramps.",
         "The preserve does not provide boat rentals or shuttles. Arrange a self-shuttle or local outfitter plan before launching.",
@@ -2537,7 +2537,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific paddling permit is known for this segment. Follow Texas boating and PFD rules, use only the named public launches, and obey current Big Thicket National Preserve regulations and any posted access signs.",
       "camping": "Treat this short segment as a day trip. Big Thicket allows year-round sandbar camping on Village Creek for larger through-trips, and Village Creek State Park is a stronger downstream base-camp option if you want more than a quick paddle.",
       "campingClassification": "nearby_basecamp",
-      "summary": "Launch at TX 327 and take out at Baby Galvez for the shortest named Village Creek public segment. Use USGS 08041500 near Kountze with a conservative 200 cfs floor, then make a same-day call on wood, current, weather, and private-boundary discipline before launching.",
+      "summary": "Launch at TX 327 and take out at Baby Galvez for the shortest named Village Creek public segment. Check USGS 08041500 near Kountze. Skip at 10 ft or higher or below 200 cfs. Check wood, current, weather, and private-boundary discipline before launching.",
       "accessCaveats": [
         "NPS identifies TX 327 as a TxDOT-managed launch and Baby Galvez Road as a paved public boat ramp, but neither endpoint is a staffed park marina.",
         "This route is short enough to look casual, which makes it easy to underestimate rain-driven current or assume any bank stop is acceptable. Stay with the named public launches.",
@@ -2573,7 +2573,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific paddling permit is known for this segment. Follow Texas boating and PFD rules, use only the named public launches, and obey current Big Thicket National Preserve regulations and any posted access signs.",
       "camping": "Treat this as a long day trip by default. Big Thicket allows year-round sandbar camping on Village Creek for larger through-trips, and Village Creek State Park is a stronger downstream base-camp option if you want legal campground support beyond the route itself.",
       "campingClassification": "nearby_basecamp",
-      "summary": "Launch at FM 418 and take out at Baby Galvez Road for a longer upper-to-middle Village Creek float with TX 327 as the midpoint bailout. Use USGS 08041500 near Kountze with a conservative 200 cfs floor, then make a same-day call on current, weather, wood, and heat before committing.",
+      "summary": "Launch at FM 418 and take out at Baby Galvez Road for a longer upper-to-middle Village Creek float with TX 327 as the midpoint bailout. Check USGS 08041500 near Kountze. Skip at 10 ft or higher or below 200 cfs. Check current, weather, wood, and heat before committing.",
       "accessCaveats": [
         "NPS identifies FM 418 as an unpaved bridge launch and Baby Galvez as a paved public boat ramp, but neither endpoint is a staffed park marina.",
         "TX 327 is the clean midpoint bailout. Reassess there instead of forcing the continuation if the gauge, weather, wood load, or group pace is not matching the plan.",
@@ -2638,7 +2638,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific paddling permit is known for this segment. Follow Texas boating and PFD rules, use only the named public launches, and obey current Big Thicket National Preserve regulations and any posted county or preserve access notices.",
       "camping": "Treat this as a long day trip by default. Big Thicket says camping is allowed year-round on sandbars along Village Creek, and Village Creek State Park is a stronger downstream base-camp option if you want legal campground support instead of primitive sandbar choices.",
       "campingClassification": "nearby_basecamp",
-      "summary": "Launch at Baby Galvez Road and take out at US 96 for a longer lower-middle Village Creek float with public launches at both ends. Use USGS 08041500 near Kountze with a conservative 200 cfs floor, then make a same-day call on current, weather, wood, and heat before committing.",
+      "summary": "Launch at Baby Galvez Road and take out at US 96 for a longer lower-middle Village Creek float with public launches at both ends. Check USGS 08041500 near Kountze. Skip at 10 ft or higher or below 200 cfs. Check current, weather, wood, and heat before committing.",
       "accessCaveats": [
         "NPS identifies Baby Galvez and US 96 as public boat ramps tied to the Village Creek trail; US 96 is managed by Hardin County and Baby Galvez is a local road-end launch in preserve country.",
         "The preserve does not provide boat rentals or shuttles. Arrange your own shuttle before launching.",
@@ -2674,7 +2674,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific paddling permit is known for this segment. Follow Texas boating and PFD rules, use only the named public launches, and obey current Big Thicket National Preserve regulations and any posted county or preserve access notices.",
       "camping": "Treat this as a long day trip by default. Big Thicket says camping is allowed year-round on sandbars along Village Creek, and Village Creek State Park is a stronger downstream base-camp option if you want legal campground support instead of primitive sandbar choices.",
       "campingClassification": "nearby_basecamp",
-      "summary": "Launch at TX 327 and take out at US 96 for a longer middle-corridor Village Creek float with Baby Galvez as the midpoint bailout. Use USGS 08041500 near Kountze with a conservative 200 cfs floor, then make a same-day call on current, weather, wood, and heat before committing.",
+      "summary": "Launch at TX 327 and take out at US 96 for a longer middle-corridor Village Creek float with Baby Galvez as the midpoint bailout. Check USGS 08041500 near Kountze. Skip at 10 ft or higher or below 200 cfs. Check current, weather, wood, and heat before committing.",
       "accessCaveats": [
         "NPS identifies TX 327 as a TxDOT-managed bridge launch, Baby Galvez as a paved public ramp, and US 96 as a paved Hardin County launch tied to the same public trail.",
         "Baby Galvez is the clean midpoint reassessment point. Do not force the continuation to US 96 just because the first miles felt calm.",
@@ -2738,7 +2738,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific private paddling permit is known for a same-day trip, but you may need to pay any current state-park entrance fee at the take-out. Follow Texas boating and PFD rules, use the named public launches, and obey current Big Thicket and TPWD park notices.",
       "camping": "This is the strongest lower Village Creek segment for legal campground support. Village Creek State Park has campsites, a cabin, and direct canoe-launch access at the take-out. Big Thicket also allows year-round sandbar camping on Village Creek for paddlers who have a more primitive overnight plan.",
       "campingClassification": "endpoint_campground",
-      "summary": "Launch at the US 96 public ramp and finish at Village Creek State Park for the short downstream state-park segment. Use USGS 08041500 near Kountze with a conservative 200 cfs floor, then make a same-day call on current, flood impacts, wildlife, and launch conditions before committing.",
+      "summary": "Launch at the US 96 public ramp and finish at Village Creek State Park for the short downstream state-park segment. Check USGS 08041500 near Kountze. Skip at 10 ft or higher or below 200 cfs. Check current, flood impacts, wildlife, and launch conditions before committing.",
       "accessCaveats": [
         "NPS identifies the US 96 launch as a paved public ramp and says the next launch is Village Creek State Park 3.2 miles downstream; TPWD separately publishes the state-park canoe-launch coordinate and paddling access.",
         "Check with Village Creek State Park on the status of the canoe launch after flooding or storm damage. Do not assume the normal take-out path is usable on every visit.",
@@ -2774,7 +2774,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific private paddling permit is known for a same-day trip, but you may need to pay any current state-park entrance fee at the take-out. Follow Texas boating and PFD rules, use the named public launches, and obey current Big Thicket and TPWD park notices.",
       "camping": "This is the strongest longer lower Village Creek segment for legal campground support. Village Creek State Park has campsites, a cabin, and direct canoe-launch access at the take-out. Big Thicket also allows year-round sandbar camping on Village Creek for paddlers who have a more primitive overnight plan.",
       "campingClassification": "endpoint_campground",
-      "summary": "Launch at Baby Galvez Road and finish at Village Creek State Park for a longer lower Village Creek continuation with US 96 as the midpoint bailout. Use USGS 08041500 near Kountze with a conservative 200 cfs floor, then make a same-day call on current, flood impacts, weather, and wildlife before committing.",
+      "summary": "Launch at Baby Galvez Road and finish at Village Creek State Park for a longer lower Village Creek continuation with US 96 as the midpoint bailout. Check USGS 08041500 near Kountze. Skip at 10 ft or higher or below 200 cfs. Check current, flood impacts, weather, and wildlife before committing.",
       "accessCaveats": [
         "NPS identifies Baby Galvez and US 96 as public boat ramps tied to the Village Creek trail, and TPWD separately publishes the state-park canoe-launch coordinate and paddling access.",
         "Check with Village Creek State Park on the status of the canoe launch after flooding or storm damage. Do not assume the normal take-out path is usable on every visit.",
@@ -2834,12 +2834,12 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "logistics": {
       "distanceLabel": "About 20.9 mi",
-      "estimatedPaddleTime": "Too long for one day for most groups; plan a very strong all-day push or an overnight with a legal camping plan",
+      "estimatedPaddleTime": "Plan an overnight trip with a confirmed campsite and any required permits",
       "shuttle": "Stage the state-park take-out first, then drive back to FM 418. This is a long shuttle through the Big Thicket corridor, so verify park hours, preserve permit plans, launch conditions, and vehicle security before committing.",
       "permits": "TPWD says overnight camping permits for the preserve corridor are free and available at the Big Thicket National Preserve Visitor Center. Follow current Big Thicket, Texas boating, PFD, and state-park entry and camping rules.",
       "camping": "TPWD says the full trail is too long to paddle in one day and that free overnight camping permits are available through Big Thicket National Preserve; Village Creek State Park also has campsites and a cabin at the take-out.",
       "campingClassification": "overnight_capable",
-      "summary": "Launch at FM 418 and finish at Village Creek State Park for the full public Village Creek trail. Use USGS 08041500 near Kountze with a conservative 200 cfs floor, then make a same-day call on water level, weather, wood, and whether the trip should be split overnight.",
+      "summary": "Launch at FM 418 and finish at Village Creek State Park for the full public Village Creek trail. Check USGS 08041500 near Kountze. Skip at 10 ft or higher or below 200 cfs. Check water level, weather, wood and overnight camping arrangements.",
       "accessCaveats": [
         "TPWD publishes five access points along this trail, so groups should not force the entire route into one day unless they have the pace, weather window, and shuttle discipline for it.",
         "TPWD says water quality is variable and not recommended for drinking. Bring your own water even if you plan to stop overnight.",
