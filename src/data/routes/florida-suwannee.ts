@@ -109,6 +109,12 @@ const waysideToWoodsFerry: River = {
 const parkUrl = 'https://www.floridastateparks.org/parks-and-trails/';
 const blueSprings = { label: 'Lafayette Blue Springs south boat ramp and park notices', url: parkUrl + 'lafayette-blue-springs-state-park/experiences-amenities', provider: 'local' as const };
 const outpostHours = { label: 'Outpost hours and seasonal operations', url: 'https://www.suwanneeoutpost.com/hours', provider: 'local' as const };
+const districtBands = {
+  label: 'White Springs stage bands',
+  value: 'Below 50 ft and at or above 64 ft',
+  note: 'The water district describes shallow stretches below 50 ft and very fast current from 64 ft. Follow the stricter trip advice to skip above 62 ft. Local flooding can close access sooner.',
+  sourceUrl: trailGuide.url,
+};
 const stageAdvice = 'Check raw White Springs stage. Expect shallow sections at or below 52 ft and faster water above 58 ft. Skip above 62 ft. Local flooding can close access earlier.';
 const campAccess = 'River camps have no guest vehicle access. Arrive by water and arrange transport at a separate road landing.';
 const landingNotes: Record<string, string> = {
@@ -172,6 +178,7 @@ function corridorRoute(route: River, mileage: string): River {
     evidenceNotes: [
       {label: 'Access and mileage', value: logistics.distanceLabel!, note: mileage, sourceUrl: depDataBook.url},
       {label: 'Overnight access', value: leg.warning, note: campAccess, sourceUrl: stateTrailPage.url},
+      districtBands,
       {label: 'Stage limits', value: stageAdvice, note: scope, sourceUrl: depDataBook.url},
       {label: 'Shuttle', value: conflict ? 'Overnight stop unresolved' : 'Part of a longer itinerary', note: shuttle!, sourceUrl: outpostOvernight.url},
     ],
@@ -239,6 +246,7 @@ const overnight: River = {
     { label: 'Itinerary', value: 'White Springs to Outpost · 22.5 miles', note: 'The Outpost lists the Wayside shuttle, Woods Ferry overnight option and return to the Outpost.', sourceUrl: outpostOvernight.url },
     { label: 'Camp split', value: 'About 11.7 and 10.8 miles', note: 'Use the State Parks camp mile of 159.3 and its 10.8-mile second day. The camp has no road shuttle.', sourceUrl: woodsCamp.url },
     { label: 'Landing coordinates', value: 'DEP river miles 171, 158 and 148.5', note: 'DEP places the same camp at mile 158, giving 13 and 9.5 miles. Both sets total 22.5 miles. Use the landing and signs to locate camp.', sourceUrl: depDataBook.url },
+    districtBands,
     { label: 'Daily stage check', value: stageAdvice, note: 'DEP warns of danger and possible closures above 62 ft. Check the gauge again before leaving camp.', sourceUrl: depDataBook.url },
   ],
 };

@@ -2716,6 +2716,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Erbie to Ozark and Ozark to Pruitt, the Buffalo access mileage chart supports the combined corridor, NPS Getting Around supplies coordinate anchors for Erbie, Ozark, and Pruitt, and direct USGS 07055680 at Pruitt returned same-day values during review. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a caveat rather than an ideal range."
     },
     "evidenceNotes": [
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Erbie to Pruitt, 7.6 miles",
@@ -2814,6 +2815,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS still publishes exact current route pages for Steel Creek to Kyle's Landing and Kyle's Landing to Erbie; the Buffalo access mileage chart supports the combined corridor at 13.6 miles; NPS camping still documents both Steel Creek and Erbie as formal campground-backed accesses; and direct USGS Water Services returned 36.9 cfs and 3.21 ft at Pruitt at 2026-07-16 09:30 CDT during this run. The app keeps the established Pruitt minimum-only floor from the NPS-linked Float Guide rather than inventing an ideal range."
     },
     "evidenceNotes": [
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Steel Creek to Erbie, 13.6 miles",
@@ -2852,6 +2854,7 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      { ...routeSources["NPS Buffalo National River paddling"] },
       { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
       { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
       {
@@ -3035,6 +3038,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative Arkansas add: NPS still publishes the official upper-district mileage chart with Ponca to Hasty at 30.7 miles, the upper-district paddling page still says the corridor is rainfall dependent and should be checked against gauges, and direct USGS Water Services returned 36.9 cfs and 3.21 ft at Pruitt at 2026-07-16 09:30 CDT during this run. The app keeps the established Pruitt minimum-only floor from the NPS-linked Float Guide rather than inferring a broader ideal range."
     },
     "evidenceNotes": [
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Ponca to Hasty, 30.7 miles",
@@ -3073,6 +3077,7 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      { ...routeSources["NPS Buffalo National River paddling"] },
       { ...routeSources["NPS Paddle Ponca to Steel Creek"] },
       { ...routeSources["NPS Paddle Steel Creek to Kyle's Landing"] },
       { ...routeSources["NPS Paddle Kyle's Landing to Erbie"] },
@@ -3260,6 +3265,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Kyle's Landing to Erbie, Erbie to Ozark, Ozark to Pruitt, and Pruitt to Hasty; the Buffalo access mileage chart supports the combined corridor at about 19.9 to 20.0 miles; NPS publishes Kyle's coordinates and Hasty route wording; and direct USGS 07055680 at Pruitt returned 36.9 cfs and 3.21 ft at 2026-07-15 22:30 CDT during this July 16, 2026 run. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a caveat rather than an ideal range."
     },
     "evidenceNotes": [
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Kyle's Landing to Hasty, about 19.9 to 20.0 miles",
@@ -3365,6 +3371,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded Arkansas add: NPS publishes exact current route pages for Erbie to Ozark, Ozark to Pruitt, and Pruitt to Hasty; the Buffalo access mileage chart supports the combined corridor at about 14.4 to 14.5 miles; NPS publishes Erbie coordinates and Hasty route wording; and direct USGS 07055680 at Pruitt returned 36.9 cfs and 3.21 ft at 2026-07-15 22:30 CDT during this July 16, 2026 run. The app uses the NPS-linked Pruitt Float Guide 100 cfs low-water floor as minimum-only scoring and keeps the NPS 2,000 cfs unsafe level as a caveat rather than an ideal range."
     },
     "evidenceNotes": [
+      {"label": "NPS high-water warning", "value": "Unsafe above 2,000 cfs at Pruitt (Highway 7)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Erbie to Hasty, about 14.4 to 14.5 miles",
@@ -3525,7 +3532,7 @@ export const arkansasRoutes: River[] = [
     "region": "Ozark Highlands",
     "routeType": "whitewater",
     "summary": "Popular middle Buffalo National River day from Tyler Bend to Gilbert, with Grinder's Ferry as an optional short take-out. NPS supports the route and the direct St. Joe gauge is live, but this is still rain-sensitive Ozark moving water with swift I-II current, wood, and high-water judgment.",
-    "statusText": "Use the Buffalo River near St. Joe gauge. Around 120 cfs is the conservative low-water floor; below that, expect dragging and shortened float plans. Treat 2,000 cfs and higher as high or flood-stage water for casual paddlers.",
+    "statusText": "Use the Buffalo River near St. Joe gauge. Around 120 cfs is the conservative low-water floor; below that, expect dragging and shortened float plans. Treat 2,000 cfs and higher as high or flood-stage water for casual paddlers. The National Park Service warns that flows above 8,000 cfs at Grinder’s Ferry are unsafe. The score checks only the low end.",
     "latitude": 35.9894782,
     "longitude": -92.766846,
     "safetyProfile": {
@@ -3569,6 +3576,7 @@ export const arkansasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded minimum-only add: NPS identifies Tyler Bend to Gilbert as the popular 5.5-mile middle-district float, documents Tyler Bend launch logistics, and lists 5.4 miles from Tyler Bend to Gilbert in the access mileage chart; the official NPS Buffalo River Accesses GIS layer identifies Gilbert's primary river-access anchor at 35.986558, -92.714936, distinct from the separately listed horse trailhead; USGS 07056000 showed same-day May 31, 2026 discharge and gage-height values during review; AW matches the exact Tyler Bend-to-Gilbert I-II reach to the St. Joe gauge; and Rivers.MOHERP publishes St. Joe low/high bands plus same-route Tyler Bend-to-Gilbert good-condition evidence. The threshold remains community-calibrated, so the app uses only a conservative 120 cfs floor and does not claim an ideal range."
     },
     "evidenceNotes": [
+      {"label": "NPS high-water warning", "value": "Unsafe above 8,000 cfs at Grinder’s Ferry (Highway 65)", "note": "The park warns against paddling above this level. The score checks low water only. Check every gauge along the trip for rapid rises.", "sourceUrl": "https://www.nps.gov/buff/planyourvisit/paddling.htm"},
       {
         "label": "Official route shape",
         "value": "Tyler Bend to Gilbert, about 5.4 to 5.5 miles",
@@ -3613,6 +3621,7 @@ export const arkansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      { ...routeSources["NPS Buffalo National River paddling"] },
       {
         "label": "NPS Full Day Adventure: Middle District",
         "url": "https://www.nps.gov/buff/planyourvisit/full-day-adventure-middle-district.htm",
@@ -3922,7 +3931,8 @@ export const arkansasRoutes: River[] = [
         "label": "Arkansas Natural Heritage Commission Cossatot State Park record",
         "url": "https://www.arkleg.state.ar.us/Home/FTPDocument?path=%2FAssembly%2FMeeting+Attachments%2F000%2FI12184%2FExhibit+H.11+-+ANHC+Annual+Report+for+Fiscal+Year+2013.pdf",
         "provider": "local"
-      },
+      }
+,
       {
         "label": "Arkansas Natural Heritage Commission Cossatot River State Park Natural Area",
         "url": "https://www.arkansasheritage.com/arkansas-natural-heritage/naturalareas/find-a-natural-area/cossatot-river-state-park-natural-area",

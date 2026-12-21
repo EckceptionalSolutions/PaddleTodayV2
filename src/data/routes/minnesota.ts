@@ -6894,8 +6894,8 @@ export const minnesotaRoutes: River[] = [
       {
         "label": "DNR floor",
         "value": "2.3 ft",
-        "note": "MN DNR interprets Pine City as Scrapable below 2.3 ft and Low from 2.3 to 3.3 ft. Paddle Today uses 2.3 ft as the practical floor because no better route-specific ideal range is published for this lower rapids stretch.",
-        "sourceUrl": "https://maps.dnr.state.mn.us/cgi-bin/mapserv?map=RL_MAPFILE&mode=nquery"
+        "note": "At Pine City (site 229), the DNR marks the transition from scrapable to low at 2.3 ft and from high to very high at 6.3 ft. The score checks only the lower boundary. Scout the rapids below County Road 9.",
+        "sourceUrl": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
       },
       {
         "label": "Official route shape",
@@ -29330,6 +29330,7 @@ type GaugedExpansionSpec = {
   latitude: number;
   longitude: number;
   gaugeRelationship: string;
+  dnrBand?: string;
   safetyNoteReplacement?: {
     startsWith: string;
     replacement: string;
@@ -29375,6 +29376,12 @@ function gaugedExpansion(spec: GaugedExpansionSpec): River {
         note: spec.gaugeRelationship,
         sourceUrl: template.gaugeSource.detailUrl,
       },
+      ...(spec.dnrBand ? [{
+        label: 'DNR level bands',
+        value: spec.dnrBand,
+        note: 'The first boundary separates scrapable from low water. The second separates high from very high water. Check local hazards separately.',
+        sourceUrl: 'https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json',
+      }] : []),
       {
         label: 'Public-access continuity',
         value: spec.reach,
@@ -29389,6 +29396,7 @@ function gaugedExpansion(spec: GaugedExpansionSpec): River {
 minnesotaRoutes.push(
   gaugedExpansion({
     slug: 'big-fork-river-highway-6-south-johnson',
+    dnrBand: 'Site 281 · 4 and 9.5 ft',
     templateSlug: 'big-fork-river-highway-6-south-north',
     routeType: 'recreational',
     reach: 'Highway 6 South to Johnson Landing',
@@ -29409,6 +29417,7 @@ minnesotaRoutes.push(
   }),
   gaugedExpansion({
     slug: 'red-lake-river-huot-highway-75-bypass',
+    dnrBand: 'Site 172 · 3 and 12 ft',
     templateSlug: 'red-lake-river-crookston-highway-75-bypass',
     routeType: 'whitewater',
     reach: 'Huot Park to Highway 75 Bypass',
@@ -29419,6 +29428,7 @@ minnesotaRoutes.push(
   }),
   gaugedExpansion({
     slug: 'red-lake-river-crookston-fisher',
+    dnrBand: 'Site 172 · 3 and 12 ft',
     templateSlug: 'red-lake-river-crookston-highway-75-bypass',
     routeType: 'whitewater',
     reach: 'Crookston carry-in to Fisher Landing',
@@ -29429,6 +29439,7 @@ minnesotaRoutes.push(
   }),
   gaugedExpansion({
     slug: 'st-louis-river-county-road-95-zim',
+    dnrBand: 'Site 244 · 3 and 8 ft',
     templateSlug: 'st-louis-river-county-road-95-forbes',
     routeType: 'recreational',
     reach: 'County Road 95 to Zim',
@@ -29443,6 +29454,7 @@ minnesotaRoutes.push(
   }),
   gaugedExpansion({
     slug: 'st-louis-river-forbes-toivola',
+    dnrBand: 'Site 244 · 3 and 8 ft',
     templateSlug: 'st-louis-river-forbes-zim',
     routeType: 'recreational',
     reach: 'Forbes to Toivola',
@@ -29453,6 +29465,7 @@ minnesotaRoutes.push(
   }),
   gaugedExpansion({
     slug: 'st-louis-river-toivola-floodwood',
+    dnrBand: 'Site 338 · 24.4 and 42 ft',
     templateSlug: 'st-louis-river-county-road-29-floodwood',
     routeType: 'recreational',
     reach: 'Toivola to Floodwood',
@@ -29463,6 +29476,7 @@ minnesotaRoutes.push(
   }),
   gaugedExpansion({
     slug: 'crow-wing-river-huntersville-stigmans-mound',
+    dnrBand: 'Site 55 · 300 and 1100 cfs',
     templateSlug: 'crow-wing-river-mary-brown-stigmans-mound',
     routeType: 'recreational',
     reach: "Huntersville North to Stigman's Mound",
@@ -29473,6 +29487,7 @@ minnesotaRoutes.push(
   }),
   gaugedExpansion({
     slug: 'mississippi-river-steamboat-county-road-72',
+    dnrBand: 'Site 124 · 30 and 1910 cfs',
     templateSlug: 'mississippi-river-steamboat-blackberry-bridge',
     routeType: 'recreational',
     reach: 'Steamboat Landing to County Road 72',
@@ -29483,6 +29498,7 @@ minnesotaRoutes.push(
   }),
   gaugedExpansion({
     slug: 'vermilion-river-dam-county-road-24',
+    dnrBand: 'Site 342 · 70 and 1600 cfs',
     templateSlug: 'vermilion-river-dam-twomile',
     routeType: 'whitewater',
     reach: 'Vermilion Dam to County Road 24',
