@@ -20153,7 +20153,7 @@ export const wisconsinRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded whitewater add: the MRW Water Trail identifies the Clarks Mills Dam carry-in and downstream public access chain; Wisconsin River Trips names the Clarks Mills-to-County-S split, mileage, hazards, and Manitowoc gauge ladder; American Whitewater corroborates the Cato ledges and direct Manitowoc gauge. Coordinates for Clarks Mills are derived from the uniquely named dam carry-in, while County Road S uses published route GPS from Miles Paddled/AW."
     },
     "evidenceNotes": [
-      {"label": "Downstream gauge estimates", "value": "0–60 cfs may be too low, 501 cfs and above for whitewater experts", "note": "Wisconsin River Trips uses USGS 04085427 downstream. Releases can change local conditions.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/manitowoc-river"},
+      {"label": "Downstream flow estimates", "value": "0–60 cfs may be too low, 501 cfs and above for whitewater experts", "note": "Wisconsin River Trips uses USGS 04085427 downstream. Releases can change local conditions.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/manitowoc-river"},
       {
         "label": "Official access chain",
         "value": "Clarks Mills Dam to County Road S",
