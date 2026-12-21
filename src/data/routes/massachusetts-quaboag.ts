@@ -6,7 +6,13 @@ const paddlerGuide = { label: 'Massachusetts Paddler Quaboag Lucy Stone to Route
 const townGuide = { label: 'Town of Warren Lucy Stone Park', url: 'https://warren-ma.gov/405/Lucy-Stone-Park', provider: 'local' as const };
 const campingGuide = { label: 'Quinebaug Cove Campground tent and camper sites', url: 'https://quinebaugcove.com/ways-to-stay/', provider: 'local' as const };
 const flowGuide = { label: 'Old Paddlers Almanac Quaboag runnable level', url: 'https://www.mvpclub.org/news/OldPaddlersAlmanac2007.pdf', provider: 'local' as const };
-const floodGuide = { label: 'USACE Quaboag West Brimfield gauge page', url: 'https://reservoircontrol.usace.army.mil/nae_ords/cwmsweb/cwms_realtime.riverpage?gagecode=WBF', provider: 'local' as const };
+const floodGuide = { label: 'USACE Quaboag West Brimfield gauge page', url: 'https://reservoircontrol.usace.army.mil/nae_ords/cwmsweb/cwms_realtime.projectpage?gagecode=WBF', provider: 'local' as const };
+const floodReference = {
+  label: 'Flood reference',
+  value: 'USACE warning at 1,250 cfs and flood flow at 1,840 cfs',
+  note: 'These West Brimfield thresholds describe hazards. Check local conditions even below warning flow.',
+  sourceUrl: floodGuide.url,
+};
 const gauge = { id: 'usgs-01176000', provider: 'usgs' as const, siteId: '01176000', metric: 'discharge_cfs' as const, unit: 'cfs' as const, kind: 'direct' as const, siteName: 'Quaboag River at West Brimfield, MA', detailUrl: 'https://waterdata.usgs.gov/monitoring-location/USGS-01176000/' };
 const hazards: RouteHazard[] = ['low_water', 'strainers', 'fast_rise', 'cold_water', 'whitewater', 'dam', 'private_banks'];
 
@@ -79,7 +85,7 @@ const lucyStoneRoute: River = {
   evidenceNotes: [
     { label: 'Reach and difficulty', value: 'Lucy Stone Park to Route 67; 5.2–5.3 miles; Class II–III', note: 'American Whitewater and Massachusetts Paddler document the named reach, endpoint access, rapids and mandatory dam portage.', sourceUrl: awGuide.url },
     { label: 'Runnable level cue', value: 'Minimum about 3.8 ft / 260 cfs', note: 'Old Paddlers Almanac gives the 3.8-foot/260 cfs minimum cue; verify current stage, discharge and local hazards rather than treating it as an all-clear.', sourceUrl: flowGuide.url },
-    { label: 'Flood reference', value: 'USACE warning 1,250 cfs / 6.0 ft; flood 1,840 cfs / 7.0 ft', note: 'USACE publishes warning and flood thresholds for West Brimfield. These are hazard references, not recommended boating levels.', sourceUrl: floodGuide.url },
+    floodReference,
     { label: 'Direct telemetry', value: 'USGS 01176000 Quaboag River at West Brimfield', note: 'Direct stage and discharge telemetry for the documented route corridor.', sourceUrl: gauge.detailUrl },
     { label: 'Public access and dam carry', value: 'Lucy Stone Park beach; Wrights Complex lower dam river-right take-out/relaunch; Route 67 circular pull-off', note: 'Town of Warren confirms the paddling beach. Massachusetts Paddler lists the separate upstream and downstream dam edges at river miles 14.25 and 14.15 and describes the river-right portage; confirm on site and stay off active railroad tracks.', sourceUrl: paddlerGuide.url },
     { label: 'Nearby camping', value: 'Quinebaug Cove Campground, Brimfield', note: 'Private campground lists reservable tent and camper sites; it is a separate nearby basecamp and requires its own reservation.', sourceUrl: campingGuide.url },
@@ -128,6 +134,7 @@ const westWarrenRoute: River = {
   evidenceNotes: [
     { label: 'Reach and alternate access', value: 'West Warren South Street seal launch to Route 67; about 2.6 miles; Class II–III', note: 'American Whitewater lists the below-dam alternate put-in and Route 67 endpoint; Massachusetts Paddler identifies the corresponding downstream water-entry edge.', sourceUrl: awGuide.url },
     { label: 'Runnable level cue', value: 'Minimum about 3.8 ft / 260 cfs', note: 'Old Paddlers Almanac gives the Quaboag minimum cue; verify current stage, discharge, trend, wood and local hazards rather than treating it as an all-clear.', sourceUrl: flowGuide.url },
+    floodReference,
     { label: 'Direct telemetry', value: 'USGS 01176000 Quaboag River at West Brimfield', note: 'Direct stage and discharge telemetry for the documented corridor.', sourceUrl: gauge.detailUrl },
     { label: 'Launch and parking', value: 'South Street seal launch; stage at South Street/Main Street intersection', note: 'American Whitewater describes the water-entry edge and specifically warns against using the marked tow-away lot.', sourceUrl: awGuide.url },
     { label: 'Nearby camping', value: 'Quinebaug Cove Campground, Brimfield', note: 'Private campground lists reservable tent and camper sites as a separate nearby basecamp.', sourceUrl: campingGuide.url },

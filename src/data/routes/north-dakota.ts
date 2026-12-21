@@ -713,6 +713,7 @@ export const northDakotaRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded minimum-only North Dakota add: NPS Theodore Roosevelt names Sully Creek State Park to Medora Bridge as a 3-mile Little Missouri reach and publishes official Medora gauge boating guidance; ND Parks confirms Rough Rider State Park, formerly Sully Creek, has Little Missouri canoe/kayak access; and USGS Water Services returned same-day discharge and stage for direct gauge 06336000. Endpoint coordinates are practical anchors from the ND Parks Rough Rider map/contact context and the official USGS Medora gauge/bridge location. The app does not claim an upper scoring band because NPS gives a fair floor and good band but only qualitative high-water flood/debris warnings."
     },
     "evidenceNotes": [
+      {"label": "NPS boating range", "value": "699–1,500 cfs at Medora", "note": "The park describes this range as good for boating. The upper end is not a maximum. Watch for flash floods after storms.", "sourceUrl": "https://www.nps.gov/thro/planyourvisit/canoeing-kayaking.htm"},
       {
         "label": "Official route segment",
         "value": "Sully Creek State Park to Medora Bridge, 3 mi",

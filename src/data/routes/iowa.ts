@@ -3588,6 +3588,7 @@ export const iowaRoutes: River[] = [
       "confidenceNotes": "Iowa DNR and Madison County document Pammel Park, Middle River County Park, and Holliwell in order, with the Indianola USGS gauge providing the established corridor condition model."
     },
     "evidenceNotes": [
+      {"label": "Indianola flow guidance", "value": "600–900 cfs at USGS 05486490", "note": "Iowa DNR calls this the optimum range for Adair and Madison counties. PaddleToday uses its edges as estimates. The guide does not set a closure level.", "sourceUrl": "https://www.iowadnr.gov/media/8713/download?inline="},
       {
         "label": "Official route and distance",
         "value": "Access #63 to Access #54, about 9 mi",

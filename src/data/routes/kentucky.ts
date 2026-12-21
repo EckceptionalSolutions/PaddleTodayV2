@@ -11917,6 +11917,7 @@ const kentuckyRouteRecords: River[] = [
       "confidenceNotes": "Confidence is good for a guarded restore because KDFWR explicitly names Thunderstruck as the put-in, the Cumberland Falls carrydown as the take-out, and the right-bank take-out behavior above the falls. The direct Williamsburg gauge and official flow band are the same as the upstream segment. Same-day USGS Water Services returned 1,200 cfs and 4.48 ft at 2026-07-10 04:00 EDT, above the preferred band but still below the official skilled-paddler challenge ceiling."
     },
     "evidenceNotes": [
+      {"label": "Williamsburg flow guidance", "value": "500–1,100 cfs preferred, up to 2,000 cfs for skilled paddlers", "note": "Kentucky Fish and Wildlife uses the Williamsburg gauge. Below 500 cfs paddlers may drag over shoals. The higher range requires experience.", "sourceUrl": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx"},
       {
         "label": "Official route segment",
         "value": "Thunderstruck to Cumberland Falls, about 5 mi",
@@ -12203,6 +12204,7 @@ const kentuckyRouteRecords: River[] = [
       "confidenceNotes": "Confidence is good for a guarded add because the current KDFWR page and 2023 route map name Long Bottom, Thunderstruck, and Cumberland Falls as public access points, publish the official Williamsburg 500 to 1,100 cfs preferred band with skilled-paddler caution up to 2,000 cfs, and KDFWR access-detail pages provide source-backed coordinates for Long Bottom and Cumberland Falls. Same-day USGS Water Services returned 1,190 cfs and 4.46 ft at 2026-07-10 03:00 EDT, which is above the preferred band but still below the official challenge ceiling."
     },
     "evidenceNotes": [
+      {"label": "Williamsburg flow guidance", "value": "500–1,100 cfs preferred, up to 2,000 cfs for skilled paddlers", "note": "Kentucky Fish and Wildlife uses the Williamsburg gauge. Below 500 cfs paddlers may drag over shoals. The higher range requires experience.", "sourceUrl": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx"},
       {
         "label": "Official route segment",
         "value": "Long Bottom Access to Cumberland Falls, 7.6 mi",
@@ -12299,6 +12301,7 @@ const kentuckyRouteRecords: River[] = [
       "confidenceNotes": "Confidence is good for a guarded add because the current KDFWR page and 2023 route map name Redbird, Longbottom, Thunderstruck, and Cumberland Falls as public access points, publish the official Williamsburg 500 to 1,100 cfs preferred band with skilled-paddler caution up to 2,000 cfs, and KDFWR access-detail pages provide source-backed coordinates for Redbird and Cumberland Falls. Same-day USGS Water Services returned 1,100 cfs and 4.33 ft at 2026-07-03 06:00 EDT, exactly at the top of the preferred band."
     },
     "evidenceNotes": [
+      {"label": "Williamsburg flow guidance", "value": "500–1,100 cfs preferred, up to 2,000 cfs for skilled paddlers", "note": "Kentucky Fish and Wildlife uses the Williamsburg gauge. Below 500 cfs paddlers may drag over shoals. The higher range requires experience.", "sourceUrl": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx"},
       {
         "label": "Official route segment",
         "value": "Redbird Ramp to Cumberland Falls, 16.6 mi",
@@ -13797,6 +13800,7 @@ const kentuckyRouteRecords: River[] = [
       "confidenceNotes": "Confidence is good for a guarded add: KDFWR lists Williamsburg Ramp to Redbird Ramp as 11.5 miles on the Upper Cumberland page, and the current Cumberland River route map publishes Redbird to Long Bottom at 9.0 miles, Long Bottom to Thunderstruck at 2.5 miles, and Thunderstruck to Cumberland Falls at 5.1 miles, supporting this 28.1-mile public continuation. KDFWR access-detail pages provide source-backed coordinates for Williamsburg and Cumberland Falls, and USGS Water Services returned 3,150 cfs and 6.86 ft at 2026-07-14 17:00 EDT for the direct Williamsburg gauge, which keeps the live path fresh while clearly showing a too-high day relative to the official gorge band."
     },
     "evidenceNotes": [
+      {"label": "Williamsburg flow guidance", "value": "500–1,100 cfs preferred, up to 2,000 cfs for skilled paddlers", "note": "Kentucky Fish and Wildlife uses the Williamsburg gauge. Below 500 cfs paddlers may drag over shoals. The higher range requires experience.", "sourceUrl": "https://fw.ky.gov/Education/Pages/Cumberland-River.aspx"},
       {
         "label": "Official route segments",
         "value": "Williamsburg to Redbird 11.5 mi plus Redbird to Cumberland Falls 16.6 mi",

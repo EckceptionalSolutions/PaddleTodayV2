@@ -1784,6 +1784,7 @@ export const pennsylvaniaRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a consolidated lower Section 1 corridor: PFBC publishes the Towanda, Wysox, Terrytown, and Laceyville access chain, coordinates, caution miles, and Towanda stage guidance, and V2 uses the direct Towanda gauge for the corridor."
     },
     "evidenceNotes": [
+      {"label": "North Branch stage limits", "value": "Towanda -0.5 to 5 ft", "note": "The water trail guide lists lower and upper paddling limits for USGS 01531500. Check the current and debris along the route.", "sourceUrl": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf"},
       {
         "label": "Official corridor",
         "value": "Towanda to Laceyville, with intermediate public access choices",
@@ -2043,6 +2044,7 @@ export const pennsylvaniaRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a consolidated corridor: PFBC publishes the Section 4 access chain, coordinates, caution context, and Bloomsburg stage guidance, and V2 uses the direct Bloomsburg gauge for the corridor."
     },
     "evidenceNotes": [
+      {"label": "North Branch stage limits", "value": "Bloomsburg 1–6 ft", "note": "The water trail guide lists lower and upper paddling limits for USGS 01538700. Check the current and debris along the route.", "sourceUrl": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf"},
       {
         "label": "Official corridor",
         "value": "Test Track Park to PFBC Danville, with intermediate access choices",
@@ -2279,6 +2281,7 @@ export const pennsylvaniaRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a consolidated corridor: the current North Branch guide publishes the Danville, Wray's, and Shikellamy West access sequence and direct Danville stage guidance, and V2 uses the direct Danville gauge for the corridor."
     },
     "evidenceNotes": [
+      {"label": "North Branch stage limits", "value": "Danville 2–7 ft", "note": "The water trail guide lists lower and upper paddling limits for USGS 01540500. Check the current and debris along the route.", "sourceUrl": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf"},
       {
         "label": "Official corridor",
         "value": "PFBC Danville to Shikellamy West, with Wray's as an intermediate option",
@@ -2354,6 +2357,7 @@ export const pennsylvaniaRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative Pennsylvania restore: PFBC Section 3 still publishes Wetlands Nature Area as a public paddler access at mile 166R, Section 4 still publishes the PFBC Bloomsburg access coordinates and Bloomsburg stage guidance directly, and the same guide family still calls out the Berwick-Nescopeck ledge under 2 ft. USGS Water Services returned same-day July 16, 2026 values of 3,690 cfs and 1.42 ft at 2026-07-16 12:15 EDT for direct USGS 01538700 during this restore pass."
     },
     "evidenceNotes": [
+      {"label": "North Branch stage limits", "value": "Bloomsburg 1–6 ft", "note": "The water trail guide lists lower and upper paddling limits for USGS 01538700. PaddleToday uses a more conservative 5.5 ft upper estimate on this reach.", "sourceUrl": "https://www.emheritage.org/wp-content/uploads/2021/04/Water-Trail-Maps-Brochure-Section-op.pdf"},
       {
         "label": "Official route segment",
         "value": "Wetlands Nature Area to PFBC Bloomsburg, about 17 mi",
@@ -2816,6 +2820,7 @@ export const pennsylvaniaRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a consolidated Newport-area corridor because the replaced PFBC route cards used adjacent official access pairs and the same Newport gauge model."
     },
     "evidenceNotes": [
+      {"label": "Newport minimum level", "value": "3.5 ft at Newport", "note": "The Pennsylvania lower Juniata guide gives 3.5 ft as the recommended minimum at this station.", "sourceUrl": "https://pfbc.pa.gov/watertrails/juniata/juniata_lower/juniata_lower_guide_map.pdf"},
       {
         "label": "Planner corridor",
         "value": "Greenwood PFBC ramp to Amity Hall PFBC ramp, with intermediate access choices",

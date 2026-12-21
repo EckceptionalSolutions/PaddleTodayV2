@@ -178,6 +178,12 @@ function routeFromSpec(spec: Spec): River {
     },
     evidenceNotes: [
       { label: 'Named reach and distance', value: `${spec.reach}; ${spec.miles} guide or derived miles`, note: spec.distanceEvidence, sourceUrl: guide.url },
+      ...(routeGauge.siteId === '01197500' ? [{
+        label: 'High-water caution',
+        value: '1,000 cfs or more at Great Barrington',
+        note: 'The Housatonic Valley Association advises extreme caution at this level. High water can hide obstacles and carry debris. The score checks the low end only.',
+        sourceUrl: flowGuide.url,
+      }] : []),
       { label: 'Scoring threshold', value: '150 cfs broad minimum planning cue', note: 'HVA’s guide cautions against paddling below 150 cfs and names Great Barrington and East Branch Coltsville gauges for reference. Use this community cue as a low-water screen only, not a guarantee of floatability or safety.', sourceUrl: flowGuide.url },
       { label: 'Gauge', value: `USGS ${routeGauge.siteId} ${routeGauge.siteName}`, note: `Selected same-mainstem gauge reference for this trip. HVA’s 150 cfs minimum is broad paddling guidance, not a local operating limit; check intervening tributaries and conditions at the selected reach.`, sourceUrl: routeGauge.detailUrl },
       { label: 'Public water access', value: `${spec.putIn.name} to ${spec.takeOut.name}`, note: spec.accessNote, sourceUrl: additionalSources[0]?.url ?? guide.url },

@@ -3019,6 +3019,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "evidenceNotes": [
+      {"label": "High-water estimate", "value": "Avoid 1,000 cfs and above at Princeton", "note": "Wisconsin River Trips recommends skipping this section at those flows. This estimate is separate from the low-water score.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/fox-river/princeton-locks"},
       {
         "label": "Route-specific guide",
         "value": "3.58 miles; public ramp to public ramp",
@@ -3819,6 +3820,7 @@ export const wisconsinRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a route-specific community-source add: Wisconsin River Trips documents the exact Highway X to Attica trip, describes both public accesses, links the route to the Sugar River near Verona gauge, and publishes a complete flow ladder. The main caveat is product overlap with the longer County X to County EE route already in V2; this shorter entry exists because the route-specific ladder and easy 5-mile day shape are cleaner."
     },
     "evidenceNotes": [
+      {"label": "Community flow estimates", "value": "0–20 cfs low, 201 cfs and above very high", "note": "Wisconsin River Trips starts its lowest band at zero. It gives no minimum depth for passage. Check shallow spots and current before launching.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/sugar-river/hwy-x"},
       {
         "label": "Published route ladder",
         "value": "21 to 130 cfs normal window",
@@ -4357,6 +4359,7 @@ export const wisconsinRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative Wisconsin add: Wisconsin River Trips documents the exact route and Rome-gauge ladder, Wisconsin DNR names the County D boat landing at Princes Point, Jefferson County publishes both endpoint coordinates in its water-trail guide, and Travel Wisconsin corroborates Burnt Village as a public lower-Bark canoe/kayak launch."
     },
     "evidenceNotes": [
+      {"label": "Community flow estimates", "value": "0–30 cfs low, possible flooding from 101 cfs", "note": "Wisconsin River Trips starts its lowest band at zero. It gives no minimum depth for passage. Check shallow spots and current before launching.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/bark-river/princes-point"},
       {
         "label": "Published route ladder",
         "value": "31 to 75 cfs normal range",
@@ -7474,6 +7477,7 @@ export const wisconsinRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded Lower Wisconsin add. Wisconsin River Trips documents the exact Millville-to-Wyalusing Beach route, ties it to the direct Wisconsin River at Muscoda gauge, and publishes a lower-river flow ladder. Wisconsin Trail Guide provides Millville Landing coordinates and amenities, while Wisconsin DNR and Grant County corroborate Wyalusing-area public beach/boat-landing access. The main caution is route shape: the take-out is on the Mississippi, not the Wisconsin, so the app scores this more conservatively than upstream riverway day trips."
     },
     "evidenceNotes": [
+      {"label": "Muscoda flow estimates", "value": "2,000–3,000 cfs very shallow, above 20,000 cfs potentially too high", "note": "Wisconsin River Trips estimates these bands for Millville. The lower number starts the shallow band and does not guarantee enough depth.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/wisconsin-river/millville"},
       {
         "label": "Exact route report",
         "value": "10.8 miles, 5.5 hours",
@@ -8560,6 +8564,7 @@ export const wisconsinRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded advanced add: Wisconsin Trail Guide documents Yellow Bridge Landing, Pike River Road Landing, Pike River Road Bridge Landing, and Grogan Road Landing with WGS84 coordinates and access notes, and it ties the runnable character of Yellow Bridge Falls to the Amberg gauge ladder. The gauge is upstream of this lower subreach rather than inside it, so the route stays advanced-only and explicitly preserves the falls-specific low/high cautions."
     },
     "evidenceNotes": [
+      {"label": "Suggested minimum level", "value": "2.9 ft at Amberg", "note": "Wisconsin Trail Guide identifies USGS 04066500 at County Highway V. Scout Yellow Bridge Falls separately.", "sourceUrl": "https://wisconsintrailguide.com/2024/paddle/pike-river.html"},
       {
         "label": "Route shape",
         "value": "4.8 miles; advanced short-run plus lower river",
@@ -18890,6 +18895,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "evidenceNotes": [
+      {"label": "High-water estimate", "value": "1,401 cfs and above may be too high", "note": "Wisconsin River Trips gives this caution for the Milford gauge. The score checks only the low end.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/crawfish-river/goat-island"},
       {
         "label": "Exact route",
         "value": "County Road I to County Road G, 6.75 mi",
@@ -20147,6 +20153,7 @@ export const wisconsinRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a guarded whitewater add: the MRW Water Trail identifies the Clarks Mills Dam carry-in and downstream public access chain; Wisconsin River Trips names the Clarks Mills-to-County-S split, mileage, hazards, and Manitowoc gauge ladder; American Whitewater corroborates the Cato ledges and direct Manitowoc gauge. Coordinates for Clarks Mills are derived from the uniquely named dam carry-in, while County Road S uses published route GPS from Miles Paddled/AW."
     },
     "evidenceNotes": [
+      {"label": "Downstream gauge estimates", "value": "0–60 cfs may be too low, 501 cfs and above for whitewater experts", "note": "Wisconsin River Trips uses USGS 04085427 downstream. Releases can change local conditions.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/manitowoc-river"},
       {
         "label": "Official access chain",
         "value": "Clarks Mills Dam to County Road S",
@@ -21126,6 +21133,7 @@ export const wisconsinRoutes: River[] = [
       "confidenceNotes": "Confidence is good: Weston supplies official stage guidance and a developed Ross access; WRT supplies the exact County-J-to-Ross split, KML coordinates, boulder/rapid notes, and photos; the WRT guest review documents Club House-to-Ross at 425 cfs with strong current and a 450 cfs caution. The app keeps thresholds stage-based to avoid converting cfs/stage without a rating curve."
     },
     "evidenceNotes": [
+      {"label": "Weston stage guidance", "value": "Below 0.5 ft and above 2 ft at USGS 05397500", "note": "The village warns of portages at low levels. Above 2 ft the rapids call for experienced paddlers.", "sourceUrl": "https://westonwi.gov/506/Canoe-Kayak-Launches"},
       {
         "label": "Route and mileage",
         "value": "County J to Ross Avenue, about 3.7 mi",
@@ -21215,6 +21223,7 @@ export const wisconsinRoutes: River[] = [
       "confidenceNotes": "Confidence is moderate-good: Weston documents the Ross and Yellow Banks launch sites and official stage guidance; WRT provides the Ross-to-Yellow-Banks split, KML coordinates, route shape, and caution that the stretch is less documented; local 2025 reporting corroborates the completed Yellow Banks kayak launch. The segment ships with explicit scouting caveats and no invented cfs conversion."
     },
     "evidenceNotes": [
+      {"label": "Weston stage guidance", "value": "Below 0.5 ft and above 2 ft at USGS 05397500", "note": "The village warns of portages at low levels. Above 2 ft the rapids call for experienced paddlers.", "sourceUrl": "https://westonwi.gov/506/Canoe-Kayak-Launches"},
       {
         "label": "Route and mileage",
         "value": "Ross Avenue to Yellow Banks Park, about 2.7 mi",

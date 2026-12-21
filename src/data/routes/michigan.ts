@@ -1031,6 +1031,7 @@ export const michiganRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a consolidated Clinton River corridor because the replaced route cards shared the same Sterling Heights gauge warning model and adjacent water-trail accesses."
     },
     "evidenceNotes": [
+      {"label": "Council stage warnings", "value": "8 ft low and 10 ft high", "note": "The Clinton River Watershed Council uses USGS 04161820 at Sterling Heights for both warnings.", "sourceUrl": "https://www.crwc.org/recreation/paddling"},
       {
         "label": "Planner corridor",
         "value": "Downtown Utica water-trail access to Budd Park carry-in launch, with intermediate access choices",
