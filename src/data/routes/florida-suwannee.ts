@@ -11,7 +11,9 @@ const suwanneeStatePark = { label: 'Florida State Parks Suwannee River State Par
 const gauge = { id: 'usgs-02315500', provider: 'usgs' as const, siteId: '02315500', metric: 'gage_height_ft' as const, unit: 'ft' as const, kind: 'direct' as const, siteName: 'Suwannee River at White Springs, FL', detailUrl: 'https://waterdata.usgs.gov/monitoring-location/USGS-02315500/' };
 const hazards: RouteHazard[] = ['low_water', 'strainers', 'fast_rise', 'cold_water', 'private_banks'];
 const holtonCreek = { name: 'Holton Creek River Camp landing', latitude: 30.430167, longitude: -83.036167 };
-const peacockSlough = { name: 'Peacock Slough River Camp access-area anchor', latitude: 30.1015, longitude: -83.137167 };
+// The State Parks GPS locates the camp inland. DEP lists the river-left landing.
+const peacockSlough = { name: 'Peacock Slough River Camp landing', latitude: 30.1025, longitude: -83.138 };
+const peacockApproach = 'Scout river left early for the camp stairs. The State Parks GPS marks the camp inland. Check landing conditions before committing.';
 const adamsTract = { name: 'Adams Tract River Camp landing', latitude: 30.035, longitude: -83.019 };
 const routeDistanceEvidence: Record<string, { sourceUrl: string; note: string }> = {
   'suwannee-river-woods-ferry-spirit': { sourceUrl: stateTrailCamps.url, note: 'Florida State Parks publishes this 10.8-mile river-camp leg; the DEP data book separately lists access-point mileposts.' },
@@ -115,6 +117,11 @@ const districtBands = {
   note: 'The water district describes shallow stretches below 50 ft and very fast current from 64 ft. Follow the stricter trip advice to skip above 62 ft. Local flooding can close access sooner.',
   sourceUrl: trailGuide.url,
 };
+const forestCamps = { label: 'Twin Rivers primitive camps, reservations and river approaches', provider: 'local' as const, url: 'https://floridastateforests.reserveamerica.com/camping/twin-rivers-primitive-campsites/r/campgroundDetails.do?contractCode=FLFS&parkId=1120134' };
+const forestRules = { label: 'Twin Rivers permits and hunting closures', provider: 'local' as const, url: 'https://myfwc.com/recreation/cooperative/twin-rivers/' };
+const forestAccess = { label: 'Florida Forest Service · Ellaville Tract', provider: 'local' as const, url: 'https://www.fdacs.gov/Forest-Wildfire/Our-Forests/State-Forests/Twin-Rivers-State-Forest/Recreation-at-Twin-Rivers-State-Forest' };
+const forestOption = 'For groups continuing past the park, Ellaville Bluff is about 21.5 miles from the Music Park, beyond the confluence. Confirm paddle-in access, a Forest Service permit and a reservation. No camping during hunts. Skip this long stage without ample daylight and an earlier exit plan.';
+const musicParkRules = { label: 'Music Park entry, parking and event rules', provider: 'local' as const, url: 'https://www.musicliveshere.com/rules-policies/' };
 const stageAdvice = 'Check raw White Springs stage. Expect shallow sections at or below 52 ft and faster water above 58 ft. Skip above 62 ft. Local flooding can close access earlier.';
 const campAccess = 'River camps have no guest vehicle access. Arrive by water and arrange transport at a separate road landing.';
 const landingNotes: Record<string, string> = {
@@ -123,7 +130,7 @@ const landingNotes: Record<string, string> = {
   park: 'Check park hours and ramp status. The campground is closed.',
   dowling: 'Look for the designated Dowling Park camp landing on river right.',
   blue: 'Use the south entrance boat ramp. Verify ramp access separately from swimming closures.',
-  peacock: 'Scout early on river left. The pin marks the camp area and guides differ on the exact landing.',
+  peacock: peacockApproach,
   adams: 'Land on river right. Arrange onward travel from camp. The Outpost itinerary continues to Branford.',
 };
 
@@ -131,6 +138,8 @@ function corridorRoute(route: River, mileage: string): River {
   const leg = suwanneeLeg(route.slug)!;
   const logistics = route.logistics!;
   const conflict = leg.overnightConflict;
+  const peacock = leg.start === 'peacock' || leg.end === 'peacock';
+  const throughPark = conflict && leg.end !== 'park';
   const local = leg.stations.map(s => s.name).join(', ');
   const scope = local
     ? 'White Springs is an upstream reference. Local high-water checks at ' + local + ' can restrict this trip. Check tributary rises and forecasts separately.'
@@ -139,7 +148,8 @@ function corridorRoute(route: River, mileage: string): River {
   const start = endpoint(route.putIn, leg.fromCamp);
   const end = endpoint(route.takeOut, leg.toCamp);
   const camping = conflict
-    ? leg.warning + ' Do not rely on an unnamed primitive site, a sandbar or Holton Creek Wildlife Management Area.'
+    ? leg.warning + ' Do not rely on an unnamed primitive site, a sandbar or Holton Creek Wildlife Management Area. ' +
+      (throughPark ? forestOption : 'Ellaville Bluff is beyond this take-out. Skip this overnight without a confirmed legal stop before the park.')
     : 'Reserve each river camp in advance and check hunting notices. Use only open designated sites. The Suwannee River State Park campground is closed.';
   const shuttle = leg.start === 'wayside' ? logistics.shuttle
     : (leg.fromCamp || leg.toCamp ? campAccess + ' ' : '') +
@@ -168,6 +178,7 @@ function corridorRoute(route: River, mileage: string): River {
         'Use the map and GPX for planning only. Verify actual bends, landings and obstructions.'] },
     sourceLinks: [...route.sourceLinks.filter(s => ![paddleGuide.url, statePark.url, outpostOvernight.url, suwanneeStatePark.url].includes(s.url)),
       outpostOvernight, outpostHours, suwanneeStatePark,
+      ...(throughPark ? [forestCamps, forestRules, forestAccess] : []),
       ...(leg.start === 'blue' || leg.end === 'blue' || (leg.stations.length > 1 && leg.stations.some(s => s.nws === 'lurf1')) ? [blueSprings] : []),
       ...(conflict ? [
         {label: 'Holton Creek WMA restrictions', provider: 'local' as const, url: 'https://myfwc.com/recreation/cooperative/holton-creek/'},
@@ -177,6 +188,8 @@ function corridorRoute(route: River, mileage: string): River {
     ],
     evidenceNotes: [
       {label: 'Access and mileage', value: logistics.distanceLabel!, note: mileage, sourceUrl: depDataBook.url},
+      ...(peacock ? [{label: 'Peacock Slough landing', value: 'River left at the camp stairs', note: peacockApproach, sourceUrl: depDataBook.url}] : []),
+      ...(throughPark ? [{label: 'Downstream camping option', value: 'Ellaville Bluff Primitive Group Camp', note: forestOption, sourceUrl: forestCamps.url}] : []),
       {label: 'Overnight access', value: leg.warning, note: campAccess, sourceUrl: stateTrailPage.url},
       districtBands,
       {label: 'Stage limits', value: stageAdvice, note: scope, sourceUrl: depDataBook.url},
@@ -222,10 +235,10 @@ const overnight: River = {
     summary: overnightSummary,
     distanceLabel: '22.5 river miles · overnight',
     estimatedPaddleTime: 'Two paddling days with one night at Woods Ferry',
-    shuttle: 'Meet at the Outpost first at 2461 95th Drive, Live Oak. Confirm overnight parking, park entry, shuttle time and equipment transport in advance. The drive upriver takes about 25–30 minutes. Paddle back to the Music Park.',
+    shuttle: 'Meet at the Outpost first at 2461 95th Drive, Live Oak. Use designated Outpost parking, included for the whole trip. Confirm gate access and shuttle timing before travel. The drive upriver takes about 25–30 minutes. Paddle back to the Music Park.',
     camping: 'Reserve a screened platform or tent space at Woods Ferry before departure. Confirm availability separately from boat rental. No guest vehicle access.',
     campingClassification: 'on_route_campsite',
-    permits: 'Confirm Music Park registration and fees. Complete Outpost waivers and verify the State Parks reservation separately.',
+    permits: 'Check in at the Music Park office or gate. Allow for admission, a possible vehicle pass and separate park and Outpost waivers. Check event restrictions before booking.',
     accessCaveats: [
       'Plan for about 12–13 miles on day one and 10–11 on day two. Scout the left-bank camp early. Published camp mileposts differ.',
       'Do not rely on overnight parking at Wayside or a road pickup at camp. Confirm an exit plan before launching.',
@@ -238,18 +251,38 @@ const overnight: River = {
     'Check the stage trend, thunderstorms and closures before each leg. Carry cold-water protection and a communication plan for remote stretches.',
     'Scout strainers and steep landings early. Never assume a private bank or sandbar is available for a stop.',
   ] },
-  sourceLinks: [outpostOvernight, woodsCamp, depDataBook, stateTrailPage, shuttleRates, outpostHours, trailGuide,
+  sourceLinks: [outpostOvernight, woodsCamp, depDataBook, stateTrailPage, shuttleRates, musicParkRules, outpostHours, trailGuide,
     { label: 'Outpost meeting point and driving directions', url: 'https://www.suwanneeoutpost.com/directions', provider: 'local' },
     { label: 'Outpost reservations, waivers and changing conditions', url: 'https://www.suwanneeoutpost.com/faq', provider: 'local' },
     { label: 'USGS 02315500 · White Springs stage', url: gauge.detailUrl, provider: 'usgs' }],
   evidenceNotes: [
     { label: 'Itinerary', value: 'White Springs to Outpost · 22.5 miles', note: 'The Outpost lists the Wayside shuttle, Woods Ferry overnight option and return to the Outpost.', sourceUrl: outpostOvernight.url },
+    { label: 'Vehicle and park entry', value: 'Outpost parking included', note: 'The Outpost includes parking for the full trip. Park admission and event requirements are separate. Return by daylight.', sourceUrl: shuttleRates.url },
     { label: 'Camp split', value: 'About 11.7 and 10.8 miles', note: 'Use the State Parks camp mile of 159.3 and its 10.8-mile second day. The camp has no road shuttle.', sourceUrl: woodsCamp.url },
     { label: 'Landing coordinates', value: 'DEP river miles 171, 158 and 148.5', note: 'DEP places the same camp at mile 158, giving 13 and 9.5 miles. Both sets total 22.5 miles. Use the landing and signs to locate camp.', sourceUrl: depDataBook.url },
     districtBands,
     { label: 'Daily stage check', value: stageAdvice, note: 'DEP warns of danger and possible closures above 62 ft. Check the gauge again before leaving camp.', sourceUrl: depDataBook.url },
   ],
 };
+
+const gibsonNotice = 'Gibson Park access is uncertain. The county posts a closure, while the state lists the boat ramp open. Confirm the ramp and parking with Hamilton County before travel. Skip this route if unconfirmed.';
+
+function checkGibsonAccess(route: River): River {
+  const isGibson = (point: River['putIn']) => point?.name === 'Gibson County Park river landing';
+  if (!isGibson(route.putIn) && !isGibson(route.takeOut)) return route;
+  const county = 'https://hamiltoncountyfl.com/parks-recreation/';
+  return {
+    ...route,
+    statusText: gibsonNotice + ' ' + route.statusText,
+    accessPoints: route.accessPoints?.map(point => isGibson(point) ? { ...point, note: gibsonNotice } : point),
+    logistics: { ...route.logistics!, accessCaveats: [gibsonNotice, ...route.logistics!.accessCaveats!] },
+    sourceLinks: [...route.sourceLinks,
+      { label: 'Hamilton County park notices', provider: 'local', url: county },
+      { label: 'FWC Hutch Gibson Park ramp inventory', provider: 'local', url: 'https://gis.myfwc.com/mapping/rest/services/Open_Data/FWC_Florida_Boat_Ramp_Inventory/MapServer/4/query?where=RampID%3D%27HM10001DU%27&outFields=*&returnGeometry=false&f=pjson' },
+    ],
+    evidenceNotes: [{ label: 'Gibson Park', value: 'Verify before using this landing', note: gibsonNotice, sourceUrl: county }, ...route.evidenceNotes!],
+  };
+}
 
 export const floridaSuwanneeRoutes: River[] = [
   overnight,
@@ -263,7 +296,7 @@ export const floridaSuwanneeRoutes: River[] = [
     "State Parks lists 14.7 miles, consistent with DEP mileposts 127.7 to 113."),
   corridorRoute(makeRoute({ id: 'suwannee-river-dowling-lafayette-blue', reach: 'Dowling Park River Camp to Lafayette Blue Springs State Park', putIn: { name: 'Dowling Park River Camp landing', latitude: 30.2463, longitude: -83.2461 }, takeOut: { name: 'Lafayette Blue Springs State Park boat access', latitude: 30.1271, longitude: -83.2254 }, miles: 9.7, summary: "Continue from the river-right camp at Dowling Park to the Lafayette Blue Springs south entrance boat ramp. Verify the river-right approach before leaving camp.", time: "Allow 5–8 hours of paddling plus time for retrieval.", note: '' }),
     "State Parks lists 9.7 miles. DEP mileposts 113 to 103 imply 10 miles."),
-  corridorRoute(makeRoute({ id: 'suwannee-river-lafayette-blue-peacock-slough', reach: 'Lafayette Blue Springs State Park to Peacock Slough River Camp', putIn: { name: 'Lafayette Blue Springs State Park boat access (water-entry edge)', latitude: 30.1271, longitude: -83.2254 }, takeOut: { ...peacockSlough, name: 'Peacock Slough River Camp access-area anchor' }, miles: 8.3, summary: "Launch at the south entrance boat ramp at Lafayette Blue Springs. Look for the Peacock Slough camp landing on river left. The nearby springs park is a separate destination.", time: "Allow 4–6 hours of paddling plus time to secure boats at camp.", note: '' }),
+  corridorRoute(makeRoute({ id: 'suwannee-river-lafayette-blue-peacock-slough', reach: 'Lafayette Blue Springs State Park to Peacock Slough River Camp', putIn: { name: 'Lafayette Blue Springs State Park boat access (water-entry edge)', latitude: 30.1271, longitude: -83.2254 }, takeOut: peacockSlough, miles: 8.3, summary: "Launch at the south entrance boat ramp at Lafayette Blue Springs. Look for the Peacock Slough camp landing on river left. The nearby springs park is a separate destination.", time: "Allow 4–6 hours of paddling plus time to secure boats at camp.", note: '' }),
     "State Parks lists 8.3 miles. DEP mileposts 103 to 95.8 imply 7.2 miles. Allow for the longer estimate."),
   makeRoute({ id: 'suwannee-river-gibson-dowling-park', reach: 'Gibson County Park to Dowling Park River Camp', putIn: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, takeOut: { name: 'Dowling Park River Camp landing', latitude: 30.2463, longitude: -83.2461 }, miles: 22.4, summary: 'A longer Suwannee Wilderness Trail itinerary linking Gibson County Park with the managed Dowling Park river camp.', time: 'Allow 10–14 hours or plan a permitted overnight split at a river camp', note: 'The DEP data book places Gibson at river mile 135.4 and Dowling Park at river mile 113.0. Use the named public landing and reserve the river camp if splitting the long reach.', difficulty: 'hard', watch: ['Long distance and remote shoreline', 'Strainers, steep banks and fast rises', 'Dowling Park river-only landing and reservations'] }),
   corridorRoute(makeRoute({ id: 'suwannee-river-state-park-lafayette-blue', reach: 'Suwannee River State Park to Lafayette Blue Springs State Park', putIn: { name: 'Suwannee River State Park boat ramp', latitude: 30.3877, longitude: -83.1689 }, takeOut: { name: 'Lafayette Blue Springs State Park boat access', latitude: 30.1271, longitude: -83.2254 }, miles: 24.7, summary: "Start at the state park ramp and pass the Withlacoochee confluence. Split the trip at Dowling Park camp if reserved. Exit at the Lafayette Blue Springs south entrance ramp.", time: "About 12–16 hours of paddling. Plan a confirmed overnight split.", note: '', difficulty: 'hard' }),
@@ -300,15 +333,15 @@ export const floridaSuwanneeRoutes: River[] = [
   makeExpeditionRoute({ id: 'suwannee-river-woods-ferry-dowling-park', reach: 'Woods Ferry River Camp to Dowling Park River Camp', putIn: { name: 'Woods Ferry River Camp landing', latitude: 30.3539, longitude: -82.8554 }, takeOut: { name: 'Dowling Park River Camp landing', latitude: 30.2463, longitude: -83.2461 }, miles: 45.0, summary: 'A staged Suwannee Wilderness Trail itinerary from Woods Ferry through Spirit, Holton Creek and the state park to Dowling Park.', time: 'Plan a multi-day expedition with reserved camps, reliable shuttle and daylight margin', note: 'Use Spirit, Holton Creek and Suwannee River State Park as documented intermediate camps or bailouts; reserve Dowling Park and confirm river-only landings before departure.' }),
   makeExpeditionRoute({ id: 'suwannee-river-woods-ferry-lafayette-blue', reach: 'Woods Ferry River Camp to Lafayette Blue Springs State Park', putIn: { name: 'Woods Ferry River Camp landing', latitude: 30.3539, longitude: -82.8554 }, takeOut: { name: 'Lafayette Blue Springs State Park boat access', latitude: 30.1271, longitude: -83.2254 }, miles: 55.5, summary: 'A multi-day Suwannee Wilderness Trail itinerary from Woods Ferry through the state park and designated river camps to Lafayette Blue.', time: 'Plan a multi-day expedition with reserved camps and substantial daylight margin', note: 'Use Spirit, Holton Creek, Suwannee River State Park and Dowling Park as documented intermediate camps or bailouts; confirm reservations, hunting notices and Lafayette Blue access before committing.' }),
   makeRoute({ id: 'suwannee-river-gibson-holton', reach: 'Gibson County Park to Holton Creek River Camp', putIn: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, takeOut: holtonCreek, miles: 11.0, summary: 'A mid-Suwannee access-chain day reach from Gibson County Park through the Spirit corridor to Holton Creek River Camp.', time: 'Allow 6–9 hours with current, stops and shuttle timing', note: 'The DEP access chain places Gibson, Spirit and Holton Creek on the same public corridor. Use Spirit as an intermediate bailout, confirm the river-camp landing and do not rely on private shoreline.' }),
-  makeExpeditionRoute({ id: 'suwannee-river-gibson-peacock-slough', reach: 'Gibson County Park to Peacock Slough River Camp', putIn: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, takeOut: peacockSlough, miles: 40.4, summary: 'A staged Suwannee Wilderness Trail itinerary from Gibson through the state park and Dowling Park to Peacock Slough River Camp.', time: 'Plan a multi-day expedition with reserved camps, reliable shuttle and daylight margin', note: 'Use Suwannee River State Park and Dowling Park as documented intermediate camps or bailouts; reserve Peacock Slough and confirm all river-only landings before departure.' }),
-  makeExpeditionRoute({ id: 'suwannee-river-spirit-gibson', reach: 'Spirit of the Suwannee Music Park to Gibson County Park', putIn: { name: 'Spirit of the Suwannee Music Park launch/take-out', latitude: 30.406, longitude: -82.9491 }, takeOut: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, miles: 13.1, summary: 'A Suwannee Wilderness Trail reach from the Spirit of the Suwannee hub through Holton Creek to Gibson County Park.', time: 'Allow 7–10 hours with current, camp and shuttle checks', note: 'The DEP access chain places Holton Creek between Spirit and Gibson. Use Holton as the designated intermediate river-camp bailout, confirm Gibson parking and do not rely on private shoreline.' }),
-  makeExpeditionRoute({ id: 'suwannee-river-woods-ferry-gibson', reach: 'Woods Ferry River Camp to Gibson County Park', putIn: { name: 'Woods Ferry River Camp landing', latitude: 30.3539, longitude: -82.8554 }, takeOut: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, miles: 22.6, summary: 'A staged Suwannee Wilderness Trail itinerary from Woods Ferry through Spirit and Holton Creek to Gibson County Park.', time: 'Plan 10–14 hours or a permitted camp split with daylight margin', note: 'Use Spirit and Holton Creek as documented intermediate access or river-camp bailouts; confirm Woods Ferry and Gibson landings, road access and current facility rules before departure.' }),
-  makeExpeditionRoute({ id: 'suwannee-river-stephen-foster-gibson', reach: 'Stephen Foster Folk Culture Center State Park to Gibson County Park', putIn: { name: 'Stephen Foster Folk Culture Center State Park canoe launch', latitude: 30.3271, longitude: -82.7695 }, takeOut: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, miles: 32.9, summary: 'A staged upper Suwannee itinerary from Stephen Foster through Woods Ferry, Spirit and Holton Creek to Gibson County Park.', time: 'Plan a full day or reserved overnight split with reliable shuttle and daylight margin', note: 'Use Woods Ferry, Spirit and Holton Creek as documented intermediate access or river camps; confirm Gibson parking, river entry and current road conditions before launch.' }),
-  makeExpeditionRoute({ id: 'suwannee-river-gibson-adams-tract', reach: 'Gibson County Park to Adams Tract River Camp', putIn: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, takeOut: adamsTract, miles: 50.1, summary: 'A multi-day Suwannee Wilderness Trail itinerary from Gibson through the state park, Dowling Park and Peacock Slough to Adams Tract River Camp.', time: 'Plan a multi-day expedition with reserved camps, reliable shuttle and substantial daylight margin', note: 'Use Suwannee River State Park, Dowling Park and Peacock Slough as documented intermediate river camps; reserve Adams Tract and confirm every river-only landing before committing.' }),
+  makeExpeditionRoute({ id: 'suwannee-river-gibson-peacock-slough', reach: 'Gibson County Park to Peacock Slough River Camp', putIn: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, takeOut: peacockSlough, miles: 40.4, summary: 'A staged Suwannee Wilderness Trail itinerary from Gibson through the state park and Dowling Park to Peacock Slough River Camp.', time: 'Plan a multi-day expedition with reserved camps, reliable shuttle and daylight margin', note: 'Confirm all stops separately. Do not rely on Holton Creek River Camp or the Suwannee River State Park campground. Verify Gibson access directly with the county.' }),
+  makeExpeditionRoute({ id: 'suwannee-river-spirit-gibson', reach: 'Spirit of the Suwannee Music Park to Gibson County Park', putIn: { name: 'Spirit of the Suwannee Music Park launch/take-out', latitude: 30.406, longitude: -82.9491 }, takeOut: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, miles: 13.1, summary: 'A Suwannee Wilderness Trail reach from the Spirit of the Suwannee hub through Holton Creek to Gibson County Park.', time: 'Allow 7–10 hours with current, camp and shuttle checks', note: 'Confirm all stops separately. Do not rely on Holton Creek River Camp or the Suwannee River State Park campground. Verify Gibson access directly with the county.' }),
+  makeExpeditionRoute({ id: 'suwannee-river-woods-ferry-gibson', reach: 'Woods Ferry River Camp to Gibson County Park', putIn: { name: 'Woods Ferry River Camp landing', latitude: 30.3539, longitude: -82.8554 }, takeOut: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, miles: 22.6, summary: 'A staged Suwannee Wilderness Trail itinerary from Woods Ferry through Spirit and Holton Creek to Gibson County Park.', time: 'Plan 10–14 hours or a permitted camp split with daylight margin', note: 'Confirm all stops separately. Do not rely on Holton Creek River Camp or the Suwannee River State Park campground. Verify Gibson access directly with the county.' }),
+  makeExpeditionRoute({ id: 'suwannee-river-stephen-foster-gibson', reach: 'Stephen Foster Folk Culture Center State Park to Gibson County Park', putIn: { name: 'Stephen Foster Folk Culture Center State Park canoe launch', latitude: 30.3271, longitude: -82.7695 }, takeOut: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, miles: 32.9, summary: 'A staged upper Suwannee itinerary from Stephen Foster through Woods Ferry, Spirit and Holton Creek to Gibson County Park.', time: 'Plan a full day or reserved overnight split with reliable shuttle and daylight margin', note: 'Confirm all stops separately. Do not rely on Holton Creek River Camp or the Suwannee River State Park campground. Verify Gibson access directly with the county.' }),
+  makeExpeditionRoute({ id: 'suwannee-river-gibson-adams-tract', reach: 'Gibson County Park to Adams Tract River Camp', putIn: { name: 'Gibson County Park river landing', latitude: 30.4376, longitude: -83.0934 }, takeOut: adamsTract, miles: 50.1, summary: 'A multi-day Suwannee Wilderness Trail itinerary from Gibson through the state park, Dowling Park and Peacock Slough to Adams Tract River Camp.', time: 'Plan a multi-day expedition with reserved camps, reliable shuttle and substantial daylight margin', note: 'Confirm all stops separately. Do not rely on Holton Creek River Camp or the Suwannee River State Park campground. Verify Gibson access directly with the county.' }),
   corridorRoute(makeRoute({ id: 'suwannee-river-spirit-adams-tract', reach: 'Spirit of the Suwannee Music Park to Adams Tract River Camp', putIn: { name: 'Spirit of the Suwannee Music Park launch/take-out', latitude: 30.406, longitude: -82.9491 }, takeOut: adamsTract, miles: 63.3, summary: "Paddle from the Music Park past the state park, Dowling Park, Lafayette Blue Springs and Peacock Slough. Adams Tract is a camp stop on the longer trip to Branford.", time: "Plan a multi-day expedition with confirmed overnight stops and a separate final take-out.", note: '', difficulty: 'hard' }),
     "DEP mileposts 148.5 to 85.2 give 63.3 miles. The Outpost trip continues about 9.3 miles farther to Branford."),
   makeExpeditionRoute({ id: 'suwannee-river-woods-ferry-peacock-slough', reach: 'Woods Ferry River Camp to Peacock Slough River Camp', putIn: { name: 'Woods Ferry River Camp landing', latitude: 30.3539, longitude: -82.8554 }, takeOut: peacockSlough, miles: 63.0, summary: 'A staged Suwannee Wilderness Trail itinerary from Woods Ferry through Spirit, Holton Creek, the state park and Dowling Park to Peacock Slough.', time: 'Plan a multi-day expedition with reserved camps and substantial daylight margin', note: 'Use Spirit, Holton Creek, Suwannee River State Park and Dowling Park as documented intermediate camps or bailouts; reserve Peacock Slough and confirm all river-only landings before launch.' }),
   makeExpeditionRoute({ id: 'suwannee-river-woods-ferry-adams-tract', reach: 'Woods Ferry River Camp to Adams Tract River Camp', putIn: { name: 'Woods Ferry River Camp landing', latitude: 30.3539, longitude: -82.8554 }, takeOut: adamsTract, miles: 72.7, summary: 'A complete staged Suwannee Wilderness Trail itinerary from Woods Ferry through Spirit, Holton Creek, the state park, Dowling Park and Peacock Slough to Adams Tract.', time: 'Plan a multi-day expedition with reserved camps, reliable shuttle and substantial daylight margin', note: 'Use Spirit, Holton Creek, Suwannee River State Park, Dowling Park and Peacock Slough as documented intermediate camps; reserve Adams Tract and verify every river-only landing before committing.' }),
   makeExpeditionRoute({ id: 'suwannee-river-stephen-foster-peacock-slough', reach: 'Stephen Foster Folk Culture Center State Park to Peacock Slough River Camp', putIn: { name: 'Stephen Foster Folk Culture Center State Park canoe launch', latitude: 30.3271, longitude: -82.7695 }, takeOut: peacockSlough, miles: 73.3, summary: 'A complete staged upper Suwannee itinerary from Stephen Foster through Woods Ferry, Spirit, Holton Creek, the state park and Dowling Park to Peacock Slough.', time: 'Plan a multi-day expedition with reserved camps, reliable shuttle and substantial daylight margin', note: 'Use Woods Ferry, Spirit, Holton Creek, Suwannee River State Park and Dowling Park as documented intermediate camps; reserve Peacock Slough and confirm all river-only landings before launch.' }),
   makeExpeditionRoute({ id: 'suwannee-river-stephen-foster-adams-tract', reach: 'Stephen Foster Folk Culture Center State Park to Adams Tract River Camp', putIn: { name: 'Stephen Foster Folk Culture Center State Park canoe launch', latitude: 30.3271, longitude: -82.7695 }, takeOut: adamsTract, miles: 83.0, summary: 'The complete staged Suwannee Wilderness Trail itinerary from Stephen Foster through the documented river-camp chain to Adams Tract.', time: 'Plan a multi-day expedition with reserved camps, reliable shuttle and substantial daylight margin', note: 'Use Woods Ferry, Spirit, Holton Creek, Suwannee River State Park, Dowling Park and Peacock Slough as documented intermediate camps; reserve Adams Tract and verify current access, weather and hunting notices before committing.' }),
-];
+].map(checkGibsonAccess);

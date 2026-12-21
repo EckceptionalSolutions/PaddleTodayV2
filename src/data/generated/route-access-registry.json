@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-21T12:05:11.602Z",
+  "generatedAt": "2026-12-21T18:03:05.361Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
     "entryCount": 4120,
@@ -7,7 +7,7 @@
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
     "derivedWaterEntryCount": 2280,
-    "authoritativeAccessCount": 1265,
+    "authoritativeAccessCount": 1266,
     "authoritativeWaterEntryCount": 499,
     "areaAnchorOnlyCount": 3,
     "authoritativeAccessMismatchCount": 0
@@ -36856,11 +36856,11 @@
       ]
     },
     {
-      "id": "florida--peacock-slough-river-camp-access-area-anchor",
+      "id": "florida--peacock-slough-river-camp-landing",
       "state": "Florida",
-      "name": "Peacock Slough River Camp access-area anchor",
+      "name": "Peacock Slough River Camp landing",
       "aliases": [
-        "Peacock Slough River Camp access-area anchor"
+        "Peacock Slough River Camp landing"
       ],
       "sourceIds": [
         "suwannee-river-dowling-peacock-slough-take-out",
@@ -36874,20 +36874,52 @@
         "suwannee-river-woods-ferry-peacock-slough-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 30.101499999999994,
-        "longitude": -83.13716700000002
+        "latitude": 30.102500000000006,
+        "longitude": -83.13799999999999
       },
       "accessCoordinate": {
-        "latitude": 30.101499999999994,
-        "longitude": -83.13716700000002
+        "latitude": 30.1025,
+        "longitude": -83.138
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
+      "accessCoordinateSource": "fl_dep_peacock_slough_landing",
+      "authoritativeAccess": {
+        "provider": "fl_dep_peacock_slough_landing",
+        "featureId": "fl-dep-peacock-slough-landing",
+        "name": "Peacock Slough River Camp landing",
+        "officialName": "Florida DEP Suwannee River Wilderness Trail data book, p. 4",
+        "aliases": [
+          "Peacock Slough River Camp"
+        ],
+        "latitude": 30.1025,
+        "longitude": -83.138,
+        "sourceUrl": "https://floridadep.gov/sites/default/files/Suwannee%20River%20Wilderness%20Trail%20overview%20and%20data%20book_0.pdf",
+        "waterbody": "Suwannee River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 100,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 5.1803370774280996e-9
+      },
+      "authoritativeFacilityAnchor": {
+        "provider": "fl_dep_peacock_slough_landing",
+        "featureId": "fl-dep-peacock-slough-landing",
+        "name": "Peacock Slough River Camp landing",
+        "officialName": "Florida DEP Suwannee River Wilderness Trail data book, p. 4",
+        "aliases": [
+          "Peacock Slough River Camp"
+        ],
+        "latitude": 30.1025,
+        "longitude": -83.138,
+        "sourceUrl": "https://floridadep.gov/sites/default/files/Suwannee%20River%20Wilderness%20Trail%20overview%20and%20data%20book_0.pdf",
+        "waterbody": "Suwannee River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 100,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 5.1803370774280996e-9
+      },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
+      "authoritativeAccessMismatchFeet": 0,
       "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
@@ -36900,10 +36932,10 @@
       "routeCount": 9,
       "coordinateVariants": [
         {
-          "key": "30.10150,-83.13717",
+          "key": "30.10250,-83.13800",
           "coordinate": {
-            "latitude": 30.101499999999994,
-            "longitude": -83.13716700000002
+            "latitude": 30.102500000000006,
+            "longitude": -83.13799999999999
           },
           "occurrenceCount": 18,
           "routeCount": 9,
@@ -36927,13 +36959,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-dowling-peacock-slough-take-out",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-dowling-peacock-slough",
@@ -36941,13 +36973,13 @@
           "state": "Florida",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-gibson-peacock-slough",
@@ -36955,13 +36987,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-gibson-peacock-slough-take-out",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-gibson-peacock-slough",
@@ -36969,13 +37001,13 @@
           "state": "Florida",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-holton-peacock-slough",
@@ -36983,13 +37015,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-holton-peacock-slough-take-out",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-holton-peacock-slough",
@@ -36997,13 +37029,13 @@
           "state": "Florida",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-lafayette-blue-peacock-slough",
@@ -37011,13 +37043,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-lafayette-blue-peacock-slough-take-out",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-lafayette-blue-peacock-slough",
@@ -37025,13 +37057,13 @@
           "state": "Florida",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-peacock-slough-adams-tract",
@@ -37039,13 +37071,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-peacock-slough-adams-tract-put-in",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-peacock-slough-adams-tract",
@@ -37053,13 +37085,13 @@
           "state": "Florida",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-spirit-peacock-slough",
@@ -37067,13 +37099,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-spirit-peacock-slough-take-out",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-spirit-peacock-slough",
@@ -37081,13 +37113,13 @@
           "state": "Florida",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-state-park-peacock-slough",
@@ -37095,13 +37127,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-state-park-peacock-slough-take-out",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-state-park-peacock-slough",
@@ -37109,13 +37141,13 @@
           "state": "Florida",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-stephen-foster-peacock-slough",
@@ -37123,13 +37155,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-stephen-foster-peacock-slough-take-out",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-stephen-foster-peacock-slough",
@@ -37137,13 +37169,13 @@
           "state": "Florida",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-woods-ferry-peacock-slough",
@@ -37151,13 +37183,13 @@
           "state": "Florida",
           "endpoint": "accessPoint",
           "sourceId": "suwannee-river-woods-ferry-peacock-slough-take-out",
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "suwannee-river-woods-ferry-peacock-slough",
@@ -37165,13 +37197,13 @@
           "state": "Florida",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Peacock Slough River Camp access-area anchor",
-          "latitude": 30.1015,
-          "longitude": -83.137167,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 225.6388462197719,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Peacock Slough River Camp landing",
+          "latitude": 30.1025,
+          "longitude": -83.138,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
