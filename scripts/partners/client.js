@@ -290,13 +290,14 @@ function detail(x) {
               )) +
           '</p><small>Confirm any suggested address on the service page before using it.</small></div>'
         : '') +
-      field(x, 'recipient', 'Public email') +
+      field(x, 'recipient', 'Published business email') +
+      '<p class="help">Use a published address for this business unless it is marked inactive. No inbox test is needed.</p>' +
       field(x, 'contact', 'Contact source URL') +
       field(x, 'season', 'Season and outreach timing') +
       field(x, 'platform', 'Website platform') +
       field(x, 'notes', 'Research and discrepancies', 5) +
       field(x, 'next', 'Next action or follow-up date') +
-      check('exact', 'Launch, takeout, distance and duration checked', x.exact) +
+      check('exact', 'Named landings, approximate mileage and timing checked', x.exact) +
       check('active', 'Organization is still operating', x.active) +
       check('reviewed', 'I checked the source and contact history today', false) +
       '<div class="actions">' +
@@ -357,6 +358,7 @@ function detail(x) {
           '</div>' +
           field(x, 'subject', 'Subject') +
           field(x, 'body', 'Introduction', 12) +
+          '<p class="help">Link the selected preview or ask if they would like a preview. Check the live card either way.</p>' +
           '<div class="actions">' +
           save +
           button('approve', 'Approve draft', '', x.status !== 'review') +
@@ -724,6 +726,7 @@ function renderReviews() {
     '<form id="rating"><fieldset ' +
     (x.status === 'suppressed' ? 'disabled' : '') +
     '>' +
+    '<p class="help">Confirm the same public landings. Allow explained parking offsets and reasonable mileage differences. Check that the score uses a defensible conservative reference and explains its limits. Keep material access or safety concerns open.</p>' +
     (q.partner
       ? '<h3>Public route · ' + esc(q.routeQuality) + '</h3>'
       : section('itinerary', 'Partner itinerary')) +

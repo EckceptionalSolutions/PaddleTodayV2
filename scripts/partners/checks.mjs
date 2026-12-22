@@ -80,6 +80,40 @@ function fixture(t, qualified = true) {
 const change = (db, action, changes = {}) =>
   db.update({ tag: 'sample', revision: db.list()[0].revision, action, changes });
 
+test('a preview offer can replace the link while the selected card still needs verification', (t) => {
+  const db = fixture(t);
+  const body = 'Our river card shows conditions for Start to End. Would you like a preview for your rental page?';
+  change(db, 'save', { body });
+  assert.equal(db.list()[0].status, 'review');
+  const unavailable = structuredClone(lead);
+  unavailable.routes[0].check.mobile = false;
+  db.sync([unavailable], []);
+  assert.equal(db.list()[0].status, 'research');
+  assert.throws(() => change(db, 'approve', { confirm: true }));
+  db.sync([lead], []);
+  change(db, 'qualify', { ...assessment, safety: { ...assessment.safety, rating: 'Review' } });
+  assert.equal(db.list()[0].status, 'research');
+});
+
+test('a preview offer cannot excuse wrong links, empty fields or absent business information', (t) => {
+  const db = fixture(t);
+  const body = 'May I send a preview?';
+  for (const link of ['https://example.org/preview?partner=other', 'https://example.org/embed/routes/other/', 'paddletoday.com/embed/routes/wrong/']) {
+    change(db, 'save', { body: body + '\n' + link });
+    assert.equal(db.list()[0].status, 'research');
+  }
+  change(db, 'save', { body: 'Here is a preview. Are you open?' });
+  assert.equal(db.list()[0].status, 'research');
+  change(db, 'save', { body });
+  assert.equal(db.list()[0].status, 'review');
+  for (const field of ['subject', 'body', 'recipient', 'contact', 'active', 'exact']) {
+    const value = db.list()[0][field];
+    change(db, 'save', { [field]: typeof value === 'boolean' ? false : '' });
+    assert.equal(db.list()[0].status, 'research');
+    change(db, 'save', { [field]: value });
+  }
+});
+
 test('migration preserves legacy holds, sends and drafts without duplicates', (t) => {
   const db = fixture(t);
   const entries = migration(

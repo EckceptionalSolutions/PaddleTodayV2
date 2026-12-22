@@ -98,20 +98,33 @@ function signature(x) {
   ]);
 }
 
+function offersPreview(body, preview) {
+  if (!preview) return false;
+  // An offer cannot excuse a stale link to a different card or partner.
+  const links = body.match(/https?:\/\/[^\s<>"']+/gi) ?? [];
+  const cards = links.map((url) => url.replace(/[.,!)]*$/, '')).filter(
+    (url) => url === preview || /\/embed\/routes\/|[?&]preview=|\/preview\b/i.test(url),
+  );
+  if (cards.length) return cards.every((url) => url === preview);
+  if (/embed\/routes\/|[?&]preview=/i.test(body)) return false;
+  return /\b(?:would|could|can|may|shall|want|interested|like)\b[^.?!\n]*\bpreview\b[^.?!\n]*\?/i.test(body);
+}
+
 function summary(x) {
   const route = x.routes.find((r) => r.slug === x.selected);
   const blockers = [];
   if (!route) blockers.push('No scored trip selected');
   const routes = x.routes.map((r) => ({ ...r, qualification: qualification(r, x.reviews?.[r.slug]) }));
   if (route) blockers.push(...routes.find((r) => r.slug === x.selected).qualification.issues);
-  if (!x.exact) blockers.push('Verify both endpoints and the trip details');
+  if (!x.exact) blockers.push('Confirm the named landings, approximate mileage and timing');
   if (!x.active) blockers.push('Confirm the organization is still operating');
   if (x.findings?.manual) blockers.push('Operator page unavailable on last check');
   if (!valid(x.reviewed, 30)) blockers.push('Review the source within the last 30 days');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.recipient) || !/^https:\/\//.test(x.contact))
-    blockers.push('Verify a public email and contact source');
-  if (!x.body?.trim() || !x.subject?.trim() || !route || !x.body.includes(route.preview))
-    blockers.push('Include the selected preview in the draft');
+    blockers.push('Record a published business email and its source');
+  if (!x.body?.trim() || !x.subject?.trim()) blockers.push('Write a subject and introduction');
+  else if (route && !offersPreview(x.body, route.preview))
+    blockers.push('Include the selected preview or offer to share it');
   if (x.legacy?.sends) blockers.push('Prior outreach recorded');
   if (x.decision === 'suppressed') blockers.push('Do not contact');
   const status = ['suppressed', 'rejected', 'hold'].includes(x.decision)
