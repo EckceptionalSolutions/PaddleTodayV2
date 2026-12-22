@@ -3,7 +3,7 @@ import { expect, it } from 'vitest';
 import { routeAccessPoints } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
-import { availableGpxSegments } from './gpx-segments';
+import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segments';
 import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
@@ -45,6 +45,34 @@ it.each([
       const dx = (point.longitude! - Number(vertex[2])) * Math.cos(point.latitude! * Math.PI / 180);
       expect(Math.hypot(dx, dy) * 69.1 * 5280).toBeLessThanOrEqual(500);
     }
+  }
+});
+
+it.each([
+  ['rio-grande-mariscal-canyon-talley-solis', 254],
+  ['elm-fork-trinity-river-llela-hebron-parkway', 180],
+  ['colorado-river-fm580-colorado-bend', 287],
+] as const)('keeps %s on connected flowlines without doubling back', async (slug, count) => {
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const { putIn, takeOut } = getRiverBySlug(slug)!;
+  const track = gpxSegment(prepareGpxTrace(slug, feature), putIn, takeOut)!.coordinates;
+  expect(canonicalRiverRouteLineFromFeature(feature, [putIn, takeOut])?.geometry.coordinates).toEqual(track);
+  expect(track).toHaveLength(count);
+  // Only the first and last vertices can be interpolated onto a source edge.
+  const edges = new Set<string>();
+  for (const part of feature.geometry!.coordinates as number[][][]) {
+    for (let i = 1; i < part.length; i++) {
+      edges.add([part[i - 1], part[i]].join('|'));
+      edges.add([part[i], part[i - 1]].join('|'));
+    }
+  }
+  const interior = track.slice(1, -1);
+  expect(new Set(interior.map(String)).size).toBe(interior.length);
+  expect(interior.slice(1).every((point, i) => edges.has([interior[i], point].join('|')))).toBe(true);
+  if (slug === 'colorado-river-fm580-colorado-bend') {
+    // The old track passed the ramp, continued southwest and returned upstream.
+    expect(track.at(-2)).toEqual([-98.44628, 31.017907]);
+    expect(track.at(-1)![0]).toBeGreaterThan(-98.4467);
   }
 });
 

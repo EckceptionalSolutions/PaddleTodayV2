@@ -1,4 +1,4 @@
-import { endpointSnappedRiverGeometry, stitchRiverLines } from './endpoint-snapped-river-geometry.js';
+import { endpointSnappedRiverGeometry, routeStitchTolerance, stitchRiverLines } from './endpoint-snapped-river-geometry.js';
 import { staticAssetUrl } from './static-asset-url.js';
 import { acceptsRouteGeometry, isRouteGeometryHeld } from './route-geometry-review-holds.js';
 
@@ -6,7 +6,6 @@ const canonicalGeometryPromises = new Map();
 const canonicalRouteGeometryPromises = new Map();
 const GEOMETRY_REQUEST_TIMEOUT_MS = 15_000;
 const routeStitchTolerances = new Map([
-  ['little-miami-river-rogers-ballpark-carl-rahe', 0.0075],
   // The NHD named-fallback for this reach is split by a ~1.55-mile source
   // gap. Join the two same-channel pieces so endpoint snapping can retain
   // the complete Highway 139-to-FR 2150 route.
@@ -81,7 +80,8 @@ export function canonicalRiverRouteLineFromFeature(feature, routePoints) {
   if (!acceptsRouteGeometry(feature?.properties?.routeId, feature)) return null;
   if (!feature || !Array.isArray(routePoints) || routePoints.length < 2) return null;
 
-  const stitchTolerance = routeStitchTolerances.get(feature.properties?.routeId);
+  const routeId = feature.properties?.routeId;
+  const stitchTolerance = routeStitchTolerances.get(routeId) ?? routeStitchTolerance(routeId);
   const lines = stitchRiverLines(flattenGeometry(feature.geometry), stitchTolerance);
   const snapped = endpointSnappedRiverGeometry(lines, routePoints);
   if (!snapped) return null;
