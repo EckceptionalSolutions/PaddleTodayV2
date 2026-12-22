@@ -8,6 +8,38 @@ function input() {
 }
 
 describe('shared water-range graphic', () => {
+  it.each([
+    ['ichetucknee-river-north-launch-south-takeout', 246, 'historical flow'],
+    ['big-cypress-bayou-lake-o-pines-spillway-jefferson', 40, 'fisheries'],
+    ['greens-bayou-brock-adventure-thomas-bell-foster', 25, 'one trip'],
+    ['buffalo-bayou-sabine-street-allens-landing', 150, 'different gauge'],
+  ] as const)('explains the scoring reference without promising navigability for %s', (slug, floor, source) => {
+    const value = input();
+    value.river.slug = slug;
+    value.river.profile.thresholdModel = 'minimum-only';
+    value.river.profile.tooLow = floor;
+    value.river.gaugeSource.unit = value.gauge!.unit = 'cfs';
+    value.gauge!.current = floor;
+    value.gaugeBand = 'minimum-met';
+    const reference = gaugeBandVisualModel(value)!;
+    expect(reference.statusLabel).toBe('At or above reference');
+    expect(reference.targetLabel).toBe('Score reference ' + floor + ' cfs');
+    expect(reference.ariaLabel).toContain(source);
+    expect(reference.markerTone).toBe('watch');
+    value.gauge!.current = floor - 1;
+    value.gaugeBand = 'too-low';
+    expect(gaugeBandVisualModel(value)).toMatchObject({ markerTone: 'skip', statusLabel: 'Below reference' });
+    if (floor === 40) {
+      value.river.profile.upperLimitSource = 'guide-at';
+      value.river.profile.tooHigh = 3000;
+      value.gauge!.current = 3100;
+      value.gaugeBand = 'too-high';
+      const high = gaugeBandVisualModel(value)!;
+      expect(high.markerTone).toBe('skip');
+      expect(high.highLabel).toContain('3,000 cfs');
+      expect(high.statusLabel).toBe('Too high');
+    }
+  });
   it('places a preferred reading inside the preferred interval', () => {
     const model = gaugeBandVisualModel(input())!;
     expect(model.currentPercent).toBeGreaterThan(model.usableStart);

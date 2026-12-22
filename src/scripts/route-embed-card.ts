@@ -188,8 +188,13 @@ if (card) {
       card!.querySelector<HTMLElement>('[data-band-marker]')!.style.left = `${band.currentPercent}%`;
       set('[data-band-status]', `${reading?.stale || failed ? 'Last reading: ' : ''}${band.statusLabel}`);
       set('[data-band-range]', band.targetLabel);
-      set('[data-band-low]', band.kind === 'minimum-only' ? 'Below minimum' : 'Low');
-      set('[data-band-mid]', band.kind === 'minimum-only' ? 'Minimum met' : 'Preferred');
+      set('[data-band-low]', band.kind === 'minimum-only' ? band.lowLabel : 'Low');
+      set('[data-band-mid]', band.middleLabel);
+      const reference = card!.querySelector<HTMLElement>('[data-band-reference]');
+      if (reference) {
+        reference.hidden = !band.referenceNote;
+        reference.textContent = band.referenceNote ?? '';
+      }
       set('[data-band-high]', band.kind === 'minimum-only' ? band.highLabel : 'High');
       bandVisual.setAttribute('aria-label', `${reading?.stale || failed ? 'Older observation. ' : ''}${band.ariaLabel}`);
     }
