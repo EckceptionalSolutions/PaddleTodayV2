@@ -56,7 +56,7 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
     ...(profile.recommendedMaxExclusive ? ['recommended-max-v1'] : []),
     ...(profile.upperLimitSource ? [profile.upperLimitSource] : []),
     ...(river.slug === ponca.route ? ['launch', ponca.siteId, ponca.maxCfs] : []),
-    ...reviewedStages(river.slug).map(s => 'stage-' + s.siteId + '-' + s.stopFeet),
+    ...reviewedStages(river.slug).map(s => 'stage-' + s.siteId + '-' + s.stopFeet + (s.aboveOnly ? '-above' : '')),
     ...(profile.floodAtHigh ? ['flood-high-v1'] : []),
   ].map((value) => value ?? '').join(':');
 

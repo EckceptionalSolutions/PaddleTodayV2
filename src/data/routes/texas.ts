@@ -1094,7 +1094,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "South Texas",
     "summary": "Short Cuero Guadalupe run from Hell's Gate to SH 72. TPWD still documents the exact 6.6-mile segment and direct access points, and the Cuero USGS gauge gives a same-river condition check before the remnant-dam portage.",
-    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for FM 766 to SH 72. No upper cfs band is claimed; high or rising water makes the remnant-dam portage and faster riffles more consequential.",
+    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for FM 766 to SH 72. Skip at 2,000 cfs or higher. High or rising water makes the remnant-dam portage and faster riffles more consequential.",
     "latitude": 29.1472,
     "longitude": -97.3177,
     "safetyProfile": {
@@ -1178,7 +1178,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "South Texas",
     "summary": "Lower Cuero Guadalupe continuation from SH 72 to FM 236. TPWD still documents the exact 7.2-mile segment and public bridge accesses, and the Cuero USGS gauge gives a direct same-river condition check before committing.",
-    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for SH 72 to FM 236. No upper cfs band is claimed; high or rising water can make the longer downstream pools, wood, and bridge-side landings less forgiving.",
+    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for SH 72 to FM 236. Skip at 2,000 cfs or higher. High or rising water can make the longer downstream pools, wood, and bridge-side landings less forgiving.",
     "latitude": 29.0903,
     "longitude": -97.3296,
     "safetyProfile": {
@@ -1260,7 +1260,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "South Texas",
     "summary": "Complete official Guadalupe Valley trail from Hell's Gate to FM 236. TPWD still documents the full 13.8-mile route and all three public accesses, and the Cuero USGS gauge gives a direct same-river condition check before the remnant-dam portage and long downstream finish.",
-    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for the full FM 766 to FM 236 trail. No upper cfs band is claimed; high or rising water makes the remnant-dam portage, wood, and long downstream finish more consequential.",
+    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for the full FM 766 to FM 236 trail. Skip at 2,000 cfs or higher. High or rising water makes the remnant-dam portage, wood, and long downstream finish more consequential.",
     "latitude": 29.1472,
     "longitude": -97.3177,
     "safetyProfile": {
@@ -2465,7 +2465,7 @@ export const texasRoutes: River[] = [
     "region": "Hill Country",
     "routeType": "whitewater",
     "summary": "Short TPWD-supported Blanco River run from the Fischer Store Road bridge to the John Knox Ranch River Access near Wayside Drive. TPWD publishes the 3.6-mile route, active leased take-out, put-in no-parking rule, reservation and gate-code requirements, and same-river gauge checks.",
-    "statusText": "Use the Blanco River at Wimberley gauge. American Whitewater's containing Fischer Store-to-RM 12 reach uses about 800 cfs as the runnable floor; below that level, treat this route as no-go. Check the live reading and trend, and confirm John Knox access before planning a launch.",
+    "statusText": "Use the Blanco River at Wimberley gauge. American Whitewater's containing Fischer Store-to-RM 12 reach uses about 800 cfs as the runnable floor; below that level, treat this route as no-go. Check the live reading and trend, and confirm John Knox access before planning a launch. The Texas canoeing table flags hazards from 700 cfs throughout this window. Skip at 1,000 cfs or higher.",
     "latitude": 30.000583,
     "longitude": -98.200361,
     "safetyProfile": {

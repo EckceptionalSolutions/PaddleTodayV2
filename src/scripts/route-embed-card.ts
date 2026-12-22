@@ -1,4 +1,4 @@
-import { flowCheckExpired, stagePolicy, suwanneeLeg, type RiverDetailApiResult } from '@paddletoday/api-contract';
+import { flowCheckExpired, stageLimits, stageStop, suwanneeLeg, type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
 import { embedOptions, embedConditions, embedDateTime, routeEmbedPlanUrl, routeEmbedBrandUrl } from '../lib/route-embed';
 
@@ -95,7 +95,7 @@ if (card) {
     set('[data-score-value]', score.value === null ? '—' : String(score.value));
     set('[data-score-label]', score.label);
     set('[data-score-detail]', score.detail);
-    const stageRule = stagePolicy(slug);
+    const stageRule = stageLimits(slug)[0];
     if (stageRule) {
       const guard = last?.result.flowGuard;
       const stage = guard?.stages?.find(s => s.siteId === stageRule.siteId);
@@ -104,7 +104,7 @@ if (card) {
       const time = embedDateTime(stage?.observedAt, forecast.reference, forecast.timeZone);
       set('[data-river-stage]', current && stage && time
         ? stage.value.toFixed(2) + ' ft at ' + time.timeLabel + ' ' + time.zoneLabel +
-          (guard?.action === 'skip' && stage.value < stageRule.stopFeet ? ' · ' + guard.reason : '')
+          (guard?.action === 'skip' && !stageStop(stageRule, stage.value) ? ' · ' + guard.reason : '')
         : current && guard?.action === 'skip' ? guard.reason : 'Wait for current water levels before planning a trip.');
     }
     const leg = suwanneeLeg(slug);
