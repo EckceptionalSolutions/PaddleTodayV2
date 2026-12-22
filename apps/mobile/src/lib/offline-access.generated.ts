@@ -71,6 +71,7 @@ export const navigationWaypoints = [
   ["piseco-outlet-route-10-west-branch-out-and-back","piseco-outlet-route-10-west-branch-out-and-back-confluence"],
   ["roeliff-jansen-kill-roe-jan-park-out-and-back","roeliff-jansen-kill-roe-jan-park-out-and-back-route-9g-turnaround"],
   ["rondout-creek-kingston-eddyville-loop","rondout-creek-kingston-eddyville-loop-eddyville-boundary"],
+  ["san-marcos-river-city-park-smrr","westerfield-crossing-cr101"],
   ["south-branch-black-river-south-lake-out-and-back","south-branch-black-river-south-lake-out-and-back-confluence"],
   ["south-sandy-creek-lakeview-outlet","south-sandy-creek-lakeview-outlet-turnaround"],
 ] as const;

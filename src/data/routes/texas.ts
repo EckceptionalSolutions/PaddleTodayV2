@@ -2964,14 +2964,13 @@ export const texasRoutes: River[] = [
     "name": "San Marcos River",
     "reach": "City Park to San Marcos River Retreat",
     "aliases": [
-      "San Marcos City Park to Westerfield Crossing",
       "City Park to Westerfield Crossing to SM Scout Camp",
       "Upper San Marcos River run"
     ],
     "state": "Texas",
     "region": "Hill Country",
     "routeType": "whitewater",
-    "summary": "Classic upper San Marcos run from City Park through Rio Vista, Cape's, and Cummings dam-portage decisions to the TPWD RACA access at San Marcos River Retreat. TRPA publishes the six-mile route, numeric San Marcos gauge guidance, and detailed portage cautions.",
+    "summary": "Paddle from City Park to the private San Marcos River Retreat. Arrange the take-out before launching. Portage Cummings Dam near mile 5. Westerfield Crossing comes after the dam and has no parking.",
     "statusText": "Use the San Marcos River at San Marcos gauge. Treat 60 cfs as the minimum floor, readings below 100 cfs as low, 150 cfs as the clean target, and 500 cfs as the upper caution where upstream paddling and dam hydraulics become much less forgiving.",
     "latitude": 29.8859203,
     "longitude": -97.9344384,
@@ -2986,9 +2985,9 @@ export const texasRoutes: River[] = [
         "private_banks"
       ],
       "safetyNotes": [
-        "TRPA's route notes call for conservative handling at Rio Vista Falls, Cape's Dam, and Cummings Dam; most groups should portage rather than run uncertain drops.",
-        "Cummings Dam is explicitly described as very dangerous. Stay away from the hydraulic, portage with margin, and do not paddle back toward the waterfall to surf.",
-        "Private-property pressure is real below the city parks. Use City Park, Rio Vista, Westerfield Crossing, and San Marcos River Retreat access only as allowed, and do not stop on private banks except for immediate safety."
+        "Plan for portages at Rio Vista Falls and Cape's Dam. Follow posted restrictions and the outfitter's instructions.",
+        "Portage Cummings Dam near mile 5. Stay clear of the hydraulic below the drop. Do not run or surf the dam.",
+        "Westerfield Crossing is downstream of Cummings Dam. Do not park there or count on an early pickup. Respect private banks throughout the trip."
       ],
       "reviewStatus": "reviewed"
     },
@@ -3019,7 +3018,7 @@ export const texasRoutes: River[] = [
       "seasonNotes": "The spring-fed San Marcos often has year-round flow, but TRPA warns that weather, Blanco River runoff, flash flooding, crowds, and confusing downstream gauge context still matter for same-day decisions.",
       "difficulty": "hard",
       "difficultyNotes": "The base current is approachable, but this card is hidden as whitewater because the route includes manmade drops, multiple dam-portage choices, strong-current eddies, and a high-consequence Cummings Dam hazard before the private/RACA take-out.",
-      "confidenceNotes": "Confidence is good for a conservative add: TRPA names the City Park-to-Westerfield/SMRR route, mileage, portage sequence, direct USGS 08170500 gauge, and 60 / 150 / 500 cfs guidance; City of San Marcos confirms public City Park river access; San Marcos River Retreat confirms TPWD RACA day-use paddle access for a fee. Coordinates are resolved from the TRPA Google map anchors and recorded as access anchors rather than exact wetted-edge promises."
+      "confidenceNotes": "The Texas Rivers Protection Association describes about six river miles and gives flow guidance for the San Marcos gauge. Texas Canoes & Kayaks lists its City Park to Retreat rental at 6.5 miles. The map pins identify access areas. Confirm the exact meeting and landing points with the operator."
     },
     "evidenceNotes": [
       {
@@ -3042,9 +3041,9 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "Take-out access",
-        "value": "San Marcos River Retreat TPWD RACA day-use access",
-        "note": "San Marcos River Retreat describes itself as a private campground and TPWD River Access and Conservation Area site that allows individuals to launch canoes or kayaks from its banks for a day-use fee, subject to site rules.",
-        "sourceUrl": "https://sanmarcosriverretreat.com/"
+        "value": "Private landing by prior arrangement",
+        "note": "Texas Parks and Wildlife lists a reservation requirement and a boat fee under its fishing access agreement. Confirm permission, fees and parking directly with the Retreat or your outfitter before traveling.",
+        "sourceUrl": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/sanmarcos_retreat.phtml"
       },
       {
         "label": "Dam and portage safety",
@@ -3053,10 +3052,10 @@ export const texasRoutes: River[] = [
         "sourceUrl": "https://txrivers.org/discover-texas-rivers/san-marcos-river/san-marcos-river-city-park-westerfield-crossing-2-miles/"
       },
       {
-        "label": "Camping",
-        "value": "Endpoint campground only by reservation or group/day-use rules",
-        "note": "San Marcos River Retreat is a private campground and day-use RACA access site; route camping is not inferred from private banks or city parks, and the normal paddle should be treated as a day route unless separate campground arrangements are made.",
-        "sourceUrl": "https://sanmarcosriverretreat.com/"
+        "label": "Rental itinerary",
+        "value": "City Park to San Marcos River Retreat",
+        "note": "Texas Canoes & Kayaks lists 6.5 miles, about four hours and required dam portages. Renters must paddle the full route. Confirm trip availability and shuttle details directly.",
+        "sourceUrl": "https://www.texascanoesandkayaks.com/rental-san-marcos"
       }
     ],
     "sourceLinks": [
@@ -3071,8 +3070,13 @@ export const texasRoutes: River[] = [
         "provider": "local"
       },
       {
-        "label": "San Marcos River Retreat",
-        "url": "https://sanmarcosriverretreat.com/",
+        "label": "Texas Parks and Wildlife · San Marcos River Retreat fishing access",
+        "url": "https://tpwd.texas.gov/fishboat/fish/recreational/rivers/lease_access/sanmarcos_retreat.phtml",
+        "provider": "local"
+      },
+      {
+        "label": "Texas Canoes & Kayaks · City Park rental",
+        "url": "https://www.texascanoesandkayaks.com/rental-san-marcos",
         "provider": "local"
       },
       {
