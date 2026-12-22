@@ -292,12 +292,12 @@ function detail(x) {
         : '') +
       field(x, 'recipient', 'Public email') +
       field(x, 'contact', 'Contact source URL') +
-      field(x, 'season', 'Operating season') +
+      field(x, 'season', 'Season and outreach timing') +
       field(x, 'platform', 'Website platform') +
       field(x, 'notes', 'Research and discrepancies', 5) +
       field(x, 'next', 'Next action or follow-up date') +
       check('exact', 'Launch, takeout, distance and duration checked', x.exact) +
-      check('active', 'Operator is accepting trips this season', x.active) +
+      check('active', 'Organization is still operating', x.active) +
       check('reviewed', 'I checked the source and contact history today', false) +
       '<div class="actions">' +
       save +
@@ -516,7 +516,7 @@ const categories = {
   sources: 'Source quality',
   product: 'Card and route page',
 };
-const matches = ['Exact', 'Near', 'Partial', 'Unverified', 'Mismatch'];
+const matches = ['Exact', 'Customer fit', 'Near', 'Partial', 'Unverified', 'Mismatch'];
 const options = (items, current) =>
   items
     .map(
@@ -672,8 +672,9 @@ function renderReviews() {
     '</div>' +
     '<p class="help">Reviewed ' +
     date(v?.checked) +
-    ' · Valid for 30 days while the route is unchanged. Requires an exact match and six route passes' +
-    (q.partner ? ' plus operator confirmation.</p>' : '.</p>') +
+    ' · Valid for 30 days while the route is unchanged. All six route checks must pass. ' +
+    'Choose Exact for an operator trip. Choose Customer fit only for a public route with documented relevance ' +
+    'to these paddlers. Omit unverified commercial details and recheck the endpoints.</p>' +
     (q.issues.length ? '<div class="panel caution">' + esc(q.issues.join(' · ')) + '</div>' : '') +
     (v ? '<p><b>Next step</b> ' + esc(v.next) + '</p>' : '') +
     (f

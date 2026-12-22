@@ -18,7 +18,7 @@ function requiredFor(r) {
   if (r.facts?.suwannee || (r.slug?.startsWith('suwannee-river-') && r.source === 'https://www.suwanneeoutpost.com/overnight-trips')) return outpostChecks;
   return {};
 }
-const matches = ['Exact', 'Near', 'Partial', 'Unverified', 'Mismatch'];
+const matches = ['Exact', 'Customer fit', 'Near', 'Partial', 'Unverified', 'Mismatch'];
 const ratings = ['Pass', 'Review', 'Fail'];
 const recent = (stamp, days) => {
   const elapsed = Date.now() - Date.parse(stamp);
@@ -72,12 +72,12 @@ export function recordReview(route, input) {
       if (url.protocol !== 'https:' || url.username || url.password) throw Error('Cite a public HTTPS link.');
       return url.href;
     });
+    const fit = key === 'itinerary' && input.match === 'Customer fit';
     if (
-      partner[key] &&
-      item.rating === 'Pass' &&
+      (fit || (partner[key] && item.rating === 'Pass')) &&
       !links.some((link) => route.source && new URL(link).origin === new URL(route.source).origin)
     ) {
-      throw Error('Cite the operator to confirm ' + partner[key]);
+      throw Error('Cite the operator to confirm ' + (fit ? 'customer fit' : partner[key]));
     }
     result[key] = {
       note: required(item.note),
@@ -122,8 +122,11 @@ export function qualification(r, review) {
       : issues.length
         ? 'Review'
         : 'Pass';
-    if (review.match !== 'Exact') issues.push('Itinerary match · ' + review.match);
+    const publicRoute = review.match === 'Customer fit';
+    if (!publicRoute && review.match !== 'Exact') issues.push('Itinerary match · ' + review.match);
     for (const [key, name] of Object.entries(partner)) {
+      // Only unresolved commercial details may be omitted from a public-route introduction.
+      if (publicRoute && key in confirmations && review[key]?.rating === 'Review') continue;
       if (review[key]?.rating !== 'Pass') issues.push('Operator confirmation needed · ' + name);
     }
     state =
