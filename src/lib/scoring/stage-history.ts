@@ -1,4 +1,4 @@
-import { GAUGE_STALE_MINUTES, stagePolicies, type StageRule, type FlowGuard, type StageSample } from '@paddletoday/api-contract';
+import { GAUGE_STALE_MINUTES, stagePolicies, stageStop, type StageRule, type FlowGuard, type StageSample } from '@paddletoday/api-contract';
 import type { RiverScoreResult } from '../types';
 
 const hour = 3600000;
@@ -40,7 +40,8 @@ function checkStation(
   });
   const missing = () => decision('incomplete', 'Wait for current flow and three hours of reliable water levels at ' + name + '.');
   if (!current || !history) return missing();
-  if (latest.value >= stopFeet) {
+  const below = rule.aboveOnly ? 'at or below ' : 'below ';
+  if (stageStop(rule, latest.value)) {
     return decision('skip', name + ' is at ' + latest.value.toFixed(2) + ' ft. ' + rule.warning);
   }
   if (result.river.gaugeSource.siteId !== primary || gauge?.sourceId !== 'usgs-' + primary ||
@@ -53,11 +54,11 @@ function checkStation(
     const sample = history[i];
     const t = Date.parse(sample.observedAt);
     if (!valid(sample) || !(t < previous && previous - t <= hour)) return missing();
-    if (sample.value >= stopFeet) {
-      return decision('skip', 'Recent high water at ' + name + '. Wait for three hours below ' + stopFeet + ' ft and check for new debris and closures.');
+    if (stageStop(rule, sample.value)) {
+      return decision('skip', 'Recent high water at ' + name + '. Wait for three hours ' + below + stopFeet + ' ft and check for new debris and closures.');
     }
     if (end - t >= recovery) {
-      return decision('clear', name + ' is below ' + stopFeet + ' ft. Check local current, debris and access before launch.');
+      return decision('clear', name + ' is ' + below + stopFeet + ' ft. Check local current, debris and access before launch.');
     }
     previous = t;
   }

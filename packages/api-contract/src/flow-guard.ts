@@ -1,5 +1,5 @@
-import { reviewedStages, stageSites, type StageRule } from './upper-stages';
-export { floodSource, reviewedStages, type StageRule } from './upper-stages';
+import { reviewedLimits, reviewedStages, stageSites, stageStop, type StageLimit, type StageRule } from './upper-stages';
+export { floodSource, reviewedStages, stageStop, type StageRule } from './upper-stages';
 import { suwanneeLeg, type StageSample } from './suwannee';
 
 export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360, nwps: 180 } as const;
@@ -43,10 +43,19 @@ export const bastrop = {
   label: 'NOAA river stages',
 } as const;
 
+function legacyStage(slug?: string) {
+  if (slug === 'colorado-river-utley-bridge-fishermans-park') return bastrop;
+  if (usesKountzeStage(slug)) return kountze;
+}
+
+export function stageLimits(slug?: string): readonly StageLimit[] {
+  const rule = legacyStage(slug);
+  return rule ? [rule] : reviewedLimits(slug);
+}
+
 export function stagePolicies(slug?: string): readonly StageRule[] {
-  if (slug === 'colorado-river-utley-bridge-fishermans-park') return [bastrop];
-  if (usesKountzeStage(slug)) return [kountze];
-  return reviewedStages(slug);
+  const rule = legacyStage(slug);
+  return rule ? [rule] : reviewedStages(slug);
 }
 
 export function stagePolicy(slug?: string): StageRule | undefined {
@@ -121,17 +130,17 @@ export function flowCheckExpired(item: Timed, now: number) {
       !Number.isFinite(guard.cfs) || guard.cfs! < 0 ||
       guard.action !== (guard.cfs! < mariscal.dayMinimum || guard.cfs! > mariscal.highWater ? 'skip' : 'review');
   }
-  const rule = stagePolicy(slug);
+  const rules = stageLimits(slug);
+  const rule = rules[0];
   if (rule) {
     const guard = item.flowGuard;
     if (guard?.station !== rule.siteId || !(Date.parse(guard.validUntil) > now)) return true;
     if (guard.action === 'skip') return false;
-    const rules = stagePolicies(slug);
     if (guard.action !== 'clear' || guard.stages?.length !== rules.length) return true;
-    return rules.some(({ siteId, stopFeet }) => {
-      const stage = guard.stages?.find(sample => sample.siteId === siteId);
+    return rules.some(limit => {
+      const stage = guard.stages?.find(sample => sample.siteId === limit.siteId);
       const time = Date.parse(stage?.observedAt ?? '');
-      return !stage || !Number.isFinite(stage.value) || stage.value < 0 || stage.value >= stopFeet ||
+      return !stage || !Number.isFinite(stage.value) || stage.value < 0 || stageStop(limit, stage.value) ||
         !(time <= now && time + GAUGE_STALE_MINUTES.usgs * 60000 > now);
     });
   }

@@ -4,10 +4,125 @@ import type { River } from '../lib/types';
 // Audit and station checks in docs/audits/upper-water-2026-12-22.csv.
 // A maximum can be checked without implying a preferred range.
 type Limit = [
-  siteId: string, unit: 'ft' | 'cfs', high: number, source: 'guide-at' | 'guide-above' | 'flood-stage',
+  siteId: string, unit: 'ft' | 'cfs', high: number, source: 'guide-at' | 'guide-above' | 'aw-runnable' | 'flood-stage',
   label: string, note: string, url: string, slugs: string[],
 ];
 const limits: Limit[] = [
+  // Additional reach checks in docs/audits/paddling-limits-2026-12-22.csv
+  ['02408540', 'cfs', 2000, 'aw-runnable',
+    'American Whitewater runnable maximum', 'Applies to the Highway 280 to 231 leg. Use Rockford discharge, never a conversion from bridge markings. Check both the upstream shoals and downstream conditions.',
+    'https://www.americanwhitewater.org/content/River/view/river-detail/2997/main', [
+      'hatchet-creek-highway-280-highway-231',
+      'hatchet-creek-highway-280-kings-bridge',
+    ]],
+  ['09502000', 'cfs', 2500, 'aw-runnable',
+    'American Whitewater runnable maximum', 'Water Users to Granite Reef. Check dam releases, debris and the Verde inflow near Phon D Sutton. Fast water can start much earlier.',
+    'https://www.americanwhitewater.org/content/River/view/river-detail/124/main', [
+      'salt-river-water-users-goldfield',
+      'salt-river-water-users-blue-point',
+      'salt-river-blue-point-goldfield',
+      'salt-river-goldfield-phon-d',
+      'salt-river-blue-point-phon-d',
+      'salt-river-phon-d-granite-reef',
+      'salt-river-blue-point-granite-reef',
+      'salt-river-water-users-phon-d',
+      'salt-river-goldfield-granite-reef',
+      'salt-river-water-users-granite-reef',
+    ]],
+  ['08329918', 'cfs', 1600, 'guide-at',
+    'Adobe Whitewater Club', 'At Alameda the guide describes high water for experienced boaters from this point. Paddle Today stops here for these easy trips through Albuquerque.',
+    'https://www.adobewhitewater.org/river-levels', [
+      'rio-grande-calabacillas-central',
+      'rio-grande-central-rio-bravo',
+      'rio-grande-calabacillas-rio-bravo',
+    ]],
+  ['07346000', 'cfs', 3000, 'guide-at',
+    'Canoeing in Texas', 'Paddle Today stops at the guide’s hazard level for Lake O’ the Pines to Caddo Lake at Ferrell’s Bridge Dam. Conditions can deteriorate before the expert maximum.',
+    'https://www.noise.org/boyden/canoe/', [
+      'big-cypress-bayou-lake-o-pines-spillway-jefferson',
+    ]],
+  ['05333500', 'cfs', 6000, 'guide-at',
+    'Minnesota DNR, Danbury site 212', 'This is the upstream very high water threshold. Check local conditions and riverway alerts separately near Fox Landing and Highway 70.',
+    'https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json', [
+      'st-croix-river-fox-highway-70',
+    ]],
+  ['05470000', 'cfs', 600, 'guide-above',
+    'Skunk River Paddlers via Story County', 'Local paddlers advise against canoe or kayak trips above this flow at West Riverside Road. Check snags and fast current even below this level.',
+    'https://www.storycountyiowa.gov/DocumentCenter/View/13189/StoryCoWaterMonitoring2021Report', [
+      'south-skunk-river-lekwa-sopers-mill',
+      'south-skunk-river-sleepy-hollow-river-valley',
+      'south-skunk-river-sopers-mill-peterson-park',
+      'south-skunk-river-ames-13th-street',
+    ]],
+  ['07013000', 'cfs', 1000, 'guide-above',
+    'Southwest Paddler, Meramec River', 'Use the Steelville maximum for this Meramec reach. Watch for fast rises and strainers even at lower flows.',
+    'https://www.southwestpaddler.com/docs/meramec2.html', [
+      'meramec-river-scotts-ford-riverview',
+    ]],
+  ['06482610', 'ft', 7, 'guide-above',
+    'Midwest Paddler', 'The Split Rock Park guide warns of more demanding rapids above this reading at Corson. Paddle Today uses it as a stop for this moderate trip.',
+    'https://midwestpaddler.wordpress.com/south-dakota/', [
+      'split-rock-creek-split-rock-park-palisades',
+    ]],
+  ['07050500', 'ft', 6, 'guide-above',
+    'Kings Crossing river guidance', 'Local guidance flags danger above this Berryville gauge level. Check conditions upstream at Rockhouse and Trigger Gap separately.',
+    'https://www.kingscrossingrvparkandcampground.com/area-attractions-dining-shopping', [
+      'kings-river-rockhouse-trigger-gap',
+    ]],
+  ['08175800', 'cfs', 2000, 'guide-at',
+    'Canoeing in Texas', 'Paddle Today stops at the guide’s hazard level for Gonzales to Victoria at Cuero. Conditions can deteriorate before the expert maximum.',
+    'https://www.noise.org/boyden/canoe/', [
+      'guadalupe-river-fm766-sh72',
+      'guadalupe-river-sh72-fm236',
+      'guadalupe-river-fm766-fm236',
+    ]],
+  ['08171000', 'cfs', 1000, 'guide-at',
+    'Canoeing in Texas', 'The Wimberley table reserves this level for experts and flags hazards from 700 cfs, below the 800 cfs whitewater floor. The entire trip requires skilled judgment and crossing checks.',
+    'https://www.noise.org/boyden/canoe/', [
+      'blanco-river-fischer-store-john-knox-ranch',
+    ]],
+  ['08172000', 'cfs', 1000, 'guide-at',
+    'Canoeing in Texas', 'Paddle Today stops at the guide’s hazard level for the lower San Marcos at Luling. Conditions can deteriorate before the expert maximum.',
+    'https://www.noise.org/boyden/canoe/', [
+      'san-marcos-river-sh90-zedler-mill',
+    ]],
+  ['08158000', 'cfs', 3000, 'guide-at',
+    'Canoeing in Texas', 'Paddle Today stops at the guide’s hazard level for the Austin to Columbus corridor at US 183. Conditions can deteriorate before the expert maximum.',
+    'https://www.noise.org/boyden/canoe/', [
+      'colorado-river-texas-river-school-fm973',
+      'colorado-river-texas-river-school-little-webberville',
+      'colorado-river-fm973-little-webberville',
+      'colorado-river-little-webberville-big-webberville',
+      'colorado-river-webberville-utley-bridge',
+    ]],
+  ['08147000', 'cfs', 2000, 'guide-at',
+    'Canoeing in Texas', 'Paddle Today stops at the guide’s hazard level for the San Saba River confluence to Lake Buchanan at US 190. Conditions can deteriorate before the expert maximum.',
+    'https://www.noise.org/boyden/canoe/', [
+      'colorado-river-fm580-colorado-bend',
+    ]],
+  ['05331833', 'cfs', 650, 'guide-above',
+    'National Park Service high water', 'The park marks higher flows at Leonards Bridge as high water. Check releases and alerts for this upper Namekagon trip.',
+    'https://www.nps.gov/sacn/planyourvisit/current-conditions.htm', [
+      'namekagon-river-namekagon-dam-hwy-63',
+    ]],
+  ['03081000', 'ft', 3.5, 'guide-above',
+    'Western Pennsylvania Canoeing Guide', 'The historic canoeing table lists this upper stage for the Middle Yough to Ohiopyle. The guide cautions that channels change. Verify current conditions locally.',
+    'https://canoedraft.shaw-weil.com/gauge/', [
+      'youghiogheny-river-middle-ramcat-ohiopyle',
+    ]],
+  ['02054530', 'cfs', 3000, 'aw-runnable',
+    'American Whitewater runnable maximum', 'Only for the Green Hill Park to Route 419 corridor at Glenvar. Scout obstructions, current and take-outs.',
+    'https://www.americanwhitewater.org/content/River/view/river-detail/5079/main', [
+      'roanoke-river-green-hill-west-riverside',
+      'roanoke-river-west-riverside-cardinal',
+      'roanoke-river-cardinal-eddy',
+      'roanoke-river-eddy-salem-rotary',
+    ]],
+  ['02056000', 'cfs', 2000, 'aw-runnable',
+    'American Whitewater runnable maximum', 'Roanoke Gorge from the Parkway to Rutrough Road. Check releases and the first rapids before launching.',
+    'https://www.americanwhitewater.org/content/River/view/river-detail/5115/main', [
+      'roanoke-river-niagara-explore-park',
+    ]],
   ['13135000', 'cfs', 10000, 'guide-at',
     'How’s Your River', 'Landslide Rapid is upstream of Bliss Bridge and can reach Class IV. Paddle Today stops at the end of the guide’s lower-flow Class II–III description.',
     'https://www.howsyourriver.com/runs/g-lower-salmon-falls-dam-to-bliss-reservoir-snake-id', [
@@ -149,41 +264,52 @@ const floodStages: [siteId: string, name: string, feet: number, lid: string, slu
 ];
 
 const byTrip = new Map<string, Limit>();
+for (const limit of limits) {
+  for (const slug of limit[7]) {
+    if (byTrip.has(slug)) throw new Error('Duplicate paddling limit for ' + slug);
+    byTrip.set(slug, limit);
+  }
+}
+
+const primaryFlood = new Map<string, Limit>();
 for (const [siteId, , feet, lid, slugs] of floodStages) {
   const { label, warning, url } = floodSource(lid);
-  limits.push([siteId, 'ft', feet, 'flood-stage', label, warning, url, slugs]);
-}
-for (const limit of limits) {
-  const [, , , , , , , trips] = limit;
-  for (const slug of trips) byTrip.set(slug, limit);
+  for (const slug of slugs) {
+    const guide = byTrip.get(slug);
+    if (guide && (guide[0] !== siteId || guide[1] !== 'ft' || guide[2] >= feet)) {
+      throw new Error('Paddling limit must precede flood stage for ' + slug);
+    }
+    primaryFlood.set(slug, [siteId, 'ft', feet, 'flood-stage', label, warning, url, slugs]);
+  }
 }
 
 export function applyUpperWaterReview(route: River): River {
   const stages = reviewedStages(route.slug);
-  const limit = byTrip.get(route.slug);
+  const primary = [byTrip.get(route.slug), primaryFlood.get(route.slug)].filter((l): l is Limit => !!l);
+  const limit = primary[0];
   if (!limit && !stages.length) return route;
 
-  const { siteId, unit, provider } = route.gaugeSource;
+  const { siteId, unit, provider, siteName } = route.gaugeSource;
   if (route.profile.tooHigh != null || route.profile.thresholdModel !== 'minimum-only' ||
-      siteId !== (limit?.[0] ?? stages[0].siteId) || unit !== (limit?.[1] ?? 'cfs') ||
+      (limit && (siteId !== limit[0] || unit !== limit[1])) ||
+      (stages.length && (siteId !== stages[0].siteId || unit !== 'cfs')) ||
       provider !== (siteId === '229' ? 'mn_dnr' : 'usgs')) {
     throw new Error('Recheck upper water source for ' + route.slug);
   }
-  if (limit) {
-    const [, , tooHigh, upperLimitSource, label, note, sourceUrl] = limit;
-    const value = upperStopLabel(upperLimitSource) + tooHigh.toLocaleString('en-US') + ' ' + unit;
-    return {
-      ...route,
-      profile: { ...route.profile, tooHigh, upperLimitSource },
-      evidenceNotes: [{ label, value: value + ' at ' + route.gaugeSource.siteName, note, sourceUrl }, ...route.evidenceNotes],
-    };
-  }
+  // A primary discharge limit and an independent stage check can both apply.
+  // For limits in the same unit, the earlier stop also covers the flood level.
   return {
     ...route,
+    profile: limit ? { ...route.profile, tooHigh: limit[2], upperLimitSource: limit[3] } : route.profile,
     evidenceNotes: [
-      ...stages.map(({ label, stopFeet, name, warning, url }) => ({
-        label, value: stopFeet + ' ft at ' + name, note: warning, sourceUrl: url,
+      ...primary.map(([, , high, source, label, note, sourceUrl]) => ({
+        label, note, sourceUrl,
+        value: upperStopLabel(source) + high.toLocaleString('en-US') + ' ' + unit + ' at ' + siteName,
       })),
+      ...stages.flatMap(({ label, stopFeet, name, warning, url, flood }) => [
+        { label, value: stopFeet + ' ft at ' + name, note: warning, sourceUrl: url },
+        ...(flood ? [{ label: flood.label, value: flood.feet + ' ft at ' + name, note: flood.warning, sourceUrl: flood.url }] : []),
+      ]),
       ...route.evidenceNotes,
     ],
   };

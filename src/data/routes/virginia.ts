@@ -947,7 +947,7 @@ export const virginiaRoutes: River[] = [
     region: 'Rockbridge County / Buena Vista–Glasgow',
     routeType: 'recreational',
     summary: 'A source-backed 12-mile Maury River day trip from Glen Maury Park in Buena Vista to Locher Landing in Glasgow. Virginia DWR documents both public endpoints, Class I-II+ rapids, broken-dam hazards, private-bank constraints, and the direct Buena Vista gauge.',
-    statusText: 'Use direct USGS 02024000 gage height. Virginia DWR says navigation becomes difficult below 2.0 ft; this is a minimum-only planning rule, not a safe upper limit. High or rapidly rising water, concrete dam remains, cold water, and current access conditions can make the route unsuitable at any reading.',
+    statusText: 'Use direct USGS 02024000 gage height. Virginia DWR says navigation becomes difficult below 2.0 ft; this is a minimum-only planning rule, not a safe upper limit. High or rapidly rising water, concrete dam remains, cold water, and current access conditions can make the route unsuitable at any reading. Check discharge separately at Buena Vista and skip above 5,000 cfs. This check is manual.',
     latitude: 37.675688,
     longitude: -79.405091,
     safetyProfile: {
@@ -1048,6 +1048,12 @@ export const virginiaRoutes: River[] = [
     ],
     evidenceNotes: [
       {
+        label: 'American Whitewater discharge check',
+        value: 'Skip above 5,000 cfs at Buena Vista (USGS 02024000)',
+        note: 'This is the upper end of the runnable range for Glen Maury Park to Locher Landing. Check discharge manually. The score uses stage in feet and conditions can be dangerous well below the maximum.',
+        sourceUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/11671/main',
+      },
+      {
         label: 'Named public corridor',
         value: 'Glen Maury Park to Locher Landing; 12 miles; 6+ hours',
         note: 'Virginia DWR publishes the exact trip, endpoint descriptions, distance, coordinates, and expected duration.',
@@ -1093,7 +1099,7 @@ export const virginiaRoutes: River[] = [
     region: 'Washington County / Damascus–Alvarado',
     routeType: 'whitewater',
     summary: 'A source-backed approximately 3.8-mile South Fork Holston float from the Drowning Ford/Route 58 access to the Route 710 Alvarado crossing, with DWR flow guidance, a permanent VDOT/DWR kayak access point, Class II–III hazards, and a hard reservoir-transition endpoint.',
-    statusText: 'Use direct USGS 03473000 near Damascus. Virginia DWR describes this Route 58-to-Alvarado float at about 3.5 miles and says flows below 3.5 ft at the Damascus gauge make floating difficult; American Whitewater describes the broader Damascus-to-Alvarado run at 3.8 miles and Class II(III). The Route 58 access is adjacent to the former bridge and was made permanent for kayaks/canoes, but the Virginia Creeper Trail closure and current road/trail conditions must be checked before launch. This route is scored for planning guidance, not a safety guarantee.',
+    statusText: 'Use direct USGS 03473000 near Damascus. Virginia DWR describes this Route 58-to-Alvarado float at about 3.5 miles and says flows below 3.5 ft at the Damascus gauge make floating difficult; American Whitewater describes the broader Damascus-to-Alvarado run at 3.8 miles and Class II(III). The Route 58 access is adjacent to the former bridge and was made permanent for kayaks/canoes, but the Virginia Creeper Trail closure and current road/trail conditions must be checked before launch. This route is scored for planning guidance, not a safety guarantee. Check discharge separately at Damascus and skip above 3,000 cfs. This check is manual.',
     latitude: 36.651684,
     longitude: -81.863576,
     safetyProfile: {
@@ -1188,6 +1194,12 @@ export const virginiaRoutes: River[] = [
       },
     ],
     evidenceNotes: [
+      {
+        label: 'American Whitewater discharge check',
+        value: 'Skip above 3,000 cfs at Damascus (USGS 03473000)',
+        note: 'This is the upper end of the runnable range for Damascus to Alvarado. Check discharge manually. The score uses stage in feet and conditions can be dangerous well below the maximum.',
+        sourceUrl: southForkHolstonAwUrl,
+      },
       {
         label: 'Named moving-water corridor',
         value: 'DWR South Fork Holston Float 4, Route 58 to Route 710 at Alvarado; approximately 3.5 miles',
@@ -5527,7 +5539,7 @@ export const virginiaRoutes: River[] = [
     region: 'Campbell County / Long Island–Brookneal',
     routeType: 'recreational',
     summary: 'An approximately 11-mile Staunton River scenic-reach trip between the DWR Long Island ramp and the public Brookneal ramp, with direct USGS 02062500 stage data and local 5–6 ft kayaking guidance.',
-    statusText: 'Use direct USGS 02062500 gage height. Old Dominion Expeditions reports 5–6 ft as ideal for kayaking at Brookneal; the product uses 5.0 ft as a conservative minimum screening level, not a guarantee of safe passage. Virginia DWR warns of difficult Class II–III rapids and rapidly rising water.',
+    statusText: 'Use direct USGS 02062500 gage height. Old Dominion Expeditions reports 5–6 ft as ideal for kayaking at Brookneal; the product uses 5.0 ft as a conservative minimum screening level, not a guarantee of safe passage. Virginia DWR warns of difficult Class II–III rapids and rapidly rising water. Check discharge separately at Brookneal and skip above 10,000 cfs. This check is manual.',
     latitude: 37.03835009,
     longitude: -78.94379233,
     safetyProfile: {
@@ -5618,6 +5630,12 @@ export const virginiaRoutes: River[] = [
       },
     ],
     evidenceNotes: [
+      {
+        label: 'American Whitewater discharge check',
+        value: 'Skip above 10,000 cfs at Brookneal (USGS 02062500)',
+        note: 'This is the upper end of the runnable range for Long Island to Brookneal. Check discharge manually. The score uses stage in feet and conditions can be dangerous well below the maximum.',
+        sourceUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/5082/main',
+      },
       {
         label: 'Named public corridor',
         value: 'Staunton River scenic reach; Long Island to Brookneal; approximately 11 river miles',

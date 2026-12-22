@@ -355,6 +355,8 @@ it.each(bounded.map(r => [r.slug, r] as const))('checks upper and lower limits w
   const step = unit === 'ft' ? 0.01 : 1;
   const check = (value: number) => run({
     river: trip, weather, now, launchGauge: launch,
+    stageEvidence: reviewedStages(trip.slug).flatMap(rule =>
+      stageHistoryInput(trip, rule.stopFeet - 1).stageEvidence),
     gauge: { ...args(value).gauge, unit, sourceId: trip.gaugeSource.id,
       dischargeNow: unit === 'cfs' ? value : null, gaugeHeightNow: unit === 'ft' ? value : null },
   });
@@ -462,9 +464,11 @@ it('checks Wilbarger discharge and independent Bastrop stage, leaving adjacent t
 
 const withStages = listScoredRivers().filter(trip => reviewedStages(trip.slug).length);
 it('keeps separate flood, guide and stage stops tied to reviewed routes', () => {
-  expect(bounded.filter(r => r.profile.upperLimitSource === 'flood-stage')).toHaveLength(27);
-  expect(bounded.filter(r => r.profile.upperLimitSource?.startsWith('guide-'))).toHaveLength(20);
-  expect(withStages).toHaveLength(132);
+  expect(bounded.filter(r => r.profile.upperLimitSource === 'flood-stage')).toHaveLength(26);
+  expect(bounded.filter(r => r.profile.upperLimitSource?.startsWith('guide-'))).toHaveLength(45);
+  expect(bounded.filter(r => r.profile.upperLimitSource === 'aw-runnable')).toHaveLength(28);
+  expect(withStages).toHaveLength(144);
+  expect(withStages.filter(r => r.profile.upperLimitSource)).toHaveLength(11);
   expect(bounded.find(r => r.slug === 'rock-river-centerway-afton')?.profile).toMatchObject({
     tooLow: 1200, tooHigh: 1800, upperLimitSource: 'guide-above',
   });
@@ -476,7 +480,7 @@ it('keeps separate flood, guide and stage stops tied to reviewed routes', () => 
 it.each(withStages.map(r => [r.slug, r] as const))('requires each stage for %s', (slug, route) => {
   const rules = reviewedStages(slug);
   expect(route.gaugeSource).toMatchObject({ siteId: rules[0].siteId, unit: 'cfs', kind: 'direct' });
-  expect(route.profile.tooHigh).toBeUndefined();
+  if (route.profile.tooHigh != null) expect(route.profile.tooHigh).toBeGreaterThan(route.profile.tooLow!);
   const input = stageHistoryInput(route, rules[0].stopFeet - .01, route.profile.tooLow! + 1);
   const samples = rules.flatMap(rule => input.stageEvidence.map(sample => ({
     ...sample, value: rule.stopFeet - .01, siteId: rule.siteId,
@@ -492,7 +496,18 @@ it.each(withStages.map(r => [r.slug, r] as const))('requires each stage for %s',
     expect(missing.flowGuard?.action).toBe('incomplete');
     expect(flowCheckExpired({ slug, flowGuard: { ...clear.flowGuard!, stages:
       clear.flowGuard!.stages!.filter(s => s.siteId !== rule.siteId) } }, +now)).toBe(true);
-    const crest = { siteId: rule.siteId, observedAt, value: rule.stopFeet };
+    const crest = { siteId: rule.siteId, observedAt, value: rule.stopFeet + (rule.aboveOnly ? .01 : 0) };
+    if (rule.aboveOnly) {
+      const at = run({ ...input, stageEvidence: samples.map(s => ({ ...s, value: rule.stopFeet })) });
+      expect(at.flowGuard?.action).toBe('clear');
+      expect(flowCheckExpired(at, +now)).toBe(false);
+    }
+    if (rule.flood) {
+      expect(rule.flood.feet).toBeGreaterThan(rule.stopFeet);
+      expect(route.evidenceNotes.some(n => n.sourceUrl === rule.flood!.url)).toBe(true);
+      expect(run({ ...input, stageEvidence: [{ ...crest, value: rule.flood.feet }] }).flowGuard?.action).toBe('skip');
+    }
+    expect(flowCheckExpired({ slug, flowGuard: { ...clear.flowGuard!, stages: [crest] } }, +now)).toBe(true);
     const high = run({ ...input, stageEvidence: [crest] });
     expect(high.flowGuard?.action).toBe('skip');
     expect(high.flowGuard?.reason).toContain(rule.name);
@@ -508,4 +523,36 @@ it.each(withStages.map(r => [r.slug, r] as const))('requires each stage for %s',
 it('includes both upstream closures on the Highway 17 through trip', () => {
   expect(reviewedStages('jacks-fork-river-highway-17-chilton').map(rule => [rule.siteId, rule.stopFeet]))
     .toEqual([['07066000', 6.4], ['07065495', 5.4], ['07065200', 4]]);
+});
+
+it('checks discharge and stage independently and preserves the original flood source', () => {
+  const trip = withStages.find(r => r.slug === 'guadalupe-river-fm766-sh72')!;
+  expect(trip.profile).toMatchObject({ tooLow: 200, tooHigh: 2000, upperLimitSource: 'guide-at' });
+  expect(run(stageHistoryInput(trip, 10, 1999)).flowGuard?.action).toBe('clear');
+  expect(run(stageHistoryInput(trip, 10, 2000)).readiness.status).toBe('skip');
+  expect(run(stageHistoryInput(trip, 24, 1000)).readiness.status).toBe('skip');
+  expect(run({ ...stageHistoryInput(trip, 10, 2000), stageEvidence: undefined }).readiness.status).toBe('skip');
+  const middle = bounded.find(r => r.slug === 'youghiogheny-river-middle-ramcat-ohiopyle')!;
+  expect(middle.profile).toMatchObject({ tooLow: 1.8, tooHigh: 3.5, upperLimitSource: 'guide-above' });
+  expect(middle.evidenceNotes.some(n => n.sourceUrl === 'https://water.noaa.gov/gauges/CNFP1')).toBe(true);
+});
+
+it('excludes the above-Greer trips and the downstream-only Hatchet trip from upstream rules', () => {
+  expect(reviewedStages('eleven-point-river-thomasville-cane-bluff')).toHaveLength(0);
+  expect(reviewedStages('eleven-point-river-cane-bluff-greer-crossing')).toHaveLength(0);
+  expect(reviewedStages('eleven-point-river-whitten-riverton')[0]).toMatchObject({ stopFeet: 4, flood: { feet: 10 } });
+  expect(bounded.some(r => r.slug === 'hatchet-creek-highway-231-kings-bridge')).toBe(false);
+});
+
+it.each([
+  ['cannon-river-faribault-dundas', '05354500', '14 ft', 'cfs'],
+  ['maury-river-glen-maury-locher', '02024000', '5,000 cfs', 'ft'],
+  ['south-fork-holston-route58-alvarado', '03473000', '3,000 cfs', 'ft'],
+  ['staunton-river-long-island-brookneal', '02062500', '10,000 cfs', 'ft'],
+])('keeps the supplemental limit manual for %s', (slug, site, limit, unit) => {
+  const route = listScoredRivers().find(r => r.slug === slug)!;
+  expect(route.gaugeSource.unit).toBe(unit);
+  expect(route.statusText).toMatch(/manual/i);
+  expect(route.evidenceNotes.some(n => n.sourceUrl && n.value?.includes(site) && n.value.includes(limit))).toBe(true);
+  expect(route.profile.tooHigh == null || route.profile.upperLimitSource === 'flood-stage').toBe(true);
 });

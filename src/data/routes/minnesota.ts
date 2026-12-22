@@ -11677,7 +11677,7 @@ export const minnesotaRoutes: River[] = [
     "state": "Minnesota",
     "region": "Southern Minnesota",
     "summary": "Classic southern-Minnesota day trip with mostly easy current, good scenery, and one clear question first: is there enough water to avoid a scrape-heavy slog without storm damage pushing the day out of bounds?",
-    "statusText": "Around 202 cfs at Northfield is the low-water marker. A report around 1,050 cfs described a strong day, but there is not enough guidance yet to name a tighter ideal range.",
+    "statusText": "Around 202 cfs at Northfield is the low-water marker. Separately check USGS 05354500 below Faribault. Reassess the Dundas landing at 13.5 ft and skip at 14 ft or higher. This seasonal check is manual.",
     "latitude": 44.31067,
     "longitude": -93.27087,
     "safetyProfile": {
@@ -11737,9 +11737,15 @@ export const minnesotaRoutes: River[] = [
         "sourceUrl": "https://files.dnr.state.mn.us/maps/canoe_routes/cannon1_straight.pdf"
       },
       {
-        "label": "Supplemental high-water context",
-        "value": "10.5 to 12 ft sweet spot; 14+ ft gets edgy",
-        "note": "A Cannon outfitter using the Northfield gauge treats roughly 10.5 to 12 feet as the preferred range, with 13 to 14 feet getting harder and 14+ feet trending toward shutdown decisions. This is useful upper-flow context, but it is still stage-based and not route-specific enough to replace the app threshold model.",
+        "label": "Separate Faribault stage check",
+        "value": "Skip at 14 ft or higher below Faribault (USGS 05354500)",
+        "note": "Minnesota DNR site 284 rates this very high. Check the seasonal stage separately from Northfield discharge. Confirm conditions locally if the stage is unavailable.",
+        "sourceUrl": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
+      },
+      {
+        "label": "Dundas landing warning",
+        "value": "Reconsider the landing at 13.5 ft below Faribault",
+        "note": "Farmstead Outdoor Adventures links the County Highway 29 gauge (05354500). It warns of landing difficulty, restricts service from 14 ft and closes all runs above 15 ft.",
         "sourceUrl": "https://www.farmsteadoutdooradventures.com/our-company-1"
       },
       {
