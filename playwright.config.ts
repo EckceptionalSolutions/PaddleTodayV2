@@ -1,4 +1,7 @@
 import { defineConfig, devices } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+
+if (!process.env.PADDLETODAY_BASE_URL) process.env.PT_PREVIEW_TEST_PASSWORD ??= randomUUID();
 
 // Visual regression harness to protect desktop while we iterate on mobile.
 // Run: npx playwright test
@@ -48,8 +51,15 @@ export default defineConfig({
     ? undefined
     : {
         command: 'npm run preview:local',
+        env: {
+          CANOE_API_HOST: '127.0.0.1',
+          PADDLETODAY_ADMIN_PASSWORD: process.env.PT_PREVIEW_TEST_PASSWORD!,
+          PADDLETODAY_ADMIN_SESSION_SECRET: randomUUID(),
+          RATE_LIMIT_ADMIN_LOGIN_MAX: '50',
+          TRIP_MAINTENANCE_ENABLED: '0',
+        },
         port: 4323,
         reuseExistingServer: true,
-        timeout: 120_000,
+        timeout: 300_000,
       },
 });

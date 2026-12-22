@@ -19,7 +19,19 @@ beforeEach(() => {
   vi.stubEnv('AZURE_WEBAPP_NAME', 'fixture');
   for (const [key, value] of Object.entries(desired)) vi.stubEnv(key, value);
 });
-afterEach(() => { vi.unstubAllEnvs(); });
+afterEach(() => { vi.unstubAllEnvs(); vi.restoreAllMocks(); });
+
+it.each([[-1, true], [29, true], [31, false]] as const)('checks account expiry %i days away without writing or printing the credential', async (days, warn) => {
+  const expiry = new Date(Date.now() + days * 86400000).toISOString();
+  const value = 'https://example.test/account?sig=secret-fixture&se=' + expiry;
+  const warnings = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  az.mockReturnValue({ status: 0, stdout: JSON.stringify([...existing, { name: 'ACCOUNT_DATA_CONTAINER_SAS_URL', value }]) });
+  await configure();
+  expect(az).toHaveBeenCalledTimes(1);
+  expect(warnings).toHaveBeenCalledTimes(warn ? 1 : 0);
+  if (warn) expect(warnings).toHaveBeenCalledWith(expect.stringContaining(expiry));
+  expect(JSON.stringify(warnings.mock.calls)).not.toContain('secret-fixture');
+});
 
 it('skips a write and recycle when history settings already match', async () => {
   az.mockReturnValue({ status: 0, stdout: JSON.stringify(existing) });

@@ -1,8 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
+import { openLocalOperations } from './admin-session';
 
 async function openQueue(page: Page) {
-  await page.route('**/api/admin/session', route => route.fulfill({ json: { authenticated: true } }));
-  await page.goto('/admin/operations/');
+  await openLocalOperations(page);
   await page.locator('[data-operations-tab="work"]').click();
 }
 

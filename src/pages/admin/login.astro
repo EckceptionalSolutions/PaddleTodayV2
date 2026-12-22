@@ -1,0 +1,40 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+---
+<BaseLayout title="Admin sign in | Paddle Today" noindex={true} privatePage={true}>
+  <section class="info-hero admin-review">
+    <p class="eyebrow">Paddle Today</p>
+    <h1>Admin sign in</h1>
+    <form class="admin-review__login-form" method="post">
+      <label>Password <input type="password" autocomplete="current-password" required /></label>
+      <button class="filter-chip" type="submit">Sign in</button>
+    </form>
+    <p role="status" class="muted"></p>
+  </section>
+</BaseLayout>
+<script>
+  const form = document.querySelector<HTMLFormElement>('.admin-review__login-form')!;
+  const password = form.querySelector('input')!;
+  const status = form.parentElement!.querySelector('[role=status]')!;
+  form.addEventListener('submit', async event => {
+    event.preventDefault();
+    status.textContent = 'Signing in…';
+    try {
+      const response = await fetch('/api/admin/session', {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ password: password.value }),
+      });
+      const result = await response.json();
+      if (!response.ok || result.authenticated !== true) {
+        status.textContent = result.message || 'Could not sign in.';
+        return;
+      }
+      const operations = new URL(location.href).searchParams.get('page') === 'operations';
+      location.replace(operations ? '/admin/operations/' + (location.hash === '#routes' ? '#routes' : '') : '/admin/');
+    } catch {
+      status.textContent = 'Sign in unavailable. Try again.';
+    } finally {
+      password.value = '';
+    }
+  });
+</script>

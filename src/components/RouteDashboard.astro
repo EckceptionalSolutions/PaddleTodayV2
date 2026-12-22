@@ -1,11 +1,4 @@
 ---
-import type { River } from '../lib/types';
-import { routeCoverageRow } from '../lib/route-coverage';
-
-interface Props { routes: River[] }
-const rows = Astro.props.routes.map(routeCoverageRow);
-const data = JSON.stringify(rows).replace(/</g, '\\u003c');
-const states = [...new Set(rows.map(row => row.state))].sort();
 const groups = [
   { heading: 'Scoring profiles', scope: 'scored', metrics: [
     ['upper', 'Primary upper threshold'], ['lower', 'Lower threshold'],
@@ -17,8 +10,11 @@ const groups = [
   ] },
 ];
 ---
-<section class="dashboard" data-operations-panel="routes" aria-label="Route dashboard" hidden>
-  <script type="application/json" data-catalog set:html={data}></script>
+<section data-operations-panel="routes" aria-label="Route dashboard" hidden>
+  <p data-dashboard-status aria-live="polite"></p>
+  <button type="button" data-dashboard-retry hidden>Retry dashboard</button>
+  <div class="dashboard" data-dashboard-content></div>
+  <template data-dashboard-template>
   <header>
     <div>
       <p class="kicker">Public catalog · {new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'})} UTC</p>
@@ -26,7 +22,6 @@ const groups = [
     </div>
     <select aria-label="Filter dashboard by state" data-state>
       <option value="">All states</option>
-      {states.map(state => <option>{state}</option>)}
     </select>
   </header>
   <div class="totals">
@@ -88,10 +83,8 @@ const groups = [
       </table>
     </div>
   </section>
+  </template>
 </section>
-<script>
-  import '../scripts/route-dashboard';
-</script>
 <style>
   .dashboard { display:grid; gap:1rem; margin-top:1rem; color:var(--ink); font-variant-numeric:tabular-nums; }
   .dashboard, .dashboard > *, .panel { min-width:0; }

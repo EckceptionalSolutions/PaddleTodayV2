@@ -1,6 +1,7 @@
 import { observeRequest, endpointFamily } from './telemetry';
 import { createServer, type IncomingMessage } from 'node:http';
-import { resolve } from 'node:path';
+import { relative, resolve, sep } from 'node:path';
+import { isAdminRequestAuthorized } from '../lib/route-contributions';
 import { sendEmpty, sendJson } from './http';
 import { createRequestId, parseRequestUrl, readArgValue, shouldLogRequest } from './server-runtime';
 import { loadStaticCompressionManifest, resolvePublicAssetFile, resolveStaticFile, resolveNotFoundPage, sendStatic } from './static-route';
@@ -30,6 +31,7 @@ import {
   handleAdminContributionReview,
   handleAdminLogout,
   handleAdminOperationsSnapshot,
+  handleAdminRouteCoverage,
   handleAdminRouteAuditList,
   handleAdminRouteAuditUpdate,
   handleAdminRouteRequestList,
@@ -230,7 +232,16 @@ const server = createServer(async (request, response) => {
     if (staticDir) {
       const staticFile = resolveStaticFile(requestUrl.pathname, staticDir, staticCompression);
       if (staticFile) {
-        return sendStatic(response, staticFile, includeBody, 200, staticCompression.get(staticFile));
+        // Authorize the resolved file, including direct requests for packaged gzip assets.
+        const file = relative(staticDir, staticFile).split(sep).join('/').toLowerCase();
+        const admin = file.startsWith('admin/');
+        if (admin && !/^admin\/login\/index\.html(?:\.gz)?$/.test(file) && !isAdminRequestAuthorized(request.headers.cookie)) {
+          return sendEmpty(response, 302, {
+            location: file.startsWith('admin/operations/') ? '/admin/login/?page=operations' : '/admin/login/',
+            'cache-control': 'private, no-store',
+          });
+        }
+        return sendStatic(response, staticFile, includeBody, 200, staticCompression.get(staticFile), admin);
       }
       const notFoundPage = resolveNotFoundPage(requestUrl.pathname, request.headers.accept, staticDir, staticCompression);
       if (notFoundPage) return sendStatic(response, notFoundPage, includeBody, 404, staticCompression.get(notFoundPage));
@@ -386,6 +397,10 @@ async function handleWriteRoutes(
 
   if (pathname === '/api/admin/operations' && request.method === 'GET') {
     return handleAdminOperationsSnapshot(request, response, requestId, includeBody);
+  }
+
+  if (pathname === '/api/admin/route-coverage' && (request.method === 'GET' || request.method === 'HEAD')) {
+    return handleAdminRouteCoverage(request, response, requestId, includeBody);
   }
 
   const adminContributionReviewMatch = pathname.match(/^\/api\/admin\/route-contributions\/([^/]+)\/review$/);
