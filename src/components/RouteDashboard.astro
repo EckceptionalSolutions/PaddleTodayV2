@@ -1,0 +1,143 @@
+---
+import type { River } from '../lib/types';
+import { routeCoverageRow } from '../lib/route-coverage';
+
+interface Props { routes: River[] }
+const rows = Astro.props.routes.map(routeCoverageRow);
+const data = JSON.stringify(rows).replace(/</g, '\\u003c');
+const states = [...new Set(rows.map(row => row.state))].sort();
+const groups = [
+  { heading: 'Scoring profiles', scope: 'scored', metrics: [
+    ['upper', 'Upper threshold'], ['lower', 'Lower threshold'],
+    ['both', 'Both thresholds'], ['official', 'Official threshold source'],
+  ] },
+  { heading: 'Route details', scope: 'all', metrics: [
+    ['photo', 'Assigned photo'], ['outfitter', 'Outfitter match'],
+    ['review', 'Outfitter research'], ['distance', 'Trip planner mileage'],
+  ] },
+];
+---
+<section class="dashboard" data-operations-panel="routes" aria-label="Route dashboard" hidden>
+  <script type="application/json" data-catalog set:html={data}></script>
+  <header>
+    <div>
+      <p class="kicker">Public catalog · {new Date().toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric', timeZone:'UTC'})} UTC</p>
+      <h2>Route dashboard</h2>
+    </div>
+    <select aria-label="Filter dashboard by state" data-state>
+      <option value="">All states</option>
+      {states.map(state => <option>{state}</option>)}
+    </select>
+  </header>
+  <div class="totals">
+    {[['all','Public routes'],['scored','Scored'],['planning','Planning only'],['photo','With route photos']].map(([id,label]) => (
+      <button data-total={id} type="button"><span>{label}</span><strong></strong><small></small></button>
+    ))}
+  </div>
+  <div class="panels">
+    {groups.map(({heading, scope, metrics}) => (
+      <section class="panel">
+        <header><h3>{heading}</h3><small data-scope={scope}></small></header>
+        {metrics.map(([key, label]) => (
+          <div class="metric" data-metric={key} data-pool={scope}>
+            <button type="button" data-covered>
+              <span>{label}</span><b></b>
+              <progress max="1" value="0" aria-hidden="true"></progress>
+            </button>
+            <button type="button" data-gap></button>
+          </div>
+        ))}
+      </section>
+    ))}
+  </div>
+  <details>
+    <summary>How coverage is counted</summary>
+    <p>Each public trip counts once. Scored means eligible for scoring, even when a reading is offline. Some trips intentionally stay planning only.</p>
+    <p>Thresholds count configured lower and upper values, excluding ideal bands and separate warnings. The official source tag describes the profile. Each limit still needs evidence for that reach and gauge.</p>
+    <p data-photos></p>
+    <p>Assigned photos come from the approved route gallery and may include nearby scenery. Shared river, regional and state previews are context only. Embed cards and live submissions are excluded.</p>
+    <p>Outfitter research counts routes on reviewed rivers, including reviews with no match. A match requires an operator listing that specific trip. Mileage counts numeric full-trip distances available to the trip planner.</p>
+  </details>
+  <section class="panel research">
+    <header>
+      <div><p class="kicker">Research list</p><h3 data-title tabindex="-1"></h3></div>
+      <div class="tools">
+        <input type="search" aria-label="Search research list" placeholder="Search river or reach" />
+        <button type="button" data-export>Export CSV</button>
+      </div>
+    </header>
+    <p data-hint></p>
+    <div data-states></div>
+    <nav aria-label="Research list pages">
+      <span role="status"></span>
+      <button type="button" data-prev>Previous</button><button type="button" data-next>Next</button>
+    </nav>
+    <div class="scroll">
+      <table>
+        <thead><tr>{['Route','State','Mode','Lower','Upper','Source','Photo','Outfitter','Miles'].map(label => <th>{label}</th>)}</tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </section>
+</section>
+<script>
+  import '../scripts/route-dashboard';
+</script>
+<style>
+  .dashboard { display:grid; gap:1rem; margin-top:1rem; color:var(--ink); font-variant-numeric:tabular-nums; }
+  .dashboard, .dashboard > *, .panel { min-width:0; }
+  header, .tools, nav, [data-states] { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; }
+  header { justify-content:space-between; }
+  h2,h3,p { margin:0; }
+  h2 { font-size:clamp(1.5rem,3vw,2rem); }
+  h3 { font-size:1.15rem; }
+  .kicker { color:var(--river); font-size:.72rem; text-transform:uppercase; font-weight:800; letter-spacing:.1em; margin-bottom:.2rem; }
+  button, select, input, [data-states] :global(button) { font:inherit; font-weight:600; font-size:.86rem; color:var(--river-deep); background:white; border:1px solid var(--border-strong); border-radius:.6rem; padding:.6rem .8rem; min-height:2.5rem; max-width:100%; }
+  button, select, summary, [data-states] :global(button) { cursor:pointer; }
+  button:disabled { opacity:.55; cursor:default; }
+  button:not(:disabled):hover, button[aria-pressed=true], [data-states] :global(button:hover) { background:var(--panel-muted); box-shadow:inset 0 0 0 1px var(--river); }
+  .totals,.panels { display:grid; gap:1rem; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .totals { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .panel, .totals button { border:1px solid var(--border); border-radius:1rem; background:white; padding:1.1rem; box-shadow:var(--shadow-soft); }
+  .totals button { display:grid; text-align:left; color:var(--ink-soft); gap:.2rem; }
+  .totals strong { font-size:clamp(1.65rem,3.5vw,2.3rem); line-height:1.2; color:var(--river-deep); }
+  .totals button:first-child, [data-export] { background:var(--river-deep); color:white; }
+  .totals button:first-child :is(strong,small) { color:white; }
+  .totals button:first-child:hover, [data-export]:hover { background:var(--river); }
+  small, details, [data-hint], nav { color:var(--ink-soft); font-size:.84rem; line-height:1.45; }
+  details p { margin-top:.4rem; max-width:90ch; }
+  summary { font-weight:700; width:fit-content; }
+  .metric { display:grid; grid-template-columns:1fr auto; gap:.6rem; align-items:center; margin-top:.7rem; }
+  [data-covered] { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:.35rem; padding:.45rem; margin-left:-.45rem; color:var(--ink-soft); text-align:left; border-color:transparent; }
+  progress { width:100%; height:.42rem; border:none; appearance:none; background:var(--panel-muted); border-radius:1rem; overflow:hidden; accent-color:var(--river); }
+  progress::-webkit-progress-bar { background:var(--panel-muted); }
+  progress::-webkit-progress-value { background:var(--river); border-radius:1rem; }
+  [data-gap] { min-width:7rem; font-size:.8rem; }
+  .research { display:grid; gap:.7rem; }
+  .research h3 { scroll-margin-top:6rem; }
+  nav span { margin-right:auto; }
+  .scroll { overflow-x:auto; }
+  table { border-collapse:collapse; width:100%; font-size:.83rem; text-align:left; }
+  th, tbody :global(td) { padding:.7rem .5rem; border-bottom:1px solid var(--border); white-space:nowrap; }
+  th { background:var(--panel-muted); }
+  tbody :global(td:first-child) { min-width:14rem; white-space:normal; }
+  tbody :global(a) { font-weight:700; color:var(--river-deep); text-decoration:underline; }
+  @media (max-width:950px) {
+    .panels { grid-template-columns:1fr; }
+    .totals { grid-template-columns:repeat(2,minmax(0,1fr)); gap:.6rem; }
+    .panel, .totals button { padding:.85rem; }
+  }
+  @media (max-width:560px) {
+    .metric { gap:.25rem; }
+    [data-gap] { min-width:5.5rem; padding:.45rem; }
+    .tools { width:100%; }
+    input { flex:1; min-width:0; }
+    nav span { width:100%; }
+    .research table, tbody, tbody :global(tr) { display:block; }
+    thead { display:none; }
+    tbody :global(tr) { padding:.7rem 0; border-top:1px solid var(--border); }
+    tbody :global(td) { border:none; display:inline-block; white-space:normal; padding:.25rem .4rem .25rem 0; }
+    tbody :global(td:first-child) { display:block; min-width:0; }
+    tbody :global(td[data-label]::before) { content:attr(data-label) " "; color:var(--muted); }
+  }
+</style>

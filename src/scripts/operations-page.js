@@ -25,6 +25,7 @@ const tabPanels = [...root.querySelectorAll('[data-operations-panel]')];
 
 function selectOperationsTab(tabName) {
   const selected = tabName || 'overview';
+  root.querySelector('[data-operations-totals]').hidden = selected === 'routes';
   tabButtons.forEach((button) => {
     const active = button.dataset.operationsTab === selected;
     button.classList.toggle('is-active', active);
@@ -108,11 +109,17 @@ logout?.addEventListener('click', async () => {
 });
 
 tabButtons.forEach((button) => {
-  button.addEventListener('click', () => selectOperationsTab(button.dataset.operationsTab));
+  button.addEventListener('click', () => {
+    const tab = button.dataset.operationsTab;
+    if (tab === 'routes' || location.hash === '#routes') {
+      history.replaceState(null, '', location.pathname + location.search + (tab === 'routes' ? '#routes' : ''));
+    }
+    selectOperationsTab(tab);
+  });
 });
 
 let savedTab = 'overview';
 try { savedTab = sessionStorage.getItem('paddletoday-operations-tab') || 'overview'; } catch {}
-selectOperationsTab(savedTab);
+selectOperationsTab(location.hash === '#routes' ? 'routes' : savedTab);
 
 checkSession().catch(() => showAuthenticated(false));
