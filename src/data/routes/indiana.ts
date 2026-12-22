@@ -633,7 +633,7 @@ export const indianaRoutes: River[] = [
     "state": "Indiana",
     "region": "West Central Indiana",
     "summary": "Classic scenic Sugar Creek day from Deer's Mill to Cox Ford through the Shades and Turkey Run corridor. Current Indiana DNR maps confirm the public access pair, and the Crawfordsville USGS gauge gives a direct same-creek condition check.",
-    "statusText": "Use the Sugar Creek at Crawfordsville gauge. Around 75 cfs is the conservative low-water floor for Deer's Mill starts. No route-specific upper cfs band is claimed; about 3 ft of stage is only high-side livery-stop context, not a full scoring range.",
+    "statusText": "Use the Sugar Creek at Crawfordsville gauge. Around 75 cfs is the conservative low-water floor for Deer's Mill starts. Skip at 5 ft or higher on the current Crawfordsville gauge. Check liveries and local restrictions separately.",
     "latitude": 39.946497,
     "longitude": -87.059065,
     "gaugeSource": {
@@ -685,7 +685,7 @@ export const indianaRoutes: River[] = [
       {
         "label": "Conservative low-water floor",
         "value": "75 cfs minimum-only",
-        "note": "IndianaOutfitters says the lower bound of possible canoeing is about 75 cfs assuming a start no higher than Deer Mill Covered Bridge, and adds that canoe liveries stop renting at about 3 ft. Paddle Today uses only the 75 cfs floor and does not infer a full upper scoring band.",
+        "note": "IndianaOutfitters says the lower bound of possible canoeing is about 75 cfs assuming a start no higher than Deer Mill Covered Bridge. Use the current Friends of Sugar Creek advice for stage. The older rental reference is on a different scale.",
         "sourceUrl": "https://www.indianaoutfitters.com/data_sugar.html"
       },
       {

@@ -1,6 +1,6 @@
 import { checkStageHistory } from './stage-history';
 import { suwanneeCheck } from './suwannee';
-import { ponca, type StageSample, mariscal, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
+import { additionalDischarge, exceedsDischarge, type StageSample, mariscal, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
 import type { GaugeReading, GaugeSample, RiverScoreResult } from '../types';
 import { ratingForScore } from '../winter-rating';
 import { recentRiseWarning } from './gauge';
@@ -154,22 +154,41 @@ function evaluate(
   return decision('clear', 'No additional flow restriction. Check the crossing and local conditions.');
 }
 
-function poncaCheck(gauge: GaugeReading | null | undefined, now: number): FlowGuard {
-  const station = ponca.siteId;
+function dischargeCheck(rule: NonNullable<ReturnType<typeof additionalDischarge>>, gauge: GaugeReading | null | undefined, now: number): FlowGuard {
+  const station = rule.siteId;
+  const name = station === '01197500' ? 'Great Barrington' : station === '09355500' ? 'Archuleta' : 'Ponca';
   const time = Date.parse(gauge?.observedAt ?? '');
   if (!gauge || gauge.sourceId !== 'usgs-' + station || gauge.unit !== 'cfs' ||
       !Number.isFinite(gauge.current) || gauge.current < 0 || !(time <= now && time + freshness > now)) {
     return {
       station, action: 'incomplete', validUntil: new Date(now + freshness).toISOString(),
-      reason: 'Wait for a current Ponca discharge reading. This trip also requires the Pruitt gauge.',
+      reason: 'Wait for current flow at ' + name + '.',
     };
   }
-  const high = gauge.current > ponca.maxCfs;
+  const high = exceedsDischarge(rule, gauge.current);
+  const warning = name === 'Great Barrington'
+    ? 'Skip this trip. The Housatonic Valley Association urges extreme caution at 1,000 cfs or more at Great Barrington.'
+    : name === 'Archuleta'
+      ? 'Skip this trip. Above 2,000 cfs at Archuleta, hazards below Navajo Dam become especially dangerous.'
+      : 'Skip this trip. The National Park Service considers flows above 1,600 cfs at Ponca unsafe.';
   return {
     station, observedAt: gauge.observedAt, cfs: gauge.current, validUntil: new Date(time + freshness).toISOString(),
     action: high ? 'skip' : 'clear',
-    reason: high ? 'Skip this trip. The National Park Service considers flows above 1,600 cfs at Ponca unsafe.'
-      : 'Ponca is within its high-water limit. Recheck both Ponca and Pruitt before launching.',
+    reason: high ? warning : name + ' is within its high-water limit. Recheck both gauges before launching.',
+  };
+}
+
+function waterChecks(result: RiverScoreResult, stages: StageSample[] | undefined, now: number, gauge?: GaugeReading | null) {
+  const rule = additionalDischarge(result.river.slug);
+  const stage = checkStageHistory(result, stages, now);
+  if (!rule) return stage;
+  const flow = dischargeCheck(rule, gauge, now);
+  if (!stage) return flow;
+  // A known stop at either station takes precedence over missing evidence.
+  const decision = stage.action === 'skip' || flow.action === 'clear' ? stage : flow;
+  return {
+    ...flow, stages: stage.stages, action: decision.action, reason: decision.reason,
+    validUntil: new Date(Math.min(Date.parse(stage.validUntil), Date.parse(flow.validUntil))).toISOString(),
   };
 }
 
@@ -180,9 +199,8 @@ export function applyFlowGuard(
   stages?: StageSample[],
   launchGauge?: GaugeReading | null,
 ): RiverScoreResult {
-  const flowGuard = result.river.slug === ponca.route
-    ? poncaCheck(launchGauge, now)
-    : checkStageHistory(result, stages, now) ?? suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
+  const flowGuard = waterChecks(result, stages, now, launchGauge)
+    ?? suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
   if (!flowGuard) return result;
   const { action, reason } = flowGuard;
   if (action === 'clear') return { ...result, flowGuard };

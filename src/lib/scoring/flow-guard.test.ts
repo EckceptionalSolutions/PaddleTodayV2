@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { reviewedStages, stopsAtLimit, upperStopLabel, ponca, flowCheckExpired, suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
+import { additionalDischarge, reviewedStages, stopsAtLimit, upperStopLabel, ponca, flowCheckExpired, suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
 import { listScoredRivers } from '../rivers';
 import { gaugeBandVisualModel } from '../gauge-band-visual';
 import { rivers } from '../../data/rivers';
@@ -263,7 +263,9 @@ function stageHistoryInput(route = village[0], height = 4, flow = 400) {
   const stageEvidence = Array.from({ length: 13 }, (_, i) => ({
     siteId: route.gaugeSource.siteId, value: height, observedAt: new Date(+now - (12 - i) * 900000).toISOString(),
   }));
-  return { river: route, now, weather, gauge, stageEvidence };
+  const launchGauge = route.slug === 'san-juan-river-navajo-dam-among-waters'
+    ? { ...gauge, sourceId: 'usgs-09355500' } : undefined;
+  return { river: route, now, weather, gauge, stageEvidence, launchGauge };
 }
 
 it('stops every Village Creek trip at the NPS swift-current threshold, including flood stages', () => {
@@ -465,10 +467,10 @@ it('checks Wilbarger discharge and independent Bastrop stage, leaving adjacent t
 const withStages = listScoredRivers().filter(trip => reviewedStages(trip.slug).length);
 it('keeps separate flood, guide and stage stops tied to reviewed routes', () => {
   expect(bounded.filter(r => r.profile.upperLimitSource === 'flood-stage')).toHaveLength(26);
-  expect(bounded.filter(r => r.profile.upperLimitSource?.startsWith('guide-'))).toHaveLength(45);
+  expect(bounded.filter(r => r.profile.upperLimitSource?.startsWith('guide-'))).toHaveLength(47);
   expect(bounded.filter(r => r.profile.upperLimitSource === 'aw-runnable')).toHaveLength(28);
-  expect(withStages).toHaveLength(144);
-  expect(withStages.filter(r => r.profile.upperLimitSource)).toHaveLength(11);
+  expect(withStages).toHaveLength(145);
+  expect(withStages.filter(r => r.profile.upperLimitSource)).toHaveLength(13);
   expect(bounded.find(r => r.slug === 'rock-river-centerway-afton')?.profile).toMatchObject({
     tooLow: 1200, tooHigh: 1800, upperLimitSource: 'guide-above',
   });
@@ -555,4 +557,46 @@ it.each([
   expect(route.statusText).toMatch(/manual/i);
   expect(route.evidenceNotes.some(n => n.sourceUrl && n.value?.includes(site) && n.value.includes(limit))).toBe(true);
   expect(route.profile.tooHigh == null || route.profile.upperLimitSource === 'flood-stage').toBe(true);
+});
+
+it('uses Great Barrington as a separate high-water check for the Berkshire trips', () => {
+  const trips = listScoredRivers().filter(r => additionalDischarge(r.slug)?.siteId === '01197500');
+  expect(trips).toHaveLength(12);
+  for (const trip of trips) {
+    expect(['01197145', '01198125']).toContain(trip.gaugeSource.siteId);
+    expect(trip.profile.tooHigh).toBeUndefined();
+    const input = { river: trip, weather, now, gauge: { ...args(350).gauge, sourceId: trip.gaugeSource.id } };
+    const check = (current: number) => run({ ...input, launchGauge: {
+      ...input.gauge, sourceId: 'usgs-01197500', current, dischargeNow: current,
+    } });
+    const clear = check(999);
+    expect(clear.flowGuard?.action).toBe('clear');
+    expect(flowCheckExpired(clear, +now)).toBe(false);
+    expect(flowCheckExpired({ ...clear, flowGuard: { ...clear.flowGuard!, cfs: 1000 } }, +now)).toBe(true);
+    expect(flowCheckExpired({ river: trip }, +now)).toBe(true);
+    expect(check(1000).readiness.status).toBe('skip');
+    expect(check(1001).flowGuard?.reason).toContain('Great Barrington');
+    expect(run(input).flowGuard?.action).toBe('incomplete');
+    expect(run({ ...input, launchGauge: input.gauge }).flowGuard?.action).toBe('incomplete');
+  }
+});
+
+it('checks Archuleta discharge and Farmington flood stage on the entire San Juan trip', () => {
+  const trip = withStages.find(r => r.slug === 'san-juan-river-navajo-dam-among-waters')!;
+  const input = stageHistoryInput(trip, 4);
+  const check = (current: number) => run({ ...input, launchGauge: { ...input.launchGauge!, current, dischargeNow: current } });
+  expect(check(2000).flowGuard?.action).toBe('clear');
+  expect(check(2001).flowGuard?.action).toBe('skip');
+  expect(run({ ...input, launchGauge: undefined }).flowGuard?.action).toBe('incomplete');
+  expect(run({ ...stageHistoryInput(trip, 8.5), launchGauge: undefined }).flowGuard?.action).toBe('skip');
+  expect(run({ ...input, launchGauge: { ...input.launchGauge!, current: 2001 }, stageEvidence: [] }).flowGuard?.action).toBe('skip');
+  expect(additionalDischarge('san-juan-river-blanco-among-waters')).toBeUndefined();
+});
+
+it('keeps restrictions on the reviewed legs and uses the current Crawfordsville stage', () => {
+  expect(reviewedStages('milwaukee-river-lime-kiln-village-park')[0]).toMatchObject({ stopFeet: 7.5, aboveOnly: true });
+  expect(reviewedStages('milwaukee-river-waubedonia-veterans')[0].stopFeet).toBe(11);
+  expect(reviewedStages('sugar-creek-deers-mill-cox-ford')[0]).toMatchObject({ stopFeet: 5, siteId: '03339500' });
+  expect(reviewedStages('james-river-hl-kerr-ralph-cox')[0].stopFeet).toBe(7);
+  expect(reviewedStages('james-river-shelvin-rock-hooten-town')).toHaveLength(0);
 });

@@ -1,12 +1,13 @@
 import type { River, GaugeReading, WeatherSnapshot, RiverScoreResult } from './types';
 import { callStateForDecision } from '@paddletoday/api-contract';
 import { scoreRiverCondition as score } from './scoring';
-import { ponca, stagePolicies, suwanneeLeg, flowPolicy } from '@paddletoday/api-contract';
+import { additionalDischarge, stagePolicies, suwanneeLeg, flowPolicy } from '@paddletoday/api-contract';
 
 // Isolate the primary curve in this sweep. Floods and evidence loss have dedicated tests.
 function scoreRiverCondition(args: Parameters<typeof score>[0]) {
-  if (args.river.slug === ponca.route && args.gauge) {
-    return score({ ...args, launchGauge: { ...args.gauge, sourceId: 'usgs-' + ponca.siteId, current: 400, dischargeNow: 400 } });
+  const extra = additionalDischarge(args.river.slug);
+  if (extra && args.gauge) {
+    args = { ...args, launchGauge: { ...args.gauge, sourceId: 'usgs-' + extra.siteId, current: 400, dischargeNow: 400 } };
   }
   const stage = stagePolicies(args.river.slug);
   if (stage.length && args.gauge) {

@@ -35,10 +35,10 @@ function checkStation(
   const decision = (action: FlowGuard['action'], reason: string): FlowGuard => ({
     action, reason, station: siteId,
     observedAt: current ? latest.observedAt : undefined,
-    stages: current ? [latest] : [],
+    stages: current ? [latest] : undefined,
     validUntil: new Date(Math.min(current ? end : now, Number.isFinite(flowTime) ? flowTime : now) + lifetime).toISOString(),
   });
-  const missing = () => decision('incomplete', 'Wait for current flow and three hours of reliable water levels at ' + name + '.');
+  const missing = () => decision('incomplete', 'Wait for current flow and 3 hours of stage data at ' + name + '.');
   if (!current || !history) return missing();
   const below = rule.aboveOnly ? 'at or below ' : 'below ';
   if (stageStop(rule, latest.value)) {

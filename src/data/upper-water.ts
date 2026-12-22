@@ -7,7 +7,16 @@ type Limit = [
   siteId: string, unit: 'ft' | 'cfs', high: number, source: 'guide-at' | 'guide-above' | 'aw-runnable' | 'flood-stage',
   label: string, note: string, url: string, slugs: string[],
 ];
+export const navajoGuide = {
+  label: 'New Mexico State Park Division, San Juan A, p. 62',
+  url: 'https://static1.squarespace.com/static/5c5b8ca4b10f252423edffa4/t/60a599dda7a01358d9eb4450/1621465582718/New%2BMexico%2BWhitewater.pdf#page=66',
+  note: 'The historic canoe and kayak guide flags particular danger above this flow between Navajo Dam and Blanco. Check releases separately. Diversions, fences and cables can require a portage well below this limit.',
+};
 const limits: Limit[] = [
+  ['09355500', 'cfs', 2000, 'guide-above', navajoGuide.label, navajoGuide.note, navajoGuide.url, [
+    'san-juan-river-navajo-dam-blanco',
+    'san-juan-river-navajo-dam-vereda',
+  ]],
   // Additional reach checks in docs/audits/paddling-limits-2026-12-22.csv
   ['02408540', 'cfs', 2000, 'aw-runnable',
     'American Whitewater runnable maximum', 'Applies to the Highway 280 to 231 leg. Use Rockford discharge, never a conversion from bridge markings. Check both the upstream shoals and downstream conditions.',

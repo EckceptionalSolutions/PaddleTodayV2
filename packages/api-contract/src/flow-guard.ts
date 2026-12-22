@@ -17,6 +17,35 @@ export interface FlowGuard {
 // This itinerary starts at Ponca and passes Pruitt, its primary station.
 export const ponca = { siteId: '07055660', maxCfs: 1600, route: 'buffalo-river-ponca-hasty' } as const;
 
+// These trips need a separate discharge reading in addition to their local gauge.
+const berkshires = new Set([
+  'housatonic-river-fred-garner-decker',
+  'housatonic-river-decker-woods-pond',
+  'housatonic-river-woods-pond-lee-athletic',
+  'housatonic-river-fred-garner-woods-pond',
+  'housatonic-river-decker-lee-athletic',
+  'housatonic-river-fred-garner-lee-athletic',
+  'housatonic-river-brookside-covered-bridge',
+  'housatonic-river-covered-bridge-rannapo',
+  'housatonic-river-brookside-rannapo',
+  'housatonic-river-division-covered-bridge',
+  'housatonic-river-east-sheffield-covered-bridge',
+  'housatonic-river-east-sheffield-rannapo',
+]);
+
+const barrington = { siteId: '01197500', maxCfs: 1000 };
+const archuleta = { siteId: '09355500', maxCfs: 2000 };
+
+export function additionalDischarge(slug?: string) {
+  if (slug === ponca.route) return ponca;
+  if (slug === 'san-juan-river-navajo-dam-among-waters') return archuleta;
+  if (slug && berkshires.has(slug)) return barrington;
+}
+
+export function exceedsDischarge(rule: { siteId: string; maxCfs: number }, value: number) {
+  return rule.siteId === barrington.siteId ? value >= rule.maxCfs : value > rule.maxCfs;
+}
+
 export const mariscal = {
   slug: 'rio-grande-mariscal-canyon-talley-solis',
   siteId: 'TELT2',
@@ -25,27 +54,29 @@ export const mariscal = {
   highWater: 2000,
 } as const;
 
+// The cache validator needs only the numeric limits, not the explanatory copy.
+const kountzeLimit = { siteId: '08041500', stopFeet: 10 } as const;
+const bastropLimit = { siteId: '08159200', stopFeet: 14 } as const;
+
 export const kountze = {
-  siteId: '08041500',
+  ...kountzeLimit,
   name: 'Kountze',
   url: 'https://www.nps.gov/thingstodo/paddle-village-creek.htm',
   label: 'National Park Service guidance',
-  stopFeet: 10,
   warning: 'Skip at 10 ft or higher at Kountze. Swift water can sweep boats into trees and debris.',
 } as const;
 
 export const bastrop = {
   name: 'Bastrop',
-  siteId: '08159200',
-  stopFeet: 14,
+  ...bastropLimit,
   warning: 'Skip at 14 ft or higher at Bastrop. Water overtops low banks. Check releases, debris and access even at lower levels.',
   url: 'https://water.noaa.gov/gauges/BRTT2',
   label: 'NOAA river stages',
 } as const;
 
 function legacyStage(slug?: string) {
-  if (slug === 'colorado-river-utley-bridge-fishermans-park') return bastrop;
-  if (usesKountzeStage(slug)) return kountze;
+  if (slug === 'colorado-river-utley-bridge-fishermans-park') return bastropLimit;
+  if (usesKountzeStage(slug)) return kountzeLimit;
 }
 
 export function stageLimits(slug?: string): readonly StageLimit[] {
@@ -55,7 +86,7 @@ export function stageLimits(slug?: string): readonly StageLimit[] {
 
 export function stagePolicies(slug?: string): readonly StageRule[] {
   const rule = legacyStage(slug);
-  return rule ? [rule] : reviewedStages(slug);
+  return rule ? [rule === bastropLimit ? bastrop : kountze] : reviewedStages(slug);
 }
 
 export function stagePolicy(slug?: string): StageRule | undefined {
@@ -90,13 +121,19 @@ const policies = {
     minimum: 200,
     reviewAbove: 1200,
     flood: 5000,
-    hazard:
-      'Edge Falls Road, mile 3.6. Debris can trap paddlers. Scout early. Skip if safe passage or a legal, safe carry is uncertain.',
   },
 };
 
-export function flowPolicy(slug?: string) {
+function flowLimits(slug?: string) {
   if (slug && Object.hasOwn(policies, slug)) return policies[slug as keyof typeof policies];
+}
+
+export function flowPolicy(slug?: string) {
+  const policy = flowLimits(slug);
+  if (policy) return {
+    ...policy,
+    hazard: 'Edge Falls Road, mile 3.6. Debris can trap paddlers. Scout early. Skip if safe passage or a legal, safe carry is uncertain.',
+  };
 }
 
 export function needsFlowHistory(site: string) {
@@ -114,13 +151,15 @@ export function assessmentDeadline(item: Timed) {
 
 export function flowCheckExpired(item: Timed, now: number) {
   const slug = item.river?.slug ?? item.slug;
-  if (slug === ponca.route) {
+  const extra = additionalDischarge(slug);
+  if (extra) {
     const guard = item.flowGuard;
-    if (guard?.station !== ponca.siteId || !(Date.parse(guard.validUntil) > now)) return true;
+    if (guard?.station !== extra.siteId || !(Date.parse(guard.validUntil) > now)) return true;
     if (guard.action === 'skip' || guard.action === 'incomplete') return false;
     const time = Date.parse(guard.observedAt ?? '');
-    return guard.action !== 'clear' || !Number.isFinite(guard.cfs) || guard.cfs! < 0 || guard.cfs! > ponca.maxCfs ||
-      !(time <= now && time + GAUGE_STALE_MINUTES.usgs * 60000 > now);
+    if (guard.action !== 'clear' || !Number.isFinite(guard.cfs) || guard.cfs! < 0 || exceedsDischarge(extra, guard.cfs!) ||
+      !(time <= now && time + GAUGE_STALE_MINUTES.usgs * 60000 > now)) return true;
+    if (!stageLimits(slug).length) return false;
   }
   if (slug === mariscal.slug) {
     const guard = item.flowGuard;
@@ -134,7 +173,7 @@ export function flowCheckExpired(item: Timed, now: number) {
   const rule = rules[0];
   if (rule) {
     const guard = item.flowGuard;
-    if (guard?.station !== rule.siteId || !(Date.parse(guard.validUntil) > now)) return true;
+    if (guard?.station !== (extra ?? rule).siteId || !(Date.parse(guard.validUntil) > now)) return true;
     if (guard.action === 'skip') return false;
     if (guard.action !== 'clear' || guard.stages?.length !== rules.length) return true;
     return rules.some(limit => {
@@ -154,7 +193,7 @@ export function flowCheckExpired(item: Timed, now: number) {
       guard.stages!.filter(s => s.siteId === id && Number.isFinite(s.value) && Date.parse(s.observedAt) <= now &&
         Date.parse(s.observedAt) + GAUGE_STALE_MINUTES.usgs * 60000 > now).length !== 1);
   }
-  const policy = flowPolicy(slug);
+  const policy = flowLimits(slug);
   if (!policy) return false;
   const check = item.flowGuard;
   if (!check || check.station !== policy.upstream || !(Date.parse(check.validUntil) > now)) return true;

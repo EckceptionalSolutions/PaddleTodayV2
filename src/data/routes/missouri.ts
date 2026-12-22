@@ -6798,7 +6798,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Five-mile Meramec float from the Onondaga Cave State Park canoe launch to MDC Campbell Bridge Access. Missouri State Parks and MDC document the public access pair, and the Sullivan USGS gauge supports a conservative same-day level check.",
-    "statusText": "Use the Meramec River near Sullivan gauge. Around 200 cfs is the conservative low-water floor; below that, expect shallow riffles and dragging. Rising water deserves extra caution, and MoHERP marks high and flood stages as unsuitable for casual trips.",
+    "statusText": "Use the Meramec River near Sullivan gauge. Around 200 cfs is the conservative low-water floor; below that, expect shallow riffles and dragging. Rising water deserves extra caution, and MoHERP marks high and flood stages as unsuitable for casual trips. Check stage manually at Sullivan. If the river is rising above 6 ft, skip this easy trip and confirm access with the outfitter.",
     "latitude": 38.059859,
     "longitude": -91.221584,
     "safetyProfile": {
@@ -6831,6 +6831,12 @@ export const missouriRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative add: Missouri State Parks confirms Onondaga Cave State Park has Meramec River canoe and boat access and publishes boat-launch coordinates, MDC planning material explicitly names Onondaga Cave State Park to Campbell Bridge Access as a 5-mile canoe float, MDC confirms Campbell Bridge has a concrete boat ramp, dedicated canoe launch, restroom, and parking, and USGS 07014500 is the same product-supported Sullivan gauge already used for the adjacent Meramec route. The app uses minimum-only scoring because the level source is community-calibrated rather than an official paddling band."
     },
     "evidenceNotes": [
+      {
+        "label": "NOAA outfitter guidance at Sullivan",
+        "value": "Manual check for rising water above 6 ft (USGS 07014500)",
+        "note": "NOAA reports that outfitters generally stop renting canoes and rafts when the river rises above this level. Confirm local conditions even on falling water.",
+        "sourceUrl": "https://water.noaa.gov/gauges/SLLM7"
+      },
       {
         "label": "Official route shape",
         "value": "Onondaga Cave State Park to Campbell Bridge Access, 5 miles",
@@ -6903,7 +6909,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Ten-mile middle Meramec day float from MDC Campbell Bridge Access to MDC Sappington Bridge Access. MDC documents the access chain through Blue Springs Creek, and the Sullivan USGS gauge sits at the take-out corridor.",
-    "statusText": "Use the Meramec River near Sullivan gauge. Around 200 cfs is the conservative low-water floor; below that, expect shallow riffles and dragging. Rising water deserves extra caution, and MoHERP marks high and flood stages as unsuitable for casual trips.",
+    "statusText": "Use the Meramec River near Sullivan gauge. Around 200 cfs is the conservative low-water floor; below that, expect shallow riffles and dragging. Rising water deserves extra caution, and MoHERP marks high and flood stages as unsuitable for casual trips. Check stage manually at Sullivan. If the river is rising above 6 ft, skip this easy trip and confirm access with the outfitter.",
     "latitude": 38.08113567,
     "longitude": -91.14989519,
     "safetyProfile": {
@@ -6936,6 +6942,12 @@ export const missouriRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative adjacent Meramec add: MDC planning material confirms Campbell Bridge and Sappington Bridge are public Meramec accesses with concrete ramps, dedicated canoe launches, parking, and restrooms; the same plan identifies Campbell Bridge to Blue Springs Creek as 5 miles and Blue Springs Creek to Sappington Bridge as another 5 miles; USGS 07014500 is the same product-supported Sullivan gauge already used by neighboring V2 Meramec routes; and Rivers.MOHERP showed current Sullivan data with a 200 cfs good-condition floor during review. The app uses minimum-only scoring because the level source is community-calibrated rather than an official paddling band."
     },
     "evidenceNotes": [
+      {
+        "label": "NOAA outfitter guidance at Sullivan",
+        "value": "Manual check for rising water above 6 ft (USGS 07014500)",
+        "note": "NOAA reports that outfitters generally stop renting canoes and rafts when the river rises above this level. Confirm local conditions even on falling water.",
+        "sourceUrl": "https://water.noaa.gov/gauges/SLLM7"
+      },
       {
         "label": "Official route shape",
         "value": "Campbell Bridge to Sappington Bridge, about 10 miles",
@@ -7003,7 +7015,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Short Meramec day float from MDC Sappington Bridge Access to the Meramec State Park river ramp, with bluffs, clear Ozark pools, state-managed endpoints, and the Sullivan gauge in the route corridor.",
-    "statusText": "Use the Meramec River near Sullivan gauge. Around 200 cfs is the low-water marker; below that, expect shallow riffles and dragging. Rising water deserves extra caution, and MoHERP marks high and flood stages as unsuitable for casual trips.",
+    "statusText": "Use the Meramec River near Sullivan gauge. Around 200 cfs is the low-water marker; below that, expect shallow riffles and dragging. Rising water deserves extra caution, and MoHERP marks high and flood stages as unsuitable for casual trips. Check stage manually at Sullivan. If the river is rising above 6 ft, skip this easy trip and confirm access with the outfitter.",
     "latitude": 38.157948,
     "longitude": -91.109295,
     "safetyProfile": {
@@ -7036,6 +7048,12 @@ export const missouriRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative Missouri add: MDC confirms Sappington Bridge Access as public Meramec boat/fishing access, the MDC area plan explicitly says the float from Sappington Bridge Access to Meramec State Park is 5 miles, Missouri State Parks confirms public canoe and concrete boat launches near the River Stop Store, USGS 07014500 is the live Meramec River near Sullivan gauge in this exact corridor, and Rivers.MOHERP publishes Sullivan-gauge condition ratings with multiple nearby Meramec trip logs. The app uses minimum-only scoring because the level source is community-calibrated rather than an official manager-published paddling band."
     },
     "evidenceNotes": [
+      {
+        "label": "NOAA outfitter guidance at Sullivan",
+        "value": "Manual check for rising water above 6 ft (USGS 07014500)",
+        "note": "NOAA reports that outfitters generally stop renting canoes and rafts when the river rises above this level. Confirm local conditions even on falling water.",
+        "sourceUrl": "https://water.noaa.gov/gauges/SLLM7"
+      },
       {
         "label": "Official route shape",
         "value": "Sappington Bridge Access to Meramec State Park, 5 miles",
@@ -7113,7 +7131,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "About 7 river miles from Meramec State Park's River Stop Store launch to MDC Sand Ford Access near Stanton. MDC places Sand Ford beside Meramec Caverns and about 12 river miles below Sappington Bridge; the park float is listed at 5 miles below Sappington, so this route length is derived, not surveyed. The public canoe launch near River Stop Store is open during park hours; the separate campground gravel launch is for camping patrons. Use USGS 07014500 near Sullivan as a conservative low-water check, and verify both landings and rising-water conditions before staging.",
-    "statusText": "Use the Meramec River near Sullivan gauge. Around 200 cfs is the conservative low-water floor; below that, expect shallow riffles, dragging, and a longer day. Rising water deserves extra caution, and MoHERP marks high and flood stages as unsuitable for casual trips.",
+    "statusText": "Use the Meramec River near Sullivan gauge. Around 200 cfs is the conservative low-water floor; below that, expect shallow riffles, dragging, and a longer day. Rising water deserves extra caution, and MoHERP marks high and flood stages as unsuitable for casual trips. Check stage manually at Sullivan. If the river is rising above 6 ft, skip this easy trip and confirm access with the outfitter.",
     "latitude": 38.203259,
     "longitude": -91.09888,
     "safetyProfile": {
@@ -7146,6 +7164,12 @@ export const missouriRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative adjacent Meramec add: Missouri State Parks confirms public canoe and concrete boat launches near River Stop Store, MDC confirms Sand Ford Access as a public Meramec River boat access, MDC planning material places Sand Ford about 12 miles downstream from Sappington Bridge, the existing official Sappington-to-Meramec-State-Park segment is 5 miles, and USGS 07014500 exposed same-day May 31, 2026 discharge and gage-height observations during review. The app uses minimum-only scoring because the level source is community-calibrated rather than an official manager-published paddling band, and the mileage is documented as an approximate access-to-access derivation rather than a standalone official float listing."
     },
     "evidenceNotes": [
+      {
+        "label": "NOAA outfitter guidance at Sullivan",
+        "value": "Manual check for rising water above 6 ft (USGS 07014500)",
+        "note": "NOAA reports that outfitters generally stop renting canoes and rafts when the river rises above this level. Confirm local conditions even on falling water.",
+        "sourceUrl": "https://water.noaa.gov/gauges/SLLM7"
+      },
       {
         "label": "Public put-in",
         "value": "Meramec State Park river launch",
@@ -8427,7 +8451,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Southwest Missouri",
     "summary": "Middle James River day float from MDC Delaware Town Access to MDC Shelvin Rock Access. It uses the direct Boaz USGS gauge and route-specific MoHERP evidence, with conservative low-water-only scoring.",
-    "statusText": "Use the James River near Boaz gauge. Around 275 cfs is the low-water marker for this reach; below that, expect dragging through shallow riffles and slow pools. No ideal range or high-flow limit in cfs is claimed, so treat recent rain and rising water cautiously.",
+    "statusText": "Use the James River near Boaz gauge. Around 275 cfs is the low-water marker for this reach; below that, expect dragging through shallow riffles and slow pools. No ideal range or high-flow limit in cfs is claimed, so treat recent rain and rising water cautiously. NOAA also warns of danger to canoeists at 10 ft at Boaz. Skip at that level or higher.",
     "latitude": 37.0511,
     "longitude": -93.3914,
     "safetyProfile": {
@@ -8680,7 +8704,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Southwest Missouri",
     "summary": "Short Galena-area James River float from MDC H.L. Kerr Access to MDC Ralph Cox Memorial Access near the Y-Bridge, using the direct Galena gauge as a conservative low-water check.",
-    "statusText": "Use the James River at Galena gauge. Around 200 cfs is the low-water marker; below that, expect dragging, slow pools, and exposed riffles. Paddler reports will help tune the useful range.",
+    "statusText": "Use the James River at Galena gauge. Around 200 cfs is the low-water marker; below that, expect dragging, slow pools, and exposed riffles. Paddler reports will help tune the useful range. Skip this easy trip at 7 ft or higher at Galena. The local outfitter recommends experienced floaters only at that level.",
     "latitude": 36.832233,
      "longitude": -93.446571,
      "safetyProfile": {

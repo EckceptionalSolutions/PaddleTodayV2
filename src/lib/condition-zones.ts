@@ -1,4 +1,4 @@
-import { ponca, reviewedStages } from '@paddletoday/api-contract';
+import { additionalDischarge, reviewedStages } from '@paddletoday/api-contract';
 import { discontinuedThermometers, reviewedWaterStations, unverifiedThermometers } from '../data/winter-evidence';
 
 type ConditionZoneInput = {
@@ -39,6 +39,7 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
   const source = river.gaugeSource;
   const profile = river.profile;
   const riverKey = river.riverId || river.name.trim().toLowerCase().replace(/[^a-z0-9]+/g, '-');
+  const extra = additionalDischarge(river.slug);
   const threshold = [
     profile.thresholdModel,
     profile.idealMin,
@@ -55,7 +56,7 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
     ...(profile.tooHighInclusive ? ['closed-high-v1'] : []),
     ...(profile.recommendedMaxExclusive ? ['recommended-max-v1'] : []),
     ...(profile.upperLimitSource ? [profile.upperLimitSource] : []),
-    ...(river.slug === ponca.route ? ['launch', ponca.siteId, ponca.maxCfs] : []),
+    ...(extra ? ['launch', extra.siteId, extra.maxCfs] : []),
     ...reviewedStages(river.slug).map(s => 'stage-' + s.siteId + '-' + s.stopFeet + (s.aboveOnly ? '-above' : '')),
     ...(profile.floodAtHigh ? ['flood-high-v1'] : []),
   ].map((value) => value ?? '').join(':');

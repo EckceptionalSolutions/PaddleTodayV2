@@ -1,3 +1,4 @@
+import { navajoGuide } from '../upper-water';
 import type { River } from '../../lib/types';
 import type { RouteHazard } from '@paddletoday/api-contract';
 
@@ -42,7 +43,8 @@ function makeRoute(spec: { id: string; reach: string; putIn: River['putIn']; tak
     safetyProfile: { ...common.safetyProfile, ...(spec.safetyProfile ?? {}) },
     sourceLinks: [...common.sourceLinks, ...(spec.sourceLinks ?? [])],
     summary: spec.summary,
-    statusText: `Check USGS ${spec.gauge.siteId}, release trend, weather, wind and current access notices before launch; portage all unscouted dams and fences.`,
+    statusText: `Check USGS ${spec.gauge.siteId}, release trend, weather, wind and current access notices before launch; portage all unscouted dams and fences.` +
+      (spec.id.startsWith('san-juan-river-navajo-dam-') ? ' Skip above 2,000 cfs at Archuleta on the opening leg to Blanco.' : ''),
     accessPoints: spec.accessPoints ?? [
       { ...spec.putIn!, id: `${spec.id}-put-in`, mileFromStart: 0, segmentKind: 'transition', note: spec.note },
       { ...spec.takeOut!, id: `${spec.id}-take-out`, mileFromStart: spec.miles, segmentKind: 'transition', note: 'Confirm the public water-entry edge, parking, carry, gate hours and current access status before staging.' },
@@ -61,6 +63,10 @@ function makeRoute(spec: { id: string; reach: string; putIn: River['putIn']; tak
     },
     ...(spec.consolidation ? { consolidation: spec.consolidation } : {}),
     evidenceNotes: [
+      ...(spec.id === 'san-juan-river-navajo-dam-among-waters' ? [{
+        label: navajoGuide.label, sourceUrl: navajoGuide.url, note: navajoGuide.note,
+        value: 'Skip above 2,000 cfs at Archuleta (USGS 09355500) on the opening leg.',
+      }] : []),
       { label: 'Named public access and distance', value: `${spec.reach}; ${spec.miles} miles`, note: 'Southwest Paddler lists the access coordinates and river-mile sequence; New Mexico Tourism corroborates the upper corridor as a popular relaxing float.', sourceUrl: paddlerGuide.url },
       { label: 'Scoring floor', value: '300 cfs minimum planning cue; 500 cfs target', note: 'The 300 cfs cue is reach-specific community guidance. Verify direct gauge telemetry, release trend and local conditions before travel.', sourceUrl: paddlerGuide.url },
       { label: 'Direct telemetry', value: `USGS ${spec.gauge.siteId} ${spec.gauge.siteName}`, note: 'Use the gauge nearest the selected reach and recheck current discharge and trend.', sourceUrl: spec.gauge.detailUrl },
