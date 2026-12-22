@@ -61,7 +61,9 @@ it('retains weather hazards and tells the planner that Ontario stage has no flow
   expect(JSON.stringify(result)).not.toContain('93 ft');
   expect(result.checklist.some(i => i.status === 'skip' && i.detail.includes('Storm signal is present'))).toBe(true);
   vi.stubGlobal('fetch', async () => Response.json({ generatedAt, result, snapshotStatus: 'live' }));
-  expect(await plannerConditions(14322)(ontario.slug)).toEqual({ status: 'unavailable' });
+  expect(await plannerConditions(14322)(ontario.slug)).toEqual({
+    status: 'unavailable', accessBlock: expect.stringContaining('Wait for current flow'),
+  });
 });
 
 it('requires matching stage datum, authority, metric and site and continues past context to a reviewed alias', async () => {

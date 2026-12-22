@@ -181,7 +181,7 @@ function routeFromSpec(spec: Spec): River {
       ...(routeGauge.siteId === '01197500' ? [{
         label: 'High-water caution',
         value: '1,000 cfs or more at Great Barrington',
-        note: 'The Housatonic Valley Association advises extreme caution at this level. High water can hide obstacles and carry debris. The score checks the low end only.',
+        note: 'The Housatonic Valley Association advises extreme caution at this level. High water can hide obstacles and carry debris.',
         sourceUrl: flowGuide.url,
       }] : []),
       { label: 'Scoring threshold', value: '150 cfs broad minimum planning cue', note: 'HVA’s guide cautions against paddling below 150 cfs and names Great Barrington and East Branch Coltsville gauges for reference. Use this community cue as a low-water screen only, not a guarantee of floatability or safety.', sourceUrl: flowGuide.url },

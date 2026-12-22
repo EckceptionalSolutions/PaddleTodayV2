@@ -10,7 +10,7 @@ import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
 import { UsgsQuotaDeferred } from './usgs-quota';
 import { isReviewedWaterStation, winterEnabled } from './winter-rating';
-import { ponca, flowPolicy, suwanneeLeg, stagePolicy } from '@paddletoday/api-contract';
+import { ponca, flowPolicy, suwanneeLeg, stagePolicies } from '@paddletoday/api-contract';
 import { fetchStageHistory, fetchStageSample, fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot, type WeatherRetry } from './weather';
@@ -263,7 +263,7 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false, recovery?: 
   const source = river.gaugeSource;
   const winterSource = winterEnabled(river.slug) && source.provider === 'usgs' && source.kind === 'direct';
   const policy = flowPolicy(river.slug);
-  const stage = stagePolicy(river.slug);
+  const stage = stagePolicies(river.slug);
   const leg = suwanneeLeg(river.slug);
   // Reuse the same USGS series and snapshot cache as the Ponca trips.
   const launch = river.slug === ponca.route ? getRiverBySlug('buffalo-river-ponca-kyles-landing') : undefined;
@@ -278,10 +278,10 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false, recovery?: 
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return { siteId: site, samples: [] };
     }))).then(([primary, upstream]) => ({ primary, upstream })) : undefined,
-    stage ? fetchStageHistory(stage.siteId).catch(error => {
+    stage.length ? Promise.all(stage.map(rule => fetchStageHistory(rule.siteId).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return undefined;
-    }) : leg ? Promise.all(leg.stations.map(({siteId}) => fetchStageSample(siteId).catch(error => {
+    }))).then(rows => rows.flatMap(row => row ?? [])) : leg ? Promise.all(leg.stations.map(({siteId}) => fetchStageSample(siteId).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return undefined;
     }))) : undefined,

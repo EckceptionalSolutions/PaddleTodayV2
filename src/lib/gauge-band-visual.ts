@@ -1,3 +1,4 @@
+import { upperStopLabel } from '@paddletoday/api-contract';
 import { gaugeBandDisplayLabel } from '@paddletoday/api-contract';
 import type { RiverDetailApiResult } from '@paddletoday/api-contract';
 
@@ -46,8 +47,8 @@ export function gaugeBandVisualModel(result: GaugeBandInput | null | undefined) 
       return {
         kind: 'minimum-only', currentPercent: percent(gauge.current), usableStart: start, usableWidth: percent(high) - start,
         currentLabel: format(gauge.current), statusLabel, markerTone,
-        lowLabel: 'Below minimum', targetLabel: 'Minimum ' + format(floor), highLabel: 'Skip above ' + format(high),
-        ariaLabel: 'Gauge ' + format(gauge.current) + '. ' + statusLabel + '. Minimum ' + format(floor) + '. Skip above ' + format(high) + '.',
+        lowLabel: 'Below minimum', targetLabel: 'Minimum ' + format(floor), highLabel: upperStopLabel(profile.upperLimitSource) + format(high),
+        ariaLabel: 'Gauge ' + format(gauge.current) + '. ' + statusLabel + '. Minimum ' + format(floor) + '. ' + upperStopLabel(profile.upperLimitSource) + format(high) + '.',
       };
     }
     const span = Math.max(Math.abs(gauge.current - floor), Math.abs(floor) * .5, unit === 'ft' ? 1 : 100);

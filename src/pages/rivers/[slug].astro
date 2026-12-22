@@ -1,4 +1,5 @@
 ---
+import { upperStopLabel } from '@paddletoday/api-contract';
 import { availableGpxSegments } from '../../lib/gpx-segments';
 import { loadBuildRouteGeometry } from '../../server/routes/river-geometry';
 import BaseLayout from '../../layouts/BaseLayout.astro';
@@ -1189,7 +1190,7 @@ const routeStructuredData = {
               ? `No published water-level range for this trip · ${river.gaugeSource.siteName}`
               : isMinimumOnlyRoute && hasMinimumOnlyFloor
                 ? river.profile.upperLimitSource
-                  ? `Minimum ${lowThresholdValue} · Skip above ${highThresholdValue} · ${river.gaugeSource.siteName}`
+                  ? `Minimum ${lowThresholdValue} · ${upperStopLabel(river.profile.upperLimitSource)}${highThresholdValue} · ${river.gaugeSource.siteName}`
                   : `Minimum ${lowThresholdValue} · ${river.gaugeSource.siteName}`
                 : isMinimumOnlyRoute && Number.isFinite(river.profile.tooHigh)
                   ? `Upper-flow screen ${highThresholdValue} · ${river.gaugeSource.siteName}`

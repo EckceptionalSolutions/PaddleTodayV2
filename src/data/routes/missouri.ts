@@ -3014,7 +3014,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       },
       {
@@ -3140,7 +3140,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       },
       {
@@ -3265,7 +3265,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       },
       {
@@ -3384,7 +3384,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       },
       {
@@ -3530,7 +3530,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       }
     ],
@@ -3664,7 +3664,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       }
     ],

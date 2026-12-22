@@ -1,4 +1,4 @@
-import { ponca } from '@paddletoday/api-contract';
+import { ponca, reviewedStages } from '@paddletoday/api-contract';
 import { discontinuedThermometers, reviewedWaterStations, unverifiedThermometers } from '../data/winter-evidence';
 
 type ConditionZoneInput = {
@@ -56,6 +56,7 @@ export function conditionZoneIdForRiver(river: ConditionZoneInput) {
     ...(profile.recommendedMaxExclusive ? ['recommended-max-v1'] : []),
     ...(profile.upperLimitSource ? [profile.upperLimitSource] : []),
     ...(river.slug === ponca.route ? ['launch', ponca.siteId, ponca.maxCfs] : []),
+    ...reviewedStages(river.slug).map(s => 'stage-' + s.siteId + '-' + s.stopFeet),
     ...(profile.floodAtHigh ? ['flood-high-v1'] : []),
   ].map((value) => value ?? '').join(':');
 

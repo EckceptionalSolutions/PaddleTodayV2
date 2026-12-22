@@ -1,3 +1,4 @@
+import { stopsAtLimit, upperStopLabel } from '@paddletoday/api-contract';
 import { recentLow } from './recent-gauge';
 import type { GaugeBand, GaugeReading, River, ScoreImpact } from '../types';
 import { MINIMUM_ONLY_SCORE_CAP, clamp } from './breakdown';
@@ -63,11 +64,14 @@ export function assessGauge(river: River, gauge: GaugeReading): {
     if (outsideRecommendation) return overRecommendation(recommendedLimit, 0);
     const upper = river.profile.upperLimitSource && typeof tooHigh === 'number'
       ? formatGauge(tooHigh, gauge.unit) + ' ' + gauge.unit : null;
-    if (upper && typeof tooHigh === 'number' && current > tooHigh) {
+    const source = river.profile.upperLimitSource;
+    if (upper && typeof tooHigh === 'number' && (stopsAtLimit(source) ? current >= tooHigh : current > tooHigh)) {
       const reason = river.profile.upperLimitSource === 'nps-unsafe'
         ? 'The National Park Service considers flows above ' + upper + ' unsafe at this station.'
-        : 'Above the American Whitewater runnable range ending at ' + upper + '.';
-      return { points: 0, impact: 'negative', band: 'too-high', detail: 'Skip this trip. ' + reason, bandDetail: reason };
+        : source === 'aw-runnable'
+          ? 'Above the American Whitewater runnable range ending at ' + upper + '.'
+          : upperStopLabel(source) + upper + '.';
+      return { points: 0, impact: 'negative', band: 'too-high', detail: reason.startsWith('Skip') ? reason : 'Skip this trip. ' + reason, bandDetail: reason };
     }
     const minimum = typeof tooLow === 'number' ? tooLow : idealMin;
     if (typeof minimum !== 'number') {
@@ -98,7 +102,7 @@ export function assessGauge(river: River, gauge: GaugeReading): {
       points: 45 + marginBonus,
       impact: 'warning',
       detail: upper
-        ? 'Minimum met. Skip above ' + upper + '. Check local conditions and skill requirements even below this limit.'
+        ? 'Minimum met. ' + upperStopLabel(source) + upper + '. Dangerous conditions can begin much earlier.'
         : recommendedLimit !== null
           ? 'Above the estimated low-water mark and below the park limit. Check dam releases and the current trend.'
           : `Above the known low-water mark of ${formatGauge(minimum, gauge.unit)} ${gauge.unit}, but there is not enough guidance yet to say what the upper end should be for this reach.`,

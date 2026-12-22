@@ -757,7 +757,7 @@ export interface RiverDetailApiResult {
       idealMax?: number;
       tooLow?: number;
       tooHigh?: number;
-      upperLimitSource?: 'nps-unsafe' | 'aw-runnable';
+      upperLimitSource?: 'nps-unsafe' | 'aw-runnable' | 'guide-at' | 'guide-above' | 'flood-stage';
       difficulty: 'easy' | 'moderate' | 'hard';
     };
     putIn?: RiverAccessPoint;

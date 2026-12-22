@@ -1,3 +1,5 @@
+import { reviewedStages, stageSites, type StageRule } from './upper-stages';
+export { floodSource, reviewedStages, type StageRule } from './upper-stages';
 import { suwanneeLeg, type StageSample } from './suwannee';
 
 export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360, nwps: 180 } as const;
@@ -41,9 +43,18 @@ export const bastrop = {
   label: 'NOAA river stages',
 } as const;
 
-export function stagePolicy(slug?: string) {
-  if (slug === 'colorado-river-utley-bridge-fishermans-park') return bastrop;
-  if (usesKountzeStage(slug)) return kountze;
+export function stagePolicies(slug?: string): readonly StageRule[] {
+  if (slug === 'colorado-river-utley-bridge-fishermans-park') return [bastrop];
+  if (usesKountzeStage(slug)) return [kountze];
+  return reviewedStages(slug);
+}
+
+export function stagePolicy(slug?: string): StageRule | undefined {
+  return stagePolicies(slug)[0];
+}
+
+export function needsStageHistory(siteId: string) {
+  return siteId === kountze.siteId || siteId === bastrop.siteId || stageSites.has(siteId);
 }
 
 const villageTrips = new Set([
@@ -115,10 +126,14 @@ export function flowCheckExpired(item: Timed, now: number) {
     const guard = item.flowGuard;
     if (guard?.station !== rule.siteId || !(Date.parse(guard.validUntil) > now)) return true;
     if (guard.action === 'skip') return false;
-    const stage = guard.stages?.[0];
-    return guard.action !== 'clear' || guard.stages?.length !== 1 || stage?.siteId !== rule.siteId ||
-      !Number.isFinite(stage.value) || stage.value < 0 || stage.value >= rule.stopFeet ||
-      !(Date.parse(stage.observedAt) <= now && Date.parse(stage.observedAt) + GAUGE_STALE_MINUTES.usgs * 60000 > now);
+    const rules = stagePolicies(slug);
+    if (guard.action !== 'clear' || guard.stages?.length !== rules.length) return true;
+    return rules.some(({ siteId, stopFeet }) => {
+      const stage = guard.stages?.find(sample => sample.siteId === siteId);
+      const time = Date.parse(stage?.observedAt ?? '');
+      return !stage || !Number.isFinite(stage.value) || stage.value < 0 || stage.value >= stopFeet ||
+        !(time <= now && time + GAUGE_STALE_MINUTES.usgs * 60000 > now);
+    });
   }
   const leg = suwanneeLeg(slug);
   if (leg) {
@@ -141,4 +156,13 @@ export function flowCheckExpired(item: Timed, now: number) {
     check.cfs! < 0 ||
     !(Date.parse(check.observedAt ?? '') <= now)
   );
+}
+
+export function stopsAtLimit(source?: string) {
+  return source === 'guide-at' || source === 'flood-stage';
+}
+
+export function upperStopLabel(source?: string) {
+  if (source === 'flood-stage') return 'Skip at flood stage of ';
+  return stopsAtLimit(source) ? 'Skip at or above ' : 'Skip above ';
 }

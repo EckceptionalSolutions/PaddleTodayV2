@@ -124,7 +124,7 @@ export interface RiverScoringProfile {
   /** The station reports flood conditions at or above tooHigh, even on floor-only profiles. */
   floodAtHigh?: boolean;
   /** Skip strictly above tooHigh without inferring a preferred band or a legal closure. */
-  upperLimitSource?: 'nps-unsafe' | 'aw-runnable';
+  upperLimitSource?: 'nps-unsafe' | 'aw-runnable' | 'guide-at' | 'guide-above' | 'flood-stage';
   thresholdSource: SourceLink;
   thresholdSourceStrength: SourceStrength;
   rainfallSensitivity: RainfallSensitivity;
