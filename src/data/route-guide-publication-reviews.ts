@@ -29,6 +29,87 @@ const contoocookGuide = {
 
 export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] = [
   {
+    riverId: 'south-fork-eel-river-california', mode: 'reach-guides', reviewedOn: '2026-12-22',
+    rationale: 'The two canoe trips share Williams Grove. The longer combined itinerary would repeat both shuttles.',
+    retainedGuides: ['south-fork-eel-river-lansdale-williams', 'south-fork-eel-river-williams-leatherwood'], hubOptions: [],
+    guide: {
+      title: 'Choose a South Fork Eel trip at Williams Grove',
+      introduction: 'Williams Grove can be the finish of a shorter float or the start of a longer one. Check the Miranda gauge and ask about fresh wood before carrying boats to the water.',
+      decisions: [{
+        heading: 'Finish in the redwoods for a shorter day',
+        text: 'Stage at the Williams Grove day lot and walk to the beach to identify the right bank from the river. Start at Lansdale Bar for just over five miles of bends.',
+        source: { label: 'California State Parks boating guidance', url: 'https://www.parks.ca.gov/?page_id=28279' },
+        route: { label: 'Lansdale Bar to Williams Grove', slug: 'south-fork-eel-river-lansdale-williams' },
+      }, {
+        heading: 'Allow more time for the pools toward Weott',
+        text: 'Walk the gravel at Leatherwood before launching at Williams Grove. A headwind in the open pools can stretch this eight-mile canoe trip well into the afternoon.',
+        source: { label: 'North Coast Journal canoe itinerary', url: 'https://www.northcoastjournal.com/life-outdoors/forest-from-the-water-10085161/' },
+        route: { label: 'Williams Grove to Leatherwood Bar', slug: 'south-fork-eel-river-williams-leatherwood' },
+      }],
+    },
+  },
+  {
+    riverId: 'east-fork-lewis-river-washington', mode: 'reach-guides', reviewedOn: '2026-12-22',
+    rationale: 'The short tidal reach starts at La Center, downstream of the Lewisville riffles and Daybreak launch.',
+    retainedGuides: ['east-fork-lewis-river-la-center-paradise-point'], hubOptions: [],
+    guide: {
+      title: 'Check the shore at Paradise Point before paddling from La Center',
+      introduction: 'The Heisson gauge measures the East Fork upstream. The depth at the two shore launches also depends on the tide and backwater from downstream.',
+      decisions: [{
+        heading: 'Choose a landing window with firm footing',
+        text: 'Walk the state park beach first. Look for mud and check how far the water may recede before you arrive. Leave time to paddle against the current from Timmen’s Landing.',
+        source: { label: 'Estuary Partnership launch notes', url: 'https://www.estuarypartnership.org/locations/launch-point/paradise-point-state-park' },
+        route: { label: 'La Center to Paradise Point', slug: 'east-fork-lewis-river-la-center-paradise-point' },
+      }],
+    },
+  },
+  {
+    riverId: 'rogue-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-22',
+    rationale: 'Four ramp pairs offer different shuttles through town, past the Applegate, around Finley Bend and through Brushy Chutes.',
+    retainedGuides: ['rogue-river-riverside-schroeder', 'rogue-river-schroeder-whitehorse',
+      'rogue-river-whitehorse-griffin', 'rogue-river-griffin-robertson'], hubOptions: [],
+    guide: {
+      title: 'Choose a Rogue River day float near Grants Pass',
+      introduction: 'Find the take-out before you put in. Several trips finish on the opposite bank, and the road crossings are farther apart than the boat ramps.',
+      decisions: [{
+        heading: 'Keep the shuttle in town',
+        text: 'Use the city ramp at Riverside Park for a three-mile trip. Check the riffle at the Schroeder landing and watch for wakes through town.',
+        source: { label: 'Grants Pass Riverside Park', url: 'https://grantspassoregon.gov/1732/Riverside-Park' },
+        route: { label: 'Riverside to Schroeder', slug: 'rogue-river-riverside-schroeder' },
+      }, {
+        heading: 'Check the Applegate before leaving Schroeder',
+        text: 'The Applegate joins from the left below the Grants Pass gauge. Look for debris and extra current at Whitehorse when you leave the pickup vehicle there.',
+        source: { label: 'Rogue float guide, Grants Pass', url: 'https://oregonriverrunners.org/pdf/Rogue-River-Float-Guide.pdf#page=20' },
+        route: { label: 'Schroeder to Whitehorse', slug: 'rogue-river-schroeder-whitehorse' },
+      }, {
+        heading: 'Inspect the first riffle from Whitehorse',
+        text: 'Start here for the bends toward Matson Park. Check the riffle before unloading and identify Griffin on the left across from Ferry Park.',
+        source: { label: 'Rogue float guide, Whitehorse Riffle', url: 'https://oregonriverrunners.org/pdf/Rogue-River-Float-Guide.pdf#page=21' },
+        route: { label: 'Whitehorse to Griffin', slug: 'rogue-river-whitehorse-griffin' },
+      }, {
+        heading: 'Finish above Robertson Bridge',
+        text: 'From Griffin, leave time to look for wood at the island at Brushy Chutes. Pick out the right-bank ramp above the bridge before launching.',
+        source: { label: 'Rogue float guide, Brushy Chutes', url: 'https://oregonriverrunners.org/pdf/Rogue-River-Float-Guide.pdf#page=21' },
+        route: { label: 'Griffin to Robertson Bridge', slug: 'rogue-river-griffin-robertson' },
+      }],
+    },
+  },
+  {
+    riverId: 'umpqua-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-22',
+    rationale: 'The creek launch and Osprey exit bound a full day within the longer River Forks guide reach. The shoreline advisory applies even at favorable flow.',
+    retainedGuides: ['umpqua-river-umpqua-landing-osprey'], hubOptions: [],
+    guide: {
+      title: 'Prepare for a full day on the Umpqua to Osprey',
+      introduction: 'Scout the ramp off Tyee Road, then check the creek mouth at Umpqua Landing. Allow six to nine hours on the water and extra time to scout riffles.',
+      decisions: [{
+        heading: 'Check the permanent health advisory before packing',
+        text: 'Avoid bedrock pools along the banks, keep pets away from the water and bring drinking water. Skip the trip if you see a bloom.',
+        source: { label: 'Oregon Health Authority algae advisories', url: 'https://www.oregon.gov/oha/ph/healthyenvironments/recreation/harmfulalgaeblooms/pages/blue-greenalgaeadvisories.aspx' },
+        route: { label: 'Umpqua Landing to Osprey', slug: 'umpqua-river-umpqua-landing-osprey' },
+      }],
+    },
+  },
+  {
     riverId: 'north-santiam-river-oregon', mode: 'reach-guides', reviewedOn: '2026-12-21',
     rationale: 'Hess Road divides a short Stayton trip from a longer leg with a gated exit. The club itinerary combines both legs.',
     retainedGuides: ['north-santiam-river-stayton-buell-miller', 'north-santiam-river-buell-miller-greens'], hubOptions: [],
