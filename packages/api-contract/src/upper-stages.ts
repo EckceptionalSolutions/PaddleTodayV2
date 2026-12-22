@@ -87,8 +87,13 @@ const stations: Station[] = [
   ['05355024', 897, false, [
     'cannon-river-faribault-dundas',
   ]],
-  ['04086600', 11, false, [
+  ['03339500', 5, false, [
+    'sugar-creek-deers-mill-cox-ford',
+  ]],
+  ['04086600', 7.5, true, [
     'milwaukee-river-lime-kiln-village-park',
+  ]],
+  ['04086600', 11, false, [
     'milwaukee-river-waubedonia-veterans',
   ]],
   ['05382325', 8.5, false, [
@@ -183,7 +188,7 @@ const stations: Station[] = [
   ['07052250', 10, false, [
     'james-river-delaware-town-shelvin-rock',
   ]],
-  ['07052500', 15, false, [
+  ['07052500', 7, false, [
     'james-river-hl-kerr-ralph-cox',
   ]],
   ['06934000', 20, false, [
@@ -338,6 +343,16 @@ export function floodSource(lid: string) {
 }
 
 function stageSource(id: string) {
+  if (id === 'SUGAR') return {
+    label: 'Friends of Sugar Creek',
+    url: 'https://friendsofsugarcreek.org/news-%26-info',
+    warning: 'Local guidance reserves 5 to 6 ft for experienced paddlers and warns against paddling above 6 ft. This easy trip stops at 5 ft.',
+  };
+  if (id === 'JAMM7') return {
+    ...floodSource(id),
+    label: 'NOAA canoe warning and flood stage',
+    warning: 'NOAA warns that flows may endanger canoeists at this level. Check the Shelvin Rock landing even at lower levels.',
+  };
   if (id === 'NPS') return {
     url: 'https://home.nps.gov/ozar/planyourvisit/levels.htm',
     label: 'National Park Service closure level',
@@ -358,8 +373,18 @@ const canoeGuide = {
   url: 'https://canoedraft.shaw-weil.com/gauge/',
   warning: 'Historic canoeing maximum. Check current hazards and access locally.',
 };
-function paddlingStage(siteId: string) {
+function paddlingStage(siteId: string, stopFeet: number) {
   switch (siteId) {
+    case '04086600': return stopFeet === 7.5 ? {
+      label: 'Treasures of Oz, route M-11',
+      url: 'https://treasuresofoz.org/catalog/item/13-canoeing-kayaking-routes/42-route-m-11-milwaukee-river-grafton-to-mequon',
+      warning: 'Above 7.5 ft the opening stretch from Lime Kiln Park to Garrison Glen is for experienced paddlers only. Check the dells and island split.',
+    } : undefined;
+    case '07052500': return {
+      label: 'James River Outfitters, Galena',
+      url: 'https://jamesriveroutfitters.com/james-river-water-levels-explained/',
+      warning: 'Local guidance reserves 7 to 8 ft for experienced floaters and stops rentals above 8 ft. This easy trip stops at 7 ft.',
+    };
     case '07071500': return {
       label: 'Missouri Scenic Rivers',
       url: 'https://missouriscenicrivers.com/eleven-point-river-levels',
@@ -395,7 +420,8 @@ const stationInfo: Record<string, [name: string, authorityOrNwsId: string, flood
   '04073500': ['Fox River (North) at Berlin', 'BERW3'],
   '05387500': ['Upper Iowa River at Decorah', 'DEHI4'],
   '05355024': ['Cannon River at Northfield', 'NRFM5'],
-  '04086600': ['Milwaukee River near Cedarburg', 'CEDW3'],
+  '03339500': ['Sugar Creek at Crawfordsville', 'SUGAR'],
+  '04086600': ['Milwaukee River near Cedarburg', 'CEDW3', 11],
   '05382325': ['La Crosse River at Sparta', 'SPAW3'],
   '05412020': ['Turkey River at Elkader', 'EKDI4'],
   '05412500': ['Turkey River at Garber', 'GRBI4'],
@@ -410,7 +436,7 @@ const stationInfo: Record<string, [name: string, authorityOrNwsId: string, flood
   '06930000': ['Big Piney near Edgar Springs', 'PINM7'],
   '07050700': ['James River (MO) near Springfield', 'SGFM7'],
   '07052250': ['James River (MO) near Boaz', 'JAMM7'],
-  '07052500': ['James River (MO) at Galena', 'GLNM7'],
+  '07052500': ['James River (MO) at Galena', 'GLNM7', 15],
   '06934000': ['Gasconade River near Rich Fountain', 'RIFM7'],
   '07187000': ['Shoal Creek (MO) near Joplin', 'JOPM7'],
   '06431500': ['Spearfish Creek at Spearfish', 'SFHS2'],
@@ -472,8 +498,10 @@ export function reviewedLimits(slug?: string): readonly StageLimit[] {
 
 export function reviewedStages(slug?: string): readonly StageRule[] {
   return reviewedLimits(slug).map(({ siteId, stopFeet, aboveOnly }) => {
-    const [name, id, floodFeet] = stationInfo[siteId];
-    const paddle = paddlingStage(siteId);
+    const [name, id, flood] = stationInfo[siteId];
+    // Some trips at Cedarburg only have a flood rule.
+    const floodFeet = flood === stopFeet ? undefined : flood;
+    const paddle = paddlingStage(siteId, stopFeet);
     if (Boolean(paddle) !== Boolean(floodFeet) || (floodFeet && stopFeet >= floodFeet)) {
       throw new Error('Review stage and flood sources at ' + siteId);
     }

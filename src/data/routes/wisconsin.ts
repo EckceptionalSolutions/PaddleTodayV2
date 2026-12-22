@@ -5015,7 +5015,7 @@ export const wisconsinRoutes: River[] = [
     "state": "Wisconsin",
     "region": "Southeast Wisconsin",
     "summary": "Grafton-to-Thiensville Milwaukee run with a livelier opening than most easy river shuttles. The main decision is still water level first, but this route also deserves an honest skill check because the opening island split and Class I ledge are not beginner-flatwater features.",
-    "statusText": "Around 260 cfs at Cedarburg is the low-water marker for this route. That level is route-specific and usable, but there is not enough published guidance yet to name a full ideal range for Lime Kiln to Thiensville.",
+    "statusText": "Around 260 cfs at Cedarburg is the low-water marker for this route. Skip above 7.5 ft at Cedarburg. The opening miles through Garrison Glen are for experienced paddlers above this stage.",
     "latitude": 43.30534,
     "longitude": -87.95358,
     "gaugeSource": {
