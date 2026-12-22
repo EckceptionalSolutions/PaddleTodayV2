@@ -6,14 +6,14 @@ import { getApprovedRoutePhotos } from '../data/route-gallery';
 const routeBySlug = (slug: string) => routeInventory.find((route) => route.slug === slug);
 
 describe('Virginia corridor-first expansion', () => {
-  it('publishes the Maury route with official minimum-only stage guidance', () => {
+  it('keeps the Maury minimum and stops at Buena Vista flood stage', () => {
     const route = routeBySlug('maury-river-glen-maury-locher');
 
     expect(route?.state).toBe('Virginia');
     expect(route?.scoreEligibility).toBe('scored');
     expect(route?.gaugeSource).toMatchObject({ provider: 'usgs', siteId: '02024000', metric: 'gage_height_ft', kind: 'direct' });
     expect(route?.profile).toMatchObject({ thresholdModel: 'minimum-only', tooLow: 2 });
-    expect(route?.profile.tooHigh).toBeUndefined();
+    expect(route?.profile).toMatchObject({ tooHigh: 17, upperLimitSource: 'flood-stage' });
   });
 
   it('publishes Austinville to Foster Falls with direct flow and bounded guidance', () => {

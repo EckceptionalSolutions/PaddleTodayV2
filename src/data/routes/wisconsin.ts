@@ -16352,7 +16352,7 @@ export const wisconsinRoutes: River[] = [
     "state": "Wisconsin",
     "region": "Southern Wisconsin",
     "summary": "Long upper-Rock water-trail day below downtown Watertown, using the Willow Street / Front Street launch corridor and finishing at Jefferson County Rock River Park near Johnson Creek.",
-    "statusText": "Use USGS 05425500 Rock River at Watertown. Treat the Miles Paddled 182 cfs trip level as a conservative minimum-only floor; no ideal range or high-water cutoff is inferred.",
+    "statusText": "Use USGS 05425500 Rock River at Watertown. Treat the Miles Paddled 182 cfs trip level as a conservative minimum-only floor; no ideal range or high-flow limit in cfs is inferred.",
     "latitude": 43.18576,
     "longitude": -88.70475,
     "gaugeSource": {
@@ -18901,7 +18901,7 @@ export const wisconsinRoutes: River[] = [
       }
     ],
     "evidenceNotes": [
-      {"label": "High-water estimate", "value": "1,401 cfs and above may be too high", "note": "Wisconsin River Trips gives this caution for the Milford gauge. The score checks only the low end.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/crawfish-river/goat-island"},
+      {"label": "High-water estimate", "value": "1,401 cfs and above may be too high", "note": "Wisconsin River Trips gives this caution for the Milford gauge.", "sourceUrl": "https://www.wisconsinrivertrips.com/segments/crawfish-river/goat-island"},
       {
         "label": "Exact route",
         "value": "County Road I to County Road G, 6.75 mi",
@@ -21761,7 +21761,7 @@ export const wisconsinRoutes: River[] = [
     "region": "Southern Wisconsin",
     "routeType": "recreational",
     "summary": "Short, fast-moving Rock River reach from the public Centerway Dam portage launch through Janesville's riverfront to the Afton Road Boat Launch.",
-    "statusText": "Use USGS 05430500 Rock River at Afton. Wisconsin River Trips documented a 2,350-cfs / 5.04-ft trip level; treat that as a conservative minimum-only reference, and do not launch when the gauge-linked Rock County slow-no-wake rule is active above 6.5 ft.",
+    "statusText": "Use USGS 05430500 at Afton. Check for at least 1,200 cfs and skip above 1,800 cfs. Avoid strong current, rising water and the Rock County slow-no-wake restriction above 6.5 ft.",
     "latitude": 42.685,
     "longitude": -89.0255556,
     "gaugeSource": {
@@ -21795,19 +21795,19 @@ export const wisconsinRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
-      "tooLow": 2350,
+      "tooLow": 1200,
       "thresholdSource": {
-        "label": "Wisconsin River Trips Janesville Rock River gauge observation",
+        "label": "Wisconsin River Trips Janesville Rock River flow estimates",
         "url": "https://www.wisconsinrivertrips.com/segments/rock-river/janesville",
         "provider": "wisconsin_river_trips"
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
       "seasonMonths": monthsInRange(4, 10),
-      "seasonNotes": "Spring through fall is practical. The route source's 2,350-cfs observation is used conservatively as a minimum-only reference; rising water, heavy rain, bridge current, and the Rock County 6.5-ft slow-no-wake rule require a no-launch decision.",
+      "seasonNotes": "Spring through fall is practical. Skip with rising water, heavy rain, strong bridge current or a local slow-no-wake restriction.",
       "difficulty": "moderate",
       "difficultyNotes": "Only 2.9 miles, but fast current below the dam, bridge-pillar hazards, strainers, industrial shoreline, and limited bailout choices make this unsuitable for an unprepared beginner.",
-      "confidenceNotes": "Confidence is sufficient for a conservative scored add: Rock County's official access inventory names and locates the Centerway Dam portage and Afton Road Boat Launch; Wisconsin River Trips documents the exact 2.9-mile route, public portage launch, Afton finish, fast-current hazards, and a 2,350-cfs / 5.04-ft trip observation; USGS provides the direct live Afton gauge. The threshold remains minimum-only and community-sourced rather than a complete official ladder."
+      "confidenceNotes": "Rock County identifies the two accesses. Wisconsin River Trips gives estimates at Afton and reports dangerously fast current at 2,350 cfs. Verify flow, bank conditions and restrictions locally."
     },
     "accessPoints": [
       {
@@ -21843,9 +21843,9 @@ export const wisconsinRoutes: River[] = [
         "sourceUrl": "https://www.co.rock.wi.us/home/showpublisheddocument/278/637756795587170000"
       },
       {
-        "label": "Minimum-only gauge reference",
-        "value": "2,350 cfs / 5.04 ft observation",
-        "note": "Wisconsin River Trips records the trip at 2,350 cfs / 5.04 ft and describes the current as fast; PaddleToday uses this as a conservative minimum-only reference, not an ideal range.",
+        "label": "Wisconsin River Trips gauge estimates",
+        "value": "1,200 cfs minimum at Afton",
+        "note": "The author estimates possible wading below this level. Expect pushier current above 1,500 cfs. The reported 2,350 cfs trip was for experts.",
         "sourceUrl": "https://www.wisconsinrivertrips.com/segments/rock-river/janesville"
       },
       {

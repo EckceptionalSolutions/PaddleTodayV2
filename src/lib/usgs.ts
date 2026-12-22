@@ -1,4 +1,4 @@
-import { bastrop, kountze, needsFlowHistory } from '@paddletoday/api-contract';
+import { needsStageHistory, needsFlowHistory } from '@paddletoday/api-contract';
 import { gaugeHistory } from './scoring/recent-gauge';
 import { fetchJson, UpstreamRateLimitError } from './http';
 import { UsgsQuotaDeferred, usgsRetryDelayMs } from './usgs-quota';
@@ -243,7 +243,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
 
   return new Map(siteIds.map(siteId => [siteId, {
     ...toSiteReadings(sites.get(siteId) ?? new Map(), needsFlowHistory(siteId) && !conflicts.has(siteId),
-      (siteId === kountze.siteId || siteId === bastrop.siteId) && !stageConflicts.has(siteId)), iceTime: latestIce.get(siteId),
+      needsStageHistory(siteId) && !stageConflicts.has(siteId)), iceTime: latestIce.get(siteId),
   }]));
 }
 

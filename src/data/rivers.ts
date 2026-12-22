@@ -1,3 +1,4 @@
+import { applyUpperWaterReview } from './upper-water';
 import type { River } from '../lib/types';
 import { enforceHighConsequencePlanning, isPublicRoute, isScoreEligible } from './route-publication';
 import { hasStandaloneRoutePage, isHubOverviewOnlyRoute } from './route-page-consolidations';
@@ -2392,7 +2393,7 @@ const routeOrder = [
 export const routeInventory: River[] = routeOrder.map((slug) => {
   const route = routeBySlug.get(slug);
   if (!route) throw new Error(`Missing state-scoped route data for ${slug}.`);
-  return route;
+  return applyUpperWaterReview(route);
 });
 
 // Direct-gauge routes are score-eligible. Proxy-gauge routes remain public as

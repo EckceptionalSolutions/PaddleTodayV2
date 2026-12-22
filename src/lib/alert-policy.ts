@@ -46,8 +46,8 @@ export function currentCallBlocker(
 ): AlertSnapshotIneligibility | null {
   const access = routeAccessBlocker(result.river?.slug, now.getTime());
   if (access) return access;
-  if (flowCheckExpired(result, now.getTime())) return 'stale_snapshot';
   if (result.gaugeContext) return 'unscored_gauge';
+  if (flowCheckExpired(result, now.getTime())) return 'stale_snapshot';
   if (result.river?.scoreEligibility === 'planning') return 'planning';
   if (result.winter?.exclude) return 'winter_excluded';
   if (result.winterValidUntil != null && !(Date.parse(result.winterValidUntil) > now.getTime())) return 'winter_expired';

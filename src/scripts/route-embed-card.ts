@@ -98,14 +98,14 @@ if (card) {
     const stageRule = stagePolicy(slug);
     if (stageRule) {
       const guard = last?.result.flowGuard;
-      const stage = guard?.stages?.[0];
+      const stage = guard?.stages?.find(s => s.siteId === stageRule.siteId);
       const current = last && !failed && last.snapshotStatus !== 'stale' &&
         !flowCheckExpired(last.result, Date.now());
       const time = embedDateTime(stage?.observedAt, forecast.reference, forecast.timeZone);
       set('[data-river-stage]', current && stage && time
         ? stage.value.toFixed(2) + ' ft at ' + time.timeLabel + ' ' + time.zoneLabel +
           (guard?.action === 'skip' && stage.value < stageRule.stopFeet ? ' · ' + guard.reason : '')
-        : 'Wait for current water levels before planning a trip.');
+        : current && guard?.action === 'skip' ? guard.reason : 'Wait for current water levels before planning a trip.');
     }
     const leg = suwanneeLeg(slug);
     if (leg) {

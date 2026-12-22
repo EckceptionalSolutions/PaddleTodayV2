@@ -6275,7 +6275,7 @@ export const texasRoutes: River[] = [
       "confidenceNotes": "TPWD publishes Cupgrass coordinates and the 9.3-mile distance to South Llano River State Park, but current public access is unresolved: the individual access page lists a lease term ending August 31, 2026, while TPWD's leased-access index still lists Cupgrass. Confirm the lease and launch are active before planning. USGS 08149900 provides direct gauge data; the 65 cfs floor remains community-sourced planning guidance, not a TPWD safety limit."
     },
     "evidenceNotes": [
-      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. The score checks only the minimum. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
+      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
       {
         "label": "Published flow guidance",
         "value": "65 cfs minimum; 100-500 cfs broader ideal",
@@ -6393,7 +6393,7 @@ export const texasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative add: TPWD publishes the state-park and Flatrock coordinates, the 4.7-mile subsegment length, and the safety note that paddlers must exit and portage around the damaged bridge area. Same-day direct USGS Water Services returned 51.6 cfs and 2.14 ft on July 11, 2026, while the numeric flow ladder remains community-sourced rather than manager-published, so the route keeps a minimum-only model."
     },
     "evidenceNotes": [
-      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. The score checks only the minimum. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
+      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
       {
         "label": "Published flow guidance",
         "value": "65 cfs minimum; 100-500 cfs broader ideal",
@@ -6483,7 +6483,7 @@ export const texasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative add: TPWD publishes the exact Flatrock and Junction City Park coordinates, the 1.6-mile split distance, and the route-level cautions about snags, private property, and dangerous high water. Same-day direct USGS Water Services returned 51.6 cfs and 2.14 ft on July 11, 2026, while the numeric floor remains community-sourced rather than agency-published."
     },
     "evidenceNotes": [
-      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. The score checks only the minimum. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
+      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
       {
         "label": "Published flow guidance",
         "value": "65 cfs minimum; 100-500 cfs broader ideal",
@@ -6573,7 +6573,7 @@ export const texasRoutes: River[] = [
       "confidenceNotes": "Confidence is good for a conservative add: TPWD publishes South Llano River State Park and Junction City Park as the full 6.3-mile paddling trail, gives exact coordinates for both endpoints, and requires a source-backed portage around the damaged bridge in the park. Same-day direct USGS data was available at the Flat Rock Lane gauge, but the numeric flow ladder remains community-sourced, so the route keeps a minimum-only model."
     },
     "evidenceNotes": [
-      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. The score checks only the minimum. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
+      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
       {
         "label": "Published flow guidance",
         "value": "65 cfs minimum; 100-500 cfs broader ideal",
@@ -6664,7 +6664,7 @@ export const texasRoutes: River[] = [
       "confidenceNotes": "TPWD publishes Cupgrass to South Llano River State Park as about 9.3 miles and the state-park-to-Junction trail as 6.3 miles, and documents the required bridge portage. Current public access at Cupgrass is unresolved: its individual access page lists a lease term ending August 31, 2026, while TPWD's leased-access index still lists the site. Confirm the lease and launch are active before planning. The 65 cfs floor remains community-sourced planning guidance, not a safety limit."
     },
     "evidenceNotes": [
-      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. The score checks only the minimum. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
+      {"label": "Published upper flow reference", "value": "5,000 cfs for the South Llano", "note": "Texas Rivers Protection Association lists a river-wide maximum and links to USGS 08149900. Check current at crossings and local park restrictions.", "sourceUrl": "https://txrivers.org/discover-texas-rivers/south-llano/"},
       {
         "label": "Published flow guidance",
         "value": "65 cfs minimum; 100-500 cfs broader ideal",

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { ponca, flowCheckExpired, suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
+import { reviewedStages, stopsAtLimit, upperStopLabel, ponca, flowCheckExpired, suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
 import { listScoredRivers } from '../rivers';
 import { gaugeBandVisualModel } from '../gauge-band-visual';
 import { rivers } from '../../data/rivers';
@@ -359,7 +359,9 @@ it.each(bounded.map(r => [r.slug, r] as const))('checks upper and lower limits w
       dischargeNow: unit === 'cfs' ? value : null, gaugeHeightNow: unit === 'ft' ? value : null },
   });
   expect(check(trip.profile.tooLow! - step).gaugeBand).toBe('too-low');
-  for (const value of [high - step, high]) {
+  const inclusive = stopsAtLimit(trip.profile.upperLimitSource);
+  if (inclusive) expect(check(high).readiness.status).toBe('skip');
+  for (const value of inclusive ? [high - step] : [high - step, high]) {
     const result = check(value);
     expect(result.gaugeBand).toBe('minimum-met');
     expect(result.score).toBeLessThanOrEqual(74);
@@ -372,7 +374,7 @@ it.each(bounded.map(r => [r.slug, r] as const))('checks upper and lower limits w
   expect(result.score).toBeLessThanOrEqual(49);
   expect(result.outlooks.every(o => o.score == null)).toBe(true);
   const visual = gaugeBandVisualModel(serializeDetailResult(result))!;
-  expect(visual.highLabel).toBe('Skip above ' + high.toLocaleString('en-US') + ' ' + unit);
+  expect(visual.highLabel).toBe(upperStopLabel(trip.profile.upperLimitSource) + high.toLocaleString('en-US') + ' ' + unit);
   expect(visual.currentPercent).toBeGreaterThan(visual.usableStart + visual.usableWidth);
 });
 
@@ -456,4 +458,54 @@ it('checks Wilbarger discharge and independent Bastrop stage, leaving adjacent t
   for (const other of rivers.filter(r => r.gaugeSource.siteId === '08159200' && r !== trip)) {
     expect(run(stageHistoryInput(other, 15, 1750)).flowGuard).toBeUndefined();
   }
+});
+
+const withStages = listScoredRivers().filter(trip => reviewedStages(trip.slug).length);
+it('keeps separate flood, guide and stage stops tied to reviewed routes', () => {
+  expect(bounded.filter(r => r.profile.upperLimitSource === 'flood-stage')).toHaveLength(27);
+  expect(bounded.filter(r => r.profile.upperLimitSource?.startsWith('guide-'))).toHaveLength(20);
+  expect(withStages).toHaveLength(132);
+  expect(bounded.find(r => r.slug === 'rock-river-centerway-afton')?.profile).toMatchObject({
+    tooLow: 1200, tooHigh: 1800, upperLimitSource: 'guide-above',
+  });
+  expect(stopsAtLimit('guide-at')).toBe(true);
+  expect(stopsAtLimit('flood-stage')).toBe(true);
+  expect(stopsAtLimit('guide-above')).toBe(false);
+});
+
+it.each(withStages.map(r => [r.slug, r] as const))('requires each stage for %s', (slug, route) => {
+  const rules = reviewedStages(slug);
+  expect(route.gaugeSource).toMatchObject({ siteId: rules[0].siteId, unit: 'cfs', kind: 'direct' });
+  expect(route.profile.tooHigh).toBeUndefined();
+  const input = stageHistoryInput(route, rules[0].stopFeet - .01, route.profile.tooLow! + 1);
+  const samples = rules.flatMap(rule => input.stageEvidence.map(sample => ({
+    ...sample, value: rule.stopFeet - .01, siteId: rule.siteId,
+  })));
+  const clear = run({ ...input, stageEvidence: samples });
+  expect(clear.flowGuard?.action).toBe('clear');
+  expect(clear.score).toBeLessThanOrEqual(74);
+  expect(flowCheckExpired(clear, +now)).toBe(false);
+  expect(flowCheckExpired(clear, +now + 10800000)).toBe(true);
+  for (const rule of rules) {
+    expect(route.evidenceNotes.some(note => note.sourceUrl === rule.url)).toBe(true);
+    const missing = run({ ...input, stageEvidence: samples.filter(s => s.siteId !== rule.siteId) });
+    expect(missing.flowGuard?.action).toBe('incomplete');
+    expect(flowCheckExpired({ slug, flowGuard: { ...clear.flowGuard!, stages:
+      clear.flowGuard!.stages!.filter(s => s.siteId !== rule.siteId) } }, +now)).toBe(true);
+    const crest = { siteId: rule.siteId, observedAt, value: rule.stopFeet };
+    const high = run({ ...input, stageEvidence: [crest] });
+    expect(high.flowGuard?.action).toBe('skip');
+    expect(high.flowGuard?.reason).toContain(rule.name);
+    expect(high.readiness.status).toBe('skip');
+    expect(high.rating).toBe('No-go');
+    expect(high.outlooks.every(o => o.score == null)).toBe(true);
+    const recent = samples.map(s => s.siteId === rule.siteId && Date.parse(s.observedAt) === +now - 900000
+      ? { ...s, value: rule.stopFeet + .1 } : s);
+    expect(run({ ...input, stageEvidence: recent }).flowGuard?.action).toBe('skip');
+  }
+});
+
+it('includes both upstream closures on the Highway 17 through trip', () => {
+  expect(reviewedStages('jacks-fork-river-highway-17-chilton').map(rule => [rule.siteId, rule.stopFeet]))
+    .toEqual([['07066000', 6.4], ['07065495', 5.4], ['07065200', 4]]);
 });

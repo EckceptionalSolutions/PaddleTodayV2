@@ -33,7 +33,7 @@ describe('USGS scoring observations', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(['08041500', '08159200'])('keeps independent stage time at %s and rejects conflicts', async (siteId) => {
+  it.each(['08041500', '08159200', '07066000', '05385000', '05407468'])('keeps independent stage time at %s and rejects conflicts', async (siteId) => {
     const sample = (code: string, age: number, value: number, props = {}) =>
       point(code, age, value, { monitoring_location_id: 'USGS-' + siteId, ...props });
     const rows = [sample('00060', 0, 1500), sample('00065', 0.25, 10), sample('00065', 0.5, 9.9)];

@@ -2814,7 +2814,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Popular lower Jacks Fork day float from Alley Spring into Eminence. NPS names Alley Spring to Eminence as the classic summer float, MDC confirms the Joshua T. Chilton public landing, and the direct Eminence gauge gives a conservative low-water check.",
-    "statusText": "Use the Jacks Fork at Eminence gauge. Around 200 cfs is a conservative low-water floor from MoHERP; below that, expect more shallow riffles and shorter-trip judgment. No ideal range or high cutoff is claimed, so treat high or rising water cautiously.",
+    "statusText": "Use the Jacks Fork at Eminence gauge. Around 200 cfs is a conservative low-water floor from MoHERP; below that, expect more shallow riffles and shorter-trip judgment. No ideal range or high-flow limit in cfs is claimed, so treat high or rising water cautiously.",
     "latitude": 37.147975,
     "longitude": -91.444906,
     "safetyProfile": {
@@ -2939,7 +2939,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Lower Current River day float from Waymeyer into Van Buren. NPS's older page estimates three hours, while the newer table's component rows total about 2.5 hours / 6.5 miles; the route trace is about 7.2 miles. MDC confirms the Van Buren Riverfront Park boat ramp, and the direct Van Buren gauge gives a conservative low-water check.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is a conservative low-water floor from MoHERP and exact-route trip evidence; below that, expect shallow shoals, slower travel, and possible dragging. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is a conservative low-water floor from MoHERP and exact-route trip evidence; below that, expect shallow shoals, slower travel, and possible dragging. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 37.054302,
     "longitude": -91.055459,
     "safetyProfile": {
@@ -3014,7 +3014,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       },
       {
@@ -3066,7 +3066,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Short lower Current day from Van Buren to the Big Spring upper river landing. NPS lists this as a standard two-hour lower-river section, and the Van Buren USGS gauge gives a direct conservative low-water check.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is a conservative low-water floor from MoHERP and lower-Current trip evidence; below that, expect shallow shoals, slower travel, and possible dragging. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is a conservative low-water floor from MoHERP and lower-Current trip evidence; below that, expect shallow shoals, slower travel, and possible dragging. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 36.9939,
     "longitude": -91.014,
     "safetyProfile": {
@@ -3140,7 +3140,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       },
       {
@@ -3186,7 +3186,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Mid-length lower Current day from Big Spring to Cataract Landing. NPS lists this section at 8.8 miles and about four hours, and the Van Buren USGS gauge remains the direct conservative low-water check for the same lower-river cluster.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor carried across this lower-Current family; below that, expect shallow shoals, slower travel, and possible scraping. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor carried across this lower-Current family; below that, expect shallow shoals, slower travel, and possible scraping. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 36.9475519,
     "longitude": -90.9901267,
     "safetyProfile": {
@@ -3265,7 +3265,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       },
       {
@@ -3318,7 +3318,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Longer lower Current continuation from Van Buren to Cataract Landing. The current NPS float-times page supports this public combination at about 13.1 miles and 6 hours, and the Van Buren USGS gauge is the direct low-water check at the put-in town.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor carried across this lower-Current family; below that, expect shallow shoals, slower travel, and a longer scrape-prone day. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor carried across this lower-Current family; below that, expect shallow shoals, slower travel, and a longer scrape-prone day. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 36.9939,
     "longitude": -91.014,
     "safetyProfile": {
@@ -3384,7 +3384,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       },
       {
@@ -3435,7 +3435,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Long lower Current River day from Big Spring to Gooseneck / Hawes, ending near the Current River mouth. NPS's older page estimates six hours, while its newer table's Cataract split totals seven; the Van Buren USGS gauge gives a conservative same-river low-water check.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and a very long day. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and a very long day. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 36.9475519,
     "longitude": -90.9901267,
     "gaugeSource": { ...routeGauges["usgs-07067000/direct/discharge_cfs"] },
@@ -3530,7 +3530,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       }
     ],
@@ -3573,7 +3573,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Short final lower Current section from Cataract Landing to Gooseneck / Hawes. The current NPS float-times page lists this stretch at 6.2 miles and about three hours, and the Van Buren USGS gauge remains the conservative same-river low-water check for the cluster.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor carried across this lower-Current family; below that, expect shallow shoals, slower travel, and possible scraping. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor carried across this lower-Current family; below that, expect shallow shoals, slower travel, and possible scraping. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 36.8964418,
     "longitude": -90.9073471,
     "safetyProfile": {
@@ -3664,7 +3664,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "High-water closure context",
         "value": "Van Buren Bridge 5.00 ft closed level",
-        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Use this as high-water caution, not a scoring high cutoff.",
+        "note": "The NPS Superintendent Compendium says the Current and Jacks Fork close to non-motorized vessels during flood conditions and lists Van Buren Bridge at 3.00 ft average and 5.00 ft closed level. Check the current park closure status before launch.",
         "sourceUrl": "https://www.nps.gov/ozar/learn/management/ozar-superintendent-s-compendium.htm"
       }
     ],
@@ -4122,7 +4122,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Combined lower Current River day from Waymeyer to the Big Spring upper river landing. Current NPS mileage and float-time guidance support the section, and the direct Van Buren gauge gives a conservative low-water check.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is a conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and more dragging risk over a longer day. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is a conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and more dragging risk over a longer day. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 37.054302,
      "longitude": -91.055459,
      "safetyProfile": {
@@ -4225,7 +4225,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Long lower Current River day from Waymeyer to Cataract. Current NPS mileage and float-time guidance support the section, and the direct Van Buren gauge gives a conservative low-water check.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and more dragging over a long day. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and more dragging over a long day. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 37.054302,
      "longitude": -91.055459,
      "safetyProfile": {
@@ -4332,7 +4332,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Long lower Current River day from Van Buren to Gooseneck / Hawes near the river mouth. NPS's older page estimates eight hours; its newer table's three component sections total nine. The direct Van Buren gauge gives a conservative low-water check.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and a very long day. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and a very long day. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 36.9939,
      "longitude": -91.014,
      "safetyProfile": {
@@ -4445,7 +4445,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Full lower Current River continuation from Waymeyer to Gooseneck / Hawes near the river mouth. Current NPS mileage and float-time guidance support the section, and the direct Van Buren gauge gives a conservative low-water check.",
-    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and a very long day or overnight plan. No ideal range or high cutoff is claimed.",
+    "statusText": "Use the Current River at Van Buren gauge. Around 700 cfs is the conservative low-water floor for this lower-Current cluster; below that, expect shallow shoals, slower travel, and a very long day or overnight plan. No ideal range or high-flow limit in cfs is claimed.",
     "latitude": 37.054302,
      "longitude": -91.055459,
      "safetyProfile": {
@@ -6054,7 +6054,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Lower Eleven Point day float from Riverton East to the Highway 142 / Narrows access. Forest Service sources identify the exact 8-plus-mile route, both endpoints are developed public accesses, and the Bardley USGS gauge gives the same conservative low-water check used by adjacent Eleven Point routes.",
-    "statusText": "Use the Eleven Point near Bardley gauge. Around 300 cfs is the conservative low-water floor; below that, expect shallow shoals and a slower trip. No ideal range or upper cutoff is claimed, so treat high or rising water as a caution flag.",
+    "statusText": "Use the Eleven Point near Bardley gauge. Around 300 cfs is the conservative low-water floor; below that, expect shallow shoals and a slower trip. No ideal range or high-flow limit in cfs is claimed, so treat high or rising water as a caution flag.",
     "latitude": 36.649183,
     "longitude": -91.199614,
     "safetyProfile": {
@@ -6646,7 +6646,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Seven-mile upper Meramec day float between two MDC public accesses near Steelville. MDC names the exact canoe-float pair, and the Steelville USGS gauge gives a direct same-river level check.",
-    "statusText": "Use the Meramec River near Steelville gauge. Below about 340 cfs, expect shallow riffles, dragging, and a slower trip. No ideal range or high-water cutoff is claimed, so treat rising water and storms cautiously.",
+    "statusText": "Use the Meramec River near Steelville gauge. Below about 340 cfs, expect shallow riffles, dragging, and a slower trip. No ideal range or high-flow limit in cfs is claimed, so treat rising water and storms cautiously.",
     "latitude": 37.9783,
     "longitude": -91.4563,
     "safetyProfile": {
@@ -8427,7 +8427,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Southwest Missouri",
     "summary": "Middle James River day float from MDC Delaware Town Access to MDC Shelvin Rock Access. It uses the direct Boaz USGS gauge and route-specific MoHERP evidence, with conservative low-water-only scoring.",
-    "statusText": "Use the James River near Boaz gauge. Around 275 cfs is the low-water marker for this reach; below that, expect dragging through shallow riffles and slow pools. No ideal range or high-water cutoff is claimed, so treat recent rain and rising water cautiously.",
+    "statusText": "Use the James River near Boaz gauge. Around 275 cfs is the low-water marker for this reach; below that, expect dragging through shallow riffles and slow pools. No ideal range or high-flow limit in cfs is claimed, so treat recent rain and rising water cautiously.",
     "latitude": 37.0511,
     "longitude": -93.3914,
     "safetyProfile": {
@@ -9325,7 +9325,7 @@ export const missouriRoutes: River[] = [
     "state": "Missouri",
     "region": "Missouri Ozarks",
     "summary": "Lower Bryant Creek float from MDC Warren Bridge Access to MDC Flo Cook Access, ending just upstream of the North Fork and Norfork Lake backwater. The direct Tecumseh gauge is already live in V2, so the route uses the same conservative 300 cfs low-water floor as the upstream Bryant segment.",
-    "statusText": "Use the Bryant Creek near Tecumseh gauge. Around 300 cfs is the conservative low-water marker; below that, expect shallow shoals, dragging, and slower travel. No ideal range or high cutoff is claimed for this lower-Bryant segment.",
+    "statusText": "Use the Bryant Creek near Tecumseh gauge. Around 300 cfs is the conservative low-water marker; below that, expect shallow shoals, dragging, and slower travel. No ideal range or high-flow limit in cfs is claimed for this lower-Bryant segment.",
     "latitude": 36.6674,
     "longitude": -92.2817,
     "safetyProfile": {

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-21T15:15:05.798Z",
+  "generatedAt": "2026-12-22T13:52:44.254Z",
   "fixedEvaluationTime": "2026-06-15T12:00:00.000Z",
   "routeCount": 1535,
-  "scenarioCount": 33264,
+  "scenarioCount": 33358,
   "routes": {
     "lynches-river-indigo-wicklow": {
       "below-too-low": {
@@ -238,6 +238,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -16318,6 +16334,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -16432,6 +16464,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -16544,6 +16592,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -20374,6 +20438,22 @@
         "tomorrowScore": 73,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 64,
         "rating": "Fair",
@@ -20488,6 +20568,22 @@
         "tomorrowScore": 59,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 50,
         "rating": "Fair",
@@ -20600,6 +20696,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 73,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -68242,6 +68354,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -68354,6 +68482,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -68470,6 +68614,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -68582,6 +68742,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -101091,11 +101267,27 @@
         "weekendScore": null
       },
       "minimum-well-above": {
-        "score": 69,
-        "rating": "Fair",
-        "readiness": "verify",
-        "gaugeBand": "minimum-met",
-        "tomorrowScore": 69,
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -103106,6 +103298,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -107260,6 +107468,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -115325,11 +115549,27 @@
         "weekendScore": null
       },
       "minimum-well-above": {
-        "score": 69,
-        "rating": "Fair",
-        "readiness": "verify",
-        "gaugeBand": "minimum-met",
-        "tomorrowScore": 69,
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -115788,6 +116028,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -116014,6 +116270,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -122064,6 +122336,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -129140,6 +129428,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 70,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -147288,6 +147592,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -176606,6 +176926,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
+        "gaugeBand": "minimum-met",
+        "tomorrowScore": 74,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -178754,6 +179090,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -187480,6 +187832,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -187592,6 +187960,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -190816,6 +191200,22 @@
         "tomorrowScore": 71,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 63,
         "rating": "Fair",
@@ -190928,6 +191328,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 71,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -191044,6 +191460,22 @@
         "tomorrowScore": 71,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 63,
         "rating": "Fair",
@@ -191156,6 +191588,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 71,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -191272,6 +191720,22 @@
         "tomorrowScore": 71,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 63,
         "rating": "Fair",
@@ -191384,6 +191848,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 71,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -192508,6 +192988,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 55,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -197374,6 +197870,22 @@
         "tomorrowScore": 74,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
+        "gaugeBand": "minimum-met",
+        "tomorrowScore": 74,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 74,
         "rating": "Fair",
@@ -197486,6 +197998,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 74,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
+        "gaugeBand": "minimum-met",
+        "tomorrowScore": 74,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -197602,6 +198130,22 @@
         "tomorrowScore": 74,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
+        "gaugeBand": "minimum-met",
+        "tomorrowScore": 74,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 74,
         "rating": "Fair",
@@ -197716,6 +198260,22 @@
         "tomorrowScore": 74,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
+        "gaugeBand": "minimum-met",
+        "tomorrowScore": 74,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 74,
         "rating": "Fair",
@@ -197828,6 +198388,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 74,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
+        "gaugeBand": "minimum-met",
+        "tomorrowScore": 74,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -219694,6 +220270,22 @@
         "tomorrowScore": 74,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 74,
         "rating": "Fair",
@@ -221422,6 +222014,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -228800,6 +229408,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 69,
+        "rating": "Fair",
+        "readiness": "verify",
+        "gaugeBand": "minimum-met",
+        "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -229767,11 +230391,27 @@
         "weekendScore": null
       },
       "minimum-well-above": {
-        "score": 55,
-        "rating": "Fair",
-        "readiness": "verify",
-        "gaugeBand": "minimum-met",
-        "tomorrowScore": 55,
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -230788,6 +231428,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -232246,6 +232902,22 @@
         "tomorrowScore": 70,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -232358,6 +233030,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 55,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 68,
+        "rating": "Fair",
+        "readiness": "verify",
+        "gaugeBand": "minimum-met",
+        "tomorrowScore": 68,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -240176,6 +240864,22 @@
         "tomorrowScore": 69,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 62,
         "rating": "Fair",
@@ -244864,6 +245568,22 @@
         "tomorrowScore": 55,
         "weekendScore": null
       },
+      "too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
       "reference": {
         "score": 48,
         "rating": "No-go",
@@ -248058,6 +248778,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 55,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 0,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {
@@ -263132,6 +263868,22 @@
         "readiness": "verify",
         "gaugeBand": "minimum-met",
         "tomorrowScore": 69,
+        "weekendScore": null
+      },
+      "too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
+        "weekendScore": null
+      },
+      "above-too-high": {
+        "score": 8,
+        "rating": "No-go",
+        "readiness": "skip",
+        "gaugeBand": "too-high",
+        "tomorrowScore": null,
         "weekendScore": null
       },
       "reference": {

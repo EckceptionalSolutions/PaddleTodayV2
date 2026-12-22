@@ -6894,7 +6894,7 @@ export const minnesotaRoutes: River[] = [
       {
         "label": "DNR floor",
         "value": "2.3 ft",
-        "note": "At Pine City (site 229), the DNR marks the transition from scrapable to low at 2.3 ft and from high to very high at 6.3 ft. The score checks only the lower boundary. Scout the rapids below County Road 9.",
+        "note": "At Pine City (site 229), the DNR marks the transition from scrapable to low at 2.3 ft and from high to very high at 6.3 ft. Scout the rapids below County Road 9.",
         "sourceUrl": "https://maps.dnr.state.mn.us/pat/river_levels/lib/river_level_sites.json"
       },
       {
