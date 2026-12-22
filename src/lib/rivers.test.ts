@@ -8,16 +8,26 @@ vi.mock('./gauges', () => ({
   fetchGaugeReading: vi.fn(async () => null),
 }));
 
+// Stage, flow and winter inputs bypass the primary gauge provider.
+vi.mock('./usgs', () => ({
+  fetchStageHistory: vi.fn(async () => undefined),
+  fetchStageSample: async () => null,
+  fetchFlowHistory: async (siteId: string) => ({ siteId, samples: [] }),
+  fetchUsgsWinterEvidence: async () => null,
+}));
+
 vi.mock('./weather', () => ({
   fetchWeatherSnapshot: vi.fn(async () => null),
 }));
 
 import { distanceMiles } from '@paddletoday/api-contract';
 import { findNearestRouteOnAnotherRiver, getAllRiverScores, getRiverScore, listRiverGroups, listRivers, listScoredRivers } from './rivers';
+import { fetchStageHistory } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import type { GaugeReading } from './types';
 
 beforeEach(() => {
+  vi.mocked(fetchStageHistory).mockReset();
   vi.mocked(fetchGaugeReading).mockReset();
   vi.mocked(fetchGaugeReading).mockResolvedValue(null);
 });
@@ -48,6 +58,17 @@ describe('getAllRiverScores', () => {
 
     const zumbroRoutes = scores.filter((result) => result.river.riverId === 'zumbro-river');
     expect(zumbroRoutes.length).toBeGreaterThan(1);
+  });
+
+  it('collects all three Jacks Fork stations and retains an upstream stop during a downstream outage', async () => {
+    vi.mocked(fetchStageHistory).mockImplementation(async siteId => siteId === '07065200'
+      ? [{ siteId, value: 4, observedAt: new Date().toISOString() }]
+      : undefined);
+    const score = await getRiverScore('jacks-fork-river-highway-17-chilton');
+    expect(vi.mocked(fetchStageHistory).mock.calls.map(([id]) => id).sort())
+      .toEqual(['07065200', '07065495', '07066000']);
+    expect(score?.flowGuard?.action).toBe('skip');
+    expect(score?.flowGuard?.reason).toContain('Buck Hollow');
   });
 
   it('provides estimated paddle time for every seeded route', () => {
