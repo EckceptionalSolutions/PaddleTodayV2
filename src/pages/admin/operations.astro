@@ -1,6 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { hasQualifyingGauge } from '../../data/route-publication';
+import RouteDashboard from '../../components/RouteDashboard.astro';
+import { isScoreEligible } from '../../data/route-publication';
 import { getOperationsSnapshot } from '../../lib/operations';
 import { listRiverStateGroups } from '../../lib/rivers';
 
@@ -14,18 +15,21 @@ const laneLabels = [
   ['completed', 'Completed'],
 ] as const;
 const stateGroups = listRiverStateGroups();
+const routes = stateGroups.flatMap(group => group.routes);
+const scoredCount = routes.filter(isScoreEligible).length;
 const stateGroupsById = new Map(stateGroups.map((state) => [state.name, state]));
 const coverageMapData = snapshot.stateResearchRanking
   .map((state) => {
     const stateGroup = stateGroupsById.get(state.name);
     const gauge = state.gaugeCoverage;
-    const publicRoutes = stateGroup?.routeCount ?? state.scored;
+    const publicRoutes = stateGroup?.routeCount ?? 0;
+    const liveRoutes = stateGroup?.routes.filter(isScoreEligible).length ?? 0;
     return {
       id: state.id,
       name: state.name,
       publicRoutes,
-      liveRoutes: state.scored,
-      planningRoutes: Math.max(0, publicRoutes - state.scored),
+      liveRoutes,
+      planningRoutes: publicRoutes - liveRoutes,
       riverFamilies: gauge.routeFamilyCount || stateGroup?.riverCount || 0,
       gauge: gauge.routeCapableGaugeCount > 0
         ? {
@@ -57,8 +61,8 @@ const coverageMapData = snapshot.stateResearchRanking
           .toUpperCase(),
         name: stateGroup.name,
         publicRoutes: stateGroup.routeCount,
-        liveRoutes: stateGroup.routes.filter((route) => hasQualifyingGauge(route)).length,
-        planningRoutes: stateGroup.routes.filter((route) => !hasQualifyingGauge(route)).length,
+        liveRoutes: stateGroup.routes.filter(isScoreEligible).length,
+        planningRoutes: stateGroup.routes.filter((route) => !isScoreEligible(route)).length,
         riverFamilies: stateGroup.riverCount,
         gauge: null,
         reviewPercent: 0,
@@ -107,21 +111,23 @@ const coverageMapDataJson = JSON.stringify(coverageMapData).replace(/</g, '\\u00
     <div data-operations-private hidden>
       <nav class="operations-tabs" aria-label="Operations sections" data-operations-tabs>
         <button class="operations-tab is-active" type="button" aria-selected="true" data-operations-tab="overview">Overview</button>
+        <button class="operations-tab" type="button" aria-selected="false" data-operations-tab="routes">Route dashboard</button>
         <button class="operations-tab" type="button" aria-selected="false" data-operations-tab="operations">Operations</button>
         <button class="operations-tab" type="button" aria-selected="false" data-operations-tab="work">Work queue</button>
         <button class="operations-tab" type="button" aria-selected="false" data-operations-tab="coverage">Coverage</button>
         <button class="operations-tab" type="button" aria-selected="false" data-operations-tab="automations">Automations</button>
         <button class="operations-tab" type="button" aria-selected="false" data-operations-tab="audit">Audit trail</button>
       </nav>
-      <section class="operations-stats" aria-label="Operations totals">
+      <RouteDashboard routes={routes} />
+      <section class="operations-stats" aria-label="Operations totals" data-operations-totals>
         <article class="snapshot-card"><span class="snapshot-card__label">Known gauges</span><strong>{snapshot.totals.knownGauges}</strong><small>{snapshot.totals.reviewedGauges} durably reviewed</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">Active research frontier</span><strong>{snapshot.policy.activeFrontierState ?? '—'}</strong><small>Lowest frontier tier with remaining completion work</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">Gauge review coverage</span><strong>{snapshot.totals.gaugeReviewCoveragePercent}%</strong><small>{snapshot.totals.reviewedGauges} of {snapshot.totals.eligibleGauges} eligible gauges reviewed</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">Published direct coverage</span><strong>{snapshot.totals.routeGaugeCoveragePercent}%</strong><small>{snapshot.totals.coveredGauges} of {snapshot.totals.routeCapableGauges} route-capable gauges have scored routes; the rest have no current route gate clearance</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">Route candidates</span><strong>{snapshot.totals.candidateGauges}</strong><small>Structural route or direct-corridor evidence exists</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">States complete</span><strong>{snapshot.totals.gaugeCompleteStates}</strong><small>Gauge review plus bounded discovery</small></article>
-        <article class="snapshot-card"><span class="snapshot-card__label">Scored routes</span><strong>{snapshot.totals.scored}</strong><small>Qualifying live gauges</small></article>
-        <article class="snapshot-card"><span class="snapshot-card__label">Planning routes</span><strong>{snapshot.totals.planning}</strong><small>Excluded from saturation</small></article>
+        <article class="snapshot-card"><span class="snapshot-card__label">Scored routes</span><strong>{scoredCount}</strong><small>Public routes eligible for scoring</small></article>
+        <article class="snapshot-card"><span class="snapshot-card__label">Planning routes</span><strong>{routes.length - scoredCount}</strong><small>Public planning only</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">Active work</span><strong>{snapshot.totals.activeTasks}</strong><small>{snapshot.totals.readyTasks} ready to start</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">Route opportunities</span><strong>{snapshot.telemetry.routeOpportunities.ready}</strong><small>Bounded gauge-derived research tasks</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">Route WIP limit</span><strong>1</strong><small>Implementation at a time</small></article>
