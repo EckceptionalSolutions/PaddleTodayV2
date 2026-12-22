@@ -22,7 +22,7 @@ describe('winter air trial', () => {
     }
     expect(files.size).toBe(3);
     expect(files.get(prefix + 'start.json')).toBe(start);
-    expect(files.get(prefix + start + '.json')).toMatchObject({ checks: [] });
+    expect(files.get(prefix + start + '.json')).toMatchObject({ checks: [], freezeHours: 'utc' });
     expect(files.has(prefix + (start + duration - 60000) + '.json')).toBe(true);
     const write = vi.fn();
     await recordAirStudy([], time(32 * 1440), { ...store, readJson: async () => null, writeJson: write });
@@ -36,6 +36,17 @@ describe('winter air trial', () => {
         flowMs: 1000, airMs: minutes * 60000, blockers: ['air-age'],
       })),
     });
+    const utc = (minutes: number, context: AirCheck['context'], grace: boolean): AirRun =>
+      ({ ...run(minutes, context, grace), freezeHours: 'utc' });
+    const deployment = summarizeAirStudy(start, [
+      run(0, 'recent-freeze', true), run(30, 'recent-freeze', true),
+      utc(60, 'possible-ice', false), utc(90, 'recent-freeze', true), utc(120, 'possible-ice', true),
+    ]);
+    expect(deployment).toMatchObject({ snapshots: 5, gaps: 0, liveReversions: 2, liveOpportunities: 4,
+      trialOpportunities: 4, trialReversions: 0, avoided: 2, byFreezeHours: {
+        rolling: { snapshots: 2, liveOpportunities: 2, liveReversions: 0 },
+        utc: { snapshots: 3, liveOpportunities: 2, liveReversions: 2, avoided: 2 },
+      } });
     const summary = summarizeAirStudy(start, [
       run(90, 'recent-freeze', true), run(120, 'possible-ice', true), run(150, 'possible-ice', false),
       run(180, 'recent-freeze', true), run(240, 'possible-ice', true),

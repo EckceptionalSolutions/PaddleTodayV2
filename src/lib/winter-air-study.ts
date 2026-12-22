@@ -81,7 +81,8 @@ export function airCheck(result: RiverScoreResult) {
 }
 
 export type AirCheck = NonNullable<ReturnType<typeof airCheck>>;
-export type AirRun = { generatedAt: string; routes: number; checks: AirCheck[] };
+// Records written before the UTC fix use hours relative to the refresh.
+export type AirRun = { generatedAt: string; routes: number; checks: AirCheck[]; freezeHours?: 'utc' };
 type Store = Pick<JsonStorage, 'readJson' | 'writeJson'>;
 
 async function startTime(store: Store, at: number) {
@@ -107,7 +108,7 @@ export async function recordAirStudy(results: RiverScoreResult[], generatedAt: s
   const start = await startTime(store, at);
   if (start == null || at < start || at >= start + duration) return;
   const checks = results.map(airCheck).filter((row): row is AirCheck => !!row);
-  const run: AirRun = { generatedAt, routes: results.length, checks };
+  const run: AirRun = { generatedAt, routes: results.length, checks, freezeHours: 'utc' };
   try {
     await store.writeJson(prefix + at + '.json', run, { ifNoneMatch: '*' });
   } catch (error) {

@@ -369,7 +369,9 @@ function hasSustainedThaw(samples: { time: number; value: number }[], now: numbe
     // every subsequent interval is still limited to two hours.
     const gap = previous == null ? now - time > newestMinutes * 60_000 : previous - time > 2 * hour;
     if (gap || value < 28 || (now - time <= 24 * hour && value < 40)) return false;
-    if (value <= 32) freezingHours.add(Math.floor((now - time) / hour));
+    // Anchor each observation to its UTC clock hour. A later refresh must
+    // not regroup the same freeze as the 48-hour window advances.
+    if (value <= 32) freezingHours.add(Math.floor(time / hour));
     previous = time;
   }
   return previous != null && now - previous >= 46 * hour && freezingHours.size > 0 && freezingHours.size <= 6;
