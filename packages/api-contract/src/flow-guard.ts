@@ -163,6 +163,6 @@ export function stopsAtLimit(source?: string) {
 }
 
 export function upperStopLabel(source?: string) {
-  if (source === 'flood-stage') return 'Skip at flood stage of ';
+  if (source === 'flood-stage') return 'Skip at or above flood stage of ';
   return stopsAtLimit(source) ? 'Skip at or above ' : 'Skip above ';
 }

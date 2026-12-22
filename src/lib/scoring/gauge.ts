@@ -71,7 +71,8 @@ export function assessGauge(river: River, gauge: GaugeReading): {
         : source === 'aw-runnable'
           ? 'Above the American Whitewater runnable range ending at ' + upper + '.'
           : upperStopLabel(source) + upper + '.';
-      return { points: 0, impact: 'negative', band: 'too-high', detail: reason.startsWith('Skip') ? reason : 'Skip this trip. ' + reason, bandDetail: reason };
+      return { points: 0, impact: 'negative', band: 'too-high', detail: source === 'nps-unsafe' || source === 'aw-runnable' ? 'Skip this trip. ' + reason : reason,
+        bandDetail: reason };
     }
     const minimum = typeof tooLow === 'number' ? tooLow : idealMin;
     if (typeof minimum !== 'number') {

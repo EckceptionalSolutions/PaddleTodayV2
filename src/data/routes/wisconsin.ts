@@ -16352,7 +16352,7 @@ export const wisconsinRoutes: River[] = [
     "state": "Wisconsin",
     "region": "Southern Wisconsin",
     "summary": "Long upper-Rock water-trail day below downtown Watertown, using the Willow Street / Front Street launch corridor and finishing at Jefferson County Rock River Park near Johnson Creek.",
-    "statusText": "Use USGS 05425500 Rock River at Watertown. Treat the Miles Paddled 182 cfs trip level as a conservative minimum-only floor; no ideal range or high-water cutoff is inferred.",
+    "statusText": "Use USGS 05425500 Rock River at Watertown. Treat the Miles Paddled 182 cfs trip level as a conservative minimum-only floor; no ideal range or high-flow limit in cfs is inferred.",
     "latitude": 43.18576,
     "longitude": -88.70475,
     "gaugeSource": {

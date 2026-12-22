@@ -7,7 +7,7 @@ type Limit = [
   siteId: string, unit: 'ft' | 'cfs', high: number, source: 'guide-at' | 'guide-above' | 'flood-stage',
   label: string, note: string, url: string, slugs: string[],
 ];
-const guideLimits: Limit[] = [
+const limits: Limit[] = [
   ['13135000', 'cfs', 10000, 'guide-at',
     'How’s Your River', 'Landslide Rapid is upstream of Bliss Bridge and can reach Class IV. Paddle Today stops at the end of the guide’s lower-flow Class II–III description.',
     'https://www.howsyourriver.com/runs/g-lower-salmon-falls-dam-to-bliss-reservoir-snake-id', [
@@ -151,10 +151,11 @@ const floodStages: [siteId: string, name: string, feet: number, lid: string, slu
 const byTrip = new Map<string, Limit>();
 for (const [siteId, , feet, lid, slugs] of floodStages) {
   const { label, warning, url } = floodSource(lid);
-  guideLimits.push([siteId, 'ft', feet, 'flood-stage', label, warning, url, slugs]);
+  limits.push([siteId, 'ft', feet, 'flood-stage', label, warning, url, slugs]);
 }
-for (const limit of guideLimits) {
-  for (const slug of limit[7]) byTrip.set(slug, limit);
+for (const limit of limits) {
+  const [, , , , , , , trips] = limit;
+  for (const slug of trips) byTrip.set(slug, limit);
 }
 
 export function applyUpperWaterReview(route: River): River {
