@@ -14,16 +14,21 @@ const { slug } = Astro.props as { slug: string };
 
 <script>
   const panel = document.querySelector<HTMLElement>('[data-route-app-handoff]');
-  const current = new URL(window.location.href);
-  if (panel?.dataset.routeSlug && current.searchParams.get('openApp') === '1') {
-    const appUrl = new URL(`paddletoday://river/${encodeURIComponent(panel.dataset.routeSlug)}`);
-    for (const key of ['putin', 'takeout']) {
-      const value = current.searchParams.get(key);
-      if (value && value.length <= 200) appUrl.searchParams.set(key, value);
-    }
-    panel.querySelector<HTMLAnchorElement>('[data-open-native-route]')!.href = appUrl.href;
-    current.searchParams.delete('openApp');
-    panel.querySelector<HTMLAnchorElement>('[data-continue-route]')!.href = current.href;
+  const slug = panel?.dataset.routeSlug;
+  if (panel && slug && new URLSearchParams(location.search).get('openApp') === '1') {
+    const syncLinks = () => {
+      const current = new URL(window.location.href);
+      const appUrl = new URL(`paddletoday://river/${encodeURIComponent(slug)}`);
+      for (const key of ['putin', 'takeout']) {
+        const value = current.searchParams.get(key);
+        if (value && value.length <= 200) appUrl.searchParams.set(key, value);
+      }
+      panel.querySelector<HTMLAnchorElement>('[data-open-native-route]')!.href = appUrl.href;
+      current.searchParams.delete('openApp');
+      panel.querySelector<HTMLAnchorElement>('[data-continue-route]')!.href = current.href;
+    };
+    syncLinks();
+    window.addEventListener('route-access-changed', syncLinks);
     panel.hidden = false;
   }
 </script>

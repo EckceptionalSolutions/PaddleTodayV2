@@ -3455,6 +3455,9 @@ function initializeAccessPlanner() {
       nextUrl.searchParams.set('takeout', end.id);
     }
     window.history.replaceState({}, '', `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
+    // replaceState does not fire a navigation event for links built from the original URL.
+    window.dispatchEvent(new Event('route-access-changed'));
+    if (source === 'manual') updateShareActions();
     if (favoriteButton instanceof HTMLElement) {
       favoriteButton.dataset.favoriteUrl = buildRoutePlannerHref(slug, {
         putIn: start,
