@@ -1,3 +1,4 @@
+import { stagePolicy } from '@paddletoday/api-contract';
 import { getRoutePreviewPhoto } from '../data/route-gallery';
 import { riverOutfitterReviews } from '../data/river-outfitters';
 import { isScoreEligible } from '../data/route-publication';
@@ -16,6 +17,7 @@ export function routeCoverageRow(route: River) {
     scoring: isScoreEligible(route) ? {
       lower: bound(profile.tooLow),
       upper: bound(profile.tooHigh),
+      stageCheck: Boolean(stagePolicy(slug)),
       unit: gaugeSource.unit,
       source: profile.thresholdSourceStrength,
     } : null,

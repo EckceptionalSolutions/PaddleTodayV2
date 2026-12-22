@@ -7,6 +7,7 @@ function mountDashboard(root: HTMLElement) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
   const rows: CoverageRow[] = JSON.parse(get('[data-catalog]').textContent!);
   const state = get<HTMLSelectElement>('[data-state]');
+  const stage = get<HTMLSelectElement>('[data-stage]');
   const search = get<HTMLInputElement>('input[type=search]');
   const previous = get<HTMLButtonElement>('[data-prev]');
   const next = get<HTMLButtonElement>('[data-next]');
@@ -25,7 +26,7 @@ function mountDashboard(root: HTMLElement) {
   const metrics: Record<string, Metric> = {
     upper: {
       matches: r => r.scoring?.upper != null,
-      included: 'With an upper threshold', missing: 'Missing an upper threshold',
+      included: 'With a primary upper threshold', missing: 'Missing a primary upper threshold',
       hint: 'Check high-water guidance for the exact reach, gauge and unit. Some profiles intentionally use only a minimum.',
     },
     lower: {
@@ -75,6 +76,7 @@ function mountDashboard(root: HTMLElement) {
   function select(key: string, missing: boolean) {
     selected = key;
     gap = missing;
+    stage.value = '';
     search.value = '';
     update();
     title.focus({ preventScroll: true });
@@ -122,6 +124,15 @@ function mountDashboard(root: HTMLElement) {
       if (selected === key) list = gap ? pool.filter(r => !metric.matches(r)) : covered;
     }
     const metric = metrics[selected];
+    get('[data-stage-filter]').hidden = selected !== 'upper';
+    if (selected === 'upper') {
+      const withCheck = list.filter(row => row.scoring?.stageCheck);
+      const without = list.filter(row => !row.scoring?.stageCheck);
+      stage.options[0].text = 'All (' + count(list.length) + ')';
+      stage.options[1].text = 'Without (' + count(without.length) + ')';
+      stage.options[2].text = 'With (' + count(withCheck.length) + ')';
+      if (stage.value) list = stage.value === 'yes' ? withCheck : without;
+    }
     title.textContent = (metric ? gap ? metric.missing : metric.included : modes[selected]) + ' · ' + count(list.length);
     get('[data-hint]').textContent = metric?.hint ?? 'Open a trip to review its published details.';
     const shortcuts = get('[data-states]');
@@ -150,7 +161,7 @@ function mountDashboard(root: HTMLElement) {
     const s = row.scoring;
     const bound = (n?: number | null) => !s ? '—' : n == null ? 'Missing' : n + ' ' + s.unit;
     return [row.state, s ? 'Scored' : 'Planning', bound(s?.lower), bound(s?.upper),
-      s?.source ?? '—', photos[row.photo], row.outfitter, String(row.miles ?? '—')];
+      s ? s.stageCheck ? 'Yes' : 'No' : '—', s?.source ?? '—', photos[row.photo], row.outfitter, String(row.miles ?? '—')];
   }
 
   function showPage(offset: number) {
@@ -173,7 +184,7 @@ function mountDashboard(root: HTMLElement) {
       link.rel = 'noopener';
       link.textContent = row.name + ' · ' + row.reach;
       tr.insertCell().append(link);
-      const labels = ['', '', 'Low', 'High', 'Source', 'Photo', 'Outfitter', 'Miles'];
+      const labels = ['', '', 'Low', 'High', 'Stage check', 'Source', 'Photo', 'Outfitter', 'Miles'];
       cells(row).forEach((value, i) => {
         const cell = tr.insertCell();
         if (labels[i]) cell.dataset.label = labels[i];
@@ -184,7 +195,7 @@ function mountDashboard(root: HTMLElement) {
 
   download.onclick = () => {
     const records = [
-      ['River', 'Reach', 'State', 'Mode', 'Lower', 'Upper', 'Source', 'Photo', 'Outfitter', 'Mileage', 'URL'],
+      ['River', 'Reach', 'State', 'Mode', 'Lower', 'Upper', 'Stage check', 'Source', 'Photo', 'Outfitter', 'Mileage', 'URL'],
       ...matches.map(row => [row.name, row.reach, ...cells(row),
         'https://paddletoday.com/rivers/' + encodeURIComponent(row.slug) + '/']),
     ];
@@ -199,5 +210,6 @@ function mountDashboard(root: HTMLElement) {
   previous.onclick = () => showPage(start - pageSize);
   next.onclick = () => showPage(start + pageSize);
   state.onchange = () => { search.value = ''; update(); };
+  stage.onchange = () => { search.value = ''; update(); };
   update();
 }

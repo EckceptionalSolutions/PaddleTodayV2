@@ -8,7 +8,7 @@ const data = JSON.stringify(rows).replace(/</g, '\\u003c');
 const states = [...new Set(rows.map(row => row.state))].sort();
 const groups = [
   { heading: 'Scoring profiles', scope: 'scored', metrics: [
-    ['upper', 'Upper threshold'], ['lower', 'Lower threshold'],
+    ['upper', 'Primary upper threshold'], ['lower', 'Lower threshold'],
     ['both', 'Both thresholds'], ['official', 'Official threshold source'],
   ] },
   { heading: 'Route details', scope: 'all', metrics: [
@@ -53,7 +53,7 @@ const groups = [
   <details>
     <summary>How coverage is counted</summary>
     <p>Each public trip counts once. Scored means eligible for scoring, even when a reading is offline. Some trips intentionally stay planning only.</p>
-    <p>Thresholds count configured lower and upper values, excluding ideal bands and separate warnings. The official source tag describes the profile. Each limit still needs evidence for that reach and gauge.</p>
+    <p>Thresholds count configured lower and upper values, excluding ideal bands and separate warnings. Stage checks use a separate gauge-height rule and can include flood stops. The official source tag describes the profile. Each limit still needs evidence for that reach and gauge.</p>
     <p data-photos></p>
     <p>Assigned photos come from the approved route gallery and may include nearby scenery. Shared river, regional and state previews are context only. Embed cards and live submissions are excluded.</p>
     <p>Outfitter research counts routes on reviewed rivers, including reviews with no match. A match requires an operator listing that specific trip. Mileage counts numeric full-trip distances available to the trip planner.</p>
@@ -67,6 +67,15 @@ const groups = [
       </div>
     </header>
     <p data-hint></p>
+    <div data-stage-filter hidden>
+      <label>Separate stage check
+        <select data-stage>
+          <option value="">All</option>
+          <option value="no">Without</option>
+          <option value="yes">With</option>
+        </select>
+      </label>
+    </div>
     <div data-states></div>
     <nav aria-label="Research list pages">
       <span role="status"></span>
@@ -74,7 +83,7 @@ const groups = [
     </nav>
     <div class="scroll">
       <table>
-        <thead><tr>{['Route','State','Mode','Lower','Upper','Source','Photo','Outfitter','Miles'].map(label => <th>{label}</th>)}</tr></thead>
+        <thead><tr>{['Route','State','Mode','Lower','Upper','Stage check','Source','Photo','Outfitter','Miles'].map(label => <th>{label}</th>)}</tr></thead>
         <tbody></tbody>
       </table>
     </div>
@@ -107,6 +116,8 @@ const groups = [
   small, details, [data-hint], nav { color:var(--ink-soft); font-size:.84rem; line-height:1.45; }
   details p { margin-top:.4rem; max-width:90ch; }
   summary { font-weight:700; width:fit-content; }
+  [data-stage-filter] label { font-size:.86rem; font-weight:600; }
+  [data-stage] { margin-left:.35rem; }
   .metric { display:grid; grid-template-columns:1fr auto; gap:.6rem; align-items:center; margin-top:.7rem; }
   [data-covered] { display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:.35rem; padding:.45rem; margin-left:-.45rem; color:var(--ink-soft); text-align:left; border-color:transparent; }
   progress { width:100%; height:.42rem; border:none; appearance:none; background:var(--panel-muted); border-radius:1rem; overflow:hidden; accent-color:var(--river); }

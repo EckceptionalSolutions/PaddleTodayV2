@@ -19,6 +19,12 @@ test('route dashboard scopes gaps, lists and exports to the same public trips', 
   expect(csv.split('\r\n').slice(1).map(line => line.split('/').at(-2))).toEqual(upper.map(row => row.slug));
   await dashboard.getByText('Next').click();
   await expect(status).toContainText('21–');
+  for (const value of ['yes', 'no']) {
+    await dashboard.locator('[data-stage]').selectOption(value);
+    const total = upper.filter(row => row.scoring?.stageCheck === (value === 'yes')).length;
+    await expect(dashboard.locator('[data-title]')).toContainText('· ' + total.toLocaleString('en-US'));
+  }
+  await dashboard.locator('[data-stage]').selectOption('');
   await dashboard.locator('[data-states] button').first().click();
   const state = await dashboard.locator('[data-state]').inputValue();
   const local = rows.filter(r => r.state === state);
