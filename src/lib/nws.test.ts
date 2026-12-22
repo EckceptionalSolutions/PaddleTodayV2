@@ -140,6 +140,30 @@ describe('NWS weather fallback', () => {
     }
   });
 
+  it.each([
+    // The Llano freeze crossed seven UTC hours, even though it lasted under six hours.
+    ['08:51', '14:15', false],
+    // Multiple reports in the same UTC hour count once, even at the six-hour cutoff.
+    ['09:05', '14:35', true],
+  ] as const)('counts fixed UTC hours from %s to %s regardless of refresh minute', async (first, last, qualifies) => {
+    trackStationHistory(true);
+    const freeze = (time: string) => ({
+      timestamp: '2026-10-21T' + time + ':00Z', temperature: { value: -1, unitCode: 'wmoUnit:degC' },
+    });
+    history = [
+      ...Array.from({ length: 47 }, (_, i) => reading(i + 1, 8)),
+      ...[first, '09:51', '10:25', '11:35', '12:45', '13:30', last, last].map(freeze),
+    ];
+    for (const minute of [12, 42]) {
+      forgetCache('TEST');
+      vi.setSystemTime(Date.parse('2026-10-23T00:00:00Z') + minute * 60_000);
+      const weather = await fetchNwsWeatherSnapshot(44, -90, true);
+      expect(weather?.lastObservedFreezeAt).toBe(freeze(last).timestamp);
+      expect(Boolean(weather?.sustainedThawAt)).toBe(qualifies);
+      expect(Boolean(airStudyEvidence(weather)?.graceThawAt)).toBe(qualifies);
+    }
+  });
+
   it('does not grant grace to an internal gap, even when the newest report is current', async () => {
     trackStationHistory(true);
     history = [reading(0, 8), reading(2.1, 8), ...Array.from({ length: 45 }, (_, i) =>

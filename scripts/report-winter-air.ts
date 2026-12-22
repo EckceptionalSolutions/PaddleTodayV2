@@ -11,9 +11,11 @@ export function summarizeAirStudy(start: number, runs: Iterable<AirRun>) {
   const incidents = new Set<string>();
   const reversions: object[] = [];
   const causes: Record<string, number> = {};
-  const counts = { snapshots: 0, gaps: 0, active: 0, missingStation: 0, replayMismatch: 0,
-    recent: 0, graceOnly: 0, liveOpportunities: 0, liveReversions: 0, avoided: 0,
-    trialOpportunities: 0, trialReversions: 0 };
+  const period = () => ({ snapshots: 0, liveOpportunities: 0, liveReversions: 0,
+    trialOpportunities: 0, trialReversions: 0, avoided: 0 });
+  const byFreezeHours = { rolling: period(), utc: period() };
+  const counts = { gaps: 0, active: 0, missingStation: 0, replayMismatch: 0,
+    recent: 0, graceOnly: 0 };
   for (const run of runs) {
     const at = Date.parse(run.generatedAt);
     if (!(at >= start && at < end)) continue;
@@ -21,8 +23,11 @@ export function summarizeAirStudy(start: number, runs: Iterable<AirRun>) {
     if (elapsed != null && elapsed <= 0) throw Error('Expected unique snapshots in chronological order');
     const gap = elapsed != null && elapsed > 45 * 60_000;
     if (gap) counts.gaps++;
-    const prior = new Map((gap ? [] : previous?.checks ?? []).map(c => [c.slug, c]));
-    counts.snapshots++;
+    // A deployment can change the message independently of air age.
+    const reset = gap || previous?.freezeHours !== run.freezeHours;
+    const prior = new Map((reset ? [] : previous?.checks ?? []).map(c => [c.slug, c]));
+    const segment = byFreezeHours[run.freezeHours ?? 'rolling'];
+    segment.snapshots++;
     for (const row of run.checks) {
       if (row.context !== 'possible-ice' && row.context !== 'recent-freeze') continue;
       counts.active++;
@@ -33,28 +38,32 @@ export function summarizeAirStudy(start: number, runs: Iterable<AirRun>) {
       const last = prior.get(row.slug);
       if (!last) continue;
       if (last.grace) {
-        counts.trialOpportunities++;
-        if (!row.grace) counts.trialReversions++;
+        segment.trialOpportunities++;
+        if (!row.grace) segment.trialReversions++;
       }
       if (last.context !== 'recent-freeze') continue;
-      counts.liveOpportunities++;
+      segment.liveOpportunities++;
       if (row.context !== 'possible-ice') continue;
-      counts.liveReversions++;
+      segment.liveReversions++;
       for (const reason of row.blockers) causes[reason] = (causes[reason] ?? 0) + 1;
       if (row.grace) {
-        counts.avoided++;
+        segment.avoided++;
         routes.add(row.slug);
         if (row.station) {
           stations.add(row.station);
           incidents.add(row.station + '/' + row.airAt);
         }
       }
-      reversions.push({ at: run.generatedAt, previous: previous?.generatedAt, ...row });
+      reversions.push({ at: run.generatedAt, previous: previous?.generatedAt, freezeHours: run.freezeHours ?? 'rolling', ...row });
     }
     previous = run;
   }
+  const totals = period();
+  for (const key of Object.keys(totals) as (keyof typeof totals)[]) {
+    totals[key] = byFreezeHours.rolling[key] + byFreezeHours.utc[key];
+  }
   return { start: new Date(start).toISOString(), endExclusive: new Date(end).toISOString(),
-    last: previous?.generatedAt, ...counts, routesHelped: routes.size, stationsHelped: stations.size,
+    last: previous?.generatedAt, ...totals, ...counts, byFreezeHours, routesHelped: routes.size, stationsHelped: stations.size,
     distinctDelayedReports: incidents.size, causes, reversions };
 }
 

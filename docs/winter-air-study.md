@@ -6,6 +6,12 @@ Only the newest station sample gets the extra 15 minutes, both when establishing
 
 After snapshot readback, the worker writes one create-only file per generation in the private river-snapshots container. Files include the number of routes and a row for each possible-ice code, including reported ice and notices. The row includes the original warning context, station, air timestamp, age in milliseconds for air and flow, freeze timestamp, diagnostic checks and whether the comparison would display recent freeze. No new provider requests are needed. A failed write leaves a gap and logs a warning.
 
+## Freeze-hour counting
+
+Both arms count distinct UTC clock hours containing at least one valid air temperature at or below 32°F. The six-hour cutoff measures occupied hourly bins. A freeze from 08:51 through 14:15 UTC with readings in every clock hour occupies seven bins. Repeated reports in one hour count once. The 48-hour lookback and 24-hour warm period still move with the assessment time.
+
+Earlier runs grouped samples by hours before each refresh. This made the same observations alternate between six and seven bins on the Llano. New private run files include `freezeHours` set to `utc`. The report labels older files `rolling`, shows each period under `byFreezeHours`, and skips the transition between methods. Review both periods separately alongside the overall totals. No start marker or existing record is rewritten.
+
 ## Analyze
 
 Use a fresh folder and an Azure session with read access. Run from the repository root.
