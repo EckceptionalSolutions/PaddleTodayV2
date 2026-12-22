@@ -4506,11 +4506,11 @@ export const riverOutfitterReviews: Record<string, RiverReview> = {
     }],
   },
   'san-marcos-river': {
-    reviewedOn: '2026-11-24',
+    reviewedOn: '2026-12-22',
     outfitters: [{
       name: 'Texas Canoes & Kayaks',
       url: 'https://www.texascanoesandkayaks.com/rental-san-marcos',
-      service: 'Rent a canoe or kayak for the 6.5-mile float from San Marcos City Park to the San Marcos River Retreat.',
+      service: 'Texas Canoes & Kayaks lists the City Park to San Marcos River Retreat rental as 6.5 miles and about four hours. Dam portages are required. Confirm availability before traveling. There is no early pickup.',
       routes: ['san-marcos-river-city-park-smrr'],
     }],
   },

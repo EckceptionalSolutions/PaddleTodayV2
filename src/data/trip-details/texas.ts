@@ -1205,22 +1205,21 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     "logistics": {
       "distanceLabel": "About 6.0 mi",
       "estimatedPaddleTime": "About 3 hr to 6 hr depending on flow, dam portages, crowds, scouting, wood, and private-access timing",
-      "shuttle": "Stage the San Marcos River Retreat take-out only after confirming day-use access, fee, parking, daylight hours, and no-alcohol rules. City Park is the public upstream put-in; Westerfield Crossing / CR 101 is the practical early take-out or portage point if Cummings Dam, flow, or group skill argues against continuing.",
-      "permits": "No public river permit is published for the route, but San Marcos River Retreat is private/RACA access and requires fee/rule compliance. Follow Texas boating and PFD rules, City of San Marcos riverfront park rules, and posted closures or seasonal entry controls around City Park and Rio Vista.",
-      "camping": "Treat the paddle itself as a day route. San Marcos River Retreat is a private campground and TPWD RACA site, so overnight use requires separate campground/group arrangements; do not infer legal camping from City Park, Rio Vista, John Stokes Park, Westerfield Crossing, or private banks.",
+      "shuttle": "Arrange the private take-out at San Marcos River Retreat before launching at City Park. Texas Canoes & Kayaks lists 6.5 miles and about four hours for its rental, with no early pickup. Confirm meeting points, return transport and fees when booking.",
+      "permits": "Reserve access with the Retreat. The Texas Parks and Wildlife lease covers fishing access. Confirm permission for a recreational take-out separately. Follow posted rules and closures.",
+      "camping": "Plan a day trip. Arrange any overnight stay separately with the private campground.",
       "campingClassification": "endpoint_campground",
-      "summary": "Launch at City Park and finish at San Marcos River Retreat for the upper San Marcos run through Rio Vista, Cape's Dam, Cummings Dam, and Westerfield Crossing. Use USGS 08170500 with TRPA's 60 cfs floor, 150 cfs target, and 500 cfs upper caution, then make a same-day call on portages, crowds, and access permissions.",
+      "summary": "Allow time for dam portages on this roughly six-mile paddle. The rental operator lists 6.5 miles. Arrange the take-out in advance and check conditions at the San Marcos gauge before launching.",
       "accessCaveats": [
-        "City of San Marcos confirms City Park river access for kayaks and canoes, but parking, seasonal crowd controls, and nearby Rio Vista entry rules can change during high-use periods.",
-        "San Marcos River Retreat is private property even though it participates as a TPWD River Access and Conservation Area site. Confirm day-use availability and rules before relying on it as the take-out.",
-        "Westerfield Crossing is a route-supported access/portage anchor, but it should not be treated as unrestricted parking or private-bank permission beyond the actual public crossing access.",
-        "The TRPA Google-map coordinates are access anchors, not promises that the exact wetted-edge launch or landing is at the coordinate. Follow signs, ramps, current bank conditions, and staff guidance on arrival.",
-        "Below the city parks, private banks are common. Stop only at public or permission-backed accesses and direct hazard portages."
+        "Check City Park parking charges and local permit rules. Follow current signs for river access.",
+        "Confirm Retreat access, fees, parking, hours and the alcohol ban in advance. Follow the sign at the gravel bar and carry boats uphill.",
+        "Westerfield Crossing at mile 5.5 is downstream of Cummings Dam. Do not park or plan a shuttle there.",
+        "Map pins mark access areas. Follow signs and staff directions to the water. Respect private banks."
       ],
       "watchFor": [
-        "Rio Vista Falls early in the route; most open-canoe and mixed-skill groups should portage uncertain drops rather than treating the playspot as mandatory.",
-        "Cape's Dam / Thompson's Island route choices, where TRPA notes portage and channel decisions that can be confusing for novice groups.",
-        "Cummings Dam around mile five; TRPA calls it very dangerous, warns not to shoot or surf it casually, and describes portage handling rather than a normal runnable feature.",
+        "Scout Rio Vista Falls and plan a carry if the drops exceed your group's skills.",
+        "At Cape's Dam near mile 1.25, check channel restrictions with your outfitter and plan the portage before approaching the drop.",
+        "Portage Cummings Dam near mile 5. Keep away from the hydraulic below it. Westerfield Crossing comes half a mile later. Check bridge clearance and follow posted restrictions.",
         "Flows below 100 cfs, when TRPA says conditions are low, and flows near or above 500 cfs, when upstream paddling, dam hydraulics, and portage margins become less forgiving.",
         "Blanco River runoff, flash-flood response, crowds, strainers, low bridges, slick dam tops, wrapped boats below drops, and limited legal exits away from the named access points."
       ]
@@ -1242,7 +1241,8 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
         "longitude": -97.8968908,
         "mileFromStart": 5.5,
         "segmentKind": "creek",
-        "note": "TRPA route-supported portage/access anchor just below Cummings Dam and practical early take-out."
+        "note": "Bridge downstream of Cummings Dam. Check clearance. No parking or rental pickup here.",
+        "accessPointRole": "navigation-waypoint"
       },
       {
         "id": "san-marcos-river-retreat-raca",
@@ -1251,7 +1251,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
         "longitude": -97.8886993,
         "mileFromStart": 6,
         "segmentKind": "creek",
-        "note": "Private campground and TPWD RACA day-use access; confirm fees, daylight access, and rules before using."
+        "note": "Private landing. Arrange permission and fees before launch. Look for the signed gravel bar and carry boats uphill."
       }
     ]
   },
