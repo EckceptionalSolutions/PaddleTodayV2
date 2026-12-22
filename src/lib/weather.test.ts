@@ -10,6 +10,28 @@ vi.mock('./weather-error-logging', () => ({ reportWeatherFailure: vi.fn() }));
 beforeEach(() => { vi.resetAllMocks(); });
 
 describe('weather failure logging integration', () => {
+  it.each([new Error('HTTP 502'), new DOMException('aborted', 'AbortError')])(
+    'allows one later forecast lookup with the original rainfall after %s', async error => {
+      const defer = vi.fn();
+      vi.mocked(fetchNwsWeatherSnapshot).mockRejectedValueOnce(error)
+        .mockResolvedValueOnce({ temperatureF: 65 } as any);
+      vi.mocked(fetchRecentRainTotals).mockResolvedValue({ recentRain24hIn: 1, recentRain72hIn: 2, rainfallSource: 'NOAA' });
+      expect(await fetchWeatherSnapshot(44, -90, true, undefined, defer)).toBeNull();
+      expect(defer).toHaveBeenCalledOnce();
+      expect(await defer.mock.calls[0][0]()).toMatchObject({ temperatureF: 65, recentRain24hIn: 1 });
+      expect(fetchNwsWeatherSnapshot).toHaveBeenLastCalledWith(44, -90, true);
+      expect(fetchRecentRainTotals).toHaveBeenCalledOnce();
+    });
+
+  it.each(['HTTP 403', 'HTTP 429', 'HTTP 404', 'NWS requests deferred during provider cooldown'])(
+    'does not schedule a second pass for %s', async message => {
+      const defer = vi.fn();
+      vi.mocked(fetchNwsWeatherSnapshot).mockRejectedValueOnce(new Error(message));
+      vi.mocked(fetchRecentRainTotals).mockResolvedValue({ recentRain24hIn: 1, recentRain72hIn: 2, rainfallSource: 'NOAA' });
+      expect(await fetchWeatherSnapshot(44, -90, true, undefined, defer)).toBeNull();
+      expect(defer).not.toHaveBeenCalled();
+    });
+
   it('preserves missing weather behavior and records both provider failures', async () => {
     const error = new Error('HTTP 403');
     vi.mocked(fetchNwsWeatherSnapshot).mockRejectedValue(error);

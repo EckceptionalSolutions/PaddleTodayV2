@@ -3,12 +3,17 @@ import { fetchNwsWeatherSnapshot } from './nws';
 import type { WeatherSnapshot } from './types';
 import { reportWeatherFailure } from './weather-error-logging';
 
+export type WeatherRetry = () => Promise<WeatherSnapshot | null>;
+
 export async function fetchWeatherSnapshot(
   latitude: number, longitude: number, winter = false, rainAttemptMs?: number,
+  defer?: (retry: WeatherRetry) => void,
 ): Promise<WeatherSnapshot | null> {
   const locationLabel = `${latitude.toFixed(5)},${longitude.toFixed(5)}`;
+  let transient = false;
   const [weather, rain] = await Promise.all([
     fetchNwsWeatherSnapshot(latitude, longitude, winter).catch((error) => {
+      transient = error?.name === 'AbortError' || /^HTTP 5\d\d$/.test(error?.message);
       reportWeatherFailure('nws-fetch', locationLabel, error);
       return null;
     }),
@@ -24,6 +29,10 @@ export async function fetchWeatherSnapshot(
 
   if (!weather) {
     reportWeatherFailure('unavailable', locationLabel);
+    if (transient) defer?.(async () => {
+      const forecast = await fetchNwsWeatherSnapshot(latitude, longitude, winter);
+      return forecast && { ...forecast, ...rain };
+    });
     return null;
   }
 

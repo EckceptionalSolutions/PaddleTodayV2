@@ -15,7 +15,7 @@ async function main() {
   const scoreConcurrency = positiveInteger(process.env.RIVER_SCORE_CONCURRENCY, 24);
   const writeConcurrency = positiveInteger(process.env.RIVER_SNAPSHOT_WRITE_CONCURRENCY, 24);
   if (process.env.RIVER_SNAPSHOT_CONTAINER_SAS_URL) beginAirStudy(Date.now());
-  const results = await scoreRoutesForSnapshot(scoreConcurrency);
+  const results = await scoreRoutesForSnapshot(scoreConcurrency, { recoverWeather: true });
   const remaining = usgsQuotaRemainingEstimate();
   if (remaining !== undefined) console.log(`[snapshots] USGS quota remaining estimate=${remaining} after scoring`);
   assertUpstreamHealth();
