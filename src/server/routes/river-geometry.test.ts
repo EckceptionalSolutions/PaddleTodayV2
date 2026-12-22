@@ -7,6 +7,7 @@ afterEach(() => { vi.resetModules(); vi.resetAllMocks(); vi.useRealTimers(); });
 
 describe('geometry file inventory', () => {
   it.each([
+    'west-fork-trinity-river-panther-island-handley-ederville',
     'cahaba-river-old-overton-highway-280',
     'jump-south-fork-little-falls-big-falls',
     'big-fork-river-highway-1-highway-6-south',

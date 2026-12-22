@@ -76,6 +76,11 @@ const photoContext = !('sourceKind' in photo) ? 'Trip area · not current condit
         <p class="embed-band-unavailable" data-band-unavailable>{planning ? 'No calibrated water-level range for this trip.' : 'Checking the route’s water-level guidance…'}</p>
         </section>
         </div>
+        {river.slug === 'west-fork-trinity-river-panther-island-handley-ederville' && <aside class="embed-flow" aria-label="Required dam portages">
+          <strong>Carry around the dams. Start the Main Street portage at Panther Island Beach.</strong>
+          <p>Check downstream gauges and each carry before leaving. Exit on river left above Handley Dam.</p>
+          <a href="https://trinitycoalition.org/launch-sites-map" target="_blank" rel="noopener nofollow">Trinity Coalition portage map</a>
+        </aside>}
         {stage && <aside class="embed-flow" aria-label={stage.name + ' water level'}>
           <strong>{stage.warning}</strong>
           <p data-river-stage data-kountze-stage={stage === kountze || undefined} aria-live="polite">Checking the water level...</p>

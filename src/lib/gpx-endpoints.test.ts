@@ -8,6 +8,7 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['west-fork-trinity-river-panther-island-handley-ederville', false],
   ['milwaukee-river-thiensville-badger-meter', false],
   ['jump-south-fork-little-falls-big-falls', false],
   ['big-fork-river-highway-1-highway-6-south', false],
@@ -45,6 +46,21 @@ it.each([
       expect(Math.hypot(dx, dy) * 69.1 * 5280).toBeLessThanOrEqual(500);
     }
   }
+});
+
+it('rejects cached West Fork tracks for both legs around the mandatory dam portages', () => {
+  const slug = 'west-fork-trinity-river-panther-island-handley-ederville';
+  const river = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(river);
+  expect(points.map(p => p.id)).toEqual(['panther-island-launch', 'beach-street-launch', 'handley-ederville-road-launch']);
+  const stale = {
+    type: 'Feature' as const, properties: { routeId: slug },
+    geometry: { type: 'LineString' as const, coordinates: points.map(p => [p.longitude!, p.latitude!]) },
+  };
+  expect(availableGpxSegments(river, stale)).toEqual([]);
+  expect(canonicalRiverRouteLineFromFeature(stale, points)).toBeNull();
+  expect(river.logistics?.accessCaveats?.join(' ')).toMatch(/Main Street Dam.*Beach Street Dam.*Hidden Dam.*river left above Handley Dam/);
+  expect(river.sourceLinks.some(s => s.url === 'https://trinitycoalition.org/launch-sites-map')).toBe(true);
 });
 
 it('rejects a cached Thiensville line even when its endpoints are within the usual tolerance', () => {
