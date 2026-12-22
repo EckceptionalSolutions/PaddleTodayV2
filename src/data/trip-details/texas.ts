@@ -4012,15 +4012,17 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "logistics": {
       "distanceLabel": "About 13.75 mi",
-      "estimatedPaddleTime": "Long urban day; expect several hours depending on flow, wind, wood, mud, heat, and shuttle pace",
-      "shuttle": "Stage the Handley Ederville Road take-out first, then drive back to Panther Island. Beach Street is the mapped intermediate launch about seven miles downstream and can be used as a shorter take-out or bailout when the full Panther-to-Handley day is too much.",
+      "estimatedPaddleTime": "Allow a full day including multiple mandatory dam portages. Check daylight before continuing past Beach Street.",
+      "shuttle": "Arrange pickup at Handley Ederville Road before leaving. The Coalition describes a shoulder pickup with no official parking lot. Verify the river-left landing above Handley Dam and the Beach Street dock before starting.",
       "permits": "No route-specific paddling permit is published. Follow Texas boating and PFD rules, check USGS 08048000 and same-day Trinity Trails or event closures before launching, and use only public launch sites or direct hazard portages.",
       "camping": "Treat this as a day-use urban river route. Fort Worth park code does not support informal camping in city parks or recreation areas, and the Trinity Trails material provides public-use hours rather than overnight river-camping support.",
       "campingClassification": "none",
-      "summary": "Launch at Panther Island and finish at Handley Ederville Road for the Fort Worth West Fork segment of the Trinity River National Water Trail. Use USGS 08048000 with TRPA's conservative 100 cfs floor, then make a same-day call on mud, wood, water quality, dam awareness, and access closures.",
+      "summary": "Begin at Panther Island Beach with the Main Street Dam carry. Check the Trinity Coalition portage map, downstream flows and legal exits before leaving. Finish on river left above Handley Dam.",
       "accessCaveats": [
         "The Trinity Coalition map publishes Panther Island, Beach Street, and Handley Ederville Road coordinates as launch-site anchors. Follow current signs and launch paths on arrival rather than projecting mid-channel coordinates.",
-        "This is a long urban route. Beach Street is a legitimate midpoint public launch and should be treated as the practical shorter option if the Fort Worth gauge is low, the group starts late, or the weather is unstable.",
+        "Portage Main Street Dam from Panther Island Beach, then the bike path dam and East 4th Street Dam. Exit at the floating dock on river left above Beach Street Dam.",
+        "To continue, carry around Beach Street Dam and Hidden Dam. Take out on river left above Handley Dam before the stone supports. Do not follow old tracks through the dams.",
+        "Check USGS 08048543 at Beach Street and 08049300 near Handley. The Fort Worth gauge alone cannot tell you the downstream conditions.",
         "Trinity Coalition says river conditions, access sites, infrastructure, and dams can change and that users must investigate current conditions while planning a trip.",
         "TRWD and Trinity Trails tell paddlers to check USGS water conditions before launching; trail hours, parking, and event closures can vary by location.",
         "TRPA's 100 cfs minimum and 200 cfs ideal cue are broad West Fork guidance. At very low readings, expect scraping, mud, slow travel, and more effort than the mileage alone suggests."
@@ -4029,7 +4031,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
         "Flows below about 100 cfs, when TRPA's minimum is not met and the long urban reach can become slow, muddy, or scrape-prone.",
         "High or rising water, urban runoff, poor water quality, and storm-driven debris after rain.",
         "Log jams, strainers, steep muddy banks, low bridges, narrow-channel current, and difficult exits away from the mapped public launches.",
-        "Dam and low-head-dam context on the broader Trinity River Paddling Trail; review the current interactive map before launching and avoid every dam unless a manager-marked chute or portage is clearly appropriate.",
+        "Mandatory portages. Check every dam icon on the Trinity Coalition map before leaving. Stay off the water if you cannot confirm a safe exit and carry.",
         "Heat, limited shade in exposed floodway sections, trail or event closures around Panther Island, and private-bank discipline between public access points."
       ]
     },
@@ -4041,7 +4043,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
         "longitude": -97.338446,
         "mileFromStart": 0,
         "segmentKind": "creek",
-        "note": "Default upstream launch from the Trinity Coalition Panther-to-Handley map."
+        "note": "Start the Main Street Dam portage at Panther Island Beach. Confirm the carry and reentry before setting out."
       },
       {
         "id": "beach-street-launch",
@@ -4050,7 +4052,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
         "longitude": -97.287571,
         "mileFromStart": 7,
         "segmentKind": "creek",
-        "note": "Mapped midpoint launch and practical shorter take-out for the first Panther-to-Beach Street half."
+        "note": "Exit at the river-left floating dock above Beach Street Dam. Carry around the dam to continue downstream."
       },
       {
         "id": "handley-ederville-road-launch",
@@ -4059,7 +4061,7 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
         "longitude": -97.221388,
         "mileFromStart": 13.75,
         "segmentKind": "creek",
-        "note": "Default downstream take-out from the Trinity Coalition Panther-to-Handley map."
+        "note": "Exit on river left above Handley Dam before the stone supports. Confirm pickup and road access in advance."
       }
     ]
   },

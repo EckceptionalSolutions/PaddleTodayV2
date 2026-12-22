@@ -5,6 +5,7 @@ import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
 export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 
 export const routeGeometryReviewHolds = new Map([
+  ['west-fork-trinity-river-panther-island-handley-ederville', 'Do not follow the old route line or GPX. It omits mandatory dam portages between Panther Island and Handley. Check the Trinity Coalition map before launch.'],
   ...Object.entries(roughCreekHolds),
   ...Object.entries(bruneauHolds),
   ...Object.entries(garvinsFallsHolds),

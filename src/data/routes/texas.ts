@@ -8319,7 +8319,7 @@ export const texasRoutes: River[] = [
     ],
     "state": "Texas",
     "region": "North Texas",
-    "summary": "Fort Worth West Fork Trinity run from Panther Island through Beach Street to Handley Ederville Road. Trinity Coalition maps this National Water Trail segment with public launch coordinates and mileage, while the Fort Worth USGS gauge gives a same-reach flow check.",
+    "summary": "Plan for mandatory dam portages from Panther Island through Beach Street to Handley Ederville Road. Start the first carry at Panther Island Beach. Check the Trinity Coalition map and downstream gauges before setting out.",
     "statusText": "Use the West Fork Trinity River at Fort Worth gauge. TRPA lists 100 cfs as the West Fork minimum, 200 cfs as the ideal cue, and 2,000 cfs as the maximum caution; Paddle Today scores this conservatively as a 100 cfs minimum-only urban river route.",
     "latitude": 32.759716,
     "longitude": -97.338446,
@@ -8333,7 +8333,8 @@ export const texasRoutes: River[] = [
         "private_banks"
       ],
       "safetyNotes": [
-        "Trinity Coalition says every dam on the Trinity River Paddling Trail should be treated as hazardous and that paddlers must review the map for portages and dam icons before launching.",
+        "Start the Main Street Dam carry at Panther Island Beach. Portage the bike path and East 4th Street dams before Beach Street. Never paddle over a dam.",
+        "Continuing to Handley requires carries at Beach Street and Hidden Dam. Finish on river left above Handley Dam. Confirm each exit on the Trinity Coalition map and on site. Skip the trip if a carry is unclear.",
         "TRPA warns the West Fork has steep, muddy banks, log jams, a narrow channel, and high-water hazards; do not treat the urban setting as a controlled lazy river.",
         "TRWD and Trinity Trails tell paddlers to check USGS water conditions before launching; rising stormwater, poor water quality, and access changes can quickly change this route."
       ],
@@ -8349,8 +8350,8 @@ export const texasRoutes: River[] = [
       "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Fort Worth West Fork can be paddleable year-round, but same-day rain, flood-control releases, mud, wood, water quality, and access status matter more than season. The route should be downgraded quickly below the 100 cfs floor, when the hydrograph is rising, or when Trinity Trail access points are closed for events or flooding.",
       "difficulty": "moderate",
-      "difficultyNotes": "This is a long urban Class I river day, not a beginner park loop. The route covers about 13.75 miles from Panther Island through Beach Street to Handley Ederville, with muddy banks, possible log jams, urban runoff, trail-event closures, and dam awareness along the broader National Water Trail.",
-      "confidenceNotes": "Confidence is good for a conservative Texas add: Trinity Coalition and the National Recreation Trails record support the 130-mile National Water Trail, the Panther-to-Handley map publishes Panther Island, Beach Street, and Handley Ederville coordinates plus segment mileages, TRPA provides West Fork flow guidance, and USGS 08048000 is product-live on the selected Fort Worth reach. The route ships minimum-only because TRPA gives a single ideal cue rather than a route-specific scoring band."
+      "difficultyNotes": "The Class I rating describes the river between dams. Allow a full day for roughly 13.75 miles, multiple mandatory carries, muddy banks and possible log jams.",
+      "confidenceNotes": "The score uses a regional 100 cfs reference at the Fort Worth gauge. Downstream flows can differ sharply. Check Beach Street and Handley separately and verify every portage."
     },
     "evidenceNotes": [
       {
@@ -8379,9 +8380,9 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "Safety context",
-        "value": "Dam awareness, muddy banks, log jams, and changing access",
-        "note": "Trinity Coalition says all dams on the trail should be avoided and checked on the interactive map; TRPA notes steep muddy banks, log jams, a narrow channel, and high-water hazards; Trinity Trails tells paddlers to check USGS water conditions.",
-        "sourceUrl": "https://trinitycoalition.org/paddling-trail"
+        "value": "Mandatory dam carries and a river-left finish above Handley Dam",
+        "note": "Open the Panther Island, Beach Street and Handley entries and the red dam icons. The Coalition describes a roughly 900-yard carry starting at Panther Island Beach to bypass Main Street Dam.",
+        "sourceUrl": "https://trinitycoalition.org/launch-sites-map"
       },
       {
         "label": "Camping",
@@ -8397,6 +8398,9 @@ export const texasRoutes: River[] = [
         "url": "https://clevermuttportal.com/_tnc_media/03_panthertohandley.pdf",
         "provider": "local"
       },
+      { "label": "Trinity Coalition dam portages and landings", "url": "https://trinitycoalition.org/launch-sites-map", "provider": "local" },
+      { "label": "Beach Street gauge", "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048543/", "provider": "usgs" },
+      { "label": "Handley gauge", "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08049300/", "provider": "usgs" },
       { ...routeSources["TRPA West Fork Trinity River"] },
       { ...routeSources["Trinity Trails paddling guidance"] },
       {
