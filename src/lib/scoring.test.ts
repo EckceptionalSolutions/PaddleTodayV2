@@ -169,6 +169,8 @@ describe('launch safety boundaries', () => {
   it.each([
     ['north-santiam-river-buell-miller-greens', 1400, 'Greens Bridge'],
     ['john-day-river-service-creek-twickenham', 3000, 'permit'],
+    ['east-fork-lewis-river-la-center-paradise-point', 1200, 'tide'],
+    ['umpqua-river-umpqua-landing-osprey', 2000, 'cyanobacteria'],
   ] as const)('keeps access verification separate from flow on %s', (slug, flow, check) => {
     const river = rivers.find(r => r.slug === slug)!;
     const input = { river, weather: current, now, winterPolicy: false };

@@ -7,6 +7,14 @@ import { pacificDayTrips } from './pacific-day-trips';
 
 describe('Pacific day trips', () => {
   it.each([
+    ['south-fork-eel-river-lansdale-williams', '11476500', 900, 2999],
+    ['south-fork-eel-river-williams-leatherwood', '11476500', 900, 2999],
+    ['east-fork-lewis-river-la-center-paradise-point', '14222500', 500, 3000],
+    ['rogue-river-riverside-schroeder', '14361500', 1000, 3000],
+    ['rogue-river-schroeder-whitehorse', '14361500', 1000, 3000],
+    ['rogue-river-whitehorse-griffin', '14361500', 1000, 3000],
+    ['rogue-river-griffin-robertson', '14361500', 1000, 3000],
+    ['umpqua-river-umpqua-landing-osprey', '14321000', 1000, 4000],
     ['clackamas-river-barton-carver', '14210000', 650, 3000],
     ['mckenzie-river-hayden-armitage', '14165500', 900, 3000],
     ['mckenzie-river-hendricks-hayden', '14163900', 900, 3000],
@@ -45,7 +53,18 @@ describe('Pacific day trips', () => {
 
     const points = riverTripDetails[route.slug].accessPoints;
     expect(points).toMatchObject([{ ...route.putIn, mileFromStart: 0 }, route.takeOut]);
+    if (id.startsWith('south-fork-eel-')) {
+      expect(band(2999)).toBe('high-shoulder');
+      expect(band(3000)).toBe('too-high');
+    }
     const recreational = [
+      'south-fork-eel-river-lansdale-williams',
+      'south-fork-eel-river-williams-leatherwood',
+      'east-fork-lewis-river-la-center-paradise-point',
+      'rogue-river-riverside-schroeder',
+      'rogue-river-schroeder-whitehorse',
+      'rogue-river-whitehorse-griffin',
+      'rogue-river-griffin-robertson',
       'sacramento-river-jellys-ferry-bend-bridge',
       'north-santiam-river-stayton-buell-miller', 'north-santiam-river-buell-miller-greens',
       'mckenzie-river-hayden-armitage', 'sandy-river-dabney-lewis-clark', 'molalla-river-meadowbrook-wagon-wheel',
@@ -62,6 +81,15 @@ describe('Pacific day trips', () => {
     expect(upper.profile.requiredAccessCheck).toBeUndefined();
     expect(lower.profile.requiredAccessCheck).toContain('Greens Bridge');
     expect(pacificDayTrips.find(r => r.riverId === 'john-day-river-oregon')?.profile.requiredAccessCheck).toContain('permit');
+  });
+
+  it.each([
+    ['south-fork-eel-river-california', 2],
+    ['rogue-river-oregon', 4],
+  ] as const)('shares each intermediate landing on %s', (riverId, count) => {
+    const legs = pacificDayTrips.filter(r => r.riverId === riverId);
+    expect(legs).toHaveLength(count);
+    legs.slice(1).forEach((leg, index) => expect(leg.putIn).toEqual(legs[index].takeOut));
   });
 
   it('uses the same concrete ramp for both Modesto trips', () => {

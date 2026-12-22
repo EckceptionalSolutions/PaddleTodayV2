@@ -71,6 +71,7 @@ type DayTrip = {
   stationName: string;
   limits: [low: number, preferredLow: number, preferredHigh: number, high: number];
   thresholdSource: SourceLink;
+  thresholdSourceStrength?: 'community' | 'mixed';
   calibration?: string;
   requiredAccessCheck?: string;
   difficulty?: 'moderate' | 'hard';
@@ -112,7 +113,7 @@ function scoredDayTrip(t: DayTrip): River {
     },
     profile: {
       thresholdModel: 'two-sided', tooLow, idealMin, idealMax, tooHigh,
-      thresholdSource, thresholdSourceStrength: 'community',
+      thresholdSource, thresholdSourceStrength: t.thresholdSourceStrength ?? 'community',
       rainfallSensitivity: 'high', windSensitivity: 0.2,
       seasonMonths: t.seasonMonths ?? [5, 6, 7, 8, 9, 10], seasonNotes: t.season,
       difficulty: t.difficulty ?? 'moderate', difficultyNotes: t.safety[0],
@@ -146,6 +147,40 @@ function scoredDayTrip(t: DayTrip): River {
       { label: 'USGS ' + station + ' · ' + stationName, url: detailUrl, provider: 'usgs' }],
   };
 }
+
+const williamsGrove = landing('Williams Grove day-use beach', 40.275087, -123.889137,
+  'Use the day-use parking off the Avenue of the Giants. Follow the carry path through the trees to the river-right gravel beach. Check the distance across the bar at low water.');
+const eel = {
+  name: 'South Fork Eel River', riverId: 'south-fork-eel-river-california', state: 'California',
+  region: 'Humboldt Redwoods State Park', reviewedOn: '2026-12-22', recreational: true, damRelease: false,
+  station: '11476500', stationName: 'South Fork Eel River near Miranda, CA',
+  thresholdSource: source('California State Parks · Miranda boating levels', 'https://www.parks.ca.gov/?page_id=28279'),
+  thresholdSourceStrength: 'mixed',
+  calibration: 'Use the Dreamflows 900 cfs floor and keep recreational trips below 3,000 cfs, where State Parks calls for very strong skills. The preferred band is a conservative estimate within the published optimum.',
+  conditions: 'The Miranda station monitors the South Fork above these beaches. Look for a steady or falling trend and check for local runoff and new wood after rain.',
+  season: 'Aim for late spring as runoff recedes. Winter storms can flood the gravel bars. Check for shallow channels and posted algae warnings in summer.',
+  permits: 'Check day-use fees at Williams Grove, park gate hours and current river restrictions. Ask rangers about obstacles and gravel bar access.',
+  camping: 'Use day parking for the shuttle. Reserve any overnight stay separately at a designated Humboldt Redwoods campground.',
+  campingClassification: 'nearby_basecamp',
+  access: source('North Coast Journal · South Fork canoe shuttles', 'https://www.northcoastjournal.com/life-outdoors/forest-from-the-water-10085161/'),
+  sources: [source('California State Parks · Humboldt Redwoods', 'https://www.parks.ca.gov/?page_id=425'), guide('ca', '114'), flows('114')],
+} as const;
+const schroeder = landing('Schroeder Park boat ramp', 42.436453, -123.375862,
+  'Use the concrete ramp on river left off Schroeder Lane. Walk the edge of the lot first to see the current sweeping past the ramp and the riffle below.');
+const whitehorse = landing('Whitehorse Park boat ramp', 42.433082, -123.458716,
+  'Use the river-right ramp at Whitehorse Park off Upper River Road. The landing is below the Applegate confluence and above Whitehorse Riffle.');
+const griffin = landing('Griffin Park boat ramp', 42.463225, -123.48577,
+  'Walk the broad river-left ramp from the day lot on Griffin Road. Identify the park side before shuttling. Ferry Park is a separate access across the river.');
+const hellgate = source('BLM · Hellgate river access and permits', 'https://www.blm.gov/programs/national-conservation-lands/oregon-washington/rogue-wsr/camping/hellgate');
+const rogue = {
+  name: 'Rogue River', riverId: 'rogue-river-oregon', state: 'Oregon', region: 'Rogue Valley · Grants Pass',
+  reviewedOn: '2026-12-22', station: '14361500', stationName: 'Rogue River at Grants Pass, OR',
+  recreational: true, damRelease: true, thresholdSource: flows('456'),
+  season: 'Choose stable spring or summer flows. Check releases and local rain. The water stays cold in hot weather. Watch for smoke and low water at the ramps.',
+  permits: oregonPermits,
+  campingClassification: 'endpoint_campground',
+  access: source('Rogue River float guide · maps and log, panels 1 and 2', 'https://oregonriverrunners.org/pdf/Rogue-River-Float-Guide.pdf#page=20'),
+} as const;
 
 export const pacificDayTrips: River[] = [
   scoredDayTrip({
@@ -730,5 +765,152 @@ export const pacificDayTrips: River[] = [
     access: source('American Whitewater · Middle Fork Club Stretch', 'https://www.americanwhitewater.org/content/River/view/river-detail/2221/main'),
     evidence: 'American Whitewater marks the public right-of-way at Tanner and the old crossing at mile 3.94. End above the confluences.',
     sources: [source('City of Snoqualmie · Three Forks river access', 'https://www.snoqualmiewa.gov/Facilities/Facility/Details/Three-Forks-Natural-Area-20'), guide('wa', '534')],
+  }),
+  scoredDayTrip({
+    ...eel, id: 'south-fork-eel-river-lansdale-williams',
+    putIn: landing('Lansdale Bar', 40.268302, -123.850604,
+      'Use the signed river access on river right. Walk the carry across the open gravel bar to check which channel has enough depth.'),
+    takeOut: williamsGrove, miles: 5.4, summary: 'Paddle the redwood bends from Lansdale Bar to the beach at Williams Grove.',
+    limits: [900, 1200, 2200, 2999], seasonMonths: [3, 4, 5, 6],
+    safety: [
+      'Mostly gentle Class I water on a Class I–II corridor. Practice ferrying and catching eddies before taking on the bends.',
+      'Look through each bend for trees leaning into the current. Stop above a blind turn if the exit is hidden.',
+      'Shallow side channels can strand a loaded canoe. Check the main channel from shore before committing.',
+    ],
+    time: '2–3 hours', shuttle: 'Stage a car at Williams Grove first. Follow the Avenue of the Giants back to Lansdale Bar and allow time for two gravel carries.',
+    evidence: 'The local canoe guide names both bars on the longer trip to Leatherwood. The mapped South Fork main channel measures 5.4 miles to Williams Grove.',
+    sources: [...eel.sources],
+  }),
+  scoredDayTrip({
+    ...eel, id: 'south-fork-eel-river-williams-leatherwood',
+    putIn: williamsGrove,
+    takeOut: landing('Leatherwood Bar', 40.353868, -123.929576,
+      'Find the broad gravel bar on river right near Weott before the highway crossing. Walk from the public access to the water to pick a landing spot.'),
+    miles: 7.6, summary: 'Follow the South Fork past forested banks to the broad gravel at Leatherwood Bar.',
+    limits: [900, 1200, 2200, 2999], seasonMonths: [3, 4, 5, 6],
+    safety: [
+      'Mostly Class I on a Class I–II corridor. Paddlers should be able to turn a loaded boat quickly in moving water.',
+      'Fast tongues can push boats into driftwood on the outside of turns. Scout any split with a blocked view.',
+      'Leave time to paddle the pools against a headwind and carry across the take-out bar.',
+    ],
+    time: '3–5 hours', shuttle: 'Leave a vehicle at Leatherwood Bar near Weott. Return south on the Avenue of the Giants to Williams Grove.',
+    evidence: 'The North Coast Journal describes an eight-mile canoe trip from Williams Grove. The mapped channel to the Leatherwood beach measures 7.6 miles.',
+    sources: [...eel.sources],
+  }),
+  scoredDayTrip({
+    id: 'east-fork-lewis-river-la-center-paradise-point', name: 'East Fork Lewis River', riverId: 'east-fork-lewis-river-washington',
+    state: 'Washington', region: 'Clark County · La Center', reviewedOn: '2026-12-22', recreational: true, damRelease: false,
+    putIn: landing('Timmen’s Landing', 45.859756, -122.673166,
+      'Use the La Center shore launch on river right just below the bridge. Follow the trailhead lane from West Third Street under the bridge. Keep the small gravel parking area clear for others.'),
+    takeOut: landing('Paradise Point State Park shore launch', 45.87314, -122.711297,
+      'Find the primitive gravel and dirt landing on river left near the upstream side of I-5. Scout the bank for mud and identify the park beach before launching.'),
+    miles: 2.3, summary: 'A short, tidal paddle from La Center to the shore at Paradise Point State Park.',
+    station: '14222500', stationName: 'East Fork Lewis River near Heisson, WA', limits: [500, 900, 1600, 3000],
+    thresholdSource: flows('261'),
+    conditions: 'Heisson measures inflow upstream on the East Fork. Backwater and tide can change the current and landing depth independently of that reading.',
+    requiredAccessCheck: 'Check tide and actual depth at both shores. The upstream Heisson gauge cannot show local backwater or exposed mud at Paradise Point.',
+    safety: [
+      'Class I slack water in normal conditions. Be ready to paddle the full distance against wind or a reversing current.',
+      'Stay clear of bridge piers, submerged snags and the swimming area. Watch for boats even in the no-wake zone.',
+      'Land at the state park before the confluence. Low water can leave slippery mud between the boat and firm ground.',
+    ],
+    season: 'Choose a calm day with adequate shore depth. Check the tide, upstream rain and park restrictions before leaving La Center.',
+    time: '1–2 hours', shuttle: 'Stage at Paradise Point first. Drive to the La Center trailhead via La Center Road and consolidate vehicles before unloading.',
+    permits: 'Check Discover Pass or day-use parking requirements at Paradise Point and posted hours at both launches.',
+    camping: 'Check seasonal campground availability at Paradise Point State Park. Reserve separately from day parking.', campingClassification: 'endpoint_campground',
+    access: source('Estuary Partnership · Timmen’s Landing', 'https://www.estuarypartnership.org/locations/launch-point/la-center-shore-launchtimmens-landing'),
+    evidence: 'Clark County maps this lower water trail between the two shore launches. The final 2.3 miles of the Lewisville to Paradise Point reach avoid the upstream riffles.',
+    sources: [guide('wa', '261'), source('Clark County · Lewis River water trail', 'https://clark.wa.gov/sites/default/files/dept/files/public-works/Parks/PaddlingGuide.pdf#page=10'),
+      source('Estuary Partnership · Paradise Point', 'https://www.estuarypartnership.org/locations/launch-point/paradise-point-state-park'),
+      source('Washington State Parks · Paradise Point', 'https://parks.wa.gov/find-parks/state-parks/paradise-point-state-park')],
+  }),
+  scoredDayTrip({
+    ...rogue, id: 'rogue-river-riverside-schroeder',
+    putIn: landing('Riverside Park boat ramp', 42.430028, -123.324997,
+      'Use the city boat ramp on river left at Riverside Park in Grants Pass. Rig in the parking area and watch for boats backing down the ramp.'),
+    takeOut: schroeder, miles: 3, summary: 'A short Grants Pass float from the city ramp to the riffle at Schroeder Park.',
+    limits: [1000, 1450, 2100, 3000],
+    conditions: 'The Grants Pass gauge is just upstream of the launch. Check for changing releases and inspect the riffle at the landing.',
+    safety: [
+      'Class I moving water. Practice holding a ferry angle and landing in current before joining boat traffic.',
+      'Leave a wide margin around bridge piers and swimmers. Meet jet boat wakes with the bow angled into the waves.',
+      'Set up on the left early for the landing above the shallow riffle.',
+    ],
+    time: '1–2 hours', shuttle: 'Leave the pickup vehicle at Schroeder Park off Schroeder Lane. Return to Riverside Park on the south side of Grants Pass.',
+    camping: 'Reserve a campsite at Schroeder Park if staying overnight. Use the day lot for the shuttle.',
+    evidence: 'The float guide lists Riverside and Schroeder at miles 33.3 and 30.7. The traced line between the two ramp mouths measures 3 miles.',
+    sources: [source('City of Grants Pass · Riverside Park', 'https://grantspassoregon.gov/1732/Riverside-Park'), guide('or', '456'), hellgate, ...oregon],
+  }),
+  scoredDayTrip({
+    ...rogue, id: 'rogue-river-schroeder-whitehorse', putIn: schroeder, takeOut: whitehorse,
+    miles: 4.6, summary: 'Pass Lathrop and the mouth of the Applegate on the way to Whitehorse Park.',
+    limits: [1000, 1450, 2100, 3000],
+    conditions: 'Grants Pass measures the Rogue above the Applegate. Check the tributary after rain because it can add fast, cloudy water just before the landing.',
+    safety: [
+      'Class I riffles and a confluence. Be able to read current seams and cross the river under control.',
+      'Scout the riffle below the launch. Watch for logs at island heads and for wakes near Lathrop on the right.',
+      'Give the Applegate mouth on the left a wide berth. Move right in time to land above Whitehorse Riffle.',
+    ],
+    time: '2–3 hours', shuttle: 'Stage on Upper River Road at Whitehorse Park. Allow time to cross the Rogue by road for the return to Schroeder Lane.',
+    camping: 'Check county campground reservations at Schroeder or Whitehorse. Day parking does not include a campsite.',
+    evidence: 'The guide places Schroeder at mile 30.7 and Whitehorse at 26.3. The mapped 4.6-mile line follows the Rogue through the Applegate junction.',
+    sources: [guide('or', '456'), hellgate, ...oregon],
+  }),
+  scoredDayTrip({
+    ...rogue, id: 'rogue-river-whitehorse-griffin', putIn: whitehorse, takeOut: griffin,
+    miles: 4.4, summary: 'Start above Whitehorse Riffle and round Finley Bend on the way to Griffin Park.',
+    limits: [1000, 1450, 2100, 3000],
+    conditions: 'Grants Pass is upstream of the Applegate. Check local color, speed and debris at Whitehorse before relying on the upstream trend.',
+    safety: [
+      'Class I with an early riffle. Choose a line from shore and be ready to steer immediately after launching.',
+      'Inspect Whitehorse Riffle for exposed rocks or a new log jam. Watch the outside trees around Finley Bend.',
+      'Look for boat traffic near Matson Park on the right. Leave room to cross to Griffin on the left.',
+    ],
+    time: '2–3 hours', shuttle: 'Leave a car at Griffin Park on Griffin Road. Cross by road to the north bank for Whitehorse Park on Upper River Road.',
+    camping: 'Check county campsite availability at Whitehorse and Griffin. Keep vehicles in the day lots unless registered to camp.',
+    evidence: 'The river log places Whitehorse at mile 26.3 and Griffin at 21.8. The traced 4.4 miles end on the Griffin side of the river.',
+    sources: [guide('or', '456'), hellgate, ...oregon],
+  }),
+  scoredDayTrip({
+    ...rogue, id: 'rogue-river-griffin-robertson', putIn: griffin,
+    takeOut: landing('Robertson Bridge boat ramp', 42.494926, -123.486607,
+      'Scout the ramp from the day-use lot on river right immediately above Robertson Bridge. Identify the approach from upstream and land before the bridge.'),
+    miles: 3.5, summary: 'Paddle past the island at Brushy Chutes and finish above Robertson Bridge.',
+    limits: [1000, 1450, 2100, 3000],
+    conditions: 'The Grants Pass reading excludes Applegate inflow. Look for recent rain and inspect the local level and current at both ramps.',
+    safety: [
+      'Class I with a channel choice at Brushy Chutes. Paddlers need to catch eddies and avoid wood in moving water.',
+      'The guide marks the main channel left of the island at Brushy Chutes. Scout for new obstructions before choosing a side.',
+      'Watch for jet boats and move right well above the bridge. Continuing downstream leads toward Hog Creek and harder rapids.',
+    ],
+    time: '1–2 hours', shuttle: 'Stage at the Robertson Bridge day lot, cross the bridge and return to the Griffin Road launch.',
+    camping: 'Reserve at Griffin Park for an overnight stay. Plan on day use at Robertson Bridge.',
+    evidence: 'The guide lists Griffin at mile 21.8 and Robertson Bridge at 18.2. The 3.5-mile trace ends above the crossing and downstream of Brushy Chutes.',
+    sources: [guide('or', '456'), hellgate, ...oregon],
+  }),
+  scoredDayTrip({
+    id: 'umpqua-river-umpqua-landing-osprey', name: 'Umpqua River', riverId: 'umpqua-river-oregon',
+    state: 'Oregon', region: 'Douglas County', reviewedOn: '2026-12-22', damRelease: false,
+    putIn: landing('Umpqua Landing County Park', 43.366112, -123.46798,
+      'Use the county ramp at the mouth of Calapooya Creek beside the bridge. Check the short creek exit for wood and turn downstream onto the Umpqua.'),
+    takeOut: landing('Osprey boat ramp', 43.450254, -123.539373,
+      'Scout the BLM ramp on river right from the lot off Tyee Road. Mark the approach before shuttling and confirm the ramp is usable.'),
+    miles: 16.4, summary: 'A full day of Umpqua riffles to Osprey. Check the permanent algae advisory.',
+    station: '14321000', stationName: 'Umpqua River near Elkton, OR', limits: [1000, 1600, 2600, 4000],
+    thresholdSource: flows('234'), difficulty: 'hard',
+    conditions: 'Elkton measures the Umpqua downstream. Tributaries and travel time can mask changes upstream. Check the creek launch and local river level before committing.',
+    requiredAccessCheck: 'Check Oregon’s permanent cyanobacteria advisory. Avoid shoreline pools, keep pets out and skip the trip if you see blooms.',
+    safety: [
+      'Class I with possible Class II water on the longer guide reach. Plan for a full day and bring moving-water rescue skills.',
+      'Scout bedrock ledges and blind riffles for wood. Leave time for portages and long pools without relying on private banks for exits.',
+      'Avoid shoreline bedrock pools under the permanent cyanobacteria advisory. Carry drinking water and keep pets out of the water.',
+    ],
+    season: 'Look for stable flow with long daylight. Check storm runoff in spring and heat, algae and low ramp water through summer.',
+    time: '6–9 hours', shuttle: 'Leave a vehicle at Osprey off Tyee Road first. Return to the county launch at Umpqua. Do not rely on Tyee as a backup exit.',
+    permits: 'Check Oregon Waterway Access Permit requirements and current county and BLM day-use fees.',
+    camping: 'Arrange lodging separately. Use these ramps for a day shuttle.', campingClassification: 'none',
+    access: source('Douglas County · Umpqua Landing', 'https://www.douglascountyor.gov/Facilities/Facility/Details/Umpqua-Landing-County-Park-50'),
+    evidence: 'Oregon’s boating inventory identifies Umpqua Landing and Osprey. The 16.4-mile trace follows the main river bends within the River Forks to Scottsburg reach.',
+    sources: [source('Oregon Health Authority · Umpqua advisory', 'https://www.oregon.gov/oha/ph/healthyenvironments/recreation/harmfulalgaeblooms/pages/blue-greenalgaeadvisories.aspx'), guide('or', '234'), ...oregon],
   }),
 ];

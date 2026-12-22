@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-21T18:03:05.361Z",
+  "generatedAt": "2026-12-22T13:58:38.816Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4120,
-    "repeatedEntryCount": 1198,
+    "entryCount": 4132,
+    "repeatedEntryCount": 1202,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2280,
+    "derivedWaterEntryCount": 2289,
     "authoritativeAccessCount": 1266,
     "authoritativeWaterEntryCount": 499,
     "areaAnchorOnlyCount": 3,
@@ -17215,6 +17215,172 @@
       ]
     },
     {
+      "id": "california--lansdale-bar",
+      "state": "California",
+      "name": "Lansdale Bar",
+      "aliases": [
+        "Lansdale Bar"
+      ],
+      "sourceIds": [
+        "south-fork-eel-river-lansdale-williams-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.268302,
+        "longitude": -123.850604
+      },
+      "accessCoordinate": {
+        "latitude": 40.268302,
+        "longitude": -123.850604
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 40.268302,
+        "longitude": -123.850604
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.26830,-123.85060",
+          "coordinate": {
+            "latitude": 40.268302,
+            "longitude": -123.850604
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "south-fork-eel-river-lansdale-williams"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "south-fork-eel-river-lansdale-williams",
+          "routeName": "South Fork Eel River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "south-fork-eel-river-lansdale-williams-put-in",
+          "name": "Lansdale Bar",
+          "latitude": 40.268302,
+          "longitude": -123.850604,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 29.249840033198044,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "south-fork-eel-river-lansdale-williams",
+          "routeName": "South Fork Eel River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Lansdale Bar",
+          "latitude": 40.268302,
+          "longitude": -123.850604,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 29.249840033198044,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "california--leatherwood-bar",
+      "state": "California",
+      "name": "Leatherwood Bar",
+      "aliases": [
+        "Leatherwood Bar"
+      ],
+      "sourceIds": [
+        "south-fork-eel-river-williams-leatherwood-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.353868,
+        "longitude": -123.929576
+      },
+      "accessCoordinate": {
+        "latitude": 40.353868,
+        "longitude": -123.929576
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 40.353868,
+        "longitude": -123.929576
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "40.35387,-123.92958",
+          "coordinate": {
+            "latitude": 40.353868,
+            "longitude": -123.929576
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "south-fork-eel-river-williams-leatherwood"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "south-fork-eel-river-williams-leatherwood",
+          "routeName": "South Fork Eel River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "south-fork-eel-river-williams-leatherwood-take-out",
+          "name": "Leatherwood Bar",
+          "latitude": 40.353868,
+          "longitude": -123.929576,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 30.64277362959109,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "south-fork-eel-river-williams-leatherwood",
+          "routeName": "South Fork Eel River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Leatherwood Bar",
+          "latitude": 40.353868,
+          "longitude": -123.929576,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 30.64277362959109,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "california--lorenz-gulch-river-access",
       "state": "California",
       "name": "Lorenz Gulch river access",
@@ -19511,6 +19677,119 @@
           "longitude": -121.38275,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 28.546314601926024,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "california--williams-grove-day-use-beach",
+      "state": "California",
+      "name": "Williams Grove day-use beach",
+      "aliases": [
+        "Williams Grove day-use beach"
+      ],
+      "sourceIds": [
+        "south-fork-eel-river-lansdale-williams-take-out",
+        "south-fork-eel-river-williams-leatherwood-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 40.275087,
+        "longitude": -123.889137
+      },
+      "accessCoordinate": {
+        "latitude": 40.275087,
+        "longitude": -123.889137
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 40.275087,
+        "longitude": -123.889137
+      },
+      "waterEntryConsensusRouteCount": 2,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "40.27509,-123.88914",
+          "coordinate": {
+            "latitude": 40.275087,
+            "longitude": -123.889137
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "south-fork-eel-river-lansdale-williams",
+            "south-fork-eel-river-williams-leatherwood"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "south-fork-eel-river-lansdale-williams",
+          "routeName": "South Fork Eel River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "south-fork-eel-river-lansdale-williams-take-out",
+          "name": "Williams Grove day-use beach",
+          "latitude": 40.275087,
+          "longitude": -123.889137,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 2.617252358691244,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "south-fork-eel-river-lansdale-williams",
+          "routeName": "South Fork Eel River",
+          "state": "California",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Williams Grove day-use beach",
+          "latitude": 40.275087,
+          "longitude": -123.889137,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 2.617252358691244,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "south-fork-eel-river-williams-leatherwood",
+          "routeName": "South Fork Eel River",
+          "state": "California",
+          "endpoint": "accessPoint",
+          "sourceId": "south-fork-eel-river-williams-leatherwood-put-in",
+          "name": "Williams Grove day-use beach",
+          "latitude": 40.275087,
+          "longitude": -123.889137,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 2.617252358691244,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "south-fork-eel-river-williams-leatherwood",
+          "routeName": "South Fork Eel River",
+          "state": "California",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Williams Grove day-use beach",
+          "latitude": 40.275087,
+          "longitude": -123.889137,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 2.617252358691244,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -324686,6 +324965,119 @@
       ]
     },
     {
+      "id": "oregon--griffin-park-boat-ramp",
+      "state": "Oregon",
+      "name": "Griffin Park boat ramp",
+      "aliases": [
+        "Griffin Park boat ramp"
+      ],
+      "sourceIds": [
+        "rogue-river-griffin-robertson-put-in",
+        "rogue-river-whitehorse-griffin-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 42.463225,
+        "longitude": -123.48577
+      },
+      "accessCoordinate": {
+        "latitude": 42.463225,
+        "longitude": -123.48577
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 42.463225,
+        "longitude": -123.48577
+      },
+      "waterEntryConsensusRouteCount": 2,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "42.46323,-123.48577",
+          "coordinate": {
+            "latitude": 42.463225,
+            "longitude": -123.48577
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "rogue-river-griffin-robertson",
+            "rogue-river-whitehorse-griffin"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "rogue-river-griffin-robertson",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "rogue-river-griffin-robertson-put-in",
+          "name": "Griffin Park boat ramp",
+          "latitude": 42.463225,
+          "longitude": -123.48577,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 145.66937551814837,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-griffin-robertson",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Griffin Park boat ramp",
+          "latitude": 42.463225,
+          "longitude": -123.48577,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 145.66937551814837,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-whitehorse-griffin",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "rogue-river-whitehorse-griffin-take-out",
+          "name": "Griffin Park boat ramp",
+          "latitude": 42.463225,
+          "longitude": -123.48577,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 145.66937551814837,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-whitehorse-griffin",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Griffin Park boat ramp",
+          "latitude": 42.463225,
+          "longitude": -123.48577,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 145.66937551814837,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--harkens-lake-gravel-bar-campsite",
       "state": "Oregon",
       "name": "Harkens Lake gravel-bar campsite",
@@ -328267,6 +328659,86 @@
       ]
     },
     {
+      "id": "oregon--osprey-boat-ramp",
+      "state": "Oregon",
+      "name": "Osprey boat ramp",
+      "aliases": [
+        "Osprey boat ramp"
+      ],
+      "sourceIds": [
+        "umpqua-river-umpqua-landing-osprey-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 43.450254,
+        "longitude": -123.539373
+      },
+      "accessCoordinate": {
+        "latitude": 43.450254,
+        "longitude": -123.539373
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "43.45025,-123.53937",
+          "coordinate": {
+            "latitude": 43.450254,
+            "longitude": -123.539373
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "umpqua-river-umpqua-landing-osprey"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "umpqua-river-umpqua-landing-osprey",
+          "routeName": "Umpqua River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "umpqua-river-umpqua-landing-osprey-take-out",
+          "name": "Osprey boat ramp",
+          "latitude": 43.450254,
+          "longitude": -123.539373,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 229.46750349917946,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "umpqua-river-umpqua-landing-osprey",
+          "routeName": "Umpqua River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Osprey boat ramp",
+          "latitude": 43.450254,
+          "longitude": -123.539373,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 229.46750349917946,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--peoria-park-boat-ramp",
       "state": "Oregon",
       "name": "Peoria Park boat ramp",
@@ -328631,6 +329103,169 @@
       ]
     },
     {
+      "id": "oregon--riverside-park-boat-ramp",
+      "state": "Oregon",
+      "name": "Riverside Park boat ramp",
+      "aliases": [
+        "Riverside Park boat ramp"
+      ],
+      "sourceIds": [
+        "rogue-river-riverside-schroeder-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 42.430028,
+        "longitude": -123.324997
+      },
+      "accessCoordinate": {
+        "latitude": 42.430028,
+        "longitude": -123.324997
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 42.430028,
+        "longitude": -123.324997
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "42.43003,-123.32500",
+          "coordinate": {
+            "latitude": 42.430028,
+            "longitude": -123.324997
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "rogue-river-riverside-schroeder"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "rogue-river-riverside-schroeder",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "rogue-river-riverside-schroeder-put-in",
+          "name": "Riverside Park boat ramp",
+          "latitude": 42.430028,
+          "longitude": -123.324997,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 72.92820099524332,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-riverside-schroeder",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Riverside Park boat ramp",
+          "latitude": 42.430028,
+          "longitude": -123.324997,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 72.92820099524332,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--robertson-bridge-boat-ramp",
+      "state": "Oregon",
+      "name": "Robertson Bridge boat ramp",
+      "aliases": [
+        "Robertson Bridge boat ramp"
+      ],
+      "sourceIds": [
+        "rogue-river-griffin-robertson-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 42.494926,
+        "longitude": -123.486607
+      },
+      "accessCoordinate": {
+        "latitude": 42.494926,
+        "longitude": -123.486607
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "42.49493,-123.48661",
+          "coordinate": {
+            "latitude": 42.494926,
+            "longitude": -123.486607
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "rogue-river-griffin-robertson"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "rogue-river-griffin-robertson",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "rogue-river-griffin-robertson-take-out",
+          "name": "Robertson Bridge boat ramp",
+          "latitude": 42.494926,
+          "longitude": -123.486607,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 124.40933491905582,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-griffin-robertson",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Robertson Bridge boat ramp",
+          "latitude": 42.494926,
+          "longitude": -123.486607,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 124.40933491905582,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--salmonberry-park-boat-ramp",
       "state": "Oregon",
       "name": "Salmonberry Park boat ramp",
@@ -328791,6 +329426,119 @@
           "longitude": -123.235402,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 2.636920566057503,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--schroeder-park-boat-ramp",
+      "state": "Oregon",
+      "name": "Schroeder Park boat ramp",
+      "aliases": [
+        "Schroeder Park boat ramp"
+      ],
+      "sourceIds": [
+        "rogue-river-riverside-schroeder-take-out",
+        "rogue-river-schroeder-whitehorse-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 42.436453,
+        "longitude": -123.375862
+      },
+      "accessCoordinate": {
+        "latitude": 42.436453,
+        "longitude": -123.375862
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 42.436453,
+        "longitude": -123.375862
+      },
+      "waterEntryConsensusRouteCount": 2,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "42.43645,-123.37586",
+          "coordinate": {
+            "latitude": 42.436453,
+            "longitude": -123.375862
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "rogue-river-riverside-schroeder",
+            "rogue-river-schroeder-whitehorse"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "rogue-river-riverside-schroeder",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "rogue-river-riverside-schroeder-take-out",
+          "name": "Schroeder Park boat ramp",
+          "latitude": 42.436453,
+          "longitude": -123.375862,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 93.49686199167971,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-riverside-schroeder",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Schroeder Park boat ramp",
+          "latitude": 42.436453,
+          "longitude": -123.375862,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 93.49686199167971,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-schroeder-whitehorse",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "rogue-river-schroeder-whitehorse-put-in",
+          "name": "Schroeder Park boat ramp",
+          "latitude": 42.436453,
+          "longitude": -123.375862,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 93.49686199167971,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-schroeder-whitehorse",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Schroeder Park boat ramp",
+          "latitude": 42.436453,
+          "longitude": -123.375862,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 93.49686199167971,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -329126,6 +329874,86 @@
       ]
     },
     {
+      "id": "oregon--umpqua-landing-county-park",
+      "state": "Oregon",
+      "name": "Umpqua Landing County Park",
+      "aliases": [
+        "Umpqua Landing County Park"
+      ],
+      "sourceIds": [
+        "umpqua-river-umpqua-landing-osprey-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 43.366112,
+        "longitude": -123.46798
+      },
+      "accessCoordinate": {
+        "latitude": 43.366112,
+        "longitude": -123.46798
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "43.36611,-123.46798",
+          "coordinate": {
+            "latitude": 43.366112,
+            "longitude": -123.46798
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "umpqua-river-umpqua-landing-osprey"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "umpqua-river-umpqua-landing-osprey",
+          "routeName": "Umpqua River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "umpqua-river-umpqua-landing-osprey-put-in",
+          "name": "Umpqua Landing County Park",
+          "latitude": 43.366112,
+          "longitude": -123.46798,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 155.66370499974127,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "umpqua-river-umpqua-landing-osprey",
+          "routeName": "Umpqua River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Umpqua Landing County Park",
+          "latitude": 43.366112,
+          "longitude": -123.46798,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 155.66370499974127,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "oregon--wagon-wheel-boat-access",
       "state": "Oregon",
       "name": "Wagon Wheel boat access",
@@ -329203,6 +330031,119 @@
           "longitude": -122.580155,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 65.83007757584512,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "oregon--whitehorse-park-boat-ramp",
+      "state": "Oregon",
+      "name": "Whitehorse Park boat ramp",
+      "aliases": [
+        "Whitehorse Park boat ramp"
+      ],
+      "sourceIds": [
+        "rogue-river-schroeder-whitehorse-take-out",
+        "rogue-river-whitehorse-griffin-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 42.433082,
+        "longitude": -123.458716
+      },
+      "accessCoordinate": {
+        "latitude": 42.433082,
+        "longitude": -123.458716
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 42.433082,
+        "longitude": -123.458716
+      },
+      "waterEntryConsensusRouteCount": 2,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "42.43308,-123.45872",
+          "coordinate": {
+            "latitude": 42.433082,
+            "longitude": -123.458716
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "rogue-river-schroeder-whitehorse",
+            "rogue-river-whitehorse-griffin"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "rogue-river-schroeder-whitehorse",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "rogue-river-schroeder-whitehorse-take-out",
+          "name": "Whitehorse Park boat ramp",
+          "latitude": 42.433082,
+          "longitude": -123.458716,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 74.61016613769812,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-schroeder-whitehorse",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Whitehorse Park boat ramp",
+          "latitude": 42.433082,
+          "longitude": -123.458716,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 74.61016613769812,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-whitehorse-griffin",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "accessPoint",
+          "sourceId": "rogue-river-whitehorse-griffin-put-in",
+          "name": "Whitehorse Park boat ramp",
+          "latitude": 42.433082,
+          "longitude": -123.458716,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 74.61016613769812,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "rogue-river-whitehorse-griffin",
+          "routeName": "Rogue River",
+          "state": "Oregon",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Whitehorse Park boat ramp",
+          "latitude": 42.433082,
+          "longitude": -123.458716,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 74.61016613769812,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -378910,6 +379851,89 @@
       ]
     },
     {
+      "id": "washington--paradise-point-state-park-shore-launch",
+      "state": "Washington",
+      "name": "Paradise Point State Park shore launch",
+      "aliases": [
+        "Paradise Point State Park shore launch"
+      ],
+      "sourceIds": [
+        "east-fork-lewis-river-la-center-paradise-point-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 45.87314,
+        "longitude": -122.711297
+      },
+      "accessCoordinate": {
+        "latitude": 45.87314,
+        "longitude": -122.711297
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 45.87314,
+        "longitude": -122.711297
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "45.87314,-122.71130",
+          "coordinate": {
+            "latitude": 45.87314,
+            "longitude": -122.711297
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "east-fork-lewis-river-la-center-paradise-point"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "east-fork-lewis-river-la-center-paradise-point",
+          "routeName": "East Fork Lewis River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "east-fork-lewis-river-la-center-paradise-point-take-out",
+          "name": "Paradise Point State Park shore launch",
+          "latitude": 45.87314,
+          "longitude": -122.711297,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 37.794616315186104,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "east-fork-lewis-river-la-center-paradise-point",
+          "routeName": "East Fork Lewis River",
+          "state": "Washington",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Paradise Point State Park shore launch",
+          "latitude": 45.87314,
+          "longitude": -122.711297,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 37.794616315186104,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "washington--plain-river-access-stairs",
       "state": "Washington",
       "name": "Plain river access stairs",
@@ -380664,6 +381688,89 @@
           "longitude": -121.768915,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 86.66384311328518,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "washington--timmen-s-landing",
+      "state": "Washington",
+      "name": "Timmen’s Landing",
+      "aliases": [
+        "Timmen’s Landing"
+      ],
+      "sourceIds": [
+        "east-fork-lewis-river-la-center-paradise-point-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 45.859756,
+        "longitude": -122.673166
+      },
+      "accessCoordinate": {
+        "latitude": 45.859756,
+        "longitude": -122.673166
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 45.859756,
+        "longitude": -122.673166
+      },
+      "waterEntryConsensusRouteCount": 1,
+      "waterEntryExactOnRiver": true,
+      "waterEntryWaterbodyConfirmed": true,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "45.85976,-122.67317",
+          "coordinate": {
+            "latitude": 45.859756,
+            "longitude": -122.673166
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "east-fork-lewis-river-la-center-paradise-point"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "east-fork-lewis-river-la-center-paradise-point",
+          "routeName": "East Fork Lewis River",
+          "state": "Washington",
+          "endpoint": "accessPoint",
+          "sourceId": "east-fork-lewis-river-la-center-paradise-point-put-in",
+          "name": "Timmen’s Landing",
+          "latitude": 45.859756,
+          "longitude": -122.673166,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 75.4998856493753,
+          "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "east-fork-lewis-river-la-center-paradise-point",
+          "routeName": "East Fork Lewis River",
+          "state": "Washington",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Timmen’s Landing",
+          "latitude": 45.859756,
+          "longitude": -122.673166,
+          "auditSeverity": "ok",
+          "distanceFeetToMatchedRiver": 75.4998856493753,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }

@@ -5,6 +5,7 @@ import { routeEndpointLimitFeet, endpointSnappedRiverGeometry, endpointSnappedRi
 import { listAllRiversForAudit, listRivers } from '../src/lib/rivers';
 import type { River } from '../src/lib/types';
 import { compactGeometryCoordinates } from './lib/compact-geometry';
+import { simplifyOverviewLine } from '../src/lib/explore-map-geometry.js';
 import { isRouteGeometryHeld, routeGeometryReviewHolds } from '../src/lib/route-geometry-review-holds.js';
 import { officialNetworkWaypoints } from './data/canonical-geometry/network-waypoints';
 import { officialNamedRouteAliases } from './data/canonical-geometry/route-aliases';
@@ -68,6 +69,14 @@ const reviewedPacificNetworkMiles = new Map([
   ['sacramento-river-jellys-ferry-bend-bridge', 9.3],
   ['middle-fork-snoqualmie-river-tanner-three-forks', 3.9],
   ['john-day-river-service-creek-twickenham', 12.9],
+  ['south-fork-eel-river-lansdale-williams', 5.4],
+  ['south-fork-eel-river-williams-leatherwood', 7.6],
+  ['east-fork-lewis-river-la-center-paradise-point', 2.3],
+  ['rogue-river-riverside-schroeder', 3],
+  ['rogue-river-schroeder-whitehorse', 4.6],
+  ['rogue-river-whitehorse-griffin', 4.4],
+  ['rogue-river-griffin-robertson', 3.5],
+  ['umpqua-river-umpqua-landing-osprey', 16.4],
 ]);
 // Old mobile releases can still request route-scoped assets after a catalog
 // consolidation. Retain those files when refreshing the current manifest.
@@ -189,7 +198,9 @@ function routeBounds(route: River) {
   const minLat = Math.min(...points.map((point) => point.latitude));
   const maxLat = Math.max(...points.map((point) => point.latitude));
   // The Sacramento loops east past Inks Creek before turning back toward Bend.
-  const margin = route.id === 'sacramento-river-jellys-ferry-bend-bridge' ? 0.04 : 0.025;
+  // The Umpqua swings west of both landings before returning to Tyee Road.
+  const margin = route.id === 'sacramento-river-jellys-ferry-bend-bridge' ? 0.04
+    : route.id === 'umpqua-river-umpqua-landing-osprey' ? 0.075 : 0.025;
   return {
     minLon: minLon - margin,
     minLat: minLat - margin,
@@ -505,8 +516,11 @@ async function main() {
       const networkFeatures = await loadNhdNetworkFeatures(route);
       // The connected North Santiam mainstem reaches all three ramps. Unnamed
       // side channels and Cold Creek otherwise shortcut bends below Stayton.
-      const corridor = route.riverId === 'north-santiam-river-oregon'
-        ? networkFeatures.filter(f => (f.attributes?.gnis_name ?? f.attributes?.GNIS_NAME) === 'North Santiam River')
+      // At Lansdale a shorter unnamed branch also cuts across the gravel bar.
+      const mainstemOnly = route.riverId === 'north-santiam-river-oregon'
+        || route.id === 'south-fork-eel-river-lansdale-williams';
+      const corridor = mainstemOnly
+        ? networkFeatures.filter(f => (f.attributes?.gnis_name ?? f.attributes?.GNIS_NAME) === route.name)
         : networkFeatures;
       const networkLines = corridor.flatMap((feature) =>
         (feature.geometry?.paths ?? [])
@@ -642,6 +656,11 @@ async function main() {
   features.sort((left, right) => left.properties.routeId.localeCompare(right.properties.routeId));
   for (const feature of features) {
     feature.geometry.coordinates = compactGeometryCoordinates(feature.geometry.coordinates) as Point[][];
+    // The Osprey reach has over 19,000 vertices. Preserve the endpoints and
+    // remove redundant samples within 0.000002 degrees (at most 23 cm).
+    if (feature.properties.routeId === 'umpqua-river-umpqua-landing-osprey') {
+      feature.geometry.coordinates = feature.geometry.coordinates.map(line => simplifyOverviewLine(line, 0.000002));
+    }
   }
   if (requestedRouteId && !reviewMode) {
     const requestedFeature = features.find((feature) => feature.properties.routeId === requestedRouteId);
