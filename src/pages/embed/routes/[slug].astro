@@ -72,6 +72,7 @@ const photoContext = !('sourceKind' in photo) ? 'Trip area · not current condit
           <div class="embed-band-heading"><strong data-band-status></strong><span data-band-range></span></div>
           <div class="embed-band-track" aria-hidden="true"><span class="embed-band-marker" data-band-marker></span></div>
           <div class="embed-band-labels" aria-hidden="true"><span data-band-low>Low</span><span data-band-mid>Preferred</span><span data-band-high>High</span></div>
+          <p class="embed-reading-note" data-band-reference hidden></p>
         </div>
         <p class="embed-band-unavailable" data-band-unavailable>{planning ? 'No calibrated water-level range for this trip.' : 'Checking the route’s water-level guidance…'}</p>
         </section>

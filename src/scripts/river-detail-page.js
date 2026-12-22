@@ -2645,6 +2645,11 @@ function renderGaugeBandVisuals(result) {
     if (low instanceof HTMLElement) low.textContent = model.lowLabel;
     if (target instanceof HTMLElement) target.textContent = model.targetLabel;
     if (high instanceof HTMLElement) high.textContent = model.highLabel;
+    const reference = visual.querySelector('[data-gauge-reference]');
+    if (reference instanceof HTMLElement) {
+      reference.hidden = !model.referenceNote;
+      reference.textContent = model.referenceNote ?? '';
+    }
 
     visual.setAttribute('role', 'img');
     visual.setAttribute('aria-label', model.ariaLabel);
@@ -4508,7 +4513,9 @@ function renderDetailResult(result) {
       },
     };
   }
-  result = { ...result, gaugeBandLabel: gaugeBandDisplayLabel(result.gaugeBand, result.gaugeBandLabel) };
+  const bandVisual = gaugeBandVisualModel(result);
+  result = { ...result, gaugeBandLabel: bandVisual?.referenceNote
+    ? bandVisual.statusLabel : gaugeBandDisplayLabel(result.gaugeBand, result.gaugeBandLabel) };
   latestResult = result;
   root.dataset.routeReadiness = result.readiness?.status || '';
   root.dataset.routeLiveDataOverall = result.liveData?.overall || '';
