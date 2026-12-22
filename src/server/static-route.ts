@@ -27,7 +27,7 @@ export function loadStaticCompressionManifest(rootDir: string | null): Map<strin
   return result;
 }
 
-export function sendStatic(response: ServerResponse, filePath: string, includeBody = true, statusCode = 200, compressed?: CompressedStaticFile) {
+export function sendStatic(response: ServerResponse, filePath: string, includeBody = true, statusCode = 200, compressed?: CompressedStaticFile, privatePage = false) {
   const stats = statSync(filePath);
   const encoding = String(response.req?.headers['accept-encoding'] ?? '');
   const gzip = compressed && acceptsGzipEncoding(encoding);
@@ -39,10 +39,10 @@ export function sendStatic(response: ServerResponse, filePath: string, includeBo
   response.writeHead(statusCode, {
     ...securityHeaders(response),
     'content-type': contentTypeFor(logicalPath),
-    'cache-control': statusCode === 200 ? cacheControlFor(logicalPath) : 'no-store',
+    'cache-control': privatePage ? 'private, no-store' : statusCode === 200 ? cacheControlFor(logicalPath) : 'no-store',
     'content-length': compressed && !gzip ? compressed.sourceBytes : stats.size,
     ...(compressed ? { vary: 'Accept-Encoding', ...(gzip ? { 'content-encoding': 'gzip' } : {}) } : {}),
-    'access-control-allow-origin': '*',
+    ...(privatePage ? { 'x-robots-tag': 'noindex, nofollow' } : { 'access-control-allow-origin': '*' }),
   });
 
   if (!includeBody) {

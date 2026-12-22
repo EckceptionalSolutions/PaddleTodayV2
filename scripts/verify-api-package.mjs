@@ -106,15 +106,32 @@ try {
     const photo = await fetch(url(preview.src), { signal: AbortSignal.timeout(10000) });
     assert.equal(photo.status, 200); assert((await photo.arrayBuffer()).byteLength > 0); checks.push('local preview image delivery');
   }
-  for (const path of ['/', '/404.html', `/rivers/${slug}/`, '/weekend/', '/admin/']) {
+  for (const path of ['/', '/404.html', `/rivers/${slug}/`, '/weekend/', '/admin/login/']) {
     const response = await fetch(url(path)); assert.equal(response.status, 200, path); assert((await response.text()).includes('<html')); checks.push(path);
   }
   const trip = await fetch(url(`/api/rivers/${slug}/trip.gpx`));
   assert.equal(trip.status, 200); assert((await trip.text()).includes('<gpx')); checks.push('GPX export');
   const calendar = await fetch(url(`/api/rivers/${slug}/trip.ics?start=2026-10-06T14:00:00Z&end=2026-10-06T18:00:00Z`));
   assert.equal(calendar.status, 200); assert((await calendar.text()).includes('BEGIN:VCALENDAR')); checks.push('calendar export');
+  for (const path of ['/admin/', '/admin/operations/', '/admin/operations/index.html', '/admin/operations/index.html.gz']) {
+    const guest = await fetch(url(path), { redirect: 'manual' });
+    assert.equal(guest.status, 302, path);
+    assert.match(guest.headers.get('location'), /^\/admin\/login\//);
+    assert.match(guest.headers.get('cache-control'), /private, no-store/);
+  }
+  const guestCoverage = await fetch(url('/api/admin/route-coverage'));
+  assert.equal(guestCoverage.status, 401);
+  assert.match(guestCoverage.headers.get('cache-control'), /private, no-store/);
   const login = await json('/api/admin/session', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: env.PADDLETODAY_ADMIN_PASSWORD }) });
   const cookie = login.response.headers.get('set-cookie').split(';')[0];
+  const operations = await fetch(url('/admin/operations/'), { headers: { cookie }, redirect: 'manual' });
+  assert.equal(operations.status, 200);
+  assert.match(operations.headers.get('cache-control'), /private, no-store/);
+  const html = await operations.text();
+  assert.ok(html.includes('data-dashboard-template') && !html.includes('data-catalog'));
+  const coverage = await json('/api/admin/route-coverage', { headers: { cookie } });
+  assert.match(coverage.response.headers.get('cache-control'), /private, no-store/);
+  assert.ok(coverage.payload.rows.some(row => row.slug === route.river.slug));
   const admin = (await json('/api/admin/operations', { headers: { cookie } })).payload;
   assert(Array.isArray(admin.snapshot.states), 'Dynamic admin operations data must load');
   assert.equal((await fetch(url('/api/trips'))).status, 401); checks.push('private trips require authentication');

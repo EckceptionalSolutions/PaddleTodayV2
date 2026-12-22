@@ -1,4 +1,5 @@
 import { createTaskBoard } from './operations-task-board.js';
+import { createDashboard } from './route-dashboard.ts';
 
 const root = document.querySelector('[data-operations-root]');
 if (!(root instanceof HTMLElement)) throw new Error('Missing operations root.');
@@ -22,6 +23,7 @@ const openPrs = root.querySelector('[data-operations-open-prs]');
 const githubFailures = root.querySelector('[data-operations-github-failures]');
 const tabButtons = [...root.querySelectorAll('[data-operations-tab]')];
 const tabPanels = [...root.querySelectorAll('[data-operations-panel]')];
+const dashboard = createDashboard(root.querySelector('[data-operations-panel="routes"]'), () => showAuthenticated(false));
 
 function selectOperationsTab(tabName) {
   const selected = tabName || 'overview';
@@ -34,6 +36,7 @@ function selectOperationsTab(tabName) {
   tabPanels.forEach((panel) => {
     panel.hidden = panel.dataset.operationsPanel !== selected;
   });
+  if (!privatePanel.hidden && selected === 'routes') dashboard.load();
   try { sessionStorage.setItem('paddletoday-operations-tab', selected); } catch {}
 }
 
@@ -41,17 +44,21 @@ function showAuthenticated(authenticated) {
   if (!authenticated) {
     snapshotRequest?.abort();
     taskBoard.clear();
+    dashboard.clear();
   }
   if (privatePanel instanceof HTMLElement) privatePanel.hidden = !authenticated;
   if (loginPanel instanceof HTMLElement) loginPanel.hidden = authenticated;
   if (sessionPanel instanceof HTMLElement) sessionPanel.hidden = !authenticated;
+  if (authenticated) dashboard.load();
 }
 
 async function checkSession() {
   const response = await fetch('/api/admin/session', { headers: { accept: 'application/json' } });
   const payload = await response.json().catch(() => ({}));
-  showAuthenticated(payload.authenticated === true);
-  if (payload.authenticated === true) await loadOperations();
+  if (response.ok && payload.authenticated === true) {
+    showAuthenticated(true);
+    await loadOperations();
+  } else showAuthenticated(false);
 }
 
 async function loadOperations() {
@@ -61,6 +68,7 @@ async function loadOperations() {
   let payload;
   try {
     const response = await fetch('/api/admin/operations', { signal, headers: { accept: 'application/json' } });
+    if (!signal.aborted && response.status === 401) return showAuthenticated(false);
     if (!response.ok) throw new Error('Operations snapshot unavailable.');
     payload = await response.json();
   } catch {
@@ -92,7 +100,7 @@ loginForm?.addEventListener('submit', async (event) => {
     body: JSON.stringify({ password: password.value }),
   });
   const payload = await response.json().catch(() => ({}));
-  if (!response.ok) {
+  if (!response.ok || payload.authenticated !== true) {
     if (status instanceof HTMLElement) status.textContent = payload.message || 'Could not sign in.';
     showAuthenticated(false);
     return;
@@ -104,8 +112,21 @@ loginForm?.addEventListener('submit', async (event) => {
 });
 
 logout?.addEventListener('click', async () => {
-  await fetch('/api/admin/logout', { method: 'POST', headers: { accept: 'application/json' } });
   showAuthenticated(false);
+  try {
+    const response = await fetch('/api/admin/logout', { method: 'POST', headers: { accept: 'application/json' } });
+    if (!response.ok) throw new Error();
+  } catch {
+    status.textContent = 'Sign out could not be confirmed. Close this browser session.';
+  }
+});
+
+window.addEventListener('pagehide', () => showAuthenticated(false));
+window.addEventListener('pageshow', event => {
+  if (event.persisted) checkSession().catch(() => showAuthenticated(false));
+});
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden && !privatePanel.hidden) checkSession().catch(() => showAuthenticated(false));
 });
 
 tabButtons.forEach((button) => {

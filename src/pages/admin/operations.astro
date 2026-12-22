@@ -118,7 +118,7 @@ const coverageMapDataJson = JSON.stringify(coverageMapData).replace(/</g, '\\u00
         <button class="operations-tab" type="button" aria-selected="false" data-operations-tab="automations">Automations</button>
         <button class="operations-tab" type="button" aria-selected="false" data-operations-tab="audit">Audit trail</button>
       </nav>
-      <RouteDashboard routes={routes} />
+      <RouteDashboard />
       <section class="operations-stats" aria-label="Operations totals" data-operations-totals>
         <article class="snapshot-card"><span class="snapshot-card__label">Known gauges</span><strong>{snapshot.totals.knownGauges}</strong><small>{snapshot.totals.reviewedGauges} durably reviewed</small></article>
         <article class="snapshot-card"><span class="snapshot-card__label">Active research frontier</span><strong>{snapshot.policy.activeFrontierState ?? '—'}</strong><small>Lowest frontier tier with remaining completion work</small></article>

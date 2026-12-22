@@ -1,12 +1,55 @@
 import type { CoverageRow } from '../lib/route-coverage';
 
-const dashboard = document.querySelector<HTMLElement>('[data-operations-panel="routes"]');
-if (dashboard) mountDashboard(dashboard);
+export function createDashboard(panel: HTMLElement, onUnauthorized: () => void) {
+  const content = panel.querySelector<HTMLElement>('[data-dashboard-content]')!;
+  const template = panel.querySelector<HTMLTemplateElement>('[data-dashboard-template]')!;
+  const status = panel.querySelector<HTMLElement>('[data-dashboard-status]')!;
+  const retry = panel.querySelector<HTMLButtonElement>('[data-dashboard-retry]')!;
+  let pending: AbortController | null = null;
 
-function mountDashboard(root: HTMLElement) {
+  function clear() {
+    pending?.abort();
+    pending = null;
+    content.replaceChildren();
+    status.textContent = '';
+    retry.hidden = true;
+  }
+
+  async function load() {
+    if (panel.hidden || pending || content.childElementCount) return;
+    pending = new AbortController();
+    const { signal } = pending;
+    status.hidden = false;
+    status.textContent = 'Loading route coverage…';
+    retry.hidden = true;
+    try {
+      const response = await fetch('/api/admin/route-coverage', { signal, cache: 'no-store' });
+      if (signal.aborted) return;
+      if (response.status === 401) return onUnauthorized();
+      if (!response.ok) throw new Error();
+      const { rows } = await response.json();
+      if (signal.aborted) return;
+      if (!Array.isArray(rows) || !rows.length) throw new Error();
+      content.replaceChildren(template.content.cloneNode(true));
+      mountDashboard(content, rows);
+      status.hidden = true;
+    } catch {
+      if (signal.aborted) return;
+      content.replaceChildren();
+      status.textContent = 'Route coverage is unavailable.';
+      retry.hidden = false;
+    } finally {
+      if (!signal.aborted) pending = null;
+    }
+  }
+  retry.onclick = load;
+  return { load, clear };
+}
+
+function mountDashboard(root: HTMLElement, rows: CoverageRow[]) {
   const get = <T extends HTMLElement = HTMLElement>(selector: string) => root.querySelector<T>(selector)!;
-  const rows: CoverageRow[] = JSON.parse(get('[data-catalog]').textContent!);
   const state = get<HTMLSelectElement>('[data-state]');
+  for (const name of [...new Set(rows.map(row => row.state))].sort()) state.add(new Option(name, name));
   const stage = get<HTMLSelectElement>('[data-stage]');
   const search = get<HTMLInputElement>('input[type=search]');
   const previous = get<HTMLButtonElement>('[data-prev]');

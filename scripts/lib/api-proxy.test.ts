@@ -1,8 +1,43 @@
 import { describe, expect, it, vi } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { API_ORIGIN, PROXY_VERSION, proxyApi } from '../../infra/cloudflare/api-proxy.mjs';
 import worker from '../../infra/cloudflare/frontend-worker.mjs';
 
 describe('same-origin API proxy', () => {
+  it.each(['canary', 'production'])('runs authorization before serving admin assets on %s', stage => {
+    const config = JSON.parse(readFileSync('infra/cloudflare/wrangler.' + stage + '.json', 'utf8'));
+    expect(config.assets.run_worker_first).toEqual(expect.arrayContaining(['/admin', '/admin/*']));
+  });
+
+  it('keeps both admin surfaces behind verified sessions and never caches them', async () => {
+    const assets = { fetch: vi.fn(async () => new Response('private dashboard', { headers: { 'cache-control': 'public' } })) };
+    const upstream = vi.spyOn(globalThis, 'fetch');
+    const url = 'https://paddletoday.com/admin/operations/';
+    const signed = new Request(url, { headers: { cookie: 'pt_admin=test-only' } });
+    try {
+      for (const path of ['/admin', '/admin/', '/admin/operations/', '/admin/operations/index.html']) {
+        const guest = await worker.fetch(new Request(new URL(path, url)), { ASSETS: assets });
+        expect(guest.status).toBe(302);
+        expect(guest.headers.get('location')).toMatch(/^\/admin\/login\//);
+        expect(guest.headers.get('cache-control')).toBe('private, no-store');
+      }
+      expect(upstream).not.toHaveBeenCalled();
+      for (const result of [new Response('{}'), new Response('invalid'), new Response('{"authenticated":true}', { status: 503 })]) {
+        upstream.mockResolvedValueOnce(result);
+        expect((await worker.fetch(signed, { ASSETS: assets })).status).toBe(302);
+      }
+      expect(assets.fetch).not.toHaveBeenCalled();
+      upstream.mockResolvedValueOnce(Response.json({ authenticated: true }));
+      const response = await worker.fetch(signed, { ASSETS: assets });
+      const session = upstream.mock.lastCall![0] as Request;
+      expect(session.url).toBe(API_ORIGIN + '/api/admin/session');
+      expect(session.headers.get('cookie')).toBe('pt_admin=test-only');
+      expect(await response.text()).toBe('private dashboard');
+      expect(response.headers.get('cache-control')).toBe('private, no-store');
+      expect(response.headers.get('cloudflare-cdn-cache-control')).toBe('no-store');
+      expect((await worker.fetch(new Request(new URL('/admin/login/', url)), { ASSETS: assets })).status).toBe(200);
+    } finally { upstream.mockRestore(); }
+  });
   it('excludes API responses from indexing only on the canary', async () => {
     const upstream = vi.spyOn(globalThis, 'fetch').mockImplementation(async () => new Response('{}'));
     try {

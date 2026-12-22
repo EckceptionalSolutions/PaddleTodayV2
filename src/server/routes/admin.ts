@@ -18,7 +18,7 @@ import {
 import { sendRouteRequestReplyEmail } from '../../lib/route-request-replies';
 import { appendRouteRequestReply, getRouteRequestByStorageKey, listRouteRequests } from '../../lib/route-requests';
 import { listRouteAudits, updateRouteAudit } from '../../lib/route-audits';
-import { getRiverBySlug } from '../../lib/rivers';
+import { getRiverBySlug, listRiverStateGroups } from '../../lib/rivers';
 import { listRiverAlerts } from '../../lib/alerts';
 import { getGitHubTelemetry } from '../../lib/github-telemetry';
 import { buildScoringCalibrationMetrics } from '../../lib/scoring-calibration';
@@ -536,6 +536,22 @@ export async function handleAdminContributionFile(
       true,
       'no-store'
     );
+  }
+}
+
+export async function handleAdminRouteCoverage(
+  request: ApiRequest, response: ServerResponse, requestId: string, includeBody: boolean,
+) {
+  const cache = 'private, no-store';
+  if (!isAdminRequestAuthorized(request.headers.cookie)) {
+    return sendJson(response, 401, { requestId, error: 'unauthorized' }, includeBody, cache);
+  }
+  try {
+    const { routeCoverageRow } = await import('../../lib/route-coverage');
+    const rows = listRiverStateGroups().flatMap(group => group.routes.map(routeCoverageRow));
+    return sendJson(response, 200, { requestId, rows }, includeBody, cache);
+  } catch {
+    return sendJson(response, 503, { requestId, error: 'coverage_unavailable' }, includeBody, cache);
   }
 }
 
