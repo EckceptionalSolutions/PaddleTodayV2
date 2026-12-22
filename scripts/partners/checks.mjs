@@ -247,6 +247,23 @@ test('Bergheim separates the public route from independently verified commercial
   input.pickup.rating = 'Review';
   assert.equal(check().routeQuality, 'Pass');
   assert.equal(check().state, 'Review');
+  input.match = 'Customer fit';
+  input.itinerary = { ...assessment.itinerary, links: ['https://example.net/'] };
+  assert.throws(check, /customer fit/);
+  input.itinerary = assessment.itinerary;
+  assert.equal(check().state, 'Qualified');
+  input.pickup.rating = 'Fail';
+  assert.equal(check().state, 'Review');
+  input.pickup.rating = 'Review';
+  for (const k of criteria) {
+    input[k] = { ...assessment[k], rating: 'Review' };
+    assert.equal(check().state, 'Review');
+    input[k] = assessment[k];
+  }
+  route.check.flowVerified = false;
+  assert.equal(check().state, 'Review');
+  route.check.flowVerified = true;
+  input.match = 'Exact';
   input.pickup.rating = 'Pass';
   input.pickup.links = ['https://example.net/'];
   assert.throws(check, /operator/);
@@ -273,6 +290,9 @@ for (const slug of ['suwannee-river-spirit-suwannee-state-park', 'suwannee-river
     const saved = recordReview(route, input);
     assert.equal(qualification(route, saved).routeQuality, 'Pass');
     assert.equal(qualification(route, saved).state, 'Review');
+    input.match = 'Customer fit';
+    input.itinerary = { ...assessment.itinerary, links: [route.source] };
+    assert.equal(qualification(route, recordReview(route, input)).state, 'Review');
     route.check.flowVerified = false;
     assert.equal(qualification(route, saved).routeQuality, 'Review');
   });

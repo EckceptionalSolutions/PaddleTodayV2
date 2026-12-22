@@ -105,7 +105,7 @@ function summary(x) {
   const routes = x.routes.map((r) => ({ ...r, qualification: qualification(r, x.reviews?.[r.slug]) }));
   if (route) blockers.push(...routes.find((r) => r.slug === x.selected).qualification.issues);
   if (!x.exact) blockers.push('Verify both endpoints and the trip details');
-  if (!x.active) blockers.push('Confirm the operator is in season');
+  if (!x.active) blockers.push('Confirm the organization is still operating');
   if (x.findings?.manual) blockers.push('Operator page unavailable on last check');
   if (!valid(x.reviewed, 30)) blockers.push('Review the source within the last 30 days');
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x.recipient) || !/^https:\/\//.test(x.contact))
