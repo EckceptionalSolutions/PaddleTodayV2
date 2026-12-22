@@ -4,6 +4,7 @@ import { discontinuedThermometers, reviewedWaterStations, unverifiedThermometers
 import { addDaysToDateKey, forecastDateKey, upcomingWeekendDateKeys } from './forecast-time';
 import type { GaugeReading, River, RiverOutlook, RiverScoreResult, WeatherSnapshot } from './types';
 import { WEATHER_STALE_MINUTES } from './weather-freshness';
+import { staleMinutesForGaugeProvider } from './source-adapters';
 
 export function winterEnabled(slug: string) {
   const setting = process.env.WINTER_CONDITIONS_ROUTES?.trim();
@@ -142,6 +143,7 @@ export function applyWinterRating(result: RiverScoreResult, evidence: WinterTrip
   const expiries = [args.now + 2 * 3_600_000];
   for (const time of [Date.parse(evidence.water?.waterTempObservedAt ?? '') + 24 * 3_600_000,
     Date.parse(evidence.water?.waterTempObservedAt ?? '') + 7 * 24 * 3_600_000,
+    Date.parse(args.gauge?.observedAt ?? '') + staleMinutesForGaugeProvider(args.river.gaugeSource.provider) * 60_000,
     Date.parse(args.weather?.observedAt ?? '') + WEATHER_STALE_MINUTES * 60_000]) {
     // An observation can meet the inclusive age limit at generation. It has
     // no remaining lifetime, so it cannot authorize another two hours.

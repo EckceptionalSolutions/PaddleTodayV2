@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { assessmentExpired, expireDetailAssessment, expireSummaryAssessment } from '@paddletoday/api-contract';
+import { serializeSnapshotRow } from './api-contract';
 import { scoreRiverCondition } from './scoring';
 import { conditionZoneIdForRiver } from './condition-zones';
 import { isReviewedWaterStation } from './winter-rating';
@@ -1842,6 +1844,27 @@ describe('winter policy through route scoring', () => {
     expect(result.outlooks.every(item => item.availability !== 'available')).toBe(true);
     expect(scoreRiverCondition({ ...warm, winterPolicy: false }).winter).toBeUndefined();
   });
+
+  it.each([['mn_dnr', 360], ['usgs', 180], ['nwps', 180]] as const)(
+    'expires a %s gauge that crosses its %i-minute limit between scoring and publication', (provider, minutes) => {
+      const route = { ...baseRiver, gaugeSource: { ...baseRiver.gaugeSource, provider } };
+      const observedAt = new Date(+now - (minutes - 1) * 60_000).toISOString();
+      const scored = scoreRiverCondition({ ...input, river: route, gauge: { ...station, observedAt } });
+      expect(scored.liveData.gauge.state).toBe('live');
+      const published = +now + 120_000;
+      const row = serializeSnapshotRow(scored, new Date(published).toISOString());
+      expect(assessmentExpired(row.summary, +now + 59_999)).toBe(false);
+      expect(assessmentExpired(row.summary, +now + 60_000)).toBe(true);
+      expect(assessmentExpired(row.summary, published)).toBe(true);
+      expect(assessmentExpired(row.detail, published)).toBe(true);
+      expect(row.weekend?.winterValidUntil).toBe(row.summary.winterValidUntil);
+      expect(expireSummaryAssessment(row.summary, published)).toMatchObject({
+        readiness: { status: 'withheld' }, liveData: { gaugeState: 'stale', weatherState: 'live' },
+      });
+      const detail = expireDetailAssessment(row.detail, published);
+      expect(detail.liveData.gauge.state).toBe('stale');
+      expect(detail.outlooks.every(item => item.availability !== 'available')).toBe(true);
+    });
 
   it.each([['weather', 180], ['water', 1440], ['water', 10080]] as const)(
     'does not renew %s evidence at the exact %i-minute deadline', (kind, minutes) => {
