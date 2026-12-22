@@ -12,6 +12,17 @@ function project(geometry: RiverGeometryResponse['geometry']) {
 }
 
 describe('mobile route geometry', () => {
+  it('retains a short connecting flowline instead of jumping to a nearby downstream piece', () => {
+    const bend = { longitude: 1.001, latitude: 0.001 };
+    const points = endpointSnappedRouteCoordinates({
+      requestId: '', routeId: 'colorado-river-fm580-colorado-bend', state: null, source: 'fixture',
+      geometry: { type: 'MultiLineString', coordinates: [
+        [[0, 0], [1, 0]], [[1.001, 0.001], [2, 0]], [[1, 0], [1.001, 0.001]],
+      ] },
+    }, [start, end]);
+    expect(points).toEqual([start, middle, bend, end]);
+  });
+
   it('keeps the same usable coordinates for single lines and multipart equivalents', () => {
     const cases: RiverGeometryResponse['geometry'][] = [
       { type: 'LineString', coordinates: line },

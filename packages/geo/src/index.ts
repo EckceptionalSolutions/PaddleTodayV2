@@ -525,6 +525,19 @@ function coordinateDistanceSquared(left: Coordinate, right: Coordinate) {
   return dx * dx + dy * dy;
 }
 
+// These NHD sections already share endpoints. Joining nearby vertices out of
+// sequence skips bends and can send paddlers past the Colorado Bend take-out.
+const exactJoins = new Set([
+  'rio-grande-mariscal-canyon-talley-solis',
+  'elm-fork-trinity-river-llela-hebron-parkway',
+  'colorado-river-fm580-colorado-bend',
+]);
+
+export function routeStitchTolerance(routeId: string) {
+  if (exactJoins.has(routeId)) return 0;
+  return routeId === 'little-miami-river-rogers-ballpark-carl-rahe' ? 0.0075 : undefined;
+}
+
 /** Merge line pieces split at nearby tile or source boundaries. */
 export function stitchRiverLines(
   lines: readonly (readonly (readonly number[])[])[],
@@ -631,7 +644,7 @@ export function prepareRouteTrace(
   lines: readonly (readonly (readonly number[])[])[],
   routeId: string,
 ) {
-  const tolerance = routeId === 'little-miami-river-rogers-ballpark-carl-rahe' ? 0.0075 : undefined;
+  const tolerance = routeStitchTolerance(routeId);
   const parts = lines.map(dedupeLine).filter((line): line is Coordinate[] => line !== null);
   const chains = parts.length > 1 ? stitchRiverLines(parts, tolerance) : parts;
   const maxFeet = routeEndpointLimitFeet(routeId);

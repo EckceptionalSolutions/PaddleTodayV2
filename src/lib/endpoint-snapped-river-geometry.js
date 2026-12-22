@@ -3,5 +3,6 @@ export {
   endpointSnappedRiverGeometry,
   endpointSnappedRiverLine,
   lineFingerprint,
+  routeStitchTolerance,
   stitchRiverLines,
 } from '@paddletoday/geo';
