@@ -15,6 +15,53 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('saved card and open map follow the saved landing pair through changes and refresh', async ({ page }) => {
+  await installMapLibreHarness(page);
+  const result = structuredClone(routeFixture.result);
+  await page.route('**/api/rivers/summary.json*', route => route.fulfill({ json: { rivers: [result] } }));
+  await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: routeFixture }));
+  await page.goto('/favorites/');
+  await page.locator('[data-favorite-map-marker]').press('Enter');
+  const popup = page.locator('.maplibregl-popup');
+  const link = popup.getByRole('link', { name: 'View route' });
+  const facts = page.locator('[data-field="favorite-facts"]');
+  const path = '/rivers/rice-creek-peltier-to-long-lake/';
+  await expect(link).toHaveAttribute('href', path);
+  await expect(facts).toContainText('About 5 hr to 7 hr');
+  const changeSavedPair = (query: string) => page.evaluate(url => {
+    const key = 'paddletoday:favorites:v1';
+    const saved = JSON.parse(localStorage.getItem(key)!);
+    saved.items[0].url = url;
+    localStorage.setItem(key, JSON.stringify(saved));
+    window.dispatchEvent(new StorageEvent('storage', { key }));
+  }, path + query);
+  const pair = '?putin=baldwin-lake&takeout=lexington-avenue';
+  await changeSavedPair(pair);
+  await expect(page.locator('[data-field="favorite-segment"]')).toContainText('3.4 mi');
+  await expect(facts).toContainText('67–94 min');
+  await expect(popup).toContainText('3.4 mi');
+  await expect(popup).toContainText('67–94 min');
+  await expect(popup).not.toContainText('About 5 hr to 7 hr');
+  await expect(page.locator('[data-favorite-plan]')).toHaveAttribute('href', /putin=baldwin-lake&takeout=lexington-avenue/);
+  await expect(link).toHaveAttribute('href', path + pair);
+  result.river.estimatedPaddleTime = '5+ hours';
+  await page.locator('[data-favorites-refresh]').click();
+  await expect(facts).toContainText('Time unknown');
+  await expect(popup).not.toContainText('5+ hours');
+  await changeSavedPair('?putin=retired&takeout=lexington-avenue');
+  await expect(page.locator('[data-field="favorite-segment"]')).toContainText('Review saved access');
+  await expect(link).toHaveAttribute('href', path + '?putin=retired&takeout=lexington-avenue');
+  await changeSavedPair(pair + '&takeout=long-lake');
+  await expect(link).toHaveAttribute('href', path + pair + '&takeout=long-lake');
+  await expect(popup).toContainText('Review saved access');
+  await expect(facts).not.toContainText('5+ hours');
+  await changeSavedPair(pair);
+  await expect(link).toHaveAttribute('href', path + pair);
+  await link.click();
+  await expect(page.locator('[data-access-putin]')).toHaveValue('baldwin-lake');
+  await expect(page.locator('[data-access-takeout]')).toHaveValue('lexington-avenue');
+});
+
 test('native saved routes stay usable while background tiles are delayed', async ({ page }) => {
   const release = await holdMapBackgroundTiles(page);
   await page.addInitScript(() => localStorage.setItem('paddleTodayAppPromptDismissedAt', String(Date.now())));
