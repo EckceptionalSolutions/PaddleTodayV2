@@ -7,20 +7,21 @@ const finite = (value: unknown): value is number => typeof value === 'number' &&
 
 // These sources describe a reference flow, not a verified paddling minimum.
 // Keep the distinction on the card itself, including when rendering older snapshots.
-function referenceNote(slug: string, floor: number) {
+function referenceNote(slug: string, floor: number, showScore: boolean) {
+  const intro = showScore ? 'The score uses ' : 'This reference is based on ';
   if (slug?.startsWith('ichetucknee-river-') && floor === 246)
-    return 'The score uses a historical flow statistic. Florida lists no daily paddling minimum here. Check park alerts.';
+    return intro + 'a historical flow statistic. Florida lists no daily paddling minimum here. Check park alerts.';
   if (slug === 'buffalo-bayou-sabine-street-allens-landing' && floor === 150)
-    return 'The score uses typical base flow from a different gauge. Check releases, tides and obstructions downtown.';
+    return intro + 'typical base flow from a different gauge. Check releases, tides and obstructions downtown.';
   if (slug === 'big-cypress-bayou-lake-o-pines-spillway-jefferson' && floor === 40)
-    return 'The score uses an October fisheries flow. Check current dam releases and launch depth before paddling.';
+    return intro + 'an October fisheries flow. Check current dam releases and launch depth before paddling.';
   if (slug === 'greens-bayou-brock-adventure-thomas-bell-foster' && floor === 25)
-    return 'The score uses an upstream reading from one trip. Check local tide, wind and landing access.';
+    return intro + 'an upstream reading from one trip. Check local tide, wind and landing access.';
   return undefined;
 }
 
 /** Shared by the full route page and partner cards. Plotting edges are not paddling thresholds. */
-export function gaugeBandVisualModel(result: GaugeBandInput | null | undefined) {
+export function gaugeBandVisualModel(result: GaugeBandInput | null | undefined, { showScore = true } = {}) {
   const gauge = result?.gauge;
   const profile = result?.river?.profile;
   const unit = gauge?.unit;
@@ -55,10 +56,11 @@ export function gaugeBandVisualModel(result: GaugeBandInput | null | undefined) 
   }
   const floor = profile.tooLow ?? profile.idealMin;
   if (profile.thresholdModel === 'minimum-only' && finite(floor) && (unit !== 'cfs' || floor > 0)) {
-    const note = unit === 'cfs' ? referenceNote(result.river.slug, floor) : undefined;
+    const note = unit === 'cfs' ? referenceNote(result.river.slug, floor, showScore) : undefined;
     const status = note && result.gaugeBand === 'minimum-met' ? 'At or above reference'
       : note && result.gaugeBand === 'too-low' ? 'Below reference' : statusLabel;
-    const targetLabel = (note ? 'Score reference ' : 'Minimum ') + format(floor);
+    const referenceLabel = showScore ? 'Score reference ' : 'Reference flow ';
+    const targetLabel = (note ? referenceLabel : 'Minimum ') + format(floor);
     const labels = {
       statusLabel: status, targetLabel, referenceNote: note,
       lowLabel: note ? 'Below reference' : 'Below minimum',

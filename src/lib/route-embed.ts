@@ -119,7 +119,7 @@ export function embedForecast(weather: WeatherSnapshot | null | undefined, gener
 
 /** Retained measurements can remain visible; stale inputs never produce a current score. */
 export function embedConditions(result: EmbedConditionsInput | null, snapshotStatus?: string,
-  { now = Date.now(), failed = false, planning = false } = {}) {
+  { now = Date.now(), failed = false, planning = false, showScore = true } = {}) {
   const fresh = (value: string | null | undefined) => {
     const timestamp = Date.parse(value ?? '');
     return Number.isFinite(timestamp) && now - timestamp <= SNAPSHOT_MAX_AGE_MS && timestamp <= now + SNAPSHOT_MAX_CLOCK_SKEW_MS;
@@ -147,7 +147,7 @@ export function embedConditions(result: EmbedConditionsInput | null, snapshotSta
     forecast,
     date: embedDateTime(result?.generatedAt, forecast.reference, forecast.timeZone),
     reading,
-    band: !isPlanning && reading && !suwanneeLeg(result?.river?.slug) ? gaugeBandVisualModel(result) : null,
+    band: !isPlanning && reading && !suwanneeLeg(result?.river?.slug) ? gaugeBandVisualModel(result, { showScore }) : null,
     score: {
       value: scoreAvailable ? Math.round(result!.score) : null,
       label: isPlanning ? 'Planning route' : scoreAvailable ? callLabelForDecision(result!.rating, result!.readiness?.status) : 'Score unavailable',
