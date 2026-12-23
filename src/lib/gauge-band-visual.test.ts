@@ -26,6 +26,14 @@ describe('shared water-range graphic', () => {
     expect(reference.targetLabel).toBe('Score reference ' + floor + ' cfs');
     expect(reference.ariaLabel).toContain(source);
     expect(reference.markerTone).toBe('watch');
+    expect(reference.referenceNote).toMatch(/^The score uses /);
+    const plain = gaugeBandVisualModel(value, { showScore: false })!;
+    expect(plain.targetLabel).toBe('Reference flow ' + floor + ' cfs');
+    expect(plain.referenceNote).toBe(reference.referenceNote!.replace('The score uses ', 'This reference is based on '));
+    expect(plain.ariaLabel).toContain(plain.referenceNote);
+    expect(plain.ariaLabel).toContain(plain.targetLabel);
+    expect(plain.ariaLabel).not.toMatch(/score|scoring/i);
+    expect(plain.currentPercent).toBe(reference.currentPercent);
     value.gauge!.current = floor - 1;
     value.gaugeBand = 'too-low';
     expect(gaugeBandVisualModel(value)).toMatchObject({ markerTone: 'skip', statusLabel: 'Below reference' });
@@ -38,6 +46,9 @@ describe('shared water-range graphic', () => {
       expect(high.markerTone).toBe('skip');
       expect(high.highLabel).toContain('3,000 cfs');
       expect(high.statusLabel).toBe('Too high');
+      const plainHigh = gaugeBandVisualModel(value, { showScore: false })!;
+      expect(plainHigh.ariaLabel).toContain(high.highLabel);
+      expect(plainHigh.ariaLabel).not.toMatch(/score|scoring/i);
     }
   });
   it('places a preferred reading inside the preferred interval', () => {

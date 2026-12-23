@@ -71,6 +71,35 @@ test('partner preview compares the same reading and carries the selection into t
   await expectPreviewFits(page);
 });
 
+test('flow references follow the preview and builder score switches without losing guidance', async ({ page }) => {
+  const river = 'ichetucknee-river-north-launch-south-takeout';
+  await page.route(`**/api/rivers/${river}.json`, route => {
+    const { result } = payload();
+    return route.fulfill({ json: { snapshotStatus: 'fresh', result: { ...result,
+      river: { ...result.river, slug: river, gaugeSource: { unit: 'cfs' }, profile: { thresholdModel: 'minimum-only', tooLow: 246 } },
+      gauge: { ...result.gauge, current: 307, unit: 'cfs' }, gaugeBand: 'minimum-met',
+    } } });
+  });
+  await page.goto(`/embed/routes/${river}/?partner=river-shop&preview=1&score=0`);
+  const card = page.locator('.route-embed');
+  await expect(card.locator('[data-band-range]')).toHaveText('Reference flow 246 cfs');
+  await expect(card.locator('[data-water-band]')).toHaveAccessibleName(/historical flow statistic.*Check park alerts/);
+  expect(await card.innerText()).not.toMatch(/score|scoring/i);
+  await page.getByRole('button', { name: 'With score' }).click();
+  await expect(card.locator('[data-band-range]')).toHaveText('Score reference 246 cfs');
+  await expect(card.locator('[data-band-reference]')).toHaveText(/^The score uses a historical flow statistic/);
+  await page.getByRole('button', { name: 'Conditions only' }).click();
+  await expect(card.locator('[data-water-band]')).not.toHaveAccessibleName(/score/i);
+  await expect(card.locator('[data-band-reference]')).toContainText('Florida lists no daily paddling minimum here.');
+  await page.getByRole('link', { name: 'Get embed code' }).click();
+  const range = page.frameLocator('#route-preview').locator('[data-band-range]');
+  await expect(range).toHaveText('Reference flow 246 cfs');
+  await page.locator('#show-score').check();
+  await expect(range).toHaveText('Score reference 246 cfs');
+  await page.locator('#show-score').uncheck();
+  await expect(range).toHaveText('Reference flow 246 cfs');
+});
+
 test('conditions-only embed keeps stale and missing-data warnings without a verdict', async ({ page }) => {
   await page.route(`**/api/rivers/${slug}.json`, route => route.fulfill({ json: { ...payload(), snapshotStatus: 'stale' } }));
   await page.goto(`/embed/routes/${slug}/?score=0&layout=compact&theme=dark&partner=river-shop`);

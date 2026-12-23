@@ -15,7 +15,9 @@ if (card) {
   // Preserve the configured public origin; partners must always leave the iframe.
   const planOrigin = new URL(link.href).origin;
   const chooser = document.querySelector<HTMLElement>('[data-preview-options]');
+  let last: { result: RiverDetailApiResult; snapshotStatus?: string } | null = null;
   const configure = () => {
+    const scoreChanged = (document.documentElement.dataset.score === 'on') !== options.score;
     document.documentElement.dataset.score = options.score ? 'on' : 'off';
     if (chooser) {
       // Only standalone partner previews offer the comparison. Installed cards
@@ -43,6 +45,8 @@ if (card) {
     link.href = planUrl.href;
     card.querySelector<HTMLAnchorElement>('[data-brand-link]')!.href = brandUrl.href;
     card.querySelector<HTMLElement>('[data-brand]')!.hidden = !options.branding;
+    // Both preview controls can change the reference wording without a new reading.
+    if (scoreChanged && last) render();
   };
   configure();
   chooser?.addEventListener('click', event => {
@@ -74,7 +78,6 @@ if (card) {
       history.replaceState(null, '', `${location.pathname}?${params}`);
     }
   });
-  let last: { result: RiverDetailApiResult; snapshotStatus?: string } | null = null;
   let failed = false;
   let loading = false;
   const set = (selector: string, value: string) => { card.querySelector<HTMLElement>(selector)!.textContent = value; };
@@ -97,7 +100,9 @@ if (card) {
   new ResizeObserver(updateForecastControls).observe(forecastScroll);
   let forecastKey = '';
   function render() {
-    const conditions = embedConditions(last?.result ?? null, last?.snapshotStatus, { failed, planning: card!.dataset.planning === 'true' });
+    const conditions = embedConditions(last?.result ?? null, last?.snapshotStatus, {
+      failed, planning: card!.dataset.planning === 'true', showScore: options.score,
+    });
     const { reading, score, weather, band, forecast, date } = conditions;
     const localTime = (timestamp: string) => {
       const observed = embedDateTime(timestamp, forecast.reference, forecast.timeZone)!;

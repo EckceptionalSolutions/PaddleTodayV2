@@ -45,6 +45,7 @@ async function capture(browser, route, url) {
     const card = page.locator('.route-embed');
     await card.locator('[data-reading-status][data-state="live"]').waitFor();
     if (await card.locator('.embed-score').isVisible() ||
+        /\bscor(?:e[sd]?|ing)\b/i.test(await card.innerText()) ||
         (await card.locator('h1').innerText()).trim() !== route.river)
       throw Error('Check the score-free card title and layout');
     const { clip, date } = await card.evaluate(async (el) => {
