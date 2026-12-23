@@ -358,7 +358,7 @@ function detail(x) {
           '</div>' +
           field(x, 'subject', 'Subject') +
           field(x, 'body', 'Introduction', 12) +
-          '<p class="help">Link the selected preview or ask if they would like a preview. Check the live card either way.</p>' +
+          '<p class="help">Use the conditions-only link on its own line. Save, then run <code>node scripts/partners/email.mjs</code> from the repository to export review drafts with linked card images. Check the dated image and live preview before approval.</p>' +
           '<div class="actions">' +
           save +
           button('approve', 'Approve draft', '', x.status !== 'review') +

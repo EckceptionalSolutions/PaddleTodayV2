@@ -6,6 +6,7 @@ import { openStore, migration } from './store.mjs';
 import { handler } from './desk.mjs';
 import { criteria, recordReview, qualification } from './qualification.mjs';
 import { rentals } from './sources.mjs';
+import { makeDraft } from './email.mjs';
 
 const at = new Date().toISOString();
 const lead = {
@@ -93,6 +94,37 @@ test('a preview offer can replace the link while the selected card still needs v
   db.sync([lead], []);
   change(db, 'qualify', { ...assessment, safety: { ...assessment.safety, rating: 'Review' } });
   assert.equal(db.list()[0].status, 'research');
+});
+
+test('new pitches export a dated inline image with matching HTML and plain preview links', async (t) => {
+  const db = fixture(t);
+  const tagged = structuredClone(lead);
+  const preview = 'https://paddletoday.com/embed/routes/second/?partner=sample&preview=1';
+  tagged.routes[1].preview = preview;
+  db.sync([tagged], []);
+  change(db, 'select', { slug: 'second' });
+  const x = db.list()[0];
+  const url = preview + '&score=0';
+  assert.ok(x.body.includes(url) && x.body.indexOf(url) < x.body.indexOf('daily paddle score'));
+  assert.ok(x.body.includes('recreational paddler'));
+  const raw = await makeDraft(null, x, async (_, route, target) => {
+    assert.equal(target, url);
+    assert.equal(route.slug, 'second');
+    return { date: 'Jan 5, 2026', jpeg: Buffer.from('example') };
+  });
+  const parts = raw.split('Content-Transfer-Encoding: base64\r\n\r\n').slice(1)
+    .map((s) => Buffer.from(s.split('\r\n--')[0], 'base64').toString());
+  assert.equal(parts[0].replaceAll('\r\n', '\n').trim(), x.body);
+  assert.equal(parts[1].split(url.replaceAll('&', '&amp;')).length, 3);
+  assert.match(parts[1], /Example preview · Jan 5, 2026/);
+  assert.ok(parts[1].includes('src="cid:' + raw.match(/Content-ID: <([^>]+)>/)[1] + '"'));
+  assert.equal(parts[2], 'example');
+  assert.match(raw, /^X-Unsent: 1\r\n/);
+  assert.match(raw, /Content-Disposition: inline/);
+  await assert.rejects(makeDraft(null, { ...x, subject: 'Test\r\nCc: other' }), /subject/);
+  await assert.rejects(makeDraft(null, { ...x, recipient: 'x@y.com,other@y.com' }), /address/);
+  await assert.rejects(makeDraft(null, { ...x, body: x.body.replace(url, preview) }), /conditions-only/);
+  await assert.rejects(makeDraft(null, { ...x, tag: 'other' }), /selected route/);
 });
 
 test('conditions-only links retain the selected route, partner and preview flag', (t) => {
