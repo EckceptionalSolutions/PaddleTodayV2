@@ -22,7 +22,7 @@ A daily scheduled task can run refresh under the same user. It scans the checked
 ## Review
 
 - Use a published business address with a source unless it is explicitly inactive. Proof of inbox monitoring is unnecessary. Do not guess addresses or use another organization’s contact.
-- Include the selected preview URL or ask whether the recipient wants a preview. In either case test the actual partner card, both layouts and its destination links. A mismatched preview link still blocks approval.
+- Include the selected preview URL or ask whether the recipient wants a preview. Choose **Conditions only** on the tagged preview to copy the same URL with `&score=0` appended. In either case test the actual partner card, both layouts and its destination links. A mismatched preview link still blocks approval.
 
 - Select a partner, inspect the launch and takeout, and compare the preview with the operator's trip details. Check prior contacts, discrepancies, season, current gauge and public mailbox. Record evidence and next steps. Revalidate every 30 days. Refresh cards daily.
 - Select a different trip to regenerate the draft and clear its route verification. The Embed tab provides a partner-specific snippet. The preview is excluded from partner attribution.
