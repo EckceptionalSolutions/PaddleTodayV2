@@ -95,6 +95,31 @@ test('a preview offer can replace the link while the selected card still needs v
   assert.equal(db.list()[0].status, 'research');
 });
 
+test('conditions-only links retain the selected route, partner and preview flag', (t) => {
+  const db = fixture(t);
+  const tagged = structuredClone(lead);
+  const preview = 'https://paddletoday.com/embed/routes/start-end/?partner=sample&preview=1';
+  tagged.routes[0].preview = preview;
+  db.sync([tagged], []);
+  change(db, 'qualify', assessment);
+  change(db, 'save', { exact: true });
+  const conditions = preview + '&score=0';
+  for (const link of [preview, conditions]) {
+    change(db, 'save', { body: 'Here is the card.\n' + link });
+    assert.equal(db.list()[0].status, 'review');
+  }
+  for (const link of [
+    conditions.replace('sample', 'other'),
+    conditions.replace('start-end', 'second'),
+    conditions.replace('&preview=1', ''),
+    conditions + '&score=1',
+    conditions + '&partner=other',
+  ]) {
+    change(db, 'save', { body: conditions + '\n' + link });
+    assert.equal(db.list()[0].status, 'research');
+  }
+});
+
 test('a preview offer cannot excuse wrong links, empty fields or absent business information', (t) => {
   const db = fixture(t);
   const body = 'May I send a preview?';

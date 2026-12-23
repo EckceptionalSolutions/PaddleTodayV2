@@ -105,7 +105,9 @@ function offersPreview(body, preview) {
   const cards = links.map((url) => url.replace(/[.,!)]*$/, '')).filter(
     (url) => url === preview || /\/embed\/routes\/|[?&]preview=|\/preview\b/i.test(url),
   );
-  if (cards.length) return cards.every((url) => url === preview);
+  // The preview switch appends only score=0. Keep the exact route, partner and preview flag.
+  const conditionsOnly = preview.endsWith('&preview=1') ? preview + '&score=0' : null;
+  if (cards.length) return cards.every((url) => url === preview || url === conditionsOnly);
   if (/embed\/routes\/|[?&]preview=/i.test(body)) return false;
   return /\b(?:would|could|can|may|shall|want|interested|like)\b[^.?!\n]*\bpreview\b[^.?!\n]*\?/i.test(body);
 }
