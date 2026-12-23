@@ -1,12 +1,21 @@
-import type { RiverScoreResult } from './types';
+import type { RiverScoreResult, WeatherSnapshot } from './types';
+import { WEATHER_STALE_MINUTES } from './weather-freshness';
 
-export function assertSnapshotQuality(results: Pick<RiverScoreResult, 'liveData'>[]) {
+type QualityInput = Pick<RiverScoreResult, 'liveData'> & {
+  weather: Pick<WeatherSnapshot, 'observedAt'> | null;
+};
+
+export function assertSnapshotQuality(results: QualityInput[]) {
   if (results.length === 0) {
     throw new Error('Snapshot capture returned no river scores.');
   }
 
   const gaugeUsable = results.filter((result) => result.liveData.gauge.state !== 'unavailable').length;
-  const weatherFresh = results.filter((result) => result.liveData.weather.state === 'live').length;
+  // Early observations can expire while the rest of the catalog is scoring.
+  const cutoff = Date.now() - WEATHER_STALE_MINUTES * 60_000;
+  const weatherFresh = results.filter(({ liveData, weather }) =>
+    liveData.weather.state === 'live' && weather?.observedAt && Date.parse(weather.observedAt) >= cutoff
+  ).length;
   const gaugeRatio = gaugeUsable / results.length;
   const weatherRatio = weatherFresh / results.length;
 
