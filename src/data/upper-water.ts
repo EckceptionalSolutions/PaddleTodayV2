@@ -104,6 +104,11 @@ const limits: Limit[] = [
       'colorado-river-little-webberville-big-webberville',
       'colorado-river-webberville-utley-bridge',
     ]],
+  ['08048000', 'cfs', 2000, 'guide-above',
+    'Texas Rivers Protection Association', 'Flow above 2,000 cfs at Fort Worth or Beach Street exceeds the West Fork guide maximum. Check each dam carry separately.',
+    'https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/', [
+      'west-fork-trinity-river-panther-island-handley-ederville',
+    ]],
   ['08147000', 'cfs', 2000, 'guide-at',
     'Canoeing in Texas', 'Paddle Today stops at the guide’s hazard level for the San Saba River confluence to Lake Buchanan at US 190. Conditions can deteriorate before the expert maximum.',
     'https://www.noise.org/boyden/canoe/', [

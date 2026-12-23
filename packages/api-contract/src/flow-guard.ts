@@ -33,10 +33,16 @@ const berkshires = new Set([
   'housatonic-river-east-sheffield-rannapo',
 ]);
 
+export const westFork = {
+  route: 'west-fork-trinity-river-panther-island-handley-ederville',
+  primary: '08048000', siteId: '08048543', maxCfs: 2000,
+} as const;
+
 const barrington = { siteId: '01197500', maxCfs: 1000 };
 const archuleta = { siteId: '09355500', maxCfs: 2000 };
 
 export function additionalDischarge(slug?: string) {
+  if (slug === westFork.route) return westFork;
   if (slug === ponca.route) return ponca;
   if (slug === 'san-juan-river-navajo-dam-among-waters') return archuleta;
   if (slug && berkshires.has(slug)) return barrington;
@@ -137,7 +143,7 @@ export function flowPolicy(slug?: string) {
 }
 
 export function needsFlowHistory(site: string) {
-  return Object.values(policies).some((rule) => rule.upstream === site || rule.primary === site);
+  return site === westFork.siteId || site === westFork.primary || Object.values(policies).some((rule) => rule.upstream === site || rule.primary === site);
 }
 
 type Timed = { river?: { slug?: string }; slug?: string; flowGuard?: FlowGuard; winterValidUntil?: string };

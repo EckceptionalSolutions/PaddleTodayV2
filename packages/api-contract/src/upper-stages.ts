@@ -243,6 +243,9 @@ const stations: Station[] = [
     'buffalo-bayou-woodway-sabine-street',
     'buffalo-bayou-sabine-street-allens-landing',
   ]],
+  // byTrip prepends entries. Keep Houston first as the primary gauge.
+  ['08076700', 27, false, ['greens-bayou-brock-adventure-thomas-bell-foster']],
+  ['08076000', 55, false, ['greens-bayou-brock-adventure-thomas-bell-foster']],
   ['08048000', 8, false, [
     'west-fork-trinity-river-white-settlement-panther-island',
     'west-fork-trinity-river-panther-island-handley-ederville',
@@ -343,6 +346,11 @@ export function floodSource(lid: string) {
 }
 
 function stageSource(id: string) {
+  if (id === 'HCFCD-1620') return {
+    label: 'Harris County flood warning system',
+    url: 'https://www.harriscountyfws.org/GageDetail/Index/1620?View=mobile',
+    warning: 'Flooding is possible here. Check tide and landing access even at lower levels.',
+  };
   if (id === 'SUGAR') return {
     label: 'Friends of Sugar Creek',
     url: 'https://friendsofsugarcreek.org/news-%26-info',
@@ -453,6 +461,8 @@ const stationInfo: Record<string, [name: string, authorityOrNwsId: string, flood
   '08160400': ['Colorado River (TX) above La Grange', 'LGRT2'],
   '08073700': ['Buffalo Bayou at Piney Point Village', 'PPTT2'],
   '08074000': ['Buffalo Bayou at Shepherd Drive', 'BBST2'],
+  '08076000': ['Greens Bayou at Houston', 'GBHT2'],
+  '08076700': ['Ley Road', 'HCFCD-1620'],
   '08048000': ['West Fork Trinity River at Fort Worth', 'FWOT2'],
   '08375300': ['Rio Grande at Boquillas Crossing', 'BOQT2'],
   '05407468': ['Kickapoo River at Ontario', 'ONTW3'],

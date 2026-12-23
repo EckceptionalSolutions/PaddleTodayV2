@@ -95,17 +95,27 @@ if (card) {
     set('[data-score-value]', score.value === null ? '—' : String(score.value));
     set('[data-score-label]', score.label);
     set('[data-score-detail]', score.detail);
-    const stageRule = stageLimits(slug)[0];
-    if (stageRule) {
+    const beach = card!.querySelector<HTMLElement>('[data-beach-flow]');
+    if (beach) {
+      const guard = last?.result.flowGuard;
+      const current = last && !failed && last.snapshotStatus !== 'stale' && !flowCheckExpired(last.result, Date.now());
+      const time = embedDateTime(guard?.observedAt, forecast.reference, forecast.timeZone);
+      beach.textContent = current && guard?.action === 'clear' && time && guard.cfs != null
+        ? 'Beach Street · ' + guard.cfs.toLocaleString('en-US') + ' cfs at ' + time.timeLabel + ' ' + time.zoneLabel
+        : current && guard ? guard.reason : 'Wait for current readings at both gauges.';
+    }
+    for (const stageRule of stageLimits(slug)) {
       const guard = last?.result.flowGuard;
       const stage = guard?.stages?.find(s => s.siteId === stageRule.siteId);
       const current = last && !failed && last.snapshotStatus !== 'stale' &&
         !flowCheckExpired(last.result, Date.now());
       const time = embedDateTime(stage?.observedAt, forecast.reference, forecast.timeZone);
-      set('[data-river-stage]', current && stage && time
+      const row = card!.querySelector<HTMLElement>('[data-river-stage="' + stageRule.siteId + '"]');
+      if (!row) continue;
+      row.textContent = current && stage && time
         ? stage.value.toFixed(2) + ' ft at ' + time.timeLabel + ' ' + time.zoneLabel +
           (guard?.action === 'skip' && !stageStop(stageRule, stage.value) ? ' · ' + guard.reason : '')
-        : current && guard?.action === 'skip' ? guard.reason : 'Wait for current water levels before planning a trip.');
+        : current && guard?.action === 'skip' ? guard.reason : 'Wait for current water levels before planning a trip.';
     }
     const leg = suwanneeLeg(slug);
     if (leg) {

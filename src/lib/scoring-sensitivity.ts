@@ -1,12 +1,19 @@
 import type { River, GaugeReading, WeatherSnapshot, RiverScoreResult } from './types';
 import { callStateForDecision } from '@paddletoday/api-contract';
 import { scoreRiverCondition as score } from './scoring';
-import { additionalDischarge, stagePolicies, suwanneeLeg, flowPolicy } from '@paddletoday/api-contract';
+import { westFork, additionalDischarge, stagePolicies, suwanneeLeg, flowPolicy } from '@paddletoday/api-contract';
 
 // Isolate the primary curve in this sweep. Floods and evidence loss have dedicated tests.
 function scoreRiverCondition(args: Parameters<typeof score>[0]) {
   const extra = additionalDischarge(args.river.slug);
-  if (extra && args.gauge) {
+  if (extra === westFork && args.gauge) {
+    const end = Date.parse(args.gauge.observedAt);
+    const series = (siteId: string, value: number) => ({ siteId, samples: Array.from({ length: 4 }, (_, i) =>
+      ({ observedAt: new Date(end - (3 - i) * 3600000).toISOString(), value })) });
+    args = { ...args, flowEvidence: {
+      primary: series(westFork.primary, args.gauge.current), secondary: series(westFork.siteId, 400),
+    } };
+  } else if (extra && args.gauge) {
     args = { ...args, launchGauge: { ...args.gauge, sourceId: 'usgs-' + extra.siteId, current: 400, dischargeNow: 400 } };
   }
   const stage = stagePolicies(args.river.slug);
@@ -29,7 +36,7 @@ function scoreRiverCondition(args: Parameters<typeof score>[0]) {
     })),
   });
   return score({ ...args, flowEvidence: {
-    primary: history(rule.primary, args.gauge.current), upstream: history(rule.upstream, 400),
+    primary: history(rule.primary, args.gauge.current), secondary: history(rule.upstream, 400),
   } });
 }
 

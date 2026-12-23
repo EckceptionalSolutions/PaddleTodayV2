@@ -10,7 +10,7 @@ import { remember } from './server-cache';
 import { upstreamCacheLimit } from './upstream-cache-policy';
 import { UsgsQuotaDeferred } from './usgs-quota';
 import { isReviewedWaterStation, winterEnabled } from './winter-rating';
-import { additionalDischarge, flowPolicy, suwanneeLeg, stagePolicies } from '@paddletoday/api-contract';
+import { westFork, additionalDischarge, flowPolicy, suwanneeLeg, stagePolicies } from '@paddletoday/api-contract';
 import { fetchStageHistory, fetchStageSample, fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot, type WeatherRetry } from './weather';
@@ -267,7 +267,9 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false, recovery?: 
   const leg = suwanneeLeg(river.slug);
   // Reuse a scored trip's USGS source so both reads use the same gauge cache.
   const extra = additionalDischarge(river.slug);
-  const launch = extra && getRouteIndexes().routes.find(r =>
+  const historySites = river.slug === westFork.route ? [westFork.primary, westFork.siteId]
+    : policy ? [policy.primary, policy.upstream] : undefined;
+  const launch = extra && !historySites && getRouteIndexes().routes.find(r =>
     r.gaugeSource.id === 'usgs-' + extra.siteId && r.gaugeSource.unit === 'cfs' && isScoreEligible(r));
   const [gauge, weather, stationEvidence, flowEvidence, stages, launchGauge] = await Promise.all([
     getCachedGaugeReading(river).catch(error => {
@@ -276,10 +278,10 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false, recovery?: 
     }),
     getCachedWeatherSnapshot(river, recovery).catch(() => null),
     winterSource ? fetchUsgsWinterEvidence(source).catch(() => null) : null,
-    policy ? Promise.all([policy.primary, policy.upstream].map(site => fetchFlowHistory(site).catch(error => {
+    historySites ? Promise.all(historySites.map(site => fetchFlowHistory(site).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return { siteId: site, samples: [] };
-    }))).then(([primary, upstream]) => ({ primary, upstream })) : undefined,
+    }))).then(([primary, secondary]) => ({ primary, secondary })) : undefined,
     stage.length ? Promise.all(stage.map(rule => fetchStageHistory(rule.siteId).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return undefined;

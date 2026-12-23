@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-22T15:40:19.793Z",
+  "generatedAt": "2026-12-23T06:04:23.559Z",
   "fixedEvaluationTime": "2026-06-15T12:00:00.000Z",
   "routeCount": 1543,
-  "scenarioCount": 33644,
+  "scenarioCount": 33646,
   "invariantFailureCount": 0,
   "findings": [
     {
@@ -4113,10 +4113,99 @@
     "baselineAvailable": true,
     "addedRoutes": 0,
     "removedRoutes": 0,
-    "changedScenarios": 0,
+    "changedScenarios": 8,
     "readinessChanges": 0,
     "ratingChanges": 0,
-    "maxScoreDelta": 0
+    "maxScoreDelta": 7
   },
-  "baselineChanges": []
+  "baselineChanges": [
+    {
+      "routeSlug": "colorado-river-fm580-colorado-bend",
+      "scenarioId": "cold-water",
+      "scoreBefore": 65,
+      "scoreAfter": 58,
+      "scoreDelta": -7,
+      "ratingBefore": "Fair",
+      "ratingAfter": "Fair",
+      "readinessBefore": "verify",
+      "readinessAfter": "verify"
+    },
+    {
+      "routeSlug": "colorado-river-fm580-colorado-bend",
+      "scenarioId": "missing-weather",
+      "scoreBefore": 61,
+      "scoreAfter": 54,
+      "scoreDelta": -7,
+      "ratingBefore": "Fair",
+      "ratingAfter": "Fair",
+      "readinessBefore": "withheld",
+      "readinessAfter": "withheld"
+    },
+    {
+      "routeSlug": "colorado-river-fm580-colorado-bend",
+      "scenarioId": "reference",
+      "scoreBefore": 69,
+      "scoreAfter": 62,
+      "scoreDelta": -7,
+      "ratingBefore": "Fair",
+      "ratingAfter": "Fair",
+      "readinessBefore": "verify",
+      "readinessAfter": "verify"
+    },
+    {
+      "routeSlug": "colorado-river-fm580-colorado-bend",
+      "scenarioId": "severe-weather",
+      "scoreBefore": 30,
+      "scoreAfter": 23,
+      "scoreDelta": -7,
+      "ratingBefore": "No-go",
+      "ratingAfter": "No-go",
+      "readinessBefore": "skip",
+      "readinessAfter": "skip"
+    },
+    {
+      "routeSlug": "colorado-river-fm580-colorado-bend",
+      "scenarioId": "minimum-well-above",
+      "scoreBefore": 74,
+      "scoreAfter": 69,
+      "scoreDelta": -5,
+      "ratingBefore": "Fair",
+      "ratingAfter": "Fair",
+      "readinessBefore": "verify",
+      "readinessAfter": "verify"
+    },
+    {
+      "routeSlug": "colorado-river-fm580-colorado-bend",
+      "scenarioId": "minimum-above",
+      "scoreBefore": 63,
+      "scoreAfter": 59,
+      "scoreDelta": -4,
+      "ratingBefore": "Fair",
+      "ratingAfter": "Fair",
+      "readinessBefore": "verify",
+      "readinessAfter": "verify"
+    },
+    {
+      "routeSlug": "colorado-river-fm580-colorado-bend",
+      "scenarioId": "adverse-trend-mild",
+      "scoreBefore": 41,
+      "scoreAfter": 43,
+      "scoreDelta": 2,
+      "ratingBefore": "No-go",
+      "ratingAfter": "No-go",
+      "readinessBefore": "skip",
+      "readinessAfter": "skip"
+    },
+    {
+      "routeSlug": "colorado-river-fm580-colorado-bend",
+      "scenarioId": "adverse-trend-rapid",
+      "scoreBefore": 33,
+      "scoreAfter": 35,
+      "scoreDelta": 2,
+      "ratingBefore": "No-go",
+      "ratingAfter": "No-go",
+      "readinessBefore": "skip",
+      "readinessAfter": "skip"
+    }
+  ]
 }

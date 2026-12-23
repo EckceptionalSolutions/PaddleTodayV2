@@ -1,4 +1,4 @@
-import { needsStageHistory, needsFlowHistory } from '@paddletoday/api-contract';
+import { westFork, needsStageHistory, needsFlowHistory } from '@paddletoday/api-contract';
 import { gaugeHistory } from './scoring/recent-gauge';
 import { fetchJson, UpstreamRateLimitError } from './http';
 import { UsgsQuotaDeferred, usgsRetryDelayMs } from './usgs-quota';
@@ -199,6 +199,8 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
       if (typeof time !== 'string' || typeof seriesId !== 'string' || !seriesId.trim()) continue;
       const timestamp = Date.parse(time);
       if (!Number.isFinite(timestamp) || timestamp < start || timestamp > now) continue;
+      const estimated = code === '00060' && (siteId === westFork.siteId || siteId === westFork.primary) &&
+        String(properties.qualifier ?? '').split(',').some(flag => /^(estimated|e)$/i.test(flag.trim()));
       const ice = code !== '00010' && String(properties.qualifier ?? '').split(',').some(flag => flag.trim().toLowerCase() === 'ice');
       if (ice) {
         const flags = latestIce.get(siteId) ?? {};
@@ -223,6 +225,7 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
       }
       samples.set(timestamp, {
         observedAt: new Date(timestamp).toISOString(), value,
+        ...((estimated || previous?.estimated) && { estimated: true }),
         ...(ice && { iceAffected: true }),
       });
     }
@@ -242,7 +245,8 @@ async function loadSiteReadings(siteIds: string[], now = Date.now()): Promise<Ma
   if (next) throw new Error('USGS scoring observation page limit exceeded');
 
   return new Map(siteIds.map(siteId => [siteId, {
-    ...toSiteReadings(sites.get(siteId) ?? new Map(), needsFlowHistory(siteId) && !conflicts.has(siteId),
+    ...toSiteReadings(sites.get(siteId) ?? new Map(), needsFlowHistory(siteId) && !conflicts.has(siteId) &&
+      ((siteId !== westFork.primary && siteId !== westFork.siteId) || sites.get(siteId)?.get('00060')?.size === 1),
       needsStageHistory(siteId) && !stageConflicts.has(siteId)), iceTime: latestIce.get(siteId),
   }]));
 }

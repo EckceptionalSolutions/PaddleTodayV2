@@ -373,6 +373,7 @@ export interface ApprovedTripReport {
 }
 
 export interface GaugeSample {
+  estimated?: boolean;
   iceAffected?: boolean;
   observedAt: string;
   value: number;

@@ -4,7 +4,7 @@ import { listRivers } from '../../../lib/rivers';
 import { getCardPhoto } from '../../../data/route-card-photos';
 import { getRoutePreviewPhoto } from '../../../data/route-gallery';
 import { routeEmbedPlanUrl, routeEmbedBrandUrl } from '../../../lib/route-embed';
-import { kountze, mariscal, stagePolicy, suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
+import { kountze, mariscal, stagePolicies, suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
 import WeatherIcon from '../../../components/embed/WeatherIcon.astro';
 import BrandLockup from '../../../components/BrandLockup.astro';
 
@@ -13,7 +13,7 @@ export function getStaticPaths() {
 }
 const { river } = Astro.props;
 const policy = flowPolicy(river.slug);
-const stage = stagePolicy(river.slug);
+const stages = stagePolicies(river.slug);
 const leg = suwanneeLeg(river.slug);
 const cardPhoto = getCardPhoto(river.slug);
 const photo = cardPhoto ?? getRoutePreviewPhoto(river);
@@ -79,14 +79,16 @@ const photoContext = !('sourceKind' in photo) ? 'Trip area · not current condit
         </div>
         {river.slug === 'west-fork-trinity-river-panther-island-handley-ederville' && <aside class="embed-flow" aria-label="Required dam portages">
           <strong>Carry around the dams. Start the Main Street portage at Panther Island Beach.</strong>
-          <p>Check downstream gauges and each carry before leaving. Exit on river left above Handley Dam.</p>
+          <p>Skip above 2,000 cfs at Fort Worth or Beach Street. Exit on river left above Handley Dam.</p>
+          <p data-beach-flow aria-live="polite">Checking Beach Street flow...</p>
+          <a href="https://waterdata.usgs.gov/monitoring-location/USGS-08048543/" target="_blank" rel="noopener nofollow">Beach Street gauge</a>
           <a href="https://trinitycoalition.org/launch-sites-map" target="_blank" rel="noopener nofollow">Trinity Coalition portage map</a>
         </aside>}
-        {stage && <aside class="embed-flow" aria-label={stage.name + ' water level'}>
+        {stages.map(stage => <aside class="embed-flow" aria-label={stage.name + ' water level'}>
           <strong>{stage.warning}</strong>
-          <p data-river-stage data-kountze-stage={stage === kountze || undefined} aria-live="polite">Checking the water level...</p>
+          <p data-river-stage={stage.siteId} data-kountze-stage={stage === kountze || undefined} aria-live="polite">Checking the water level...</p>
           <a href={stage.url} target="_blank" rel="noopener nofollow">{stage.label}</a>
-        </aside>}
+        </aside>)}
         {river.slug === mariscal.slug && <aside class="embed-flow" aria-label="Mariscal day-trip guidance">
           <strong>Day trips only. Skip at 300 cfs or less or above 2,000 cfs. Open boats need extra caution above 1,000 cfs.</strong>
           <p>{river.profile.requiredAccessCheck}</p>

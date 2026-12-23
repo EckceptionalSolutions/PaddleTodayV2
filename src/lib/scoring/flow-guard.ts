@@ -1,13 +1,13 @@
 import { checkStageHistory } from './stage-history';
 import { suwanneeCheck } from './suwannee';
-import { additionalDischarge, exceedsDischarge, type StageSample, mariscal, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
+import { westFork, additionalDischarge, exceedsDischarge, type StageSample, mariscal, flowPolicy, GAUGE_STALE_MINUTES, type FlowGuard } from '@paddletoday/api-contract';
 import type { GaugeReading, GaugeSample, RiverScoreResult } from '../types';
 import { ratingForScore } from '../winter-rating';
 import { recentRiseWarning } from './gauge';
 import { buildOfflineOutlooks } from './outlooks';
 
 type History = { siteId: string; samples: GaugeSample[] };
-export type FlowEvidence = { primary: History; upstream: History };
+export type FlowEvidence = { primary: History; secondary: History };
 
 const hour = 3600000;
 const freshness = GAUGE_STALE_MINUTES.usgs * 60000;
@@ -69,7 +69,7 @@ function evaluate(
   }
   const rule = flowPolicy(river.slug);
   if (!rule) return;
-  const up = windowFor(data?.upstream, rule.upstream, now);
+  const up = windowFor(data?.secondary, rule.upstream, now);
   const down = windowFor(data?.primary, rule.primary, now);
   const primary =
     gauge &&
@@ -178,11 +178,55 @@ function dischargeCheck(rule: NonNullable<ReturnType<typeof additionalDischarge>
   };
 }
 
-function waterChecks(result: RiverScoreResult, stages: StageSample[] | undefined, now: number, gauge?: GaugeReading | null) {
+// Use the full USGS series: the chart omits short crests. An estimated
+// reading can trigger a stop, but cannot clear the three-hour recovery.
+function westForkCheck(result: RiverScoreResult, data: FlowEvidence | undefined, now: number): FlowGuard {
+  const primary = data?.primary.siteId === westFork.primary ? data.primary.samples : [];
+  const beach = data?.secondary.siteId === westFork.siteId ? data.secondary.samples : [];
+  const last = beach.at(-1);
+  const end = Date.parse(result.gauge?.observedAt ?? '');
+  const other = Date.parse(last?.observedAt ?? '');
+  const fresh = (t: number) => t <= now && t + freshness > now;
+  const validUntil = new Date(Math.min(fresh(end) ? end : now, fresh(other) ? other : now) + freshness).toISOString();
+  const decision = (action: FlowGuard['action'], reason: string): FlowGuard => ({
+    station: westFork.siteId, action, reason, validUntil,
+    ...(last && fresh(other) && !last.iceAffected && Number.isFinite(last.value) && last.value >= 0
+      ? { observedAt: last.observedAt, cfs: last.value } : {}),
+  });
+  const recoveryStart = Math.min(fresh(end) ? end : now, fresh(other) ? other : now) - 3 * hour;
+  const high = (samples: GaugeSample[]) => samples.some(sample => {
+    const t = Date.parse(sample.observedAt);
+    return t <= now && t >= recoveryStart &&
+      Number.isFinite(sample.value) && sample.value > westFork.maxCfs;
+  });
+  const location = high(primary) ? 'Fort Worth' : high(beach) ? 'Beach Street' : undefined;
+  if (location) return decision('skip', location + ' exceeded 2,000 cfs. Wait for three hours at or below the limit at both gauges.');
+  const complete = (samples: GaugeSample[], time: number) => {
+    let previous = Infinity;
+    for (let i = samples.length - 1; i >= 0; i--) {
+      const s = samples[i];
+      const t = Date.parse(s.observedAt);
+      if (!(t < previous) || (i < samples.length - 1 && previous - t > hour) ||
+          !Number.isFinite(s.value) || s.value < 0 || s.iceAffected || s.estimated) return false;
+      if (time - t >= 3 * hour) return true;
+      previous = t;
+    }
+    return false;
+  };
+  if (!fresh(end) || !fresh(other) || Math.abs(end - other) > hour ||
+      result.gauge?.sourceId !== 'usgs-' + westFork.primary || result.gauge.unit !== 'cfs' ||
+      primary.at(-1)?.observedAt !== result.gauge.observedAt || primary.at(-1)?.value !== result.gauge.current ||
+      !complete(primary, end) || !complete(beach, other)) {
+    return decision('incomplete', 'Wait for current flow and three hours of readings at Fort Worth and Beach Street.');
+  }
+  return decision('clear', 'Both gauges are at or below 2,000 cfs. Verify each portage and exit.');
+}
+
+function waterChecks(result: RiverScoreResult, data: FlowEvidence | undefined, stages: StageSample[] | undefined, now: number, gauge?: GaugeReading | null) {
   const rule = additionalDischarge(result.river.slug);
   const stage = checkStageHistory(result, stages, now);
   if (!rule) return stage;
-  const flow = dischargeCheck(rule, gauge, now);
+  const flow = rule === westFork ? westForkCheck(result, data, now) : dischargeCheck(rule, gauge, now);
   if (!stage) return flow;
   // A known stop at either station takes precedence over missing evidence.
   const decision = stage.action === 'skip' || flow.action === 'clear' ? stage : flow;
@@ -199,7 +243,7 @@ export function applyFlowGuard(
   stages?: StageSample[],
   launchGauge?: GaugeReading | null,
 ): RiverScoreResult {
-  const flowGuard = waterChecks(result, stages, now, launchGauge)
+  const flowGuard = waterChecks(result, data, stages, now, launchGauge)
     ?? suwanneeCheck(result, stages, now) ?? evaluate(result, data, now);
   if (!flowGuard) return result;
   const { action, reason } = flowGuard;
