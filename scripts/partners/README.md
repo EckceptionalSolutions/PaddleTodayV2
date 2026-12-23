@@ -19,6 +19,14 @@ The default data directory is PaddleToday/Partners under LOCALAPPDATA or the use
 
 A daily scheduled task can run refresh under the same user. It scans the checked-out Florida and Texas catalog, tests the public cards at mobile width, takes screenshots, checks public operator pages and looks for other providers in Texas Parks and Wildlife trail listings. It makes public GET requests only. Refresh the checkout when the catalog changes. Page checks and contact suggestions can be incomplete. Verify them against the operator’s own site. An unavailable source, missing route, duplicate recipient, previous send or stale card blocks approval. Directories provide research leads only. Add verified provider-to-route links to the reviewed catalog before creating a pitch for a directory lead.
 
+## Partner email standard
+
+Start with Jeff’s recreational paddler introduction. Tailor the next paragraph to something verified on the partner’s site. Lead with a conditions-only preview, followed by the free widget and optional score, one feedback question and Jeff’s linked signature. Keep the selected tagged preview with `&score=0` on its own line directly below a short descriptive link label.
+
+Run `node scripts/partners/email.mjs` with the desk open to build the unsent emails for review. Use these .eml files for email. Copying plain text is for forms or text-only clients. Every email includes a small dated image of the actual route card linked to the same preview, with a separate text link and a plain-text alternative. The image travels inside the message. No external image host is needed.
+
+Each run creates a new private Drafts subfolder. Only unblocked drafts awaiting review are included. Check the final image, date, warnings, addressee and links before approval. Re-export and review if the copy or conditions change. An export does not approve or send anything.
+
 ## Review
 
 - Use a published business address with a source unless it is explicitly inactive. Proof of inbox monitoring is unnecessary. Do not guess addresses or use another organization’s contact.

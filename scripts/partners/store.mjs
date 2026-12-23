@@ -69,13 +69,12 @@ function draft(lead, route) {
     subject: 'A free ' + route.river + ' conditions card for ' + lead.name,
     body: [
       'Hi ' + lead.name + ' team,',
-      'I’m Jeff, the developer behind PaddleToday. I put together a conditions card for ' +
-        trip +
-        '. Would it be useful on your trip page?',
-      'It shows the latest available gauge reading, weather and paddle score. Visitors can open the full route to check details before they go.',
-      'Preview the card here\n' + route.preview,
-      'It’s free, and I can help you add it to your site. Does this match the trip you offer?',
-      'Jeff\nPaddleToday.com',
+      'I’m Jeff, a recreational paddler and the developer behind PaddleToday. I built the site to help people discover river routes and decide whether it’s a good day to get out on the water.',
+      'I thought your visitors might find a widget showing river conditions, recent trends and the forecast helpful when planning a paddle.',
+      'Here’s a preview for ' + trip + '.\n' + route.preview + (route.preview.endsWith('&preview=1') ? '&score=0' : ''),
+      'It’s completely free, and you can choose to display just the conditions or include PaddleToday’s daily paddle score.',
+      'I’d appreciate your feedback. Is this something you think your visitors would find useful?',
+      'Thanks,\nJeff\nhttps://paddletoday.com/',
     ].join('\n\n'),
   };
 }
