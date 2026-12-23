@@ -30,6 +30,59 @@ function payload(now = Date.now()) {
     } } };
 }
 
+test('partner preview compares the same reading and carries the selection into the installed card', async ({ page }) => {
+  let requests = 0;
+  await page.route(`**/api/rivers/${slug}.json`, route => {
+    requests++;
+    const data = payload();
+    return route.fulfill({ json: { ...data, result: { ...data.result,
+      score: 31, rating: 'No-go', winter: { reason: 'Cold water. Wear immersion protection.' },
+    } } });
+  });
+  await page.goto(`/embed/routes/${slug}/?partner=river-shop&preview=1`);
+  await expect(page.locator('[data-score-value]')).toHaveText('31');
+  const conditions = page.getByRole('button', { name: 'Conditions only' });
+  await conditions.click();
+  await expect(conditions).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.embed-score')).toBeHidden();
+  await expect(page.locator('[data-score-caveat]')).toBeHidden();
+  await expect(page.locator('[data-condition-notice]')).toHaveText(/Cold water/);
+  await expect(page.locator('[data-condition-notice]')).toBeVisible();
+  await expect(page.locator('[data-reading-value]')).toHaveText('5.18');
+  await expect(page.locator('[data-water-band]')).toBeVisible();
+  await expect(page.locator('[data-weather-wind]')).toHaveText('10 mph');
+  await expect(page.locator('[data-plan-link]')).toHaveAttribute('href', /utm_campaign=route-embed-preview/);
+  await expect(page).toHaveURL(/score=0/);
+  await page.getByRole('button', { name: 'With score' }).click();
+  await expect(page.locator('[data-score-value]')).toBeVisible();
+  await expect(page.locator('[data-condition-notice]')).toBeHidden();
+  await conditions.click();
+  expect(requests).toBe(1);
+  await page.getByRole('link', { name: 'Get embed code' }).click();
+  await expect(page.locator('#show-score')).not.toBeChecked();
+  await expect(page.locator('#embed-code')).toHaveValue(/score=0&amp;partner=river-shop/);
+  const frame = page.frameLocator('#route-preview');
+  await expect(frame.locator('[data-reading-value]')).toHaveText('5.18');
+  await expect(frame.locator('.embed-score')).toBeHidden();
+  await expect(frame.locator('[data-preview-options]')).toBeHidden();
+  await page.locator('#show-score').check();
+  await expect(frame.locator('[data-score-value]')).toBeVisible();
+  await expect(page.locator('#embed-code')).not.toHaveValue(/score=0/);
+  await expectPreviewFits(page);
+});
+
+test('conditions-only embed keeps stale and missing-data warnings without a verdict', async ({ page }) => {
+  await page.route(`**/api/rivers/${slug}.json`, route => route.fulfill({ json: { ...payload(), snapshotStatus: 'stale' } }));
+  await page.goto(`/embed/routes/${slug}/?score=0&layout=compact&theme=dark&partner=river-shop`);
+  await expect(page.locator('[data-status-text]')).toHaveText('Older reading');
+  await expect(page.locator('[data-condition-notice]')).toBeVisible();
+  await expect(page.locator('[data-condition-notice]')).toContainText('unavailable');
+  await expect(page.locator('[data-preview-options]')).toBeHidden();
+  await expect(page.locator('.embed-score')).toBeHidden();
+  await expect(page.locator('[data-plan-link]')).toHaveAttribute('href', /utm_campaign=route-embed&/);
+  expect(await page.locator('body').innerText()).not.toMatch(/score|skip today|no-go/i);
+});
+
 test('card retains the main site artwork and wordmark in a compact centered masthead', async ({ page }) => {
   const inspect = () => page.locator('.brand__eyebrow').evaluate(wordmark => {
     const style = getComputedStyle(wordmark);

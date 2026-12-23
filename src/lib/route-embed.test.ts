@@ -140,7 +140,7 @@ describe('partner route card data integrity', () => {
 describe('portable embed code', () => {
   it('escapes route titles and query separators in HTML while preserving referral attribution', () => {
     const options = embedOptions(new URLSearchParams('theme=dark&branding=0&partner=River%20%3Cscript%3E%26Camp'));
-    expect(options).toEqual({ theme: 'dark', layout: 'standard', accent: 'forest', branding: false, partner: 'riverscriptcamp' });
+    expect(options).toEqual({ theme: 'dark', layout: 'standard', accent: 'forest', score: true, branding: false, partner: 'riverscriptcamp' });
     const url = routeEmbedUrl('https://paddletoday.com', 'test-route', options);
     const snippet = routeEmbedSnippet(url, 'River "A" <B>');
     expect(snippet).toContain('theme=dark&amp;branding=0&amp;partner=riverscriptcamp');
@@ -150,6 +150,14 @@ describe('portable embed code', () => {
     expect(plan.pathname).toBe('/rivers/test-route/');
     expect(plan.searchParams.get('utm_source')).toBe('riverscriptcamp');
     expect(plan.searchParams.get('utm_campaign')).toBe('route-embed');
+  });
+  it('keeps scores by default and carries an explicit opt-out into partner code', () => {
+    const link = (query: string) => routeEmbedUrl('https://paddletoday.com', 'test-route', embedOptions(new URLSearchParams(query)));
+    for (const value of ['', 'score=1', 'score=unknown']) expect(link(value).search).toBe('');
+    const url = link('partner=river-shop&score=0&layout=compact&preview=1');
+    expect(url.search).toBe('?layout=compact&score=0&partner=river-shop');
+    expect(routeEmbedSnippet(url, 'River')).toContain('layout=compact&amp;score=0&amp;partner=river-shop');
+    expect(embedOptions(url.searchParams).score).toBe(false);
   });
   it('carries the compact layout into copied URLs and uses a smaller fallback frame', () => {
     const url = routeEmbedUrl('https://paddletoday.com', 'test-route', embedOptions(new URLSearchParams('layout=compact')));
