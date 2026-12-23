@@ -30,10 +30,17 @@ const photoContext = !('sourceKind' in photo) ? 'Trip area · not current condit
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, follow" />
     <title>{river.name} route card | Paddle Today</title>
-    <link rel="stylesheet" href="/styles/route-embed.css?v=20261124-reading-layout" />
-    <script is:inline>const settings = new URLSearchParams(location.search); document.documentElement.dataset.theme = settings.get('theme') === 'dark' ? 'dark' : 'light'; document.documentElement.dataset.layout = settings.get('layout') === 'compact' ? 'compact' : 'standard'; document.documentElement.dataset.accent = ['river', 'clay'].includes(settings.get('accent')) ? settings.get('accent') : 'forest';</script>
+    <link rel="stylesheet" href="/styles/route-embed.css?v=20261223-conditions" />
+    <script is:inline>const settings = new URLSearchParams(location.search); document.documentElement.dataset.score = settings.get('score') === '0' ? 'off' : 'on'; document.documentElement.dataset.theme = settings.get('theme') === 'dark' ? 'dark' : 'light'; document.documentElement.dataset.layout = settings.get('layout') === 'compact' ? 'compact' : 'standard'; document.documentElement.dataset.accent = ['river', 'clay'].includes(settings.get('accent')) ? settings.get('accent') : 'forest';</script>
   </head>
   <body class="embed-body">
+    {!planning && <div class="embed-choice" data-preview-options hidden>
+      <div role="group" aria-label="Card preview">
+        <button type="button" data-include-score="0">Conditions only</button>
+        <button type="button" data-include-score="1">With score</button>
+      </div>
+      <a data-build-card href="/embed/">Get embed code</a>
+    </div>}
     <article class="route-embed" data-route-embed data-slug={river.slug} data-planning={String(planning)} aria-labelledby="route-title">
       <header class="embed-masthead" data-brand>
         <a class="embed-brand" href={routeEmbedBrandUrl(origin, river.slug).href} target="_blank" rel="noopener nofollow" data-brand-link><BrandLockup size={56} imageAlt="" tagline={null} /></a>
@@ -74,6 +81,7 @@ const photoContext = !('sourceKind' in photo) ? 'Trip area · not current condit
           <div class="embed-band-labels" aria-hidden="true"><span data-band-low>Low</span><span data-band-mid>Preferred</span><span data-band-high>High</span></div>
           <p class="embed-reading-note" data-band-reference hidden></p>
         </div>
+        {!planning && <p class="embed-reading-note" data-condition-notice aria-live="polite"></p>}
         <p class="embed-band-unavailable" data-band-unavailable>{planning ? 'No calibrated water-level range for this trip.' : 'Checking the route’s water-level guidance…'}</p>
         </section>
         </div>
@@ -126,7 +134,7 @@ const photoContext = !('sourceKind' in photo) ? 'Trip area · not current condit
         </div></details>
         <p class="embed-gauge-name"><span>{planning ? 'Explore access points, maps, and route notes' : river.gaugeSource.siteName}</span>{!planning && <a class="embed-source" href={river.gaugeSource.detailUrl} target="_blank" rel="noopener nofollow">{gaugeDisplayForSource(river.gaugeSource).shortLabel} ↗</a>}</p>
         <a class="embed-plan-link" href={routeUrl} target="_blank" rel="noopener" data-plan-link>Plan this paddle <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-        <p class="embed-caveat">Scores are planning aids. Check access, hazards, and local conditions before you go.</p>
+        <p class="embed-caveat"><span data-score-caveat>Scores are planning aids. </span>Check access, hazards, and local conditions before you go.</p>
       </div>
       <details class="embed-photo-credit">
         <summary>About the photo</summary>

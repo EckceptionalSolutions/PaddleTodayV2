@@ -12,6 +12,7 @@ export function embedOptions(params: URLSearchParams) {
     theme: params.get('theme') === 'dark' ? 'dark' : 'light',
     layout: params.get('layout') === 'compact' ? 'compact' : 'standard',
     accent: ['river', 'clay'].includes(params.get('accent') ?? '') ? params.get('accent')! : 'forest',
+    score: params.get('score') !== '0',
     branding: params.get('branding') !== '0',
     partner: normalizeEmbedPartner(params.get('partner')),
   };
@@ -22,6 +23,7 @@ export function routeEmbedUrl(origin: string, slug: string, options: ReturnType<
   if (options.theme === 'dark') url.searchParams.set('theme', 'dark');
   if (options.layout === 'compact') url.searchParams.set('layout', 'compact');
   if (options.accent !== 'forest') url.searchParams.set('accent', options.accent);
+  if (!options.score) url.searchParams.set('score', '0');
   if (!options.branding) url.searchParams.set('branding', '0');
   if (options.partner) url.searchParams.set('partner', options.partner);
   return url;

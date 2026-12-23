@@ -1,6 +1,6 @@
 import { flowCheckExpired, stageLimits, stageStop, suwanneeLeg, type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
-import { embedOptions, embedConditions, embedDateTime, routeEmbedPlanUrl, routeEmbedBrandUrl } from '../lib/route-embed';
+import { embedOptions, embedConditions, embedDateTime, routeEmbedPlanUrl, routeEmbedBrandUrl, routeEmbedUrl } from '../lib/route-embed';
 
 const card = document.querySelector<HTMLElement>('[data-route-embed]');
 if (card) {
@@ -14,7 +14,23 @@ if (card) {
   const link = card.querySelector<HTMLAnchorElement>('[data-plan-link]')!;
   // Preserve the configured public origin; partners must always leave the iframe.
   const planOrigin = new URL(link.href).origin;
+  const chooser = document.querySelector<HTMLElement>('[data-preview-options]');
   const configure = () => {
+    document.documentElement.dataset.score = options.score ? 'on' : 'off';
+    if (chooser) {
+      // Only standalone partner previews offer the comparison. Installed cards
+      // and the builder iframe always follow the publisher's settings.
+      chooser.hidden = parent !== window || !preview || !options.partner;
+      if (!chooser.hidden) {
+        for (const button of chooser.querySelectorAll<HTMLButtonElement>('[data-include-score]')) {
+          button.setAttribute('aria-pressed', String((button.dataset.includeScore === '1') === options.score));
+        }
+        const builder = new URL('/embed/', location.origin);
+        builder.search = routeEmbedUrl(location.origin, slug, options).search;
+        builder.searchParams.set('route', slug);
+        chooser.querySelector<HTMLAnchorElement>('[data-build-card]')!.href = builder.href;
+      }
+    }
     document.documentElement.dataset.theme = options.theme;
     document.documentElement.dataset.layout = options.layout;
     document.documentElement.dataset.accent = options.accent;
@@ -29,6 +45,15 @@ if (card) {
     card.querySelector<HTMLElement>('[data-brand]')!.hidden = !options.branding;
   };
   configure();
+  chooser?.addEventListener('click', event => {
+    if (!(event.target instanceof HTMLButtonElement)) return;
+    const url = new URL(location.href);
+    if (event.target.dataset.includeScore === '0') url.searchParams.set('score', '0');
+    else url.searchParams.delete('score');
+    options = embedOptions(url.searchParams);
+    history.replaceState(null, '', url);
+    configure();
+  });
   let parentOrigin = '*';
   try { if (document.referrer) parentOrigin = new URL(document.referrer).origin; } catch { /* No referring page. */ }
   const resize = () => {
@@ -95,6 +120,14 @@ if (card) {
     set('[data-score-value]', score.value === null ? '—' : String(score.value));
     set('[data-score-label]', score.label);
     set('[data-score-detail]', score.detail);
+    // The scored version carries winter guidance in its score detail.
+    // Preserve that warning and gaps in coverage in the readings-only view.
+    const notice = card!.querySelector<HTMLElement>('[data-condition-notice]');
+    if (notice) {
+      notice.textContent = score.value === null
+        ? 'Some conditions are unavailable. Check the latest readings and local guidance before launching.'
+        : last?.result.winter?.reason ?? '';
+    }
     const beach = card!.querySelector<HTMLElement>('[data-beach-flow]');
     if (beach) {
       const guard = last?.result.flowGuard;

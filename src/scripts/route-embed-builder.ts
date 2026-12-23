@@ -6,6 +6,7 @@ const picker = document.querySelector<HTMLElement>('#route-picker')!;
 const pickerButton = document.querySelector<HTMLButtonElement>('#selected-route')!;
 const searchPanel = document.querySelector<HTMLElement>('#route-search-panel')!;
 const results = document.querySelector<HTMLUListElement>('#route-results')!;
+const showScore = document.querySelector<HTMLInputElement>('#show-score')!;
 const branding = document.querySelector<HTMLInputElement>('#show-branding')!;
 const partner = document.querySelector<HTMLInputElement>('#partner-tag')!;
 const code = document.querySelector<HTMLTextAreaElement>('#embed-code')!;
@@ -19,6 +20,7 @@ let previewSettings = '';
 
 const initial = new URLSearchParams(location.search);
 const initialOptions = embedOptions(initial);
+showScore.checked = initialOptions.score;
 branding.checked = initialOptions.branding;
 partner.value = initialOptions.partner;
 document.querySelector<HTMLInputElement>(`input[name="theme"][value="${initialOptions.theme}"]`)!.checked = true;
@@ -43,6 +45,7 @@ function update() {
     theme: document.querySelector<HTMLInputElement>('input[name="theme"]:checked')!.value,
     layout: document.querySelector<HTMLInputElement>('input[name="layout"]:checked')!.value,
     accent: document.querySelector<HTMLInputElement>('input[name="accent"]:checked')!.value,
+    score: showScore.checked ? '1' : '0',
     branding: branding.checked ? '1' : '0', partner: partner.value,
   });
   const options = embedOptions(params);
@@ -120,6 +123,7 @@ picker.addEventListener('keydown', event => {
 document.addEventListener('click', event => { if (!picker.contains(event.target as Node)) toggleSearch(false); });
 select.addEventListener('change', () => { if (select.value) { selectedSlug = select.value; update(); } });
 document.querySelectorAll('input[name="theme"], input[name="layout"], input[name="accent"]').forEach(input => input.addEventListener('change', update));
+showScore.addEventListener('change', update);
 branding.addEventListener('change', update);
 partner.addEventListener('input', update);
 partner.addEventListener('change', () => { partner.value = embedOptions(new URLSearchParams({ partner: partner.value })).partner; });

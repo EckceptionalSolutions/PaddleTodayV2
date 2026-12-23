@@ -12,7 +12,7 @@ const defaultRoute = routes.find(route => route.slug === DEFAULT_EMBED_ROUTE) ??
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex, follow" />
     <title>A river on your website | Paddle Today route cards</title>
-    <meta name="description" content="Embed a Paddle Today conditions card on your website with the route score, weather, water level, and a visual water-range indicator." />
+    <meta name="description" content="Embed a Paddle Today conditions card on your website with weather, water levels, and an optional paddle score." />
     <link rel="stylesheet" href="/styles/route-embed-builder.css?v=20261124-reading-layout" />
   </head>
   <body>
@@ -25,7 +25,7 @@ const defaultRoute = routes.find(route => route.slug === DEFAULT_EMBED_ROUTE) ??
       <div class="builder-intro">
         <p class="builder-eyebrow"><span></span> A little local knowledge. A better day out.</p>
         <h1>Your river.<br/>On your website.</h1>
-        <p>Give your visitors the conditions at a glance. One embeddable card with the Paddle Today score, weather, and a visual guide to the water level.</p>
+        <p>Show visitors the river level, recent changes and forecast. Choose whether to include the paddle score.</p>
         <div class="builder-promise"><span>Free to use</span><span>No account needed</span></div>
       </div>
       <nav class="builder-jump" aria-label="Card builder steps"><a href="#customize">Customize</a><a href="#preview">Preview</a><a href="#install">Get the code</a></nav>
@@ -52,6 +52,7 @@ const defaultRoute = routes.find(route => route.slug === DEFAULT_EMBED_ROUTE) ??
           <label><input type="radio" name="layout" value="standard" checked/><span><i class="layout-swatch standard" aria-hidden="true"><b></b><b></b><b></b></i><strong>Scenic</strong><small>A little river inspiration</small></span></label>
           <label><input type="radio" name="layout" value="compact"/><span><i class="layout-swatch compact" aria-hidden="true"><b></b><b></b><b></b></i><strong>Compact</strong><small>Made for smaller spaces</small></span></label>
         </div></fieldset>
+        <label class="builder-checkbox"><input type="checkbox" id="show-score" checked/><span>Show paddle score<small>Turn this off for conditions only. Water and weather warnings stay visible.</small></span></label>
         <fieldset class="builder-theme"><legend>Color theme</legend><div class="builder-theme-options"><label><input type="radio" name="theme" value="light" checked/><span><i class="theme-swatch light"></i>Light</span></label><label><input type="radio" name="theme" value="dark"/><span><i class="theme-swatch dark"></i>Dark</span></label></div></fieldset>
         <fieldset class="builder-accent"><legend>Match your website</legend><div class="builder-accent-options">
           <label><input type="radio" name="accent" value="forest" checked/><span><i class="accent-swatch forest"></i>Forest</span></label>
