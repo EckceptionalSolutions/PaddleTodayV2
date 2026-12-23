@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { additionalDischarge, reviewedStages, stopsAtLimit, upperStopLabel, ponca, flowCheckExpired, suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
+import { westFork, additionalDischarge, reviewedStages, stopsAtLimit, upperStopLabel, ponca, flowCheckExpired, suwanneeLeg, suwanneeStages, callStateForDecision, flowPolicy, isCurrentCallUnavailable } from '@paddletoday/api-contract';
 import { listScoredRivers } from '../rivers';
 import { gaugeBandVisualModel } from '../gauge-band-visual';
 import { rivers } from '../../data/rivers';
@@ -70,7 +70,7 @@ function args(d = 650, u = 400) {
     now,
     gauge,
     weather,
-    flowEvidence: { primary: history('08167500', d), upstream: history('08167200', u) },
+    flowEvidence: { primary: history('08167500', d), secondary: history('08167200', u) },
   };
 }
 const run = scoreRiverCondition;
@@ -113,7 +113,7 @@ it('only tightens calls on high or rising upstream water and respects other rest
     }
   }
   const input = args();
-  input.flowEvidence.upstream.samples.at(-3)!.value = 300;
+  input.flowEvidence.secondary.samples.at(-3)!.value = 300;
   expect(run(input).flowGuard?.action).toBe('review');
   expect(run({ ...input, gauge: null }).readiness.status).toBe('withheld');
   expect(run({ ...input, weather: { ...weather, next12hStormRisk: true } }).rating).toBe('No-go');
@@ -133,7 +133,7 @@ it('fails closed on station mismatch, stale data, skew, gaps, future, duplicates
     'primary',
   ]) {
     const input = args();
-    const up = input.flowEvidence.upstream;
+    const up = input.flowEvidence.secondary;
     if (fault === 'missing') up.samples = [];
     if (fault === 'station') up.siteId = '08167500';
     if (fault === 'skew') up.samples.splice(-5);
@@ -150,7 +150,7 @@ it('fails closed on station mismatch, stale data, skew, gaps, future, duplicates
 
 it('reconstructs a propagating flood and requires downstream recovery, including repeat pulses', () => {
   const input = args();
-  const { primary, upstream } = input.flowEvidence;
+  const { primary, secondary: upstream } = input.flowEvidence;
   upstream.samples.at(-36)!.value = 5260;
   expect(run(input).readiness.status).toBe('skip');
   primary.samples.at(-5)!.value = 5060;
@@ -190,7 +190,7 @@ it.each([
   const input = args(d, u);
   expect(run(input).flowGuard?.reason).toContain('FM 474');
   const next = args(650, 400);
-  const { primary, upstream } = next.flowEvidence;
+  const { primary, secondary: upstream } = next.flowEvidence;
   const end = Date.parse(time) + (quarters - 1) * 900000;
   for (const history of [primary, upstream]) {
     history.samples.forEach((sample, i) => {
@@ -265,7 +265,11 @@ function stageHistoryInput(route = village[0], height = 4, flow = 400) {
   }));
   const launchGauge = route.slug === 'san-juan-river-navajo-dam-among-waters'
     ? { ...gauge, sourceId: 'usgs-09355500' } : undefined;
-  return { river: route, now, weather, gauge, stageEvidence, launchGauge };
+  const flowEvidence = route.slug === westFork.route ? {
+    primary: { siteId: westFork.primary, samples: stageEvidence.map(s => ({ ...s, value: flow })) },
+    secondary: { siteId: westFork.siteId, samples: stageEvidence.map(s => ({ ...s, value: 400 })) },
+  } : undefined;
+  return { river: route, now, weather, gauge, stageEvidence, launchGauge, flowEvidence };
 }
 
 it('stops every Village Creek trip at the NPS swift-current threshold, including flood stages', () => {
@@ -467,10 +471,10 @@ it('checks Wilbarger discharge and independent Bastrop stage, leaving adjacent t
 const withStages = listScoredRivers().filter(trip => reviewedStages(trip.slug).length);
 it('keeps separate flood, guide and stage stops tied to reviewed routes', () => {
   expect(bounded.filter(r => r.profile.upperLimitSource === 'flood-stage')).toHaveLength(26);
-  expect(bounded.filter(r => r.profile.upperLimitSource?.startsWith('guide-'))).toHaveLength(47);
+  expect(bounded.filter(r => r.profile.upperLimitSource?.startsWith('guide-'))).toHaveLength(48);
   expect(bounded.filter(r => r.profile.upperLimitSource === 'aw-runnable')).toHaveLength(28);
-  expect(withStages).toHaveLength(145);
-  expect(withStages.filter(r => r.profile.upperLimitSource)).toHaveLength(13);
+  expect(withStages).toHaveLength(146);
+  expect(withStages.filter(r => r.profile.upperLimitSource)).toHaveLength(14);
   expect(bounded.find(r => r.slug === 'rock-river-centerway-afton')?.profile).toMatchObject({
     tooLow: 1200, tooHigh: 1800, upperLimitSource: 'guide-above',
   });
@@ -599,4 +603,61 @@ it('keeps restrictions on the reviewed legs and uses the current Crawfordsville 
   expect(reviewedStages('sugar-creek-deers-mill-cox-ford')[0]).toMatchObject({ stopFeet: 5, siteId: '03339500' });
   expect(reviewedStages('james-river-hl-kerr-ralph-cox')[0].stopFeet).toBe(7);
   expect(reviewedStages('james-river-shelvin-rock-hooten-town')).toHaveLength(0);
+});
+
+it('uses Beach Street on the Panther Island trip even when Fort Worth stays low', () => {
+  const trip = withStages.find(r => r.slug === westFork.route)!;
+  const input = () => stageHistoryInput(trip, 2, 806);
+  const sample = input();
+  const beach = sample.flowEvidence!.secondary;
+  expect(beach.siteId).toBe('08048543');
+  beach.samples.at(-1)!.value = 2000;
+  const good = run(sample);
+  expect(good.flowGuard).toMatchObject({ action: 'clear', station: beach.siteId, cfs: 2000 });
+  expect(flowCheckExpired(good, +now)).toBe(false);
+  expect(flowCheckExpired({ ...good, flowGuard: { ...good.flowGuard!, cfs: 2001 } }, +now)).toBe(true);
+  beach.samples.at(-1)!.value = 2920;
+  const high = run(sample);
+  expect(high.readiness.status).toBe('skip');
+  expect(high.flowGuard?.reason).toContain('Beach Street');
+  expect(run({ ...sample, stageEvidence: [] }).flowGuard?.action).toBe('skip');
+  beach.samples.at(-1)!.value = 100;
+  beach.samples[3].value = 2001;
+  expect(run(sample).flowGuard?.action).toBe('skip');
+  beach.samples[3].value = 100;
+  sample.flowEvidence!.primary.samples[6].value = 2001;
+  expect(run(sample).flowGuard?.reason).toContain('Fort Worth');
+  expect(run(stageHistoryInput(trip, 2, 2001)).readiness.status).toBe('skip');
+  const absent = input();
+  absent.flowEvidence!.secondary.samples = [];
+  expect(run(absent).flowGuard?.action).toBe('incomplete');
+  expect(run({ ...absent, stageEvidence: [{ siteId: westFork.primary, observedAt, value: 8 }] }).flowGuard?.action).toBe('skip');
+  const gap = input();
+  gap.flowEvidence!.secondary.samples.splice(2, 6);
+  expect(run(gap).flowGuard?.action).toBe('incomplete');
+  const estimate = input();
+  Object.assign(estimate.flowEvidence!.secondary.samples.at(-1)!, { estimated: true });
+  expect(run(estimate).flowGuard?.action).toBe('incomplete');
+  const wrong = input();
+  wrong.flowEvidence!.secondary.siteId = '08049300';
+  expect(run(wrong).flowGuard?.action).toBe('incomplete');
+});
+
+it('checks the two Greens Bayou flood levels at their own gauges', () => {
+  const slug = 'greens-bayou-brock-adventure-thomas-bell-foster';
+  expect(reviewedStages(slug).map(s => [s.siteId, s.stopFeet])).toEqual([['08076000', 55], ['08076700', 27]]);
+  const route = withStages.find(r => r.slug === slug)!;
+  const input = stageHistoryInput(route, 54.53, 6370);
+  const result = run({ ...input, stageEvidence: [...input.stageEvidence,
+    { siteId: '08076700', observedAt, value: 29.83 }] });
+  expect(result.readiness.status).toBe('skip');
+  expect(result.flowGuard?.reason).toContain('Ley Road');
+});
+
+it('screens the FM 580 route below 500 cfs and preserves the 2,000 cfs stop', () => {
+  const trip = bounded.find(r => r.slug === 'colorado-river-fm580-colorado-bend')!;
+  expect(trip.profile).toMatchObject({ tooLow: 500, tooHigh: 2000, upperLimitSource: 'guide-at' });
+  expect(run(stageHistoryInput(trip, 1, 499)).readiness.status).toBe('skip');
+  expect(run(stageHistoryInput(trip, 1, 500)).gaugeBand).toBe('minimum-met');
+  expect(run(stageHistoryInput(trip, 1, 2000)).readiness.status).toBe('skip');
 });

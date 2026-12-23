@@ -7199,7 +7199,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "Gulf Coast",
     "summary": "Official Houston bayou trail from Brock Adventure Park to Thomas Bell Foster Park, with Strickland Park as the middle public launch. TPWD publishes the 7.7-mile route, access coordinates, tidal and private-bank caveats, while USGS 08076000 gives a same-bayou live flow check upstream of the trail.",
-    "statusText": "Use Greens Bayou near Houston as a conservative same-bayou check. Houston Canoe Club found about 25 cfs near the practical low end on this gauge family; below that, expect dragging, shallow spots, and low-tide landings, while tide, wind, storms, wood, and urban water quality can override a simple cfs number.",
+    "statusText": "Skip at 55 ft or higher at Houston or 27 ft or higher at Ley Road. The 25 cfs upstream reference comes from one trip. Always check tide, wind, water quality and landing access locally.",
     "latitude": 29.8423,
     "longitude": -95.2317,
     "routeType": "recreational",
@@ -8320,7 +8320,7 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "North Texas",
     "summary": "Plan for mandatory dam portages from Panther Island through Beach Street to Handley Ederville Road. Start the first carry at Panther Island Beach. Check the Trinity Coalition map and downstream gauges before setting out.",
-    "statusText": "Use the West Fork Trinity River at Fort Worth gauge. TRPA lists 100 cfs as the West Fork minimum, 200 cfs as the ideal cue, and 2,000 cfs as the maximum caution; Paddle Today scores this conservatively as a 100 cfs minimum-only urban river route.",
+    "statusText": "Check Fort Worth and Beach Street. Skip below 100 cfs at Fort Worth or above 2,000 cfs at either gauge. Check each mandatory carry before leaving.",
     "latitude": 32.759716,
     "longitude": -97.338446,
     "safetyProfile": {
@@ -8351,7 +8351,7 @@ export const texasRoutes: River[] = [
       "seasonNotes": "The Fort Worth West Fork can be paddleable year-round, but same-day rain, flood-control releases, mud, wood, water quality, and access status matter more than season. The route should be downgraded quickly below the 100 cfs floor, when the hydrograph is rising, or when Trinity Trail access points are closed for events or flooding.",
       "difficulty": "moderate",
       "difficultyNotes": "The Class I rating describes the river between dams. Allow a full day for roughly 13.75 miles, multiple mandatory carries, muddy banks and possible log jams.",
-      "confidenceNotes": "The score uses a regional 100 cfs reference at the Fort Worth gauge. Downstream flows can differ sharply. Check Beach Street and Handley separately and verify every portage."
+      "confidenceNotes": "The score uses a regional 100 cfs reference at the Fort Worth gauge. Downstream flows can differ sharply. Check every portage and the river-left exit above Handley Dam. The Greenbelt Road gauge is beyond the take-out."
     },
     "evidenceNotes": [
       {
@@ -8368,13 +8368,13 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "Live gauge support",
-        "value": "USGS 08048000 at 13.7 cfs / 0.71 ft",
-        "note": "USGS Water Services returned same-day West Fork Trinity River at Fort Worth discharge and gage height at 2026-08-10 06:15 CDT during this implementation run.",
+        "value": "Fort Worth and Beach Street",
+        "note": "USGS 08048000 measures flow at Fort Worth. USGS 08048543 measures flow farther along the route at Beach Street. Wait for three hours of readings at or below the maximum after high water.",
         "sourceUrl": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08048000&parameterCd=00060,00065&siteStatus=all"
       },
       {
         "label": "Threshold posture",
-        "value": "100 cfs minimum-only; 200 cfs ideal cue; 2,000 cfs maximum caution",
+        "value": "100 cfs minimum at Fort Worth and 2,000 cfs maximum at either gauge",
         "note": "TRPA's West Fork Trinity quick info lists Class I water, a 100 cfs minimum, 200 cfs ideal flow, and 2,000 cfs maximum, with West Fork USGS gauges linked for current conditions.",
         "sourceUrl": "https://txrivers.org/discover-texas-rivers/trinity-river/west-fork-trinity-river/"
       },
@@ -8400,7 +8400,7 @@ export const texasRoutes: River[] = [
       },
       { "label": "Trinity Coalition dam portages and landings", "url": "https://trinitycoalition.org/launch-sites-map", "provider": "local" },
       { "label": "Beach Street gauge", "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08048543/", "provider": "usgs" },
-      { "label": "Handley gauge", "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08049300/", "provider": "usgs" },
+      { "label": "Greenbelt Road gauge downstream of Handley", "url": "https://waterdata.usgs.gov/monitoring-location/USGS-08049300/", "provider": "usgs" },
       { ...routeSources["TRPA West Fork Trinity River"] },
       { ...routeSources["Trinity Trails paddling guidance"] },
       {
@@ -10190,7 +10190,7 @@ export const texasRoutes: River[] = [
     "region": "Hill Country",
     "routeType": "recreational",
     "summary": "Scenic 14.9-mile Colorado River float from the FM 580 public access near Bend to the Colorado Bend State Park take-out. American Whitewater rates the reach Class I-II, names the direct San Saba gauge, and documents the Bend-to-park route; TPWD identifies the FM 580 and Colorado Bend access points and the park's camping and launch facilities.",
-    "statusText": "Use direct USGS 08147000 near San Saba and treat about 100 cfs as a conservative minimum-only planning floor. Check same-day flow, rainfall, flood alerts, debris, the steep or unimproved FM 580 carry, park reservations/closures, and the route's private-camp and limited-exit constraints before launching.",
+    "statusText": "Use direct USGS 08147000 near San Saba and treat 500 cfs as the low-water cutoff for this reach. Check same-day flow, rainfall, flood alerts, debris, the steep or unimproved FM 580 carry, park reservations/closures, and the route's private-camp and limited-exit constraints before launching.",
     "latitude": 31.1004,
     "longitude": -98.5147,
     "putIn": {
@@ -10232,11 +10232,11 @@ export const texasRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
-      "tooLow": 100,
+      "tooLow": 500,
       "thresholdSource": {
-        "label": "Southwest Paddler Colorado River Texas minimum flow",
-        "url": "https://www.southwestpaddler.com/docs/colorado2.html",
-        "provider": "local"
+        "label": "American Whitewater Bend flow range",
+        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/1805/flow",
+        "provider": "american_whitewater"
       },
       "thresholdSourceStrength": "community",
       "rainfallSensitivity": "high",
@@ -10245,7 +10245,7 @@ export const texasRoutes: River[] = [
       "seasonNotes": "The reach is most practical when the direct gauge is above the conservative floor and weather, park access, and river conditions are stable. Low water can expose rocks and slow travel; storms can rapidly raise flow and debris.",
       "difficulty": "moderate",
       "difficultyNotes": "The river is generally Class I-II, but the 14.9-mile commitment, steep banks, limited public exits, light rapids, private camps, and weather sensitivity make this more than a casual short float.",
-      "confidenceNotes": "Confidence is good for a conservative scored route: American Whitewater publishes the named 14.9-mile reach, Class I-II rating, direct USGS 08147000 gauge, access points, and park take-out; TPWD publishes FM 580 and Colorado Bend State Park access, camping, and launch information; and Southwest Paddler provides a conservative 100 cfs minimum-flow reference. The threshold remains minimum-only and community-sourced, so same-day visual and weather checks are mandatory."
+      "confidenceNotes": "American Whitewater recommends at least 500 cfs for this reach. PaddleToday stops at 2,000 cfs based on the regional hazard level. Check the primitive launch, park permit and exits before leaving."
     },
     "evidenceNotes": [
       {
@@ -10274,9 +10274,9 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "Conservative low-water floor",
-        "value": "100 cfs minimum-only",
-        "note": "Southwest Paddler lists a 100 cfs minimum flow for this Colorado River section; Paddle Today uses it only as a conservative low-water screen, not a safety certification.",
-        "sourceUrl": "https://www.southwestpaddler.com/docs/colorado2.html"
+        "value": "500 cfs at San Saba",
+        "note": "American Whitewater lists flows below 500 cfs as below recommended for FM 580 to the park. Inspect the carry and arrange park access before launching.",
+        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/1805/flow"
       },
       {
         "label": "Safety and logistics",
@@ -10302,9 +10302,9 @@ export const texasRoutes: River[] = [
         "provider": "local"
       },
       {
-        "label": "Southwest Paddler Colorado River Texas",
-        "url": "https://www.southwestpaddler.com/docs/colorado2.html",
-        "provider": "local"
+        "label": "American Whitewater Bend flow range",
+        "url": "https://www.americanwhitewater.org/content/River/view/river-detail/1805/flow",
+        "provider": "american_whitewater"
       },
       {
         "label": "USGS 08147000 monitoring location",

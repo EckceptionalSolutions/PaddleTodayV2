@@ -33,7 +33,7 @@ describe('USGS scoring observations', () => {
     vi.unstubAllEnvs();
   });
 
-  it.each(['08041500', '08159200', '07066000', '05385000', '05407468'])('keeps independent stage time at %s and rejects conflicts', async (siteId) => {
+  it.each(['08041500', '08159200', '07066000', '05385000', '05407468', '08076700', '08076000'])('keeps independent stage time at %s and rejects conflicts', async (siteId) => {
     const sample = (code: string, age: number, value: number, props = {}) =>
       point(code, age, value, { monitoring_location_id: 'USGS-' + siteId, ...props });
     const rows = [sample('00060', 0, 1500), sample('00065', 0.25, 10), sample('00065', 0.5, 9.9)];
@@ -50,6 +50,18 @@ describe('USGS scoring observations', () => {
       forgetCache(siteId);
       expect(await fetchStageHistory(siteId)).toBeUndefined();
     }
+    forgetCache(siteId);
+  });
+
+  it.each(['08048000', '08048543'])('preserves West Fork estimates and rejects conflicting series at %s', async (siteId) => {
+    const flow = (props = {}) => point('00060', 0, 600, { monitoring_location_id: 'USGS-' + siteId, ...props });
+    const fetch = vi.fn().mockResolvedValueOnce(page([flow({ qualifier: ['ESTIMATED'] })]))
+      .mockResolvedValueOnce(page([flow(), flow({ time_series_id: 'second' })]));
+    vi.stubGlobal('fetch', fetch);
+    forgetCache(siteId);
+    expect((await fetchFlowHistory(siteId)).samples[0]).toMatchObject({ value: 600, estimated: true });
+    forgetCache(siteId);
+    expect((await fetchFlowHistory(siteId)).samples).toEqual([]);
     forgetCache(siteId);
   });
 

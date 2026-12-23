@@ -33,10 +33,16 @@ const berkshires = new Set([
   'housatonic-river-east-sheffield-rannapo',
 ]);
 
+export const westFork = {
+  route: 'west-fork-trinity-river-panther-island-handley-ederville',
+  primary: '08048000', siteId: '08048543', maxCfs: 2000,
+} as const;
+
 const barrington = { siteId: '01197500', maxCfs: 1000 };
 const archuleta = { siteId: '09355500', maxCfs: 2000 };
 
 export function additionalDischarge(slug?: string) {
+  if (slug === westFork.route) return westFork;
   if (slug === ponca.route) return ponca;
   if (slug === 'san-juan-river-navajo-dam-among-waters') return archuleta;
   if (slug && berkshires.has(slug)) return barrington;
@@ -137,7 +143,7 @@ export function flowPolicy(slug?: string) {
 }
 
 export function needsFlowHistory(site: string) {
-  return Object.values(policies).some((rule) => rule.upstream === site || rule.primary === site);
+  return site === westFork.siteId || site === westFork.primary || Object.values(policies).some((rule) => rule.upstream === site || rule.primary === site);
 }
 
 type Timed = { river?: { slug?: string }; slug?: string; flowGuard?: FlowGuard; winterValidUntil?: string };
@@ -152,28 +158,25 @@ export function assessmentDeadline(item: Timed) {
 export function flowCheckExpired(item: Timed, now: number) {
   const slug = item.river?.slug ?? item.slug;
   const extra = additionalDischarge(slug);
-  if (extra) {
-    const guard = item.flowGuard;
-    if (guard?.station !== extra.siteId || !(Date.parse(guard.validUntil) > now)) return true;
-    if (guard.action === 'skip' || guard.action === 'incomplete') return false;
-    const time = Date.parse(guard.observedAt ?? '');
-    if (guard.action !== 'clear' || !Number.isFinite(guard.cfs) || guard.cfs! < 0 || exceedsDischarge(extra, guard.cfs!) ||
-      !(time <= now && time + GAUGE_STALE_MINUTES.usgs * 60000 > now)) return true;
-    if (!stageLimits(slug).length) return false;
-  }
-  if (slug === mariscal.slug) {
-    const guard = item.flowGuard;
-    if (guard?.station !== mariscal.siteId || !(Date.parse(guard.validUntil) > now)) return true;
-    const time = Date.parse(guard.observedAt ?? '');
-    return !(time <= now && time + GAUGE_STALE_MINUTES.nwps * 60000 > now) ||
-      !Number.isFinite(guard.cfs) || guard.cfs! < 0 ||
-      guard.action !== (guard.cfs! < mariscal.dayMinimum || guard.cfs! > mariscal.highWater ? 'skip' : 'review');
-  }
   const rules = stageLimits(slug);
-  const rule = rules[0];
-  if (rule) {
-    const guard = item.flowGuard;
-    if (guard?.station !== (extra ?? rule).siteId || !(Date.parse(guard.validUntil) > now)) return true;
+  const leg = suwanneeLeg(slug);
+  const policy = flowLimits(slug);
+  const station = extra?.siteId ?? (slug === mariscal.slug ? mariscal.siteId : rules[0]?.siteId)
+    ?? (leg ? '02315500' : policy?.upstream);
+  if (!station) return false;
+  const guard = item.flowGuard;
+  if (guard?.station !== station || !(Date.parse(guard.validUntil) > now)) return true;
+  if (extra || slug === mariscal.slug) {
+    if (extra && (guard.action === 'skip' || guard.action === 'incomplete')) return false;
+    const time = Date.parse(guard.observedAt ?? '');
+    const minutes = extra ? GAUGE_STALE_MINUTES.usgs : GAUGE_STALE_MINUTES.nwps;
+    if (!Number.isFinite(guard.cfs) || guard.cfs! < 0 ||
+      !(time <= now && time + minutes * 60000 > now)) return true;
+    if (!extra) return guard.action !== (guard.cfs! < mariscal.dayMinimum || guard.cfs! > mariscal.highWater ? 'skip' : 'review');
+    if (guard.action !== 'clear' || exceedsDischarge(extra, guard.cfs!)) return true;
+    if (!rules.length) return false;
+  }
+  if (rules.length) {
     if (guard.action === 'skip') return false;
     if (guard.action !== 'clear' || guard.stages?.length !== rules.length) return true;
     return rules.some(limit => {
@@ -183,26 +186,19 @@ export function flowCheckExpired(item: Timed, now: number) {
         !(time <= now && time + GAUGE_STALE_MINUTES.usgs * 60000 > now);
     });
   }
-  const leg = suwanneeLeg(slug);
   if (leg) {
-    const guard = item.flowGuard;
-    if (!guard || guard.station !== '02315500' || !(Date.parse(guard.validUntil) > now)) return true;
     if (guard.action === 'skip' || guard.action === 'incomplete') return false;
     if (!['clear','review'].includes(guard.action) || !Array.isArray(guard.stages)) return true;
     return ['02315500', ...leg.stations.map(s => s.siteId)].some(id =>
       guard.stages!.filter(s => s.siteId === id && Number.isFinite(s.value) && Date.parse(s.observedAt) <= now &&
         Date.parse(s.observedAt) + GAUGE_STALE_MINUTES.usgs * 60000 > now).length !== 1);
   }
-  const policy = flowLimits(slug);
-  if (!policy) return false;
-  const check = item.flowGuard;
-  if (!check || check.station !== policy.upstream || !(Date.parse(check.validUntil) > now)) return true;
-  if (check.action === 'skip' || check.action === 'incomplete') return false;
+  if (guard.action === 'skip' || guard.action === 'incomplete') return false;
   return (
-    !['clear', 'review'].includes(check.action) ||
-    !Number.isFinite(check.cfs) ||
-    check.cfs! < 0 ||
-    !(Date.parse(check.observedAt ?? '') <= now)
+    !['clear', 'review'].includes(guard.action) ||
+    !Number.isFinite(guard.cfs) ||
+    guard.cfs! < 0 ||
+    !(Date.parse(guard.observedAt ?? '') <= now)
   );
 }
 
