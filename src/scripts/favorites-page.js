@@ -22,8 +22,8 @@ import { createBoardMapMarker } from './board-map-controller.js';
 import { confidenceDisplayLabel, ratingDisplayLabel } from './ui-taxonomy.js';
 import { isCurrentCallUnavailable } from './board-presenters.js';
 import { createRequestGuard, isAbortError } from './request-guard.js';
-import { buildRouteSegments, formatRouteSegmentLabel, routeSegmentSummary } from '../lib/route-segments.ts';
-import { callLabelForDecision, ratingToneKey } from '@paddletoday/api-contract';
+import { formatRouteSegmentLabel, routeSegmentSummary } from '../lib/route-segments.ts';
+import { callLabelForDecision, ratingToneKey, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 import { getBrowserApiClient } from './browser-api-client.js';
 
 let CHANGES_KEY = 'paddletoday:saved-route-changes:v1:' + savedRoutesScope();
@@ -81,6 +81,7 @@ const favoriteMarkerItems = new WeakMap();
 let favoritesMapRenderVersion = 0;
 let renderedMapResults = null;
 let renderedMapLocations = '';
+let renderedMapLinks = '';
 let selectedFavoriteSlug = '';
 let favoriteCards = new Map();
 
@@ -158,12 +159,43 @@ function weatherBadgeMarkup(item) {
   `;
 }
 
-function routeFactsMarkup(item) {
+// Use the saved pair even when the latest board no longer recognizes it.
+// The route page can then prompt for review instead of opening a different trip.
+function savedTrip(favorite, river) {
+  const landingParams = new URLSearchParams();
+  try {
+    const source = new URL(favorite.url, location.origin);
+    for (const [key, value] of source.searchParams) {
+      if (key === 'putin' || key === 'takeout') landingParams.append(key, value);
+    }
+  } catch {
+    // A malformed legacy URL cannot establish a valid pair.
+    landingParams.set('putin', '');
+  }
+  const path = `/rivers/${encodeURIComponent(favorite.slug)}/`;
+  const href = landingParams.size ? path + '?' + landingParams : path;
+  const trip = { href, landingParams, time: river?.estimatedPaddleTime, segment: '' };
+  if (!landingParams.size || !river) return trip;
+  const starts = landingParams.getAll('putin');
+  const ends = landingParams.getAll('takeout');
+  const facts = starts.length === 1 && ends.length === 1
+    ? routeSelectionFacts(river, routeAccessPoints(river), starts[0], ends[0])
+    : null;
+  if (!facts?.connected) return { ...trip, segment: 'Review saved access points', time: '' };
+  if (facts.fullRoute) return trip;
+  return {
+    ...trip,
+    segment: facts.distanceMiles ? `Selected segment: ${facts.distanceMiles.toFixed(1)} mi` : 'Selected segment: distance unknown',
+    time: facts.minutes && facts.timeLabel ? facts.timeLabel : 'Time unknown',
+  };
+}
+
+function routeFactsMarkup(item, trip) {
   const facts = [];
   if (item?.confidence?.label && !isCurrentCallUnavailable(item)) facts.push(confidenceDisplayLabel(item.confidence.label));
-  if (item?.river?.lengthMiles) facts.push(`${item.river.lengthMiles} mi on-water`);
+  if (!trip.segment && item?.river?.lengthMiles) facts.push(`${item.river.lengthMiles} mi on-water`);
   if (difficultyLabel(item)) facts.push(difficultyLabel(item));
-  if (item?.river?.estimatedPaddleTime) facts.push(item.river.estimatedPaddleTime);
+  if (trip.time) facts.push(trip.time);
 
   return facts
     .filter(Boolean)
@@ -211,8 +243,7 @@ function favoriteMapItems(results = latestResults) {
       }
 
       return {
-        favorite,
-        current,
+        current: { ...current, trip: savedTrip(favorite, current.river) },
         location,
       };
     })
@@ -243,9 +274,8 @@ function popupMetaLine(item) {
   if (item?.river?.difficulty) {
     parts.push(`${String(item.river.difficulty).slice(0, 1).toUpperCase()}${String(item.river.difficulty).slice(1)} difficulty`);
   }
-  if (item?.river?.estimatedPaddleTime) {
-    parts.push(item.river.estimatedPaddleTime);
-  }
+  if (item.trip.segment) parts.push(item.trip.segment);
+  if (item.trip.time) parts.push(item.trip.time);
   return parts.join(' • ');
 }
 
@@ -273,7 +303,7 @@ function favoriteMapPopupMarkup(item) {
       <p class="score-map-popup__verdict" data-favorite-popup="verdict">${escapeHtml(fields.verdict)}</p>
       <p class="score-map-popup__summary" data-favorite-popup="summary">${escapeHtml(fields.summary)}</p>
       <p class="score-map-popup__meta" data-favorite-popup="meta">${escapeHtml(fields.meta)}</p>
-      <a class="score-map-popup__link score-map-popup__link--button" href="/rivers/${encodeURIComponent(item.river.slug)}/">View route</a>
+      <a class="score-map-popup__link score-map-popup__link--button" href="${escapeHtml(item.trip.href)}">View route</a>
     </article>
   `;
 }
@@ -295,6 +325,8 @@ function updateFavoriteMapPopup(marker) {
   const element = marker.getPopup()?.getElement();
   if (!item || !element) return;
   // Retain the heading ID, close control, route link, and any keyboard focus.
+  const link = element.querySelector('.score-map-popup__link');
+  if (link) link.href = item.trip.href;
   for (const [field, value] of Object.entries(favoriteMapPopupFields(item))) {
     const node = element.querySelector(`[data-favorite-popup="${field}"]`);
     if (node && node.textContent !== String(value)) node.textContent = String(value);
@@ -352,7 +384,8 @@ async function renderFavoritesMap(results = latestResults) {
       : 'All saved routes are shown on the current board map.';
 
   // Notes and other local card edits do not change the map's route data.
-  if (favoritesMapRuntime && results === renderedMapResults && locations === renderedMapLocations) {
+  const links = JSON.stringify(mappable.map(({ current }) => current.trip.href));
+  if (favoritesMapRuntime && results === renderedMapResults && locations === renderedMapLocations && links === renderedMapLinks) {
     favoritesMapStatusController.ready({ message: mapReadyMessage, backgroundMap: favoritesMapRuntime });
     if (favoritesMapRetry instanceof HTMLButtonElement) {
       favoritesMapRetry.disabled = false;
@@ -457,6 +490,7 @@ async function renderFavoritesMap(results = latestResults) {
     }
     renderedMapResults = results;
     renderedMapLocations = locations;
+    renderedMapLinks = links;
     if (fitLocations) favoritesMapRuntime.resize();
     favoritesMapStatusController.ready({ message: mapReadyMessage, backgroundMap: favoritesMapRuntime });
   } catch (error) {
@@ -496,9 +530,14 @@ function renderFavoriteCard(favorite, current, existing) {
   notesButton.textContent = favorite.notes ? 'Edit personal note' : 'Add personal note';
   notesButton.setAttribute('aria-label', `${notesButton.textContent}: ${favorite.name || 'Route'}`);
 
+  const trip = savedTrip(favorite, current?.river);
   const plan = card.querySelector('[data-favorite-plan]');
-  if (plan) { const source = new URL(favorite.url || '/', location.origin); const query = new URLSearchParams({ route: favorite.slug, name: favorite.name || '' }); for (const key of ['putin', 'takeout']) if (source.searchParams.get(key)) query.set(key, source.searchParams.get(key)); plan.href = '/trips/?' + query; }
-  const linkHref = favorite.url || `/rivers/${encodeURIComponent(favorite.slug)}/`;
+  if (plan) {
+    const query = new URLSearchParams({ route: favorite.slug, name: favorite.name || '' });
+    for (const [key, value] of trip.landingParams) query.append(key, value);
+    plan.href = '/trips/?' + query;
+  }
+  const linkHref = trip.href;
   const titleLink = card.querySelector('[data-field="favorite-title-link"]');
   if (titleLink instanceof HTMLAnchorElement) {
     titleLink.href = linkHref;
@@ -507,22 +546,9 @@ function renderFavoriteCard(favorite, current, existing) {
 
   setText(card, 'favorite-route', current?.river?.reach || favorite.reach || 'Route');
   const segmentField = card.querySelector('[data-field="favorite-segment"]');
-  let selectedSegment = null;
-  if (current?.river) {
-    try {
-      const savedUrl = new URL(favorite.url || '', window.location.origin);
-      const putInId = savedUrl.searchParams.get('putin');
-      const takeOutId = savedUrl.searchParams.get('takeout');
-      selectedSegment = buildRouteSegments(current.river).find(
-        (segment) => segment.putIn.id === putInId && segment.takeOut.id === takeOutId,
-      ) || null;
-    } catch {
-      selectedSegment = null;
-    }
-  }
-  const segmentLabel = current?.river
-    ? formatRouteSegmentLabel(routeSegmentSummary(current.river), selectedSegment)
-    : '';
+  const segmentLabel = trip.segment || (current?.river
+    ? formatRouteSegmentLabel(routeSegmentSummary(current.river), null)
+    : '');
   if (segmentField instanceof HTMLElement) {
     segmentField.textContent = segmentLabel;
     segmentField.hidden = !segmentLabel;
@@ -581,7 +607,7 @@ function renderFavoriteCard(favorite, current, existing) {
     const facts = card.querySelector('[data-field="favorite-facts"]');
     const factsSection = card.querySelector('[data-field="favorite-facts-section"]');
     if (facts instanceof HTMLElement) {
-      const factsMarkup = routeFactsMarkup(current);
+      const factsMarkup = routeFactsMarkup(current, trip);
       facts.innerHTML = factsMarkup;
       facts.hidden = !factsMarkup;
       if (factsSection instanceof HTMLElement) {
