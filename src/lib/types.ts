@@ -67,7 +67,7 @@ export type SourceStrength = 'official' | 'mixed' | 'community' | 'derived';
 export type RainfallSensitivity = 'low' | 'medium' | 'high';
 export type ThresholdModel = 'two-sided' | 'minimum-only';
 export type TrendDirection = 'rising' | 'steady' | 'falling' | 'unknown';
-export type GaugeProvider = 'usgs' | 'mn_dnr' | 'nwps';
+export type GaugeProvider = 'usgs' | 'mn_dnr' | 'nwps' | 'co_dwr';
 export type SourceProvider =
   | 'usgs'
   | 'mn_dnr'

@@ -106,3 +106,22 @@ it('includes the public sibling count in a stored detail response', async () => 
     stored.mockRestore();
   }
 });
+
+it('serves the fresh withheld Lobatos snapshot without stalling for another live score', async () => {
+  const river = listScoredRivers().find(r => r.slug === 'rio-grande-ute-mountain')!;
+  const result = serializeDetailResult(scoreRiverCondition({ river, gauge: null, weather: null }));
+  try {
+    vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockResolvedValue({
+      result, generatedAt: result.generatedAt, snapshotStatus: 'fresh', snapshotAgeSeconds: 30,
+    });
+    const live = vi.spyOn(rivers, 'getRiverScore').mockRejectedValue(new Error('unexpected retry'));
+    const response = { writeHead: vi.fn(), end: vi.fn() };
+    await handleRiverDetail(response as unknown as ServerResponse, 'ice-affected', true, river.slug);
+    expect(live).not.toHaveBeenCalled();
+    expect(JSON.parse(response.end.mock.calls[0][0].toString())).toMatchObject({
+      snapshotAgeSeconds: 30, result: { liveData: { gauge: { state: 'unavailable' } }, readiness: { status: 'withheld' } },
+    });
+  } finally {
+    vi.restoreAllMocks();
+  }
+});

@@ -26,7 +26,7 @@ type SaturationAudit = {
     gauges?: Array<{
       siteId?: string;
       siteName?: string;
-      provider?: 'usgs' | 'mn_dnr' | 'nwps';
+      provider?: 'usgs' | 'mn_dnr' | 'nwps' | 'co_dwr';
       observedAt?: string;
       dischargeCfs?: number;
       stageFt?: number;

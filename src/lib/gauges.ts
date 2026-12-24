@@ -1,3 +1,4 @@
+import { fetchLobatos } from './colorado-dwr';
 import { fetchJohnsonRanch } from './nwps';
 import { fetchMnDnrGaugeReading } from './mn-dnr';
 import { fetchUsgsGaugeReading } from './usgs';
@@ -5,6 +6,8 @@ import type { GaugeReading, RiverGaugeSource } from './types';
 
 export async function fetchGaugeReading(source: RiverGaugeSource): Promise<GaugeReading | null> {
   switch (source.provider) {
+    case 'co_dwr':
+      return fetchLobatos(source);
     case 'nwps':
       return fetchJohnsonRanch(source);
     case 'usgs':

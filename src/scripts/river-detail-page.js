@@ -2669,6 +2669,18 @@ function gaugeSourceDisplay(result) {
     (source?.metric === 'gage_height_ft' || source?.unit === 'ft' ? 'Gauge height' : 'Discharge');
   const secondaryMetricLabel =
     source?.metric === 'gage_height_ft' || source?.unit === 'ft' ? 'Discharge' : 'Gauge height';
+  if (provider === 'co_dwr') {
+    return {
+      provider,
+      label: 'Colorado Division of Water Resources',
+      shortLabel: 'CO DWR',
+      primaryMetricLabel,
+      secondaryMetricLabel,
+      interpretationLabel: null,
+      supportsRecentSamples: false,
+      supportsHydrograph: false,
+    };
+  }
   if (provider === 'mn_dnr') {
     return {
       provider: 'mn_dnr',

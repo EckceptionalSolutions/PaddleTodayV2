@@ -24,7 +24,7 @@ export type GaugeRouteReadiness =
 
 export interface GaugeInventoryEntry {
   key: string;
-  provider: 'usgs' | 'mn_dnr' | 'nwps';
+  provider: 'usgs' | 'mn_dnr' | 'nwps' | 'co_dwr';
   siteId: string;
   siteName: string;
   homeState: string;
