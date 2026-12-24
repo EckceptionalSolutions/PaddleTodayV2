@@ -5,6 +5,7 @@ import { formatTravelTime } from './location';
 type FactRiver = RiverSummaryApiItem['river'] | WeekendSummaryApiItem['river'] | RiverDetailApiResult['river'];
 
 interface RouteFactOptions {
+  includeDistance?: boolean;
   travelMinutes?: number | null;
   includePaddleTime?: boolean;
   includeNoCamping?: boolean;
@@ -19,7 +20,7 @@ interface RoutePreviewFactOptions extends RouteFactOptions {
 export function routeFactItems(river: FactRiver, options: RouteFactOptions = {}) {
   return [
     travelFact(options.travelMinutes),
-    river.distanceLabel || null,
+    options.includeDistance === false ? null : river.distanceLabel || null,
     options.includePaddleTime ? river.estimatedPaddleTime || null : null,
     difficultyFact(river),
     campingFact(river, options),

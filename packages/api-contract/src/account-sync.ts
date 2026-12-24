@@ -5,6 +5,7 @@ export const ACCOUNT_SYNC_MAX_REQUEST_BYTES = 64 * 1024;
 
 export interface SyncedRoute {
   slug: string;
+  landings?: { putin: string; takeout: string };
   riverId?: string;
   name: string;
   reach: string;
@@ -72,8 +73,15 @@ const dateString = (value: unknown) => typeof value === 'string' && Number.isFin
 const uuid = (value: unknown): value is string => typeof value === 'string'
   && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 
+export function isSavedLandingPair(value: unknown): value is NonNullable<SyncedRoute['landings']> {
+  return isRecord(value) && Object.keys(value).length === 2
+    && maxText(value.putin, 200) && value.putin.trim().length > 0
+    && maxText(value.takeout, 200) && value.takeout.trim().length > 0 && value.putin !== value.takeout;
+}
+
 export function isSyncedRoute(value: unknown): value is SyncedRoute {
   return isRecord(value) && maxText(value.slug, 160) && value.slug.length > 0
+    && (value.landings === undefined || isSavedLandingPair(value.landings))
     && (value.riverId === undefined || maxText(value.riverId, 180))
     && maxText(value.name, 240) && maxText(value.reach, 300) && dateString(value.savedAt)
     && (value.notes === undefined || maxText(value.notes, 2000));

@@ -15,10 +15,13 @@ import { SavedTripDrafts } from '../components/saved-trip-drafts';
 import { SavedOfflineTrips } from '../components/offline-trip-actions';
 import { RecentRoutes } from '../components/recent-routes';
 import type { SavedRiverRecord } from '../providers/saved-rivers-provider';
+import { selectedSegmentLine } from '../river-detail/detail-format';
 import { useSavedRouteChanges } from '../hooks/use-saved-route-changes';
 import {
   formatRouteSegmentLabel,
   normalizeSearchText,
+  routeAccessPoints,
+  routeSelectionFacts,
   routeSegmentSummary,
   type RiverAlertThreshold,
   type RiverSummaryApiItem,
@@ -62,6 +65,10 @@ function readComparisonSession() {
 function writeComparisonSession(mode: boolean, slugs: string[]) {
   comparisonSessionMode = mode; comparisonSessionSlugs = slugs;
   try { globalThis.localStorage?.setItem(COMPARISON_SESSION_KEY, JSON.stringify({ mode, slugs })); } catch { /* Storage is optional. */ }
+}
+
+function savedRouteParams(slug: string, landings?: SavedRiverRecord['landings']) {
+  return landings ? { slug, putin: landings.putin, takeout: landings.takeout } : { slug };
 }
 
 export default function SavedScreen() {
@@ -274,7 +281,7 @@ export default function SavedScreen() {
     )}
     renderItem={({ item, index }) => <MotionReveal reducedMotion={reducedMotion} index={index}><SavedRouteListItem comparison={compareSelection} river={item} changes={changes} savedRivers={savedRivers}
       onEditNotes={setNotesRiver} isSaved={isSaved} onToggleSaved={toggleSavedRiver}
-      onOpen={slug => router.push({ pathname: '/river/[slug]', params: { slug } })} /></MotionReveal>}
+      onOpen={(slug, landings) => router.push({ pathname: '/river/[slug]', params: savedRouteParams(slug, landings) })} /></MotionReveal>}
     ListFooterComponent={<View style={styles.routesListFooter}>
       {isFocused && savedRivers.length > 0 && !filtering && !comparisonMode ? <AccountBackupInvitation returnTo="/saved?tab=routes" /> : null}
       <RecentRoutes onOpen={slug => router.push({ pathname: '/river/[slug]', params: { slug } })} />
@@ -282,7 +289,7 @@ export default function SavedScreen() {
         title={summaryQuery.isPending ? 'Checking saved routes' : 'Saved routes without a call'}
         subtitle={summaryQuery.isPending ? 'Your list is ready while current calls load.' : 'Still saved. You can open route details or try refreshing the calls.'}
       ><View style={styles.list}>{visibleSavedRivers.filter(river => !riverLookup.has(river.slug)).map(river => <View key={river.slug} style={styles.savedFallbackCard}>
-        <View style={styles.savedFallbackCopy}><Pressable accessibilityRole="link" accessibilityLabel={`Open ${river.name}: ${river.reach}`} onPress={() => router.push({ pathname: '/river/[slug]', params: { slug: river.slug } })}>
+        <View style={styles.savedFallbackCopy}><Pressable accessibilityRole="link" accessibilityLabel={`Open ${river.name}: ${river.reach}`} onPress={() => router.push({ pathname: '/river/[slug]', params: savedRouteParams(river.slug, river.landings) })}>
           <Text style={styles.savedFallbackName}>{river.name}</Text><Text style={styles.savedFallbackReach}>{river.reach}</Text></Pressable>
           <Text style={styles.savedFallbackNote}>{summaryQuery.isPending ? 'Loading current call…' : 'Current call unavailable.'}</Text>
           <SavedRouteNotes river={river} onEdit={setNotesRiver} /><SaveToggleButton routeSlug={river.slug} routeLabel={`${river.name}: ${river.reach}`} saved onPress={() => void toggleSavedRiver(river)} />
@@ -538,10 +545,16 @@ function SavedRouteListItem({
   onEditNotes: (river: SavedRiverRecord) => void;
   isSaved: (slug: string) => boolean;
   onToggleSaved: (river: { slug: string; riverId?: string; name: string; reach: string }) => void | Promise<void>;
-  onOpen: (slug: string) => void;
+  onOpen: (slug: string, landings?: SavedRiverRecord['landings']) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const savedRiver = savedRivers.find((item) => item.slug === river.river.slug);
+  const pair = savedRiver?.landings;
+  const points = pair ? routeAccessPoints(river.river) : [];
+  const facts = pair ? routeSelectionFacts(river.river, points, pair.putin, pair.takeout) : null;
+  const segmentLabel = facts
+    ? facts.connected ? selectedSegmentLine(facts) : 'Review saved access points'
+    : formatRouteSegmentLabel(routeSegmentSummary(river.river), null);
   return (
     <View style={styles.virtualRouteItem}>
       {comparison ? <SavedCompareChoice river={river} comparison={comparison} /> : null}
@@ -551,8 +564,12 @@ function SavedRouteListItem({
         showPhoto
         saved={isSaved(river.river.slug)}
         onToggleSaved={() => void onToggleSaved({ slug: river.river.slug, riverId: river.river.riverId, name: river.river.name, reach: river.river.reach })}
-        onPress={() => onOpen(river.river.slug)}
-        segmentLabel={formatRouteSegmentLabel(routeSegmentSummary(river.river), null)}
+        onPress={() => onOpen(river.river.slug, pair)}
+        segmentLabel={segmentLabel}
+        showFullRouteEstimates={!pair}
+        segmentEndpointLabel={pair && facts?.connected
+          ? `${points.find(point => point.id === pair.putin)?.name} to ${points.find(point => point.id === pair.takeout)?.name}`
+          : undefined}
       />
       {savedRiver ? <SavedRouteNotes river={savedRiver} onEdit={onEditNotes} /> : null}
     </View>

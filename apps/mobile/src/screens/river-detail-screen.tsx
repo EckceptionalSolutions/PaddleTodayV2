@@ -305,6 +305,11 @@ export default function RiverDetailScreen() {
     : canRecommend && routeSource === 'hub-recommended' ? 'Recommended from River Hub' : null;
   const weatherView = currentWeatherView(detail.weather, isStaleSnapshot || effectiveLiveData.weather.state !== 'live');
   const riverSlug = detail.river.slug;
+  const bookmark = {
+    slug: riverSlug, riverId: detail.river.riverId, name: detail.river.name, reach: detail.river.reach,
+    ...(segmentLine && selectedPutIn?.id && selectedTakeOut?.id
+      ? { landings: { putin: selectedPutIn.id, takeout: selectedTakeOut.id } } : {}),
+  };
   const landmarkLink = landmarks.some(point => point.id === params.putin || point.id === params.takeout);
   const accessWarning = prepareRequest
     ? 'This draft’s access points are no longer available. Your draft is still saved.'
@@ -473,14 +478,7 @@ export default function RiverDetailScreen() {
                 compact
                 primary
                 saved={isSaved(detail.river.slug)}
-                onPress={() =>
-                  void toggleSavedRiver({
-                    slug: detail.river.slug,
-                    riverId: detail.river.riverId,
-                    name: detail.river.name,
-                    reach: detail.river.reach,
-                  })
-                }
+                onPress={() => void toggleSavedRiver(bookmark)}
               />
             </View>
           </View>
@@ -544,7 +542,7 @@ export default function RiverDetailScreen() {
         </View>
 
         {activeSection === 'Today' ? (
-          <TodaySection detail={detail} detailQuery={detailQuery} online={online} isStaleSnapshot={isStaleSnapshot}
+          <TodaySection detail={detail} bookmark={bookmark} detailQuery={detailQuery} online={online} isStaleSnapshot={isStaleSnapshot}
             decisionReadiness={decisionReadiness} weatherView={weatherView} readiness={readiness}
             refreshRouteConditions={refreshRouteConditions} sectionContentYRef={sectionContentYRef} />
         ) : null}

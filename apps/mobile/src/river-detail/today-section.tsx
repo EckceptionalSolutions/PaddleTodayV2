@@ -13,7 +13,7 @@ import { type useRiverDetailQuery } from '../api/queries';
 import { RoutePhotoCard } from '../components/route-photo-card';
 import { SectionCard } from '../components/section-card';
 import { formatGaugeValue, normalizeApiText } from '../lib/format';
-import { useSavedRivers } from '../providers/saved-rivers-provider';
+import { useSavedRivers, type SavedRiverRecord } from '../providers/saved-rivers-provider';
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { trendValue, GaugeBandCard, GaugeSourceActions, trendSubvalue } from './gauges';
@@ -22,10 +22,11 @@ import { RouteBasicsCard, AboutRouteCard } from './route-facts';
 import { routePhotoHeight } from './detail-header';
 
 export function TodaySection({
-  detail, detailQuery, isStaleSnapshot, online, decisionReadiness, weatherView,
+  detail, bookmark, detailQuery, isStaleSnapshot, online, decisionReadiness, weatherView,
   readiness, refreshRouteConditions, sectionContentYRef,
 }: {
   detail: RiverDetailApiResult;
+  bookmark: Omit<SavedRiverRecord, 'savedAt'>;
   detailQuery: ReturnType<typeof useRiverDetailQuery>;
   isStaleSnapshot: boolean;
   online: boolean;
@@ -53,9 +54,7 @@ export function TodaySection({
         {online && detailQuery.isSuccess && isHydrated && !isSaved(slug) && (decisionReadiness === 'skip' || decisionReadiness === 'verify')
           && currentDecision(detailQuery.data, slug) ? (
           <AppButton label="Save to recheck later" variant="secondary" disabled={isUpdatingSavedRiver(slug)}
-            onPress={() => void saveForLater({
-              slug, riverId: detail.river.riverId, name: detail.river.name, reach: detail.river.reach,
-            })} />
+            onPress={() => void saveForLater(bookmark)} />
         ) : null}
         <SectionCard title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'} subtitle={normalizeApiText(effectiveLiveData.summary)}>
           <View style={styles.conditionList}>

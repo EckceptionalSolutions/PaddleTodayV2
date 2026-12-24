@@ -1,15 +1,14 @@
 import { onAuthStateChanged } from 'firebase/auth';
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
-import type { SyncedRoute } from '@paddletoday/api-contract';
-import { getWebAuth } from './web-account-session';
+import { isSavedLandingPair, type SyncedRoute } from '@paddletoday/api-contract';
+import { getWebAuth, webAuthConfigured } from './web-account-session';
 import { SavedRoutesRepository } from './saved-routes-repository';
 import { routePageHref } from '../data/route-page-consolidations';
 
-const auth = getWebAuth();
+const auth = webAuthConfigured ? getWebAuth() : null;
 let mode: 'loading' | 'guest' | 'account' = auth ? 'loading' : 'guest';
 let repository: SavedRoutesRepository | null = null;
 let failure = '', syncing = false, timer: ReturnType<typeof setTimeout> | undefined;
-const api = typeof location === 'undefined' ? null : createPaddleTodayApiClient({ baseUrl: location.origin });
 const notify = () => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('paddletoday:favorites-change')); };
 export const savedRoutesScope = () => mode === 'guest' ? 'guest' : repository?.uid || 'loading';
 export function savedRoutesSession() {
@@ -20,12 +19,29 @@ export function savedRoutesSession() {
 export function accountSavedRoutes() {
   if (mode === 'guest') return null;
   if (!repository) return [];
-  return repository.routes().map(route => ({ ...route, state: '', region: '', savedAt: Date.parse(route.savedAt), url: routePageHref(route.slug) }));
+  return repository.routes().map(route => ({
+    ...route, state: '', region: '', savedAt: Date.parse(route.savedAt),
+    url: routePageHref(route.slug, new URLSearchParams(route.landings)),
+  }));
 }
-export function toSyncedRoute(route: { slug: string; name?: string; reach?: string; savedAt?: number; notes?: string }): SyncedRoute {
-  return { slug: route.slug, name: route.name || '', reach: route.reach || '', savedAt: new Date(route.savedAt ?? Date.now()).toISOString(), ...(route.notes ? { notes: route.notes } : {}) };
+export function toSyncedRoute(route: { slug: string; name?: string; reach?: string; savedAt?: number; notes?: string; url?: string }): SyncedRoute {
+  const saved: SyncedRoute = { slug: route.slug, name: route.name || '', reach: route.reach || '', savedAt: new Date(route.savedAt ?? Date.now()).toISOString(), ...(route.notes ? { notes: route.notes } : {}) };
+  if (route.url) {
+    const params = new URL(route.url, 'https://paddletoday.com').searchParams;
+    const pair = { putin: params.get('putin'), takeout: params.get('takeout') };
+    if (params.has('putin') || params.has('takeout')) {
+      if (params.getAll('putin').length !== 1 || params.getAll('takeout').length !== 1 || !isSavedLandingPair(pair)) {
+        throw new Error('Review the saved route’s launch and landing before syncing.');
+      }
+      saved.landings = pair;
+    }
+  }
+  return saved;
 }
-const sameRoute = (a?: SyncedRoute, b?: SyncedRoute) => !a || !b ? a === b : a.slug === b.slug && a.name.trim() === b.name.trim() && a.reach.trim() === b.reach.trim() && Date.parse(a.savedAt) === Date.parse(b.savedAt) && (a.notes || '').trim() === (b.notes || '').trim();
+const sameRoute = (a?: SyncedRoute, b?: SyncedRoute) => !a || !b ? a === b
+  : a.slug === b.slug && a.name.trim() === b.name.trim() && a.reach.trim() === b.reach.trim()
+    && Date.parse(a.savedAt) === Date.parse(b.savedAt) && (a.notes || '').trim() === (b.notes || '').trim()
+    && a.landings?.putin === b.landings?.putin && a.landings?.takeout === b.landings?.takeout;
 export function writeAccountSavedRoutes(routes: Parameters<typeof toSyncedRoute>[0][], baseline: Parameters<typeof toSyncedRoute>[0][]) {
   if (mode === 'guest') return false;
   if (!repository || !repository.snapshot()) throw new Error('Connect to load your saved account routes before making changes.');
@@ -63,13 +79,14 @@ export async function syncSavedRoutes() {
 }
 function scheduleSync() { clearTimeout(timer); timer = setTimeout(() => void syncSavedRoutes(), 250); }
 if (auth && typeof window !== 'undefined') {
+  const api = createPaddleTodayApiClient({ baseUrl: window.location.origin });
   onAuthStateChanged(auth, user => {
     clearTimeout(timer); repository = null; syncing = false; failure = ''; mode = user ? 'account' : 'guest';
     if (user) {
       try {
         const current: SavedRoutesRepository = new SavedRoutesRepository(user.uid, window.localStorage, {
-          get: async () => { const token = await user.getIdToken(); if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed.'); return (await api!.getAccountSync(token)).snapshot; },
-          apply: async operation => { const token = await user.getIdToken(); if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed.'); return api!.applyAccountSync(token, { version: 1, deviceId: crypto.randomUUID(), epoch: operation.epoch, operations: [operation] }); },
+          get: async () => { const token = await user.getIdToken(); if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed.'); return (await api.getAccountSync(token)).snapshot; },
+          apply: async operation => { const token = await user.getIdToken(); if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed.'); return api.applyAccountSync(token, { version: 1, deviceId: crypto.randomUUID(), epoch: operation.epoch, operations: [operation] }); },
         }, () => repository === current && auth.currentUser?.uid === user.uid, notify);
         repository = current;
       } catch { failure = 'Browser storage is unavailable. Account saves cannot be edited safely here.'; }

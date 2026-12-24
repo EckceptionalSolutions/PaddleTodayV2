@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SavedRoutesRepository, type SavedRoutesTransport } from './saved-routes-repository';
 import { AccountSyncStorage } from './account-sync-storage';
 import type { JsonStorage } from './blob-storage';
-import type { SyncedRoute } from '@paddletoday/api-contract';
+import { isSyncedRoute, type SyncedRoute } from '@paddletoday/api-contract';
 function localStorageFixture() {
   const values = new Map<string, string>();
   return { get length() { return values.size; }, key: (i: number) => [...values.keys()][i] || null,
@@ -21,6 +21,31 @@ function serverFixture() {
 }
 const route: SyncedRoute = { slug: 'river', name: 'River', reach: 'Upper to lower', savedAt: '2026-09-29T10:00:00Z', notes: 'Original' };
 describe('web saved routes using the mobile account protocol', () => {
+  it('accepts existing bookmarks and only complete pairs of distinct landing IDs', () => {
+    expect(isSyncedRoute(route)).toBe(true);
+    for (const landings of [null, { putin: 'a' }, { putin: 'a', takeout: 'a' },
+      { putin: '', takeout: 'b' }, { putin: 'a', takeout: 'b'.repeat(201) },
+      { putin: 'a', takeout: 'b', extra: 'ignored' }]) {
+      expect(isSyncedRoute({ ...route, landings })).toBe(false);
+    }
+  });
+
+  it('preserves saved landings across a second device and note edits', async () => {
+    const { transport } = serverFixture();
+    const phone = new SavedRoutesRepository('alice', localStorageFixture(), transport());
+    const web = new SavedRoutesRepository('alice', localStorageFixture(), transport());
+    const landings = { putin: 'Upper bridge:45.1:-93.1', takeout: 'lower' };
+    await phone.sync();
+    phone.set(route.slug, { ...route, landings });
+    await phone.sync();
+    await web.sync();
+    expect(web.routes()[0].landings).toEqual(landings);
+    web.set(route.slug, { ...web.routes()[0], notes: 'Meet at the bridge' });
+    await web.sync();
+    await phone.sync();
+    expect(phone.routes()[0]).toMatchObject({ landings, notes: 'Meet at the bridge' });
+  });
+
   it('syncs additions, notes, and deletions in both directions without touching mobile drafts', async () => {
     const { transport, server } = serverFixture();
     const web = new SavedRoutesRepository('alice', localStorageFixture(), transport());
