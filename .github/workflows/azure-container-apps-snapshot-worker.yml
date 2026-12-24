@@ -28,6 +28,7 @@ on:
       - 'src/lib/forecast-time.ts'
       - 'src/lib/frozen-publication.ts'
       - 'src/lib/gauge-compatibility.ts'
+      - 'src/lib/colorado-dwr.ts'
       - 'src/lib/gauges.ts'
       - 'src/lib/http.ts'
       - 'src/lib/json-guards.ts'
