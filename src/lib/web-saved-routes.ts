@@ -1,15 +1,14 @@
 import { onAuthStateChanged } from 'firebase/auth';
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
 import { isSavedLandingPair, type SyncedRoute } from '@paddletoday/api-contract';
-import { getWebAuth } from './web-account-session';
+import { getWebAuth, webAuthConfigured } from './web-account-session';
 import { SavedRoutesRepository } from './saved-routes-repository';
 import { routePageHref } from '../data/route-page-consolidations';
 
-const auth = getWebAuth();
+const auth = webAuthConfigured ? getWebAuth() : null;
 let mode: 'loading' | 'guest' | 'account' = auth ? 'loading' : 'guest';
 let repository: SavedRoutesRepository | null = null;
 let failure = '', syncing = false, timer: ReturnType<typeof setTimeout> | undefined;
-const api = typeof location === 'undefined' ? null : createPaddleTodayApiClient({ baseUrl: location.origin });
 const notify = () => { if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('paddletoday:favorites-change')); };
 export const savedRoutesScope = () => mode === 'guest' ? 'guest' : repository?.uid || 'loading';
 export function savedRoutesSession() {
@@ -80,13 +79,14 @@ export async function syncSavedRoutes() {
 }
 function scheduleSync() { clearTimeout(timer); timer = setTimeout(() => void syncSavedRoutes(), 250); }
 if (auth && typeof window !== 'undefined') {
+  const api = createPaddleTodayApiClient({ baseUrl: window.location.origin });
   onAuthStateChanged(auth, user => {
     clearTimeout(timer); repository = null; syncing = false; failure = ''; mode = user ? 'account' : 'guest';
     if (user) {
       try {
         const current: SavedRoutesRepository = new SavedRoutesRepository(user.uid, window.localStorage, {
-          get: async () => { const token = await user.getIdToken(); if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed.'); return (await api!.getAccountSync(token)).snapshot; },
-          apply: async operation => { const token = await user.getIdToken(); if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed.'); return api!.applyAccountSync(token, { version: 1, deviceId: crypto.randomUUID(), epoch: operation.epoch, operations: [operation] }); },
+          get: async () => { const token = await user.getIdToken(); if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed.'); return (await api.getAccountSync(token)).snapshot; },
+          apply: async operation => { const token = await user.getIdToken(); if (auth.currentUser?.uid !== user.uid) throw new Error('Account changed.'); return api.applyAccountSync(token, { version: 1, deviceId: crypto.randomUUID(), epoch: operation.epoch, operations: [operation] }); },
         }, () => repository === current && auth.currentUser?.uid === user.uid, notify);
         repository = current;
       } catch { failure = 'Browser storage is unavailable. Account saves cannot be edited safely here.'; }

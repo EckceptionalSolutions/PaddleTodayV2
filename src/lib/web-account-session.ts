@@ -3,15 +3,12 @@ import { firebaseWebAuth } from './firebase-web';
 import { webFeatureFlags } from './web-feature-flags';
 import { getAuth, signOut } from 'firebase/auth';
 
-const config = {
-  apiKey: import.meta.env.PUBLIC_FIREBASE_API_KEY,
-  authDomain: import.meta.env.PUBLIC_FIREBASE_AUTH_DOMAIN,
-  projectId: import.meta.env.PUBLIC_FIREBASE_PROJECT_ID,
-  appId: import.meta.env.PUBLIC_FIREBASE_APP_ID,
-};
+// Keep the account repository out of guest-only bundles.
+export const webAuthConfigured = !!import.meta.env.PUBLIC_FIREBASE_API_KEY
+  && !!import.meta.env.PUBLIC_FIREBASE_PROJECT_ID && webFeatureFlags.webAccountExperience;
 
 export function getWebAuth() {
-  if (!webFeatureFlags.webAccountExperience || !config.apiKey || !config.projectId) return null;
+  if (!webAuthConfigured) return null;
   try {
     return firebaseWebAuth();
   } catch (error) {
