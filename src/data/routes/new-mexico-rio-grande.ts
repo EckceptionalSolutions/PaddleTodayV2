@@ -4,7 +4,7 @@ import type { RouteHazard } from '@paddletoday/api-contract';
 const riverGuide = { label: 'BLM Rio Grande and Red River Wild and Scenic Rivers', url: 'https://www.blm.gov/programs/national-conservation-lands/new-mexico/rio-grande-wsr', provider: 'local' as const };
 const segmentGuide = { label: 'BLM Rio Grande and Rio Chama river segment descriptions', url: 'https://www.blm.gov/sites/blm.gov/files/NM_Rio_Grande_and_Rio_Chama_River_Segments.pdf', provider: 'local' as const };
 const gaugeGuide = { label: 'USGS Rio Grande below Taos Junction Bridge', url: 'https://waterdata.usgs.gov/monitoring-location/USGS-08276500', provider: 'usgs' as const };
-const lobatosGaugeGuide = { label: 'USGS Rio Grande near Lobatos, Colorado', url: 'https://waterdata.usgs.gov/monitoring-location/USGS-08251500/', provider: 'usgs' as const };
+const lobatosGaugeGuide = { label: 'Colorado DWR Rio Grande near Lobatos', url: 'https://dwr.state.co.us/Tools/Stations/RIOLOBCO' };
 const lobatosRampGuide = { label: 'BLM Colorado Lobatos Bridge boat ramp', url: 'https://www.blm.gov/announcement/public-invited-lobatos-bridge-celebration-along-rio-grande-river', provider: 'local' as const };
 const americanWhitewaterUte = { label: 'American Whitewater Ute Mountain reach and access points', url: 'https://www.americanwhitewater.org/content/River/view/river-detail/1222/main', provider: 'local' as const };
 const whitewaterGuide = { label: 'American Whitewater Rio Grande reach descriptions', url: 'https://www.americanwhitewater.org/content/River/view/river-index/state/USA-NME', provider: 'local' as const };
@@ -45,8 +45,8 @@ const uteMountainRoute: River = {
   latitude: 37.078611,
   longitude: -105.756389,
   summary: 'A full-day, 24-mile Class II Rio Grande float from the Lobatos Bridge launch in Colorado through the New Mexico Ute Mountain reach to Lee Trail.',
-  statusText: 'Check USGS 08251500, wind, cold water and BLM notices. The New Mexico segment is closed April–May; reserve a launch, expect a steep quarter-mile gear carry at Lee Trail and plan for very limited camping.',
-  gaugeSource: { id: 'usgs-08251500', provider: 'usgs', siteId: '08251500', metric: 'discharge_cfs', unit: 'cfs', kind: 'direct', siteName: 'Rio Grande near Lobatos, CO', detailUrl: lobatosGaugeGuide.url },
+  statusText: 'Check the Colorado DWR Lobatos gauge for flow and ice flags. Review wind, cold water and BLM notices. The New Mexico segment is closed April–May. Reserve a launch, expect a steep quarter-mile gear carry at Lee Trail and plan for very limited camping.',
+  gaugeSource: { id: 'co-dwr-RIOLOBCO', provider: 'co_dwr', siteId: 'RIOLOBCO', metric: 'discharge_cfs', unit: 'cfs', kind: 'direct', siteName: 'Rio Grande near Lobatos, CO', detailUrl: lobatosGaugeGuide.url },
   profile: {
     thresholdModel: 'two-sided',
     tooLow: 300,
@@ -94,7 +94,7 @@ const uteMountainRoute: River = {
   evidenceNotes: [
     { label: 'Named reach, public access and hazards', value: 'Lobatos Bridge to Lee Trail; 24 miles; Class II', note: 'BLM identifies the launch/take-out sequence, 300 cfs recommended minimum, wind hazard, April–May closure, advance reservation, sparse camps and steep quarter-mile gear carry. Southwest Paddler supplies the named route and Lobatos coordinates.', sourceUrl: segmentGuide.url },
     { label: 'Scored flow band', value: '300 cfs lower guard; 600–1,500 cfs preferred; 2,000 cfs upper scoring guard', note: 'American Whitewater’s reach-specific recreational assessment reports 600–2,000 cfs as the optimal user-preference range for Lobatos Bridge–Lee Trail. The preferred band is conservatively capped at 1,500 cfs using the route guide’s advanced/expert caution; these values do not guarantee safety.', sourceUrl: uteFlowStudy.url },
-    { label: 'Direct gauge and launch', value: 'USGS 08251500 Rio Grande near Lobatos, Colorado', note: 'The gauge is on the same river at the published upstream launch; American Whitewater also associates the Ute Mountain reach with direct Rio Grande gauge telemetry.', sourceUrl: lobatosGaugeGuide.url },
+    { label: 'Direct gauge and launch', value: 'Colorado DWR RIOLOBCO, Rio Grande near Lobatos', note: 'The gauge is on the same river at the published upstream launch. American Whitewater also associates the Ute Mountain reach with direct Rio Grande gauge telemetry.', sourceUrl: lobatosGaugeGuide.url },
     { label: 'Water-entry endpoints', value: 'Lobatos Bridge BLM boat ramp to Lee Trail river landing', note: 'BLM Colorado confirms the improved public boat ramp at Lobatos Bridge and BLM New Mexico lists Lee Trail as the designated take-out. The Lee pin is snapped to the Rio Grande NHD channel at the designated access; the separate trail/parking point is on the rim after the steep gear carry.', sourceUrl: segmentGuide.url },
   ],
 };
@@ -110,10 +110,10 @@ const uteStatelineLeeRoute: River = {
   latitude: 37,
   longitude: -105.71904882432432,
   summary: 'A shorter, 13-mile all-New Mexico Class II option on the Ute Mountain reach from the Stateline BLM access to Lee Trail.',
-  statusText: 'Check USGS 08251500, wind, cold water and BLM notices. This Ute Mountain segment is closed April–May, requires an advance reservation and ends at the steep Lee Trail gear carry.',
+  statusText: 'Check the Colorado DWR Lobatos gauge for flow and ice flags. Review wind, cold water and BLM notices. This Ute Mountain segment is closed April–May, requires an advance reservation and ends at the steep Lee Trail gear carry.',
   profile: {
     ...uteMountainRoute.profile!,
-    confidenceNotes: 'BLM designates Stateline and Lee Trail as Ute Mountain launches/take-outs, and Southwest Paddler describes Stateline as the public west-bank access for a shorter 13-mile trip. BLM recommends at least 300 cfs; American Whitewater assesses 600–2,000 cfs as the optimal user-preference range for the full Lobatos–Lee reach. USGS 08251500 at Lobatos is the direct same-river gauge upstream of this access pair. The app uses a conservative preferred band ending at 1,500 cfs; flow scores are planning guidance, not a safety guarantee.',
+    confidenceNotes: 'BLM designates Stateline and Lee Trail as Ute Mountain launches/take-outs, and Southwest Paddler describes Stateline as the public west-bank access for a shorter 13-mile trip. BLM recommends at least 300 cfs; American Whitewater assesses 600–2,000 cfs as the optimal user-preference range for the full Lobatos–Lee reach. Colorado DWR RIOLOBCO at Lobatos is the direct same-river gauge upstream of this access pair. The app uses a conservative preferred band ending at 1,500 cfs; flow scores are planning guidance, not a safety guarantee.',
   },
   accessPoints: [
     { name: 'Stateline BLM launch (in-channel marker at the state line)', latitude: 37, longitude: -105.71904882432432, id: 'rio-grande-ute-mountain-stateline-lee-put-in', mileFromStart: 0, segmentKind: 'transition', note: 'BLM designates Stateline as an Ute Mountain launch/take-out; Southwest Paddler describes a public west-bank access trail here. The map pin is interpolated on the Rio Grande channel at the state boundary; locate the trail landing and parking separately before launching.' },
@@ -133,7 +133,7 @@ const uteStatelineLeeRoute: River = {
   evidenceNotes: [
     { label: 'Named reach and public access', value: 'Stateline to Lee Trail; about 13 miles; Class II', note: 'BLM designates Stateline and Lee Trail on the Ute Mountain reach. Southwest Paddler describes a public west-bank Stateline access and the shorter 13-mile trip to Lee.', sourceUrl: segmentGuide.url },
     { label: 'Scored flow band', value: '300 cfs lower guard; 600–1,500 cfs preferred; 2,000 cfs upper scoring guard', note: 'The BLM 300 cfs minimum and American Whitewater reach-specific 600–2,000 cfs optimal user-preference assessment apply to the parent Ute Mountain reach. The preferred band is conservatively capped at 1,500 cfs using the route guide advanced/expert caution; not a safety guarantee.', sourceUrl: uteFlowStudy.url },
-    { label: 'Direct same-river gauge', value: 'USGS 08251500 Rio Grande near Lobatos, Colorado', note: 'This station is upstream at the Lobatos launch on the same Ute Mountain flow corridor; recheck trend and BLM advice before the Stateline trip.', sourceUrl: lobatosGaugeGuide.url },
+    { label: 'Direct same-river gauge', value: 'Colorado DWR RIOLOBCO, Rio Grande near Lobatos', note: 'This station is upstream at the Lobatos launch on the same Ute Mountain flow corridor. Recheck trend and BLM advice before the Stateline trip.', sourceUrl: lobatosGaugeGuide.url },
     { label: 'Water-entry anchors', value: 'Stateline channel marker to Lee Trail river landing', note: 'BLM names both as designated water access sites. The Stateline marker is interpolated on the Rio Grande NHD line at the state boundary, not on the west-bank trailhead; the Lee marker is on the Rio Grande channel before the required carry.', sourceUrl: segmentGuide.url },
   ],
 };

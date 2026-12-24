@@ -2,7 +2,7 @@ import { reviewedLimits, reviewedStages, stageSites, stageStop, type StageLimit,
 export { floodSource, reviewedStages, stageStop, type StageRule } from './upper-stages';
 import { suwanneeLeg, type StageSample } from './suwannee';
 
-export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360, nwps: 180 } as const;
+export const GAUGE_STALE_MINUTES = { usgs: 180, mn_dnr: 360, nwps: 180, co_dwr: 180 } as const;
 
 export interface FlowGuard {
   stages?: StageSample[];

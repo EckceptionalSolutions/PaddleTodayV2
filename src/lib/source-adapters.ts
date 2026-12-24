@@ -45,6 +45,16 @@ export const gaugeProviderAdapters: Record<GaugeProvider, GaugeProviderAdapter> 
     interpretationLabel: null,
     readingSourceLabel: 'USGS Water Data',
   },
+  co_dwr: {
+    provider: 'co_dwr',
+    label: 'Colorado Division of Water Resources',
+    shortLabel: 'CO DWR',
+    staleMinutes: GAUGE_STALE_MINUTES.co_dwr,
+    supportsRecentSamples: false,
+    supportsHydrograph: false,
+    interpretationLabel: null,
+    readingSourceLabel: 'Colorado DWR',
+  },
   nwps: {
     provider: 'nwps',
     label: 'NOAA National Water Prediction Service',

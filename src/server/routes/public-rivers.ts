@@ -210,7 +210,12 @@ export async function handleRiverDetail(
     });
   }
 
-  if (snapshot && (snapshotOnly || snapshot.snapshotStatus === 'stale' || snapshot.result.liveData.overall !== 'offline')) {
+  // A withheld Colorado DWR report can be ice-flagged. Let the next scheduled
+  // refresh check it again instead of blocking each detail request on live scoring.
+  const waitForDwrRefresh = publicRiver.gaugeSource.provider === 'co_dwr' &&
+    snapshot?.result.liveData.gauge.state === 'unavailable';
+  if (snapshot && (snapshotOnly || snapshot.snapshotStatus === 'stale' || waitForDwrRefresh ||
+      snapshot.result.liveData.overall !== 'offline')) {
     return sendJson(response, 200, {
       requestId,
       groupCounts,

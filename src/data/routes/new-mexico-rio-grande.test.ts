@@ -12,7 +12,7 @@ describe('New Mexico Rio Grande starter routes', () => {
     expect(newMexicoRioGrandeRoutes.filter((route) => !['rio-grande-ute-mountain', 'rio-grande-ute-mountain-stateline-lee', 'rio-grande-red-river-confluence-john-dunn'].includes(route.id)).every((route) => route.gaugeSource?.siteId === '08276500')).toBe(true);
     const uteMountain = newMexicoRioGrandeRoutes.find((route) => route.id === 'rio-grande-ute-mountain');
     expect(uteMountain?.scoreEligibility).toBe('scored');
-    expect(uteMountain?.gaugeSource?.siteId).toBe('08251500');
+    expect(uteMountain?.gaugeSource).toMatchObject({ provider: 'co_dwr', siteId: 'RIOLOBCO', detailUrl: 'https://dwr.state.co.us/Tools/Stations/RIOLOBCO' });
     expect(uteMountain?.logistics?.campingClassification).toBe('none');
     expect(uteMountain?.accessPoints?.every((point) => point.latitude !== undefined && point.longitude !== undefined)).toBe(true);
     expect(uteMountain?.safetyProfile?.safetyNotes.join(' ')).toMatch(/April–May|April-May/);
@@ -21,7 +21,7 @@ describe('New Mexico Rio Grande starter routes', () => {
     expect(uteGallery[0]?.takenLabel).toContain('public domain');
     const statelineLee = newMexicoRioGrandeRoutes.find((route) => route.id === 'rio-grande-ute-mountain-stateline-lee');
     expect(statelineLee?.scoreEligibility).toBe('scored');
-    expect(statelineLee?.gaugeSource?.siteId).toBe('08251500');
+    expect(statelineLee?.gaugeSource).toMatchObject({ provider: 'co_dwr', siteId: 'RIOLOBCO', detailUrl: 'https://dwr.state.co.us/Tools/Stations/RIOLOBCO' });
     expect(statelineLee?.logistics?.distanceLabel).toContain('13');
     expect(getRouteGalleryPhotos(statelineLee!)[0]?.id).toContain('stateline-lee');
     const laJunta = newMexicoRioGrandeRoutes.find((route) => route.id === 'rio-grande-red-river-confluence-john-dunn');
