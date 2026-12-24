@@ -1,5 +1,62 @@
 import { test, expect } from '@playwright/test';
+import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
+
+for (const board of ['available', 'offline']) {
+  test('a bookmarked segment reopens with both landings after restart with the board ' + board, async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+    await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+    if (board === 'available') {
+      const generatedAt = new Date().toISOString();
+      const summary = {
+        ...fixture.result, generatedAt, score: 75, rating: 'Strong',
+        river: { ...fixture.result.river, scoreEligibility: 'scored' },
+        readiness: { status: 'ready', label: 'QA', reason: 'Fixture' },
+        summary: { gaugeNow: 'QA', shortExplanation: 'QA fixture' }, liveData: { overall: 'live', summary: 'QA' },
+      };
+      const fulfill = await installMobileBoardFixtures(page, [summary]);
+      await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, {
+        json: { generatedAt, rivers: [summary] },
+      }));
+    }
+    await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: fixture }));
+    await page.goto('/river/' + fixture.result.river.slug + '?putin=baldwin-lake&takeout=lexington-avenue');
+    await page.getByRole('button', { name: /^Bookmark route: Rice Creek/ }).click();
+    await page.getByRole('button', { name: 'Open Saved', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^Remove saved route: Rice Creek/ })).toBeEnabled();
+    await page.reload();
+    const open = board === 'available'
+      ? page.getByRole('button', { name: /^Open route: Rice Creek/ })
+      : page.getByRole('link', { name: /^Open Rice Creek:/ });
+    await expect(open).toBeVisible();
+    if (board === 'available') {
+      await expect(open).toContainText('Selected segment · 3.4 mi');
+      await expect(open).not.toContainText('15.2 mi');
+    }
+    await open.click();
+    await expect(page).toHaveURL(/putin=baldwin-lake&takeout=lexington-avenue/);
+    await expect(page.getByText(/^Selected segment · 3\.4 mi · 1h 7m–1h 34m/).last()).toBeInViewport();
+    await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
+    await expect(page.getByRole('button', { name: 'Select Put-in, currently Baldwin Lake carry-in' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Select Take-out, currently Lexington Avenue access' })).toBeVisible();
+  });
+}
+
+test('a retired bookmarked landing requires review instead of opening the full trip', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:saved-rivers', JSON.stringify([{
+      slug: 'rice-creek-peltier-to-long-lake', name: 'Rice Creek', reach: 'Peltier to Long Lake',
+      savedAt: '2026-09-06T12:00:00Z', landings: { putin: 'retired-launch', takeout: 'lexington-avenue' },
+    }]));
+  });
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: fixture }));
+  await page.goto('/saved');
+  await page.getByRole('link', { name: /^Open Rice Creek:/ }).click();
+  await expect(page.getByRole('button', { name: 'Review published access' }).first()).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Share route', exact: true })).toHaveCount(0);
+});
 
 for (const kind of ['slug', 'coordinate']) {
   test(`first-time guests keep both shared landings through welcome with ${kind} IDs`, async ({ page }) => {

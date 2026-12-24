@@ -2,8 +2,7 @@ import { loadRouteCatalog } from '../lib/deferred-route-catalog';
 import { routeOutlineNotice } from '../lib/route-outline';
 import { useQueryClient } from '@tanstack/react-query';
 import { isRouteLanding, routeAccessPoints, routeSelectionFacts, type RiverDetailApiResult } from '@paddletoday/api-contract';
-import { compactPaddleTime } from '../lib/route-facts';
-import { selectionLabels } from './detail-format';
+import { selectedSegmentLine } from './detail-format';
 import { useEffect, useMemo } from 'react';
 import { AppState } from 'react-native';
 import { riverGeometryQueryOptions, useRiverGeometryQuery } from '../api/queries';
@@ -39,9 +38,7 @@ export function useDetailAccess({
   const segmentLine = useMemo(() => {
     if (!detail || !validDeepLink) return null;
     const facts = routeSelectionFacts(detail.river, routePoints, linkedPutIn.id, linkedTakeOut.id);
-    if (facts.fullRoute) return null;
-    const { distanceLabel, paddleTime } = selectionLabels(facts);
-    return `Selected segment · ${facts.distanceMiles ? distanceLabel : 'Distance unknown'} · ${compactPaddleTime(paddleTime)}`;
+    return facts.fullRoute ? null : selectedSegmentLine(facts);
   }, [detail, validDeepLink, routePoints, linkedPutIn, linkedTakeOut]);
   const selectedPutInAccess = needsReview ? undefined : linkedPutIn ?? accessPoints[0];
   const selectedTakeOutAccess = needsReview ? undefined : linkedTakeOut ?? accessPoints.at(-1);

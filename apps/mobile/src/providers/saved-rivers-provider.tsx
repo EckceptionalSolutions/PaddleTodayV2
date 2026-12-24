@@ -1,3 +1,4 @@
+import { isSavedLandingPair, type SyncedRoute } from '@paddletoday/api-contract';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { router } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -13,14 +14,7 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 
 const STORAGE_KEY = 'paddletoday:saved-rivers';
 
-export interface SavedRiverRecord {
-  slug: string;
-  riverId?: string;
-  name: string;
-  reach: string;
-  savedAt: string;
-  notes?: string;
-}
+export type SavedRiverRecord = SyncedRoute;
 
 interface SavedRiversContextValue {
   isHydrated: boolean;
@@ -111,6 +105,9 @@ export function SavedRiversProvider({ children }: PropsWithChildren) {
         ? (original ? current.current : [...current.current, restore].sort(sortSavedRiversByRecency))
         : buildNextSavedRivers(current.current, river);
       try {
+        if (!original && river.landings !== undefined && !isSavedLandingPair(river.landings)) {
+          throw new Error('Invalid bookmark landings.');
+        }
         await AsyncStorage.setItem(STORAGE_KEY, JSON.stringify(next));
         requestAccountBackup();
         current.current = next;
@@ -229,6 +226,7 @@ function isSavedRiverRecord(value: unknown): value is SavedRiverRecord {
   return (
     isRecord(value) &&
     typeof value.slug === 'string' &&
+    (value.landings === undefined || isSavedLandingPair(value.landings)) &&
     typeof value.name === 'string' &&
     typeof value.reach === 'string' &&
     typeof value.savedAt === 'string'

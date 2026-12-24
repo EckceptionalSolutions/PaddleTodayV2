@@ -2,7 +2,8 @@ import { expect, test, type Page } from '@playwright/test';
 import type { AccountSyncSnapshot, SyncedRoute } from '@paddletoday/api-contract';
 import { accountFixture } from './account-fixture';
 test.skip(process.env.PADDLETODAY_TEST_AUTH !== '1', 'Requires the isolated local Firebase fixture.');
-const cloudRoute: SyncedRoute = { slug: 'rice-creek-peltier-to-long-lake', name: 'Rice Creek', reach: 'Peltier to Long Lake', savedAt: '2026-09-29T12:00:00Z', notes: 'From mobile' };
+const cloudRoute: SyncedRoute = { slug: 'rice-creek-peltier-to-long-lake', name: 'Rice Creek', reach: 'Peltier to Long Lake', savedAt: '2026-09-29T12:00:00Z', notes: 'From mobile',
+  landings: { putin: 'baldwin-lake', takeout: 'lexington-avenue' } };
 async function fixture(page: Page, guest = false) {
   await accountFixture(page);
   const snapshot: AccountSyncSnapshot = { version: 1, epoch: 1, revision: 1, updatedAt: '2026-09-29T12:00:00Z', routes: [cloudRoute], drafts: [], receipts: [], entityRevisions: { routes: { [cloudRoute.slug]: 1 }, drafts: {} } };
@@ -35,6 +36,8 @@ test('mobile saves load, web notes sync, and Saved can start a plan', async ({ p
   await page.locator('[data-favorite-notes]').click(); await page.getByLabel('Your note', { exact: true }).fill('From web');
   await page.getByRole('button', { name: 'Save note', exact: true }).click();
   await expect.poll(() => server.get().routes[0].notes).toBe('From web');
+  expect(server.get().routes[0].landings).toEqual(cloudRoute.landings);
+  await expect(page.locator('[data-field="favorite-link"]')).toHaveAttribute('href', /putin=baldwin-lake&takeout=lexington-avenue/);
   await page.reload(); await expect(page.locator('[data-field=favorite-notes-text]')).toHaveText('From web');
   server.phoneNote('Updated on phone'); await page.getByRole('button', { name: 'Sync now' }).click();
   await expect(page.locator('[data-field=favorite-notes-text]')).toHaveText('Updated on phone');

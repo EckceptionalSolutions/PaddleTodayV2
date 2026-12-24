@@ -21,6 +21,7 @@ export function RiverCard({
   onPressIn,
   segmentLabel,
   segmentEndpointLabel,
+  showFullRouteEstimates = true,
   routeCount = 1,
 }: {
   river: RiverSummaryApiItem;
@@ -33,12 +34,14 @@ export function RiverCard({
   onPressIn?: () => void;
   segmentLabel?: string;
   segmentEndpointLabel?: string;
+  showFullRouteEstimates?: boolean;
   routeCount?: number;
 }) {
   const styles = useThemedStyles(createStyles);
   const decision = routeDecisionPresentation(river);
   const facts = routeFactItems(river.river, {
-    includePaddleTime: true,
+    includeDistance: showFullRouteEstimates,
+    includePaddleTime: showFullRouteEstimates,
     includeNoCamping: true,
   }).filter((fact) => fact !== river.summary.gaugeNow);
   const showDataWarning = river.liveData.overall !== 'live';

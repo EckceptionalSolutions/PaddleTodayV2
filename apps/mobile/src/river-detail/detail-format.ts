@@ -1,4 +1,5 @@
 import type { routeSelectionFacts } from '@paddletoday/api-contract';
+import { compactPaddleTime } from '../lib/route-facts';
 import { ratingColors } from '../components/rating-pill';
 import { type AppColors } from '../theme/tokens';
 
@@ -8,6 +9,11 @@ export function selectionLabels({ distanceMiles, minutes, timeLabel }: ReturnTyp
     // Without a bounded segment estimate, timeLabel may describe the full route.
     paddleTime: minutes && timeLabel ? timeLabel : 'Time unknown',
   };
+}
+
+export function selectedSegmentLine(facts: ReturnType<typeof routeSelectionFacts>) {
+  const { distanceLabel, paddleTime } = selectionLabels(facts);
+  return `Selected segment · ${facts.distanceMiles ? distanceLabel : 'Distance unknown'} · ${compactPaddleTime(paddleTime)}`;
 }
 
 export function ratingBackground(rating: string, colors: AppColors) {
