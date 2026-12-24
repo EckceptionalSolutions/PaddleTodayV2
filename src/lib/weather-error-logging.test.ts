@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { NwsCooldownError } from './nws-request-gate';
 import { createWeatherErrorReporter } from './weather-error-logging';
 
 afterEach(() => { vi.useRealTimers(); });
@@ -62,6 +63,15 @@ describe('weather error log bounds', () => {
     expect(write).toHaveBeenCalledTimes(4);
     expect(write.mock.calls[3][0]).toContain('"timeout":1');
     expect(write.mock.calls[3][0]).toContain('"other-error":1');
+  });
+
+  it('distinguishes queued NWS deferrals from failed upstream calls', () => {
+    const write = vi.fn();
+    const reporter = createWeatherErrorReporter({ write });
+    reporter.report('nws-fetch', '44,-90', new NwsCooldownError());
+    reporter.report('nws-fetch', '44,-90', new Error('HTTP 403'));
+    reporter.flush();
+    expect(write.mock.calls[1][0]).toContain('"nws-cooldown":1,"http-403":1');
   });
 
   it('bounds the reason vocabulary even when every HTTP status is observed', () => {

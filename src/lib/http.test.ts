@@ -179,3 +179,28 @@ describe('fetchJson', () => {
     });
   });
 });
+
+it('keeps the worker inside Retry-After and defers waits beyond the remaining budget', async () => {
+  vi.useFakeTimers({ now: 0 });
+  vi.stubEnv('USGS_SCORING_WORK', 'scheduled');
+  resetUpstreamTelemetryForTests();
+  try {
+    const refused = () => new Response(null, { status: 429, headers: { 'Retry-After': '75' } });
+    const request = vi.fn().mockResolvedValueOnce(refused()).mockResolvedValueOnce(Response.json({ ok: true }))
+      .mockResolvedValueOnce(refused());
+    vi.stubGlobal('fetch', request);
+    const url = 'https://api.weather.gov/points/1,2';
+    const first = fetchJson(url);
+    await vi.advanceTimersByTimeAsync(74_999);
+    expect(request).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(first).resolves.toEqual({ ok: true });
+    const second = expect(fetchJson(url)).rejects.toThrow('provider cooldown');
+    await vi.advanceTimersByTimeAsync(1_000);
+    await second;
+    expect(request).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.unstubAllEnvs();
+    vi.useRealTimers();
+  }
+});
