@@ -1,8 +1,11 @@
+import { NwsCooldownError } from './nws-request-gate';
+
 type WeatherFailure = 'nws-fetch' | 'noaa-precip' | 'noaa-precip-partial' | 'nws-grid' | 'unavailable';
 type FailureCounts = { count: number; reasons: Record<string, number> };
 const WINDOW_MS = 60_000;
 
 function reason(error: unknown): string {
+  if (error instanceof NwsCooldownError) return 'nws-cooldown';
   const message = error instanceof Error ? error.message : '';
   const status = /\bHTTP ([1-5]\d{2})\b/.exec(message)?.[1];
   if (status) return ['403', '404', '429', '500', '502', '503', '504'].includes(status)

@@ -4,8 +4,16 @@ import { retryAfterMs } from './retry-after';
 const START_INTERVAL_MS = 100;
 const SHORT_COOLDOWN_MS = 5_000;
 const MAX_QUEUE_COOLDOWN_MS = 30_000;
+const SCHEDULED_LONG_WAIT_MS = 90_000;
+
+export class NwsCooldownError extends Error {
+  constructor() { super('NWS requests deferred during provider cooldown'); }
+}
 
 export function createNwsRequestGate() {
+  // Only the one-shot Azure worker sets this marker. Its queue can wait out
+  // a minute-long refusal once without delaying interactive API calls.
+  let longWaitRemaining = process.env.USGS_SCORING_WORK === 'scheduled' ? SCHEDULED_LONG_WAIT_MS : 0;
   let nextStart = 0;
   let cooldownUntil = 0;
   let refusedWaves = 0;
@@ -22,7 +30,10 @@ export function createNwsRequestGate() {
           return;
         }
         if (cooldownUntil - now > MAX_QUEUE_COOLDOWN_MS) {
-          throw new Error('NWS requests deferred during provider cooldown');
+          if (wait > longWaitRemaining) throw new NwsCooldownError();
+          // Only the head of the queue sleeps. Charge the whole worker once.
+          longWaitRemaining -= wait;
+          console.warn(`[snapshots] NWS cooldown waitMs=${wait} remainingLongWaitMs=${longWaitRemaining}`);
         }
         await new Promise(resolve => setTimeout(resolve, wait));
       }
@@ -39,8 +50,7 @@ export function createNwsRequestGate() {
 
     const now = Date.now();
     if (startedAt >= cooldownUntil) refusedWaves++;
-    // Fail promptly during a persistent refusal so a capture can preserve the
-    // prior publication. Always honor a longer cooldown supplied by NWS.
+    // Always honor a longer cooldown supplied by NWS.
     const delay = refusedWaves >= 3 ? 60_000 : SHORT_COOLDOWN_MS;
     cooldownUntil = Math.max(cooldownUntil, now + delay, now + (retryAfterMs(response.headers.get('retry-after'), now) ?? 0));
   }
