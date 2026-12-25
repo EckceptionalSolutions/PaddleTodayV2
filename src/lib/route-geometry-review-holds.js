@@ -1,3 +1,4 @@
+import { pascagoulaBridgeHolds } from '../data/routes/pascagoula-holds.js';
 import { schroonHolds } from '../data/routes/schroon-holds.js';
 import { roughCreekHolds } from '../data/routes/rough-creek-holds.js';
 import { bruneauHolds } from '../data/routes/bruneau-holds.js';
@@ -8,6 +9,7 @@ export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 export const routeGeometryReviewHolds = new Map([
   ['mississippi-river-lum-park-kiwanis', 'Do not follow the old GPX or route line. It misses the mandatory river-right portage around Potlatch Dam. Discard saved copies. Confirm the signed landing, carry and relaunch before leaving Lum Park.'],
   ['west-fork-trinity-river-panther-island-handley-ederville', 'Do not follow the old route line or GPX. It omits mandatory dam portages between Panther Island and Handley. Check the Trinity Coalition map before launch.'],
+  ...Object.entries(pascagoulaBridgeHolds),
   ...Object.entries(schroonHolds),
   ...Object.entries(roughCreekHolds),
   ...Object.entries(bruneauHolds),
@@ -35,7 +37,20 @@ export function isRouteGeometryHeld(routeId) {
 }
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
-const replacedRouteLines = new Set(['allagash-river-churchill-dam-umsaskis', 'saco-river-route-160-brownfield', 'potomac-river-shepherdstown-dargan', 'main-salmon-corn-creek-vinegar-carey', 'black-river-hawkinsville-norton-road']);
+const replacedRouteLines = new Set([
+  'allagash-river-churchill-dam-umsaskis',
+  'saco-river-route-160-brownfield',
+  'potomac-river-shepherdstown-dargan',
+  'main-salmon-corn-creek-vinegar-carey',
+  'black-river-hawkinsville-norton-road',
+  'kent-island-thompson-warehouse-creek-trail',
+  'pascagoula-river-merrill-game-management',
+  'pascagoula-river-merrill-big-creek',
+  'pascagoula-river-merrill-wilkerson-ferry',
+  'pascagoula-river-game-management-big-creek',
+  'pascagoula-river-game-management-wilkerson-ferry',
+  'pascagoula-river-big-creek-wilkerson-ferry',
+]);
 
 export function acceptsRouteGeometry(routeId, feature) {
   return !isRouteGeometryHeld(routeId) && (!replacedRouteLines.has(routeId) || Boolean(feature?.properties?.fullRouteReviewedOn));

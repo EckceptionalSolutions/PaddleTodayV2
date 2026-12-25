@@ -1,14 +1,24 @@
 import { westForkSlug, westForkGpxPaths } from '../data/routes/bruneau-holds.js';
 import { riverbank, southHoricon, schroonHolds, schroonGpxPaths } from '../data/routes/schroon-holds.js';
+import { pascagoulaBridgeHolds, pascagoulaBridgeNotice } from '../data/routes/pascagoula-holds.js';
 import { refreshLegacyGpx } from './legacy-gpx-cache';
 
 export function showWithdrawnTrip() {
   const path = location.pathname.replace(/\/$/, '');
-  const slug = [westForkSlug, southHoricon, riverbank].find(id => path === '/rivers/' + id);
+  const slug = [westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
   if (!slug) return;
   const title = document.querySelector('#not-found-title');
   const message = document.querySelector('[data-missing-description]');
   if (!title || !message) return;
+  if (Object.hasOwn(pascagoulaBridgeHolds, slug)) {
+    title.textContent = 'Pascagoula River trip withdrawn';
+    document.title = title.textContent + ' | Paddle Today';
+    message.textContent = pascagoulaBridgeNotice;
+    const path = '/api/rivers/' + slug + '/trip.gpx';
+    const pair = new URLSearchParams({ putin: slug + '-put-in', takeout: slug + '-take-out' });
+    void refreshLegacyGpx([path, path + '?' + pair], message, 'withdrawn');
+    return;
+  }
   const bruneau = slug === westForkSlug;
   const heading = bruneau ? 'West Fork Bruneau trip withdrawn' : 'Schroon River trip withdrawn';
   document.title = heading + ' | Paddle Today';
