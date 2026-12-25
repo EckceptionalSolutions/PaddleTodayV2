@@ -70,7 +70,7 @@ function scoreObservedConditions(args: Parameters<typeof scoreRiverCondition>[0]
         ? 'The last compatible gauge reading is stale. Wait for a current reading.'
         : authority.state === 'invalid'
           ? 'The gauge source, time or value could not be verified.'
-          : 'The available measurement has no matching threshold profile for this route.';
+          : source?.contextNote ?? 'The available measurement has no matching threshold profile for this route.';
       if (source && age >= -300000 && age < 86400000 && Number.isFinite(gauge.current)) {
         result.gaugeContext = {
           reason: authority.state, sourceId: gauge.sourceId, provider: source.provider,
@@ -80,7 +80,11 @@ function scoreObservedConditions(args: Parameters<typeof scoreRiverCondition>[0]
       }
       result.readiness.reason = reason;
       result.explanation = [reason, result.winter?.reason].filter(Boolean).join(' ');
-      result.liveData.gauge.detail = reason;
+      const context = result.gaugeContext;
+      result.liveData.gauge.detail = context && source?.contextNote && context.reason === 'incompatible'
+        ? reason + ' For reference only, ' + formatGauge(context.current, context.unit) + ' ' + context.unit +
+          ' recorded at ' + new Date(context.observedAt).toISOString().slice(0, 16).replace('T', ' ') + ' UTC.'
+        : reason;
       result.liveData.summary = reason;
       for (const factor of result.factors) {
         if (factor.id === 'gauge' || factor.id === 'live-data') factor.detail = reason;

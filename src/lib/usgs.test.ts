@@ -1,4 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nevadaColoradoBlackCanyonRoutes } from '../data/routes/nevada-colorado-black-canyon';
+import { fetchGaugeReadingWithFallback } from './rivers';
+import { scoreRiverCondition } from './scoring';
 import { forgetCache } from './server-cache';
 import type { RiverGaugeSource } from './types';
 import { fetchStageHistory, fetchFlowHistory, fetchUsgsGaugeReading, fetchUsgsWinterEvidence, prepareSnapshotGauges } from './usgs';
@@ -33,6 +36,28 @@ describe('USGS scoring observations', () => {
     vi.unstubAllEnvs();
   });
 
+  it('keeps the Hoover Dam stage as context on all six routes using a single site read', async () => {
+    const siteId = '09421500';
+    const stage = point('00065', 0, 42.87, { monitoring_location_id: 'USGS-' + siteId });
+    const fetch = vi.fn().mockResolvedValueOnce(page([stage]));
+    vi.stubGlobal('fetch', fetch);
+    forgetCache(siteId);
+    try {
+      for (const river of nevadaColoradoBlackCanyonRoutes) {
+        const gauge = await fetchGaugeReadingWithFallback(river);
+        const result = scoreRiverCondition({ river, gauge, weather: null, now });
+        expect(result.gaugeContext).toMatchObject({ siteId, current: 42.87, unit: 'ft', reason: 'incompatible' });
+        expect(result.gauge).toBeNull();
+        expect(result.readiness.status).toBe('withheld');
+        expect(result.readiness.reason).toContain('Hoover Dam');
+        expect(result.liveData.gauge.detail).toContain('42.87 ft recorded at 2026-11-30 15:00 UTC');
+        expect(result.outlooks.every(o => o.availability === 'withheld')).toBe(true);
+      }
+      expect(fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      forgetCache(siteId);
+    }
+  });
   it.each(['08041500', '08159200', '07066000', '05385000', '05407468', '08076700', '08076000'])('keeps independent stage time at %s and rejects conflicts', async (siteId) => {
     const sample = (code: string, age: number, value: number, props = {}) =>
       point(code, age, value, { monitoring_location_id: 'USGS-' + siteId, ...props });

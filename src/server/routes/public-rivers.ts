@@ -210,11 +210,13 @@ export async function handleRiverDetail(
     });
   }
 
-  // A withheld Colorado DWR report can be ice-flagged. Let the next scheduled
-  // refresh check it again instead of blocking each detail request on live scoring.
-  const waitForDwrRefresh = publicRiver.gaugeSource.provider === 'co_dwr' &&
-    snapshot?.result.liveData.gauge.state === 'unavailable';
-  if (snapshot && (snapshotOnly || snapshot.snapshotStatus === 'stale' || waitForDwrRefresh ||
+  // Retrying an ice-flagged Lobatos reading or Hoover's stage-only feed on
+  // every page load stalls the response. The worker rechecks discharge each run.
+  const source = publicRiver.gaugeSource;
+  const waitForGaugeRefresh = snapshot?.result.liveData.gauge.state === 'unavailable' &&
+    (source.provider === 'co_dwr' ||
+      (source.provider === 'usgs' && source.siteId === '09421500' && source.metric === 'discharge_cfs'));
+  if (snapshot && (snapshotOnly || snapshot.snapshotStatus === 'stale' || waitForGaugeRefresh ||
       snapshot.result.liveData.overall !== 'offline')) {
     return sendJson(response, 200, {
       requestId,

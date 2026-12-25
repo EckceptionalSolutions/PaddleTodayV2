@@ -91,6 +91,8 @@ export interface SourceLink {
 export interface RiverGaugeSource {
   /** Explicitly reviewed alternate name for the identical instrument series. */
   sameSeriesAs?: string;
+  /** Explain why a display-only alternate cannot be scored. */
+  contextNote?: string;
   datum?: string;
   id: string;
   provider: GaugeProvider;
