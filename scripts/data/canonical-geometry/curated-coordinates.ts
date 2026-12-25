@@ -1348,13 +1348,6 @@ export const officialCuratedRouteCoordinates: Record<string, Coordinate[]> = {
     [-76.341, 38.887],
     [-76.3362, 38.88075],
   ],
-  'kent-island-thompson-warehouse-creek-trail': [
-    [-76.31198, 38.96698],
-    [-76.31, 38.961],
-    [-76.318, 38.956],
-    [-76.327, 38.953],
-    [-76.3362, 38.95678],
-  ],
   'kent-island-kent-narrows-jackson-creek-trail': [
     [-76.24898, 38.97162],
     [-76.243, 38.973],

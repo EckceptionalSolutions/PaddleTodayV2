@@ -980,8 +980,6 @@ const pascagoulaConsolidatedRouteSlugs = [
   'pascagoula-river-game-management-wilkerson-ferry',
   'pascagoula-river-merrill-big-creek',
   'pascagoula-river-merrill-wilkerson-ferry',
-  'pascagoula-river-merrill-hwy26',
-  'pascagoula-river-hwy26-wilkerson-ferry',
 ] as const;
 
 const kennebecConsolidatedRouteSlugs = [

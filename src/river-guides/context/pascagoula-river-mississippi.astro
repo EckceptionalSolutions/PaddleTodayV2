@@ -1,5 +1,6 @@
 ---
 import GuidePanel from '../GuidePanel.astro';
+import { pascagoulaBridgeNotice } from '../../data/routes/pascagoula-holds.js';
 import { routePageHref as routeSlugHref } from '../../data/route-page-consolidations';
 ---
 <GuidePanel
@@ -10,14 +11,14 @@ import { routePageHref as routeSlugHref } from '../../data/route-page-consolidat
   note="The Mississippi Gulf Coast National Heritage Area and City of Pascagoula distinguish the upper George County and lower Jackson County blueways. Confirm current ramps, permits, and conditions before launch."
 >
   <p>
-    The George County blueway is nearly 23 miles from Merrill to East or West Wilkerson Ferry. Its strong main-river current is intended for intermediate or experienced paddlers. The lower Jackson County blueway is a separate route area with multiple access points, including shorter trips; do not treat every mapped access pair as an official blueway endpoint.
+    The Heritage Area describes a nearly 23-mile blueway from Merrill to East or West Wilkerson Ferry. The mapped channel from Merrill Boat Ramp to the west ramp measures about 19.5 miles. Allow extra time for changing channels and strong current. This reach suits intermediate or experienced paddlers.
   </p>
 
   <div class="river-hub-context__grid">
     <article class="river-hub-context__item">
       <h3>George County: Merrill to Wilkerson Ferry</h3>
       <p>The Heritage Area names Merrill and East or West Wilkerson Ferry as the blueway endpoints and says WMA visitors need a user permit and daily-use permit card. Shorter access-pair pages need their own parking, road, water-entry, and permit checks.</p>
-      <a href={routeSlugHref('pascagoula-river-merrill-wilkerson-ferry')}>See the full 23-mile George County route</a>
+      <a href={routeSlugHref('pascagoula-river-merrill-wilkerson-ferry')}>See Merrill Boat Ramp to West Wilkerson Ferry</a>
     </article>
     <article class="river-hub-context__item">
       <h3>Jackson County: choose a shorter reach</h3>
@@ -25,9 +26,8 @@ import { routePageHref as routeSlugHref } from '../../data/route-page-consolidat
       <a href="/rivers/pascagoula-river-hwy63-river-park/">See Highway 63 to River Park</a>
     </article>
     <article class="river-hub-context__item">
-      <h3>Highway 26 to River Park: multi-day trip requiring further planning</h3>
-      <p>This 55-mile catalog route is a research candidate for a staged multi-day trip, not a single-day float. Confirm every intermediate legal access, WMA permit, overnight site, shuttle, weather window, and lower-river tide or wind exposure before planning it.</p>
-      <a href="/rivers/pascagoula-river-hwy26-river-park/">Review the 55-mile route plan and caveats</a>
+      <h3>Highway 26 trips withdrawn</h3>
+      <p>{pascagoulaBridgeNotice}</p>
     </article>
   </div>
 
