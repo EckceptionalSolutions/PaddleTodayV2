@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-22T13:58:38.816Z",
+  "generatedAt": "2026-12-25T03:18:23.984Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
     "entryCount": 4132,
@@ -132599,28 +132599,28 @@
         "potomac-dargan-bend"
       ],
       "storedAccessCoordinate": {
-        "latitude": 39.364598,
-        "longitude": -77.742416
+        "latitude": 39.3638716,
+        "longitude": -77.7408079
       },
       "accessCoordinate": {
-        "latitude": 39.364598,
-        "longitude": -77.742416
+        "latitude": 39.3638716,
+        "longitude": -77.7408079
       },
       "accessCoordinateSource": "md_middle_potomac_access",
       "authoritativeAccess": {
         "provider": "md_middle_potomac_access",
         "featureId": "potomac-dargan-bend",
-        "name": "Dargan Bend",
+        "name": "Dargan Bend Boat Ramp",
         "officialName": "Dargan Bend Boat Ramp",
         "aliases": [
           "Dargan Bend",
           "C&O mile 64.9"
         ],
-        "latitude": 39.364598,
-        "longitude": -77.742416,
+        "latitude": 39.3638716,
+        "longitude": -77.7408079,
         "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 0.07233460103421095,
-        "sourceUrl": "https://www.canaltrust.org/plan/highlights-and-amenities/boat-ramps-co-canal/",
+        "distanceFromMatchedRiverPointFeet": 127.73149360970037,
+        "sourceUrl": "https://www.canaltrust.org/pyv/dargan-bend-boat-ramp/",
         "coordinateRole": "authoritative-access-anchor",
         "sourceType": "official-nps-and-c-and-o-canal-trust-ramp-pages",
         "sourceDocumentDate": null,
@@ -132629,24 +132629,25 @@
         "waterbody": "Potomac River",
         "riverMile": 64.9,
         "uncertaintyFeet": 300,
-        "onNhdWaterbody": false,
-        "coordinateText": "NPS current conditions and Maryland DNR public-water-access record identify Dargan Bend as an open public ramp; American Whitewater supplies the route endpoint coordinate. Confirm Back Road, parking, waterline, and current park access.",
-        "distanceFromStoredFeet": 0
+        "onNhdWaterbody": true,
+        "coordinateText": "C&O Canal Trust Dargan Bend Boat Ramp coordinates (https://www.canaltrust.org/pyv/dargan-bend-boat-ramp/) locate the Maryland shore landing at NPS canal mile 64.9. Confirm Back Road, parking, waterline and current park access.",
+        "distanceFromStoredFeet": 0,
+        "parkingToAccessFeet": null
       },
       "authoritativeFacilityAnchor": {
         "provider": "md_middle_potomac_access",
         "featureId": "potomac-dargan-bend",
-        "name": "Dargan Bend",
+        "name": "Dargan Bend Boat Ramp",
         "officialName": "Dargan Bend Boat Ramp",
         "aliases": [
           "Dargan Bend",
           "C&O mile 64.9"
         ],
-        "latitude": 39.364598,
-        "longitude": -77.742416,
+        "latitude": 39.3638716,
+        "longitude": -77.7408079,
         "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 0.07233460103421095,
-        "sourceUrl": "https://www.canaltrust.org/plan/highlights-and-amenities/boat-ramps-co-canal/",
+        "distanceFromMatchedRiverPointFeet": 127.73149360970037,
+        "sourceUrl": "https://www.canaltrust.org/pyv/dargan-bend-boat-ramp/",
         "coordinateRole": "authoritative-access-anchor",
         "sourceType": "official-nps-and-c-and-o-canal-trust-ramp-pages",
         "sourceDocumentDate": null,
@@ -132655,9 +132656,10 @@
         "waterbody": "Potomac River",
         "riverMile": 64.9,
         "uncertaintyFeet": 300,
-        "onNhdWaterbody": false,
-        "coordinateText": "NPS current conditions and Maryland DNR public-water-access record identify Dargan Bend as an open public ramp; American Whitewater supplies the route endpoint coordinate. Confirm Back Road, parking, waterline, and current park access.",
-        "distanceFromStoredFeet": 0
+        "onNhdWaterbody": true,
+        "coordinateText": "C&O Canal Trust Dargan Bend Boat Ramp coordinates (https://www.canaltrust.org/pyv/dargan-bend-boat-ramp/) locate the Maryland shore landing at NPS canal mile 64.9. Confirm Back Road, parking, waterline and current park access.",
+        "distanceFromStoredFeet": 0,
+        "parkingToAccessFeet": null
       },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
@@ -132675,10 +132677,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "39.36460,-77.74242",
+          "key": "39.36387,-77.74081",
           "coordinate": {
-            "latitude": 39.364598,
-            "longitude": -77.742416
+            "latitude": 39.3638716,
+            "longitude": -77.7408079
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -132695,10 +132697,10 @@
           "endpoint": "accessPoint",
           "sourceId": "potomac-dargan-bend",
           "name": "Dargan Bend Boat Ramp",
-          "latitude": 39.364598,
-          "longitude": -77.742416,
+          "latitude": 39.3638716,
+          "longitude": -77.7408079,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 0.07233460103421095,
+          "distanceFeetToMatchedRiver": 127.73149360970037,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": "authoritative-access-anchor"
         },
@@ -132709,10 +132711,10 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Dargan Bend Boat Ramp",
-          "latitude": 39.364598,
-          "longitude": -77.742416,
+          "latitude": 39.3638716,
+          "longitude": -77.7408079,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 0.07233460103421095,
+          "distanceFeetToMatchedRiver": 127.73149360970037,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": "authoritative-access-anchor"
         }

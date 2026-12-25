@@ -7,6 +7,7 @@ import { resolve, sep } from 'node:path';
 // Intercepting Playwright routes disables Chromium's HTTP cache. Serve the built
 // site over loopback so a direct download can reuse a pre-correction response.
 for (const [slug, putin, takeout] of [
+  ['potomac-river-shepherdstown-dargan', 'potomac-shepherdstown-princess', 'potomac-dargan-bend'],
   ['bois-brule-river-stones-winneboujou', "Stone's Bridge Landing:46.43415:-91.67486", 'Winneboujou Landing:46.5133:-91.6022'],
   ['bois-brule-river-winneboujou-bois-brule', 'winneboujou-landing-bois-brule', 'bois-brule-landing-campground'],
 ]) {

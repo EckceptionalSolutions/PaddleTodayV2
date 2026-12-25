@@ -51,7 +51,7 @@ import { isRouteGeometryHeld, routeGeometryReviewHolds } from '../lib/route-geom
 import { refreshLegacyGpx } from './legacy-gpx-cache';
 import { getBrowserApiClient } from './browser-api-client.js';
 import { createSubmissionCooldown } from './submission-cooldown.js';
-import { refreshWinneboujouGpx } from './winneboujou-gpx';
+import { refreshCorrectedGpx } from './corrected-gpx';
 import { bindRouteTripPlan } from './route-trip-plan.js';
 import { buildRoutePlannerHref } from '../lib/route-segments.ts';
 import { accessDirectionsHref } from '../lib/trip-actions';
@@ -70,7 +70,7 @@ if (!slug) {
 }
 
 // A guest link can disable the planner without invalidating the cache warning.
-void refreshWinneboujouGpx(slug);
+void refreshCorrectedGpx(slug);
 const gpxHold = root.querySelector('[data-gpx-hold]');
 if (gpxHold && isRouteGeometryHeld(slug)) {
   // Use only the published default pair, never guest link parameters.
