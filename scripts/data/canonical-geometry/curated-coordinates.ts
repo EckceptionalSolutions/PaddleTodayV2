@@ -1725,15 +1725,6 @@ export const officialCuratedRouteCoordinates: Record<string, Coordinate[]> = {
     [-75.2698, 43.4924],
     [-75.275917, 43.494091],
   ],
-  'black-river-hawkinsville-norton-road': [
-    [-75.2752, 43.4944],
-    [-75.2806, 43.5008],
-    [-75.2869, 43.5071],
-    [-75.2938, 43.5135],
-    [-75.3001, 43.5204],
-    [-75.3048, 43.5268],
-    [-75.3084, 43.5322],
-  ],
   'raquette-river-piercefield-parmenter': [
     [-74.571098, 44.2341],
     [-74.582, 44.2365],
