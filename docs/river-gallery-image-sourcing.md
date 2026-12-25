@@ -1,8 +1,18 @@
 # River Gallery Image Sourcing
 
-Last reviewed: 2026-09-16
+Last reviewed: 2026-12-25
 
 This document tracks image leads for the river gallery with a rights-first workflow.
+
+## December 2026 route review
+
+[Reviewed photo assignments](../src/data/reviewed-route-photos.json) records the approved local path, credit, source and license for each image. The review covers 915 trips using 349 new WebP files and 33 existing assets. The original 930 assigned routes keep their galleries.
+
+- `routes` identifies a verified part of the trip, including a shared launch or takeout. These 323 assignments include 38 previously displayed images confirmed on the route and five matches from the embedded trip cards.
+- `riverFallbacks` identifies 592 trips where the same river is visible but the particular stretch is unconfirmed or outside the trip. A source can appear in both groups for different trips. For example, the Bastrop pedestrian bridge is on the trip leaving Fisherman's Park, just beyond the preceding trip's takeout.
+- Archived USGS and National Weather Service views retain their station context. Treat these and historical photographs as illustrations only. The resized WebP copies keep the original licenses. Preserve the linked credit and terms when displaying them.
+
+The review leaves 110 trips without a verified route or river selection. Continue to check the precise waterway, branch and image rights before replacing their broader context. Run `npx vitest run src/data/reviewed-route-photos.test.ts` after changes to verify the files, credits and trip assignments.
 
 ## Working rules
 

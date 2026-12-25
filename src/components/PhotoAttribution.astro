@@ -1,0 +1,16 @@
+---
+import type { RouteGalleryPhoto } from '../data/route-gallery-types';
+
+interface Props {
+  photo: RouteGalleryPhoto;
+}
+
+const { attribution, takenLabel } = Astro.props.photo;
+---
+{attribution && (
+  <span class="muted">
+    <a href={attribution.sourceUrl} title={attribution.sourceTitle} target="_blank" rel="noopener noreferrer">Original photo</a>
+    {' · '}<a href={attribution.licenseUrl} target="_blank" rel="noopener noreferrer">{takenLabel}</a>
+    {' · '}Resized for display.{takenLabel?.startsWith('CC BY-SA') && ' Same license applies.'}
+  </span>
+)}

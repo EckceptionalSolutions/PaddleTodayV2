@@ -57,7 +57,8 @@ describe('route-specific gallery assignments', () => {
 
   it('uses card-safe river sources for the audited Black Creek, Susquehanna, and Big Sioux cards', () => {
     expect(getRoutePreviewPhoto({ slug: 'black-creek-big-creek-old-highway-49', riverId: 'black-creek-mississippi', state: 'Mississippi' })).toMatchObject({
-      src: expect.stringContaining('De%20Soto-Black-Creek-Rvier-man-in-canoe-mississippi.JPG'),
+      src: expect.stringContaining('/gallery/reviewed/black-creek-3658809.webp'),
+      credit: 'National Wild and Scenic Rivers System',
       sourceKind: 'river',
       isPlaceholder: false,
     });

@@ -18,7 +18,10 @@ const pausedBatchRouteIds = [
   'two-lick-creek-waterworks-saylor-park',
 ] as const;
 
-const routesWithVerifiedPhotos = new Set<string>();
+const routesWithVerifiedPhotos = new Set<string>([
+  'brushy-creek-chisholm-trail-red-bud',
+  'colorado-river-fm580-colorado-bend',
+]);
 
 describe('paused route batch metadata', () => {
   it.each(pausedBatchRouteIds)('%s has reviewed safety and explicit camping guidance', (slug) => {
@@ -34,7 +37,11 @@ describe('paused route batch metadata', () => {
 
   it('does not approve gallery photos without a recorded rights decision', () => {
     for (const slug of pausedBatchRouteIds) {
-      expect(getApprovedRoutePhotos(slug).length > 0).toBe(routesWithVerifiedPhotos.has(slug));
+      const photos = getApprovedRoutePhotos(slug);
+      expect(photos.length > 0, slug).toBe(routesWithVerifiedPhotos.has(slug));
+      for (const photo of photos) {
+        expect(photo.attribution?.licenseUrl).toMatch(/^https:\/\/creativecommons\.org\//);
+      }
     }
   });
 

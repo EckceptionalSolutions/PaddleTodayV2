@@ -5,4 +5,9 @@ export interface RouteGalleryPhoto {
   caption: string;
   credit?: string;
   takenLabel?: string;
+  attribution?: {
+    sourceUrl: string;
+    sourceTitle?: string;
+    licenseUrl: string;
+  };
 }

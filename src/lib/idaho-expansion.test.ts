@@ -261,7 +261,8 @@ describe('Idaho statewide paddling expansion', () => {
       expect(route.sourceLinks.length).toBeGreaterThanOrEqual(6);
       const preview = getRoutePreviewPhoto(route);
       expect(preview.isPlaceholder).toBe(false);
-      expect(preview.src).toMatch(/^https?:\/\//);
+      expect(preview.src).toMatch(/^(?:https?:\/\/|\/gallery\/)/);
+      if (preview.src.startsWith('/gallery/')) expect(preview.attribution?.sourceUrl).toMatch(/^https:\/\//);
     }
   });
 

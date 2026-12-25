@@ -7,6 +7,7 @@ import { routeEmbedPlanUrl, routeEmbedBrandUrl } from '../../../lib/route-embed'
 import { kountze, mariscal, stagePolicies, suwanneeLeg, flowPolicy, formatPaddleTimeLabel } from '@paddletoday/api-contract';
 import WeatherIcon from '../../../components/embed/WeatherIcon.astro';
 import BrandLockup from '../../../components/BrandLockup.astro';
+import PhotoAttribution from '../../../components/PhotoAttribution.astro';
 
 export function getStaticPaths() {
   return listRivers().map(river => ({ params: { slug: river.slug }, props: { river } }));
@@ -139,7 +140,9 @@ const photoContext = !('sourceKind' in photo) ? 'Trip area · not current condit
       <details class="embed-photo-credit">
         <summary>About the photo</summary>
         <p>{photoContext}. {photo.caption}.{photo.credit && ` Photo: ${photo.credit}.`}
-          {'sourceKind' in photo ? ` ${photo.takenLabel ?? ''}` : <>
+          {'sourceKind' in photo ? (
+            photo.attribution ? <> <PhotoAttribution photo={photo} /></> : ` ${photo.takenLabel ?? ''}`
+          ) : <>
             {' '}<a href={photo.source} target="_blank" rel="noopener noreferrer">Original photo</a>
             {' · '}<a href={photo.terms} target="_blank" rel="noopener noreferrer">{photo.license}</a>
             {' · '}Resized and cropped for display.{photo.license.startsWith('CC BY-SA') && ' This crop has the same license.'}
