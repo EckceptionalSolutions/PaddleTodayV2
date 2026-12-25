@@ -8,6 +8,7 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['north-branch-raritan-river-burnt-mills-confluence', true],
   ['black-river-hawkinsville-norton-road', true],
   ['main-salmon-corn-creek-vinegar-carey', true],
   ['mississippi-river-lum-park-kiwanis', false],
@@ -143,6 +144,25 @@ it('exports the Potomac bends to the Maryland ramp on old and corrected links', 
     expect(track.at(-1)![0]).toBeCloseTo(ramp.longitude!, 5);
     expect(track.at(-1)![1]).toBeCloseTo(ramp.latitude!, 5);
   }
+});
+
+it('passes Route 202 and ends at Old York Road before the Raritan confluence', async () => {
+  const slug = 'north-branch-raritan-river-burnt-mills-confluence';
+  const river = getRiverBySlug(slug)!;
+  const [start, finish] = routeAccessPoints(river);
+  expect(finish.name).toContain('Old York Road');
+  expect(finish).toMatchObject({ latitude: 40.55653, longitude: -74.68831 });
+  expect(river.safetyProfile?.hazards).toContain('mandatory_takeout');
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const track = gpxSegment(prepareGpxTrace(slug, feature), start, finish)!.coordinates;
+  expect(track.at(-1)![0]).toBeCloseTo(finish.longitude!, 5);
+  expect(track.at(-1)![1]).toBeCloseTo(finish.latitude!, 5);
+  expect(track.some(([x, y]) => Math.abs(x + 74.6782) < 0.001 && Math.abs(y - 40.5697) < 0.001)).toBe(true);
+  expect(Math.min(...track.map(([, y]) => y))).toBeGreaterThan(40.556);
+  expect(canonicalRiverRouteLineFromFeature(feature, [start, finish])!.geometry.coordinates).toEqual(track);
+  const old = { ...feature, properties: { routeId: slug, traceMode: 'network-traced' } };
+  expect(availableGpxSegments(river, old)).toEqual([]);
+  expect(canonicalRiverRouteLineFromFeature(old, [start, finish])).toBeNull();
 });
 
 it('follows the Black River bends below Hawkinsville Dam to the Norton Road bridge', async () => {

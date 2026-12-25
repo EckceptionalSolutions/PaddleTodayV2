@@ -21882,10 +21882,10 @@
       "name": "Raritan Headwaters North Branch Raritan Burnt Mills to confluence access",
       "state": "New Jersey",
       "sourceUrl": "https://www.raritanheadwaters.org/event/raritan-river-sojourn-north-branch-burnt-mills-to-the-confluence/",
-      "sourceType": "official-organized-paddle-and-state-access-anchor",
+      "sourceType": "organized-paddle-and-mapped-canoe-access",
       "sourceDocumentDate": "2022-08-06",
       "coordinateRole": "authoritative-access-anchor",
-      "method": "Raritan Headwaters documents the public seven-mile kayak/canoe paddle from Burnt Mills Road to the North/South Branch confluence; NJDEP current access material identifies North Branch Park, and NJDEP Water Quality Portal records provide the named Burnt Mills and confluence-area river coordinates. Preserve registration, current manager permission, parking, carry, wetted-edge, landing, and no-Route-202-shoulder controls.",
+      "method": "Raritan Headwaters documents the seven-mile trip. NJDEP locates the Burnt Mills crossing. Raritan River Access Points, page 6, places the exit south of Old York Road on the west bank above the confluence. The canoe access coordinates match that bank. Verify landing conditions and organizer or manager permission before launch.",
       "controls": [
         {
           "featureId": "north-branch-raritan-burnt-mills",
@@ -21898,12 +21898,12 @@
         },
         {
           "featureId": "north-branch-raritan-confluence",
-          "name": "North Branch Park / confluence-area public access",
+          "name": "Old York Road canoe access, Branchburg",
           "waterbody": "North Branch Raritan River",
-          "latitude": 40.56972,
-          "longitude": -74.6782,
+          "latitude": 40.55653,
+          "longitude": -74.68831,
           "uncertaintyFeet": 260,
-          "coordinateText": "Raritan Headwaters identifies the North/South Branch confluence as the organized paddle finish. NJDEP current access material identifies North Branch Park, and NJDEP monitoring record NJDEP_BFBM-01400000 names the North Branch near Raritan in the confluence area. Confirm the current legal landing, parking, carry, waterline, and park rules; do not use Route 202 shoulders."
+          "coordinateText": "Use the canoe access location from https://guidedfloats.com/water/nj/raritan-river/ checked against https://nynjbaykeeper.org/wp-content/uploads/2019/01/raritanriveraccess.pdf#page=6 and the USGS North Branch channel. This landing is downstream of Route 202 and upstream of the confluence and Headgates Dam. Confirm the exit from shore."
         }
       ]
     },
