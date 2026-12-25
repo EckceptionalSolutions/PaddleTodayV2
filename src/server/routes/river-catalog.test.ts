@@ -107,21 +107,22 @@ it('includes the public sibling count in a stored detail response', async () => 
   }
 });
 
-it('serves the fresh withheld Lobatos snapshot without stalling for another live score', async () => {
-  const river = listScoredRivers().find(r => r.slug === 'rio-grande-ute-mountain')!;
-  const result = serializeDetailResult(scoreRiverCondition({ river, gauge: null, weather: null }));
-  try {
-    vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockResolvedValue({
-      result, generatedAt: result.generatedAt, snapshotStatus: 'fresh', snapshotAgeSeconds: 30,
-    });
-    const live = vi.spyOn(rivers, 'getRiverScore').mockRejectedValue(new Error('unexpected retry'));
-    const response = { writeHead: vi.fn(), end: vi.fn() };
-    await handleRiverDetail(response as unknown as ServerResponse, 'ice-affected', true, river.slug);
-    expect(live).not.toHaveBeenCalled();
-    expect(JSON.parse(response.end.mock.calls[0][0].toString())).toMatchObject({
-      snapshotAgeSeconds: 30, result: { liveData: { gauge: { state: 'unavailable' } }, readiness: { status: 'withheld' } },
-    });
-  } finally {
-    vi.restoreAllMocks();
-  }
-});
+it.each(['rio-grande-ute-mountain', 'colorado-river-hoover-dam-cottonwood-cove'])(
+  'serves the fresh withheld snapshot without retrying a known gauge gap for %s', async slug => {
+    const river = listScoredRivers().find(r => r.slug === slug)!;
+    const result = serializeDetailResult(scoreRiverCondition({ river, gauge: null, weather: null }));
+    try {
+      vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockResolvedValue({
+        result, generatedAt: result.generatedAt, snapshotStatus: 'fresh', snapshotAgeSeconds: 30,
+      });
+      const live = vi.spyOn(rivers, 'getRiverScore').mockRejectedValue(new Error('unexpected retry'));
+      const response = { writeHead: vi.fn(), end: vi.fn() };
+      await handleRiverDetail(response as unknown as ServerResponse, 'gauge-gap', true, river.slug);
+      expect(live).not.toHaveBeenCalled();
+      expect(JSON.parse(response.end.mock.calls[0][0].toString())).toMatchObject({
+        snapshotAgeSeconds: 30, result: { liveData: { gauge: { state: 'unavailable' } }, readiness: { status: 'withheld' } },
+      });
+    } finally {
+      vi.restoreAllMocks();
+    }
+  });
