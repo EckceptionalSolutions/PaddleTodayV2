@@ -470,7 +470,9 @@ it('checks Wilbarger discharge and independent Bastrop stage, leaving adjacent t
 
 const withStages = listScoredRivers().filter(trip => reviewedStages(trip.slug).length);
 it('keeps separate flood, guide and stage stops tied to reviewed routes', () => {
-  expect(bounded.filter(r => r.profile.upperLimitSource === 'flood-stage')).toHaveLength(26);
+  // Retain the Riverbank flood rule for audit, but exclude the withdrawn launch from public scoring.
+  expect(listScoredRivers().some(r => r.slug === 'schroon-river-starbuckville-riverbank')).toBe(false);
+  expect(bounded.filter(r => r.profile.upperLimitSource === 'flood-stage')).toHaveLength(25);
   expect(bounded.filter(r => r.profile.upperLimitSource?.startsWith('guide-'))).toHaveLength(48);
   expect(bounded.filter(r => r.profile.upperLimitSource === 'aw-runnable')).toHaveLength(28);
   expect(withStages).toHaveLength(146);
