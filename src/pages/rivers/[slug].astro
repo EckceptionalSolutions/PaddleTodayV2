@@ -15,6 +15,7 @@ import { accessMapHref, accessDirectionsHref, shuttleDirections, tripActionLinks
 import FeatureIcon from '../../components/FeatureIcon.astro';
 import GaugeBand from '../../components/GaugeBand.astro';
 import RiverCameras from '../../components/RiverCameras.astro';
+import PhotoAttribution from '../../components/PhotoAttribution.astro';
 import RiverGaugeContext from '../../components/RiverGaugeContext.astro';
 import WeatherDayStrip from '../../components/WeatherDayStrip.astro';
 import LoadingFeedback from '../../components/LoadingFeedback.astro';
@@ -623,6 +624,7 @@ const routeStructuredData = {
               <span class="route-overview-photo__label">{routePreviewLabel}</span>
               <span>{routePreviewCaption}</span>
               {routePreviewPhoto.credit ? <span class="muted">Photo by {routePreviewPhoto.credit}</span> : null}
+              <PhotoAttribution photo={routePreviewPhoto} />
             </figcaption>
           </figure>
 

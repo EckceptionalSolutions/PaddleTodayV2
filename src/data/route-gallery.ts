@@ -1,4 +1,5 @@
 import { getDedicatedRiverGroupHeroPhoto } from './river-group-hero-photos';
+import { reviewedRoutes, reviewedRiverFallbacks } from './reviewed-route-photos';
 import { staticAssetUrl } from '../lib/static-asset-url.js';
 import {
   cheatRiverHeadwatersPhoto,
@@ -7156,7 +7157,9 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
 };
 
 export function getApprovedRoutePhotos(slug: string): RouteGalleryPhoto[] {
-  return (approvedRoutePhotosBySlug[slug] ?? []).map((photo) => ({ ...photo, src: staticAssetUrl(photo.src) }));
+  const reviewed = reviewedRoutes.get(slug);
+  const photos = approvedRoutePhotosBySlug[slug] ?? (reviewed ? [reviewed] : []);
+  return photos.map((photo) => ({ ...photo, src: staticAssetUrl(photo.src) }));
 }
 
 export function getRouteGalleryPhotos(route: RoutePhotoTarget): RouteGalleryPhoto[] {
@@ -7181,6 +7184,7 @@ export function getRouteGalleryPhotos(route: RoutePhotoTarget): RouteGalleryPhot
           : preview.caption,
       credit: preview.credit,
       takenLabel: preview.takenLabel,
+      attribution: preview.attribution,
     },
   ];
 }
@@ -10212,6 +10216,11 @@ function routePreviewPhoto(route: RoutePhotoTarget): RoutePreviewPhoto {
       isPlaceholder: false,
       sourceKind: 'route',
     };
+  }
+
+  const reviewedFallback = reviewedRiverFallbacks.get(route.slug);
+  if (reviewedFallback) {
+    return { ...reviewedFallback, isPlaceholder: false, sourceKind: 'river' };
   }
 
   const marylandContextPhoto = route.state === 'Maryland' && route.riverId
