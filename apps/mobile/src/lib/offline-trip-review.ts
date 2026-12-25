@@ -16,6 +16,10 @@ export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'sec
 const corrected = new Map<string, {
   start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
+  ['mississippi-river-lum-park-kiwanis', { start: 'Rice Lake / Lum Park Public Water Access Site',
+    end: 'Mississippi River, Kiwanis Park Public Water Access Site',
+    pins: [46.3708379856475, -94.16598052360733, 46.346546055567686, -94.20722309254398], miles: 5,
+    distanceLabel: 'About 5 mi with a required dam portage' }],
   ['penobscot-river-lincoln-howland', { start: 'South Lincoln Boat Launch', end: 'Howland Boat Launch at Tannery Park',
     pins: [45.34172, -68.56991, 45.236493, -68.653777], miles: 9.6,
     distanceLabel: '9.6 river-mile span including a mandatory portage' }],

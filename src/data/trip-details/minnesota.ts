@@ -7608,15 +7608,15 @@ export const minnesotaRiverTripDetails: Record<string, RiverTripDetails> = {
       "longitude": -94.20722309254398
     },
     "logistics": {
-      "distanceLabel": "About 3.5 mi plus 201-yard portage",
+      "distanceLabel": "About 5 mi with a required dam portage",
       "estimatedPaddleTime": "About 1.5 hr to 3 hr including the dam carry",
       "shuttle": "Stage Kiwanis Park first, then launch at Lum Park. Walk or scout the Potlatch Dam portage before committing; if the carry or landing is not clearly usable, do not launch this connector.",
       "permits": "No route-specific paddling permit is known. Follow City of Brainerd park rules, DNR public-access rules, portage signage, Minnesota boating/PFD requirements, and invasive-species rules.",
       "camping": "Lum Park has RV camping only per the DNR map; this short connector has no on-route campsite. Do not treat Kiwanis, Evergreen, Lyman P. White, or private banks as overnight sites.",
       "campingClassification": "endpoint_campground",
-      "summary": "Launch at Lum Park, portage Potlatch Dam on river right, and finish at Kiwanis Park. This is a short Brainerd connector for groups that intentionally want the dam carry, not a casual no-portage float.",
+      "summary": "Confirm the river-right portage at Potlatch Dam before leaving Lum Park. Skip this trip if you cannot verify both landings and the carry to the downstream side.",
       "accessCaveats": [
-        "Potlatch Dam is the central hazard. Portage river right for 201 yards exactly as mapped by DNR and stay out of restricted or unsafe dam water.",
+        "Potlatch Dam requires a portage on river right. The DNR lists 201 yards. The local map lists 130 yards. Follow current signs and stay clear of the dam. Discard the old GPX.",
         "Lum Park resolves in public-water-access GIS as a Rice Lake access at river mile 1004.7, immediately above the dam corridor.",
         "Kiwanis Park resolves as WAS01003 at river mile 1001.1. Confirm city park parking and landing condition before leaving the take-out vehicle."
       ],
@@ -7641,7 +7641,7 @@ export const minnesotaRiverTripDetails: Record<string, RiverTripDetails> = {
         "name": "Mississippi River, Kiwanis Park Public Water Access Site",
         "latitude": 46.346546055567686,
         "longitude": -94.20722309254398,
-        "mileFromStart": 3.5,
+        "mileFromStart": 5,
         "segmentKind": "creek",
         "note": "Default take-out; MN public-water-access GIS lists this as WAS01003 at river mile 1001.1."
       }

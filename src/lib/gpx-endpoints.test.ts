@@ -9,6 +9,7 @@ import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
   ['main-salmon-corn-creek-vinegar-carey', true],
+  ['mississippi-river-lum-park-kiwanis', false],
   ['west-fork-trinity-river-panther-island-handley-ederville', false],
   ['milwaukee-river-thiensville-badger-meter', false],
   ['jump-south-fork-little-falls-big-falls', false],
@@ -166,4 +167,23 @@ it('maps the full Main Salmon and clips each download at the selected ramp', asy
   const archived = { ...feature, properties: { routeId: slug, traceMode: 'named-fallback' } };
   expect(canonicalRiverRouteLineFromFeature(archived, [corn, carey])).toBeNull();
   expect(availableGpxSegments(river, archived)).toEqual([]);
+});
+
+it('blocks a cached water-only line that omits the Potlatch Dam carry', async () => {
+  const slug = 'mississippi-river-lum-park-kiwanis';
+  const river = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(river);
+  const stale = {
+    type: 'Feature' as const, properties: { routeId: slug },
+    geometry: { type: 'LineString' as const, coordinates: [
+      [points[0].longitude!, points[0].latitude!],
+      [-94.193639, 46.370878], [-94.194869, 46.370436],
+      [points[1].longitude!, points[1].latitude!],
+    ] },
+  };
+  expect(availableGpxSegments(river, stale)).toEqual([]);
+  expect(canonicalRiverRouteLineFromFeature(stale, points)).toBeNull();
+  expect(await loadBuildRouteGeometry(slug)).toBeNull();
+  expect(river.logistics?.accessCaveats?.join(' ')).toMatch(/Potlatch Dam.*river right/);
+  expect(river.sourceLinks.some(s => s.url === 'https://www.mississippiheadwaters.org/rivermaps/LumPark.pdf')).toBe(true);
 });
