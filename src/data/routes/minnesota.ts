@@ -20048,7 +20048,7 @@ export const minnesotaRoutes: River[] = [
     "reach": "Lum Park to Kiwanis Park",
     "state": "Minnesota",
     "region": "Brainerd Lakes Area",
-    "summary": "Short Brainerd connector from Lum Park through the official Potlatch Dam portage to Kiwanis Park, using the direct Brainerd interpreted gauge in the portage corridor.",
+    "summary": "This Brainerd trip requires a river-right carry around Potlatch Dam. Discard the old GPX. It follows the river past the portage.",
     "statusText": "Use the Brainerd DNR gauge at the Potlatch Dam corridor. The official medium band is 1,800 to 7,000 cfs; below 908 cfs is scrapable, and above 10,000 cfs is very high.",
     "latitude": 46.370838,
     "longitude": -94.1659805,
@@ -20071,7 +20071,7 @@ export const minnesotaRoutes: River[] = [
       "seasonNotes": "Open-water season is the practical window. Low water can expose bars and make landings awkward, while high or rising water makes the dam portage and urban bridges a stricter call.",
       "difficulty": "moderate",
       "difficultyNotes": "The paddling mileage is short, but the required Potlatch Dam portage, urban bridges, possible boat traffic, cold water, and below-scrapable conditions keep it out of the easy bucket.",
-      "confidenceNotes": "Confidence is good: MN DNR Map 6 places Lum Park, Potlatch Dam, Evergreen, Lyman P. White Park, and Kiwanis Park in sequence; public-water-access GIS resolves both endpoints and Brainerd has official interpreted bands at the dam corridor. The route is intentionally short and portage-specific rather than a long planner card."
+      "confidenceNotes": "The public access sites and Brainerd gauge are documented. Published maps disagree on the length of the carry. The exact portage path remains unverified."
     },
     "safetyProfile": {
       "riskLevel": "caution",
@@ -20083,7 +20083,7 @@ export const minnesotaRoutes: River[] = [
         "cold_water"
       ],
       "safetyNotes": [
-        "Portage Potlatch Dam on river right for 201 yards as mapped by DNR. Do not approach the dam unless the landing and portage are clearly usable.",
+        "The Minnesota DNR marks a 201-yard portage on river right at Potlatch Dam. Confirm the landing, marked path and relaunch before you launch. Stay clear of the dam.",
         "Treat this as a short portage connector only. If the group does not want a dam carry, use Lum Park as the take-out for the upstream Trommald route or start downstream at Kiwanis.",
         "Watch for low-water scraping, urban bridge current, wind, floating wood, cold water, and private banks outside the named public parks."
       ],
@@ -20095,6 +20095,12 @@ export const minnesotaRoutes: River[] = [
         "value": "Lum Park RM 1004.7 to Kiwanis Park RM 1001.2",
         "note": "MN DNR Mississippi Map 6 lists Lum Park, the Potlatch Dam portage, Evergreen, Lyman P. White Park, and Kiwanis Park in downstream order through Brainerd.",
         "sourceUrl": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi6.pdf"
+      },
+      {
+        "label": "Park-to-park distance",
+        "value": "About 5 miles",
+        "note": "The Mississippi Headwaters Board estimates five miles for the full trip. The DNR river-mile markers differ by 3.5 miles. Allow for the full park-to-park distance and the required carry.",
+        "sourceUrl": "https://www.mississippiheadwaters.org/rivermaps/LumPark.pdf"
       },
       {
         "label": "Mandatory portage",
@@ -20126,6 +20132,10 @@ export const minnesotaRoutes: River[] = [
         "label": "MN DNR Mississippi River Map 6 PDF",
         "url": "https://files.dnr.state.mn.us/maps/canoe_routes/mississippi6.pdf",
         "provider": "mn_dnr"
+      },
+      {
+        "label": "Mississippi Headwaters Board map from Lum Park to Kiwanis Park",
+        "url": "https://www.mississippiheadwaters.org/rivermaps/LumPark.pdf"
       },
       {
         "label": "MN DNR Mississippi River segments and maps",

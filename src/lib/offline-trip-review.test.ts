@@ -74,3 +74,15 @@ it('applies the catalog holds and verified access pairs to offline copies withou
   }
   expect(checked).toBeGreaterThan(4000);
 });
+
+it('rejects the old Lum Park mileage even with unchanged access IDs and coordinates', () => {
+  const routeSlug = 'mississippi-river-lum-park-kiwanis';
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = {
+    target, putIn, takeOut, facts: [{ label: 'Full route distance', text: 'About 3.5 mi plus 201-yard portage' }],
+    segment: { distanceMiles: 3.5 }, missing: [],
+  } as unknown as OfflineTrip;
+  expect(offlineOutlineNotice(routeSlug)).toContain('Potlatch Dam');
+  expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null, segment: undefined });
+});
