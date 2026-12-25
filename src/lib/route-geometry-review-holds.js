@@ -43,6 +43,7 @@ const replacedRouteLines = new Set([
   'potomac-river-shepherdstown-dargan',
   'main-salmon-corn-creek-vinegar-carey',
   'black-river-hawkinsville-norton-road',
+  'north-branch-raritan-river-burnt-mills-confluence',
   'kent-island-thompson-warehouse-creek-trail',
   'pascagoula-river-merrill-game-management',
   'pascagoula-river-merrill-big-creek',
