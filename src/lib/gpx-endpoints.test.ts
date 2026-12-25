@@ -8,6 +8,7 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['main-salmon-corn-creek-vinegar-carey', true],
   ['west-fork-trinity-river-panther-island-handley-ederville', false],
   ['milwaukee-river-thiensville-badger-meter', false],
   ['jump-south-fork-little-falls-big-falls', false],
@@ -140,4 +141,29 @@ it('exports the Potomac bends to the Maryland ramp on old and corrected links', 
     expect(track.at(-1)![0]).toBeCloseTo(ramp.longitude!, 5);
     expect(track.at(-1)![1]).toBeCloseTo(ramp.latitude!, 5);
   }
+});
+
+it('maps the full Main Salmon and clips each download at the selected ramp', async () => {
+  const slug = 'main-salmon-corn-creek-vinegar-carey';
+  const river = getRiverBySlug(slug)!;
+  const [corn, vinegar, carey] = routeAccessPoints(river);
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const map = canonicalRiverRouteLineFromFeature(feature, [corn, vinegar, carey])!.geometry.coordinates;
+  expect(map[0][0]).toBeCloseTo(-114.688, 3);
+  expect(map.at(-1)![0]).toBeCloseTo(-115.946, 3);
+  expect(Math.max(...map.map((p: number[]) => p[1]))).toBeGreaterThan(45.56);
+  expect([corn.mileFromStart, vinegar.mileFromStart, carey.mileFromStart]).toEqual([0, 79, 82]);
+
+  const trace = prepareGpxTrace(slug, feature);
+  const first = gpxSegment(trace, corn, vinegar)!.coordinates;
+  const last = gpxSegment(trace, vinegar, carey)!.coordinates;
+  expect(first[0]).toEqual(map[0]);
+  expect(first.at(-1)![0]).toBeCloseTo(-115.893, 3);
+  expect(first.at(-1)).toEqual(last[0]);
+  expect(last.at(-1)).toEqual(map.at(-1));
+  expect(gpxSegment(trace, corn, carey)!.coordinates).toEqual(map);
+  expect(availableGpxSegments(river, feature)).toHaveLength(3);
+  const archived = { ...feature, properties: { routeId: slug, traceMode: 'named-fallback' } };
+  expect(canonicalRiverRouteLineFromFeature(archived, [corn, carey])).toBeNull();
+  expect(availableGpxSegments(river, archived)).toEqual([]);
 });

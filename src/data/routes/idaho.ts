@@ -6278,9 +6278,9 @@ export const idahoRoutes: River[] = [
     reach: "Corn Creek to Vinegar Creek/Carey Creek",
     region: "Central Idaho / Frank Church River of No Return Wilderness",
     routeType: "whitewater",
-    summary: "A 79-mile permit-controlled Main Salmon wilderness expedition from Corn Creek to the Vinegar Creek or Carey Creek take-outs.",
+    summary: "A permit-controlled Main Salmon wilderness expedition from Corn Creek to Vinegar Creek or Carey Creek. Continuing to Carey Creek adds about three miles and Vinegar Creek Rapid.",
     statusText: "Planning-only threshold card because the practical gauge is proxy context for this reach. RiverBrain publishes 4,000 cfs minimum, 20,000 cfs average, and 35,000 cfs maximum; Forest Service permit rules apply upstream of Vinegar Creek.",
-    distance: "About 79 river miles, multi-day",
+    distance: "About 79 miles to Vinegar Creek or 82 miles to Carey Creek, multi-day",
     time: "About 5-8 days depending on camps, scouting, and permit itinerary",
     difficulty: "hard",
     risk: "advanced",
@@ -6304,6 +6304,7 @@ export const idahoRoutes: River[] = [
     sourceLabel: "Salmon-Challis National Forest Main Salmon permit and river rules",
     mapUrl: mainSalmonThreshold,
     additionalSourceLinks: [
+      { label: "Whitewater Guidebook Main Salmon mileage and rapids", url: "https://www.whitewaterguidebook.com/idaho/main-salmon-river/" },
       { label: "RiverBrain Corn Creek Ramp access", url: mainSalmonPutInSource },
       { label: "RiverBrain Vinegar Creek Boat Ramp access", url: mainSalmonVinegarSource },
       { label: "RiverBrain Carey Creek Ramp access", url: mainSalmonCareySource },
@@ -6313,7 +6314,7 @@ export const idahoRoutes: River[] = [
     takeOut: { name: "Vinegar Creek Boat Ramp Take-Out", latitude: 45.45952484, longitude: -115.89294611, mileFromStart: 79, note: "Named concrete all-vehicle ramp with pit toilets; Carey Creek is an alternate public concrete take-out." },
     access: [
       { name: "Corn Creek Ramp Put-In", latitude: 45.37004534, longitude: -114.6876955, mileFromStart: 0, note: "Public paved ramp, camping, water, and ranger station." },
-      { name: "Carey Creek Ramp", latitude: 45.45323331, longitude: -115.94587683, mileFromStart: 79.5, note: "Alternate public concrete river-left ramp below the pack bridge; coordinate shuttle before departure." },
+      { name: "Carey Creek Ramp", latitude: 45.45323331, longitude: -115.94587683, mileFromStart: 82, note: "Alternate public concrete river-left ramp below the pack bridge; coordinate shuttle before departure." },
       { name: "Vinegar Creek Boat Ramp Take-Out", latitude: 45.45952484, longitude: -115.89294611, mileFromStart: 79, note: "Public concrete ramp and pit toilets; endpoint used for the permit corridor." },
     ],
     camping: "RiverBrain lists 96 dispersed camps along the Main Salmon. Camp only at designated or established sites in the permit itinerary, pack out waste, follow fire-pan and portable-toilet requirements, and use Corn Creek water before entering the wilderness.",
