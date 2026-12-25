@@ -35,7 +35,7 @@ export function isRouteGeometryHeld(routeId) {
 }
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
-const replacedRouteLines = new Set(['allagash-river-churchill-dam-umsaskis', 'saco-river-route-160-brownfield', 'potomac-river-shepherdstown-dargan', 'main-salmon-corn-creek-vinegar-carey']);
+const replacedRouteLines = new Set(['allagash-river-churchill-dam-umsaskis', 'saco-river-route-160-brownfield', 'potomac-river-shepherdstown-dargan', 'main-salmon-corn-creek-vinegar-carey', 'black-river-hawkinsville-norton-road']);
 
 export function acceptsRouteGeometry(routeId, feature) {
   return !isRouteGeometryHeld(routeId) && (!replacedRouteLines.has(routeId) || Boolean(feature?.properties?.fullRouteReviewedOn));

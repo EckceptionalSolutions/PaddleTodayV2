@@ -8,6 +8,7 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['black-river-hawkinsville-norton-road', true],
   ['main-salmon-corn-creek-vinegar-carey', true],
   ['mississippi-river-lum-park-kiwanis', false],
   ['west-fork-trinity-river-panther-island-handley-ederville', false],
@@ -142,6 +143,23 @@ it('exports the Potomac bends to the Maryland ramp on old and corrected links', 
     expect(track.at(-1)![0]).toBeCloseTo(ramp.longitude!, 5);
     expect(track.at(-1)![1]).toBeCloseTo(ramp.latitude!, 5);
   }
+});
+
+it('follows the Black River bends below Hawkinsville Dam to the Norton Road bridge', async () => {
+  const slug = 'black-river-hawkinsville-norton-road';
+  const river = getRiverBySlug(slug)!;
+  const [start, finish] = routeAccessPoints(river);
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const line = gpxSegment(prepareGpxTrace(slug, feature), start, finish)!.coordinates;
+  expect(line[0][1]).toBeCloseTo(43.49424, 4);
+  expect(line.at(-1)![1]).toBeCloseTo(43.53226, 4);
+  // The old seven-point shortcut missed the southward bend and the loop west of Moose River Road.
+  expect(line.some(([x, y]) => Math.abs(x + 75.297) < 0.001 && Math.abs(y - 43.5044) < 0.001)).toBe(true);
+  expect(line.some(([x, y]) => x < -75.317 && y > 43.517 && y < 43.52)).toBe(true);
+  expect(canonicalRiverRouteLineFromFeature(feature, [start, finish])!.geometry.coordinates).toEqual(line);
+  const old = { ...feature, properties: { routeId: slug, traceMode: 'curated-access-fallback' } };
+  expect(availableGpxSegments(river, old)).toEqual([]);
+  expect(canonicalRiverRouteLineFromFeature(old, [start, finish])).toBeNull();
 });
 
 it('maps the full Main Salmon and clips each download at the selected ramp', async () => {
