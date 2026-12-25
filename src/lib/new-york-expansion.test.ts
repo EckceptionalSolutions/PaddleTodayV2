@@ -2765,8 +2765,9 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('dam_release');
   });
 
-  it('publishes the bounded Schroon whitewater route with direct stage guidance', () => {
+  it('retains the withdrawn Schroon whitewater reach for review', () => {
     const route = newYorkRoutes.find((candidate) => candidate.id === 'schroon-river-starbuckville-riverbank');
+    expect(route?.safetyProfile?.reviewStatus).toBe('needs_review');
 
     expect(route?.routeType).toBe('whitewater');
     expect(route?.gaugeSource.kind).toBe('direct');
@@ -2799,8 +2800,9 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
   });
 
-  it('publishes the distinct South Horicon to Starbuckville moving-water subsection', () => {
+  it('retains the withdrawn South Horicon itinerary for review', () => {
     const route = expectPlanningRouteWithPhoto('schroon-river-south-horicon-starbuckville');
+    expect(route?.safetyProfile?.reviewStatus).toBe('needs_review');
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('proxy');

@@ -1,3 +1,4 @@
+import { schroonHolds } from '../data/routes/schroon-holds.js';
 import { roughCreekHolds } from '../data/routes/rough-creek-holds.js';
 import { bruneauHolds } from '../data/routes/bruneau-holds.js';
 import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
@@ -7,6 +8,7 @@ export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 export const routeGeometryReviewHolds = new Map([
   ['mississippi-river-lum-park-kiwanis', 'Do not follow the old GPX or route line. It misses the mandatory river-right portage around Potlatch Dam. Discard saved copies. Confirm the signed landing, carry and relaunch before leaving Lum Park.'],
   ['west-fork-trinity-river-panther-island-handley-ederville', 'Do not follow the old route line or GPX. It omits mandatory dam portages between Panther Island and Handley. Check the Trinity Coalition map before launch.'],
+  ...Object.entries(schroonHolds),
   ...Object.entries(roughCreekHolds),
   ...Object.entries(bruneauHolds),
   ...Object.entries(garvinsFallsHolds),

@@ -791,14 +791,6 @@ export const officialCuratedRouteCoordinates: Record<string, Coordinate[]> = {
     [-73.7605, 43.839],
     [-73.760103, 43.834744],
   ],
-  'schroon-river-south-horicon-starbuckville': [
-    [-73.761558, 43.653657],
-    [-73.7635, 43.6575],
-    [-73.7665, 43.662],
-    [-73.7715, 43.6665],
-    [-73.776, 43.6715],
-    [-73.779409, 43.675947],
-  ],
   'saranac-river-union-falls-casey-road': [
     [-73.915699, 44.50735],
     [-73.913, 44.511],

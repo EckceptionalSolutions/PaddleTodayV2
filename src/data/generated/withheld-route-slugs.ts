@@ -173,6 +173,8 @@ export const coordinateWithheldRouteSlugs = [
   "salmon-river-rough-creek-yankee-fork",
   "salmon-river-route-2a-black-hole",
   "salmon-river-stanley-rough-creek",
+  "schroon-river-south-horicon-starbuckville",
+  "schroon-river-starbuckville-riverbank",
   "secesh-river-canyon-lower",
   "sheboygan-river-rochester-esslingen",
   "shell-rock-river-heery-woods-renning",

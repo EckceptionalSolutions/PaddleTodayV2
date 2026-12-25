@@ -648,8 +648,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["schoharie-creek-middleburgh-central-bridge",9],
   ["schoharie-creek-north-blenheim-middleburgh",14],
   ["schroon-river-schroon-falls-schroon-lake",10],
-  ["schroon-river-south-horicon-starbuckville",2.6],
-  ["schroon-river-starbuckville-riverbank",6.7],
   ["schroon-river-warrensburg-thurman-station",0.6],
   ["selway-paradise-selway-falls",47.8],
   ["seneca-river-howland-island-loop",9],
