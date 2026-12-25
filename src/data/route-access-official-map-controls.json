@@ -18650,17 +18650,18 @@
         },
         {
           "featureId": "potomac-dargan-bend",
+          "routeIds": ["potomac-river-shepherdstown-dargan"],
           "name": "Dargan Bend Boat Ramp",
           "aliases": [
             "Dargan Bend",
             "C&O mile 64.9"
           ],
           "waterbody": "Potomac River",
-          "latitude": 39.364598,
-          "longitude": -77.742416,
+          "latitude": 39.3638716,
+          "longitude": -77.7408079,
           "riverMile": 64.9,
           "uncertaintyFeet": 300,
-          "coordinateText": "NPS current conditions and Maryland DNR public-water-access record identify Dargan Bend as an open public ramp; American Whitewater supplies the route endpoint coordinate. Confirm Back Road, parking, waterline, and current park access."
+          "coordinateText": "C&O Canal Trust Dargan Bend Boat Ramp coordinates (https://www.canaltrust.org/pyv/dargan-bend-boat-ramp/) locate the Maryland shore landing at NPS canal mile 64.9. Confirm Back Road, parking, waterline and current park access."
         }
       ]
     },

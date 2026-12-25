@@ -21,7 +21,8 @@ for (const river of listRivers()) {
     .filter((point) => Number.isFinite(point?.longitude) && Number.isFinite(point?.latitude));
   const traced = canonicalRiverRouteLineFromFeature(raw, points) || raw;
   const original = geometryLines(traced.geometry);
-  const lines = original.map((line) => simplifyOverviewLine(line));
+  // Some reviewed bends cross land at the default overview tolerance.
+  const lines = original.map((line) => simplifyOverviewLine(line, raw.properties?.overviewToleranceDegrees));
   const anchor = coverageAnchorForRoutes([{ river }], new Map([[river.slug, traced]]));
   originalPoints += original.reduce((sum, line) => sum + line.length, 0);
   overviewPoints += lines.reduce((sum, line) => sum + line.length, 0);

@@ -84,6 +84,7 @@ function asRouteAccessPoint(
   };
 }
 
+const dargan = 'potomac-river-shepherdstown-dargan';
 const stones = 'bois-brule-river-stones-winneboujou';
 const previousTakeout = 'Winneboujou Landing:46.5133:-91.6022';
 const connector = 'bois-brule-river-winneboujou-bois-brule';
@@ -92,7 +93,8 @@ const landing = '46.51654:-91.60344';
 const exportLaunch = launch + ':' + landing;
 
 // These exact pairs appeared in downloads before the landing correction.
-export function previousWinneboujouPair(slug: string) {
+export function previousGpxPair(slug: string) {
+  if (slug === dargan) return { putin: 'potomac-shepherdstown-princess', takeout: 'potomac-dargan-bend' };
   if (slug === stones) return { putin: "Stone's Bridge Landing:46.43415:-91.67486", takeout: previousTakeout };
   if (slug === connector) return { putin: launch, takeout: 'bois-brule-landing-campground' };
   return null;
@@ -108,6 +110,9 @@ export function gpxPutInId(slug: string, id: string | null, points: readonly Riv
 }
 
 export function gpxTakeOutId(slug: string, id: string) {
+  // Use the verified ramp alias so an older server rejects the new link
+  // instead of caching the six-point shortcut under it.
+  if (slug === dargan && id === 'potomac-dargan-bend') return 'Dargan Bend Boat Ramp:39.3638716:-77.7408079';
   return slug === stones && id === previousTakeout ? 'Winneboujou Landing:' + landing : id;
 }
 

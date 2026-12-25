@@ -29,7 +29,7 @@ import {
   isRouteLanding,
   routeAccessPoints,
   routeSelectionFacts,
-  previousWinneboujouPair,
+  previousGpxPair,
   buildRiverDetailLogisticsViewModel,
   buildRouteSafetyViewModel,
   buildSourceStrengthViewModel,
@@ -916,10 +916,14 @@ const routeStructuredData = {
               {' '}{geometryReviewReason}
             </p>
           )}
-          {previousWinneboujouPair(river.slug) && tripGpxHref && (
+          {previousGpxPair(river.slug) && tripGpxHref && (
             <p data-landing-correction>
-              <strong>Winneboujou Landing has a corrected map pin.</strong>
-              {' '}Older GPX files point to Station Rapids. <a href="#trip-plan">Download a new GPX</a> and replace any saved copies before your trip.
+              {river.slug === 'potomac-river-shepherdstown-dargan' ? (
+                <strong>Replace the old GPX. It crossed land and ended midriver. The corrected track ends at the Maryland ramp at Dargan Bend.</strong>
+              ) : (
+                <strong>Winneboujou Landing has a corrected map pin. Older GPX files point to Station Rapids.</strong>
+              )}
+              {' '}<a href="#trip-plan">Download a new GPX</a> and replace any saved copies before your trip.
             </p>
           )}
           <p class="muted">

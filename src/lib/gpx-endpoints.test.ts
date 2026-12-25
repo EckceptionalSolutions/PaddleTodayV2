@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
-import { routeAccessPoints } from '@paddletoday/api-contract';
+import { routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
 import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segments';
@@ -49,6 +49,7 @@ it.each([
 });
 
 it.each([
+  ['potomac-river-shepherdstown-dargan', 134],
   ['rio-grande-mariscal-canyon-talley-solis', 254],
   ['elm-fork-trinity-river-llela-hebron-parkway', 180],
   ['colorado-river-fm580-colorado-bend', 287],
@@ -109,4 +110,34 @@ it('offers no segment for the withdrawn West Fork even from an archived route re
   const archived = listAllRiversForAudit().find(route => route.slug === slug)!;
   expect(getRiverBySlug(slug)).toBeUndefined();
   expect(availableGpxSegments(archived, await loadBuildRouteGeometry(slug))).toEqual([]);
+});
+
+it('exports the Potomac bends to the Maryland ramp on old and corrected links', async () => {
+  const slug = 'potomac-river-shepherdstown-dargan';
+  const river = getRiverBySlug(slug)!;
+  const [launch, ramp] = routeAccessPoints(river);
+  const old = '/api/rivers/' + slug + '/trip.gpx?putin=potomac-shepherdstown-princess&takeout=potomac-dargan-bend';
+  const current = tripGpxPath(slug, launch.id, ramp.id);
+  expect(current).not.toBe(old);
+  expect(ramp).toMatchObject({ latitude: 39.3638716, longitude: -77.7408079 });
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const unreviewed = { ...feature, properties: { routeId: slug } };
+  expect(canonicalRiverRouteLineFromFeature(unreviewed, [river.putIn, river.takeOut])).toBeNull();
+  expect(availableGpxSegments(river, unreviewed)).toEqual([]);
+  for (const path of [old, current, old.split('?')[0]]) {
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(200);
+    const track = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)].map(m => [Number(m[2]), Number(m[1])]);
+    const antietam = track.findIndex(([x, y]) => Math.abs(x + 77.74718) < 0.0001 && Math.abs(y - 39.41720) < 0.0001);
+    const bend = track.findIndex(([x, y]) => Math.abs(x + 77.73501) < 0.0001 && Math.abs(y - 39.38717) < 0.0001);
+    expect(antietam).toBeGreaterThan(0);
+    expect(bend).toBeGreaterThan(antietam);
+    expect(track.at(-1)![0]).toBeCloseTo(ramp.longitude!, 5);
+    expect(track.at(-1)![1]).toBeCloseTo(ramp.latitude!, 5);
+  }
 });

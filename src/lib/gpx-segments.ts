@@ -1,11 +1,11 @@
 import { prepareRouteTrace, isGeoPoint, type GeoPoint } from '@paddletoday/geo';
 import { routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
-import { isRouteGeometryHeld } from './route-geometry-review-holds.js';
+import { acceptsRouteGeometry } from './route-geometry-review-holds.js';
 import type { River } from './types';
 import type { CanonicalGeometryFeature } from '../server/routes/geometry-cache';
 
 export function prepareGpxTrace(slug: string, feature: CanonicalGeometryFeature | null) {
-  const { type, coordinates } = isRouteGeometryHeld(slug) ? {} : (feature?.geometry ?? {});
+  const { type, coordinates } = acceptsRouteGeometry(slug, feature) ? (feature?.geometry ?? {}) : {};
   const parts = !Array.isArray(coordinates) ? [] : type === 'LineString' ? [coordinates]
     : type === 'MultiLineString' ? coordinates.filter(Array.isArray) : [];
   return prepareRouteTrace(parts, slug);
