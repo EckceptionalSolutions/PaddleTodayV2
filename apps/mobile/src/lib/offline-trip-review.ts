@@ -1,3 +1,4 @@
+import { fifeBrook, zoarPicnic, shunpike, eastCharlemont } from '../../../../src/data/deerfield-access';
 import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
 import { isChannelRevision, boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
 import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
@@ -21,6 +22,12 @@ function reviewedReach(a: typeof plum, b: typeof plum, miles: number) {
 const corrected = new Map<string, {
   start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
+  ['deerfield-river-zoar-picnic-shunpike', reviewedReach(zoarPicnic, shunpike, 3.5)],
+  ['deerfield-river-shunpike-east-charlemont', reviewedReach(shunpike, eastCharlemont, 8.5)],
+  ['deerfield-river-zoar-picnic-east-charlemont', reviewedReach(zoarPicnic, eastCharlemont, 12)],
+  ['deerfield-river-fife-brook-zoar-picnic', reviewedReach(fifeBrook, zoarPicnic, 5.5)],
+  ['deerfield-river-fife-brook-shunpike', reviewedReach(fifeBrook, shunpike, 9)],
+  ['deerfield-river-fife-brook-east-charlemont', reviewedReach(fifeBrook, eastCharlemont, 17.5)],
   ['snoqualmie-river-plum-fall-city', reviewedReach(plum, fallCityPark, 3.2)],
   ['snoqualmie-river-fall-city-neal', reviewedReach(fallCityPark, neal, 3)],
   ['snoqualmie-river-plum-neal', reviewedReach(plum, neal, 6.2)],
@@ -77,6 +84,8 @@ export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneb
 
 export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts']; geometry?: OfflineTrip['geometry'] }): OfflineReview | undefined {
   const { routeSlug, putInId, takeOutId } = target;
+  if (routeSlug === 'deerfield-river-wilcox-hollow-stillwater' &&
+    [putInId, takeOutId].includes(routeSlug + '-portage')) return 'landing';
   if (withheld.has(routeSlug)) return 'withdrawn';
   if (navigationWaypoints.some(([slug, id]) => slug === routeSlug && (putInId === id || takeOutId === id))) return 'waypoint';
   const section = sections.get(routeSlug);

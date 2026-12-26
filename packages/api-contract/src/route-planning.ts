@@ -132,6 +132,9 @@ const sanMiguelPairs = new Map([
 
 // These reaches use the standard route-specific put-in and take-out IDs.
 const reviewedChannelPairs = new Set([
+  'deerfield-river-zoar-picnic-shunpike',
+  'deerfield-river-shunpike-east-charlemont',
+  'deerfield-river-zoar-picnic-east-charlemont',
   'roaring-fork-basalt-carbondale',
   'san-juan-river-blanco-vereda',
   'san-juan-river-blanco-among-waters',

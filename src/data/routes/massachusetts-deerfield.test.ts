@@ -12,6 +12,19 @@ describe('Massachusetts Deerfield scored starter', () => {
     expect(auditRouteSafety(massachusettsDeerfieldRoutes)).toEqual([]);
   });
 
+  it('keeps the picnic landing below Zoar Gap and uses the corrected ramp on every shared reach', () => {
+    for (const route of massachusettsDeerfieldRoutes) {
+      if (route.slug.includes('fife-brook')) expect(route.logistics?.watchFor?.join(' ')).toContain('before the picnic area');
+      if (route.slug.includes('zoar-picnic')) {
+        const picnic = route.slug.endsWith('zoar-picnic') ? route.takeOut : route.putIn;
+        expect(picnic).toMatchObject({ latitude: 42.65112, longitude: -72.95226 });
+      }
+      if (route.slug.endsWith('east-charlemont')) {
+        expect(route.takeOut).toMatchObject({ latitude: 42.62136, longitude: -72.75498 });
+      }
+    }
+  });
+
   it('registers the release-dependent Dryway segment with explicit endpoint and safety evidence', () => {
     expect(massachusettsDeerfieldDrywayRoutes).toHaveLength(1);
     expect(massachusettsDeerfieldDrywayRoutes[0].scoreEligibility).toBe('planning');
@@ -26,7 +39,9 @@ describe('Massachusetts Deerfield scored starter', () => {
     const [route] = massachusettsDeerfieldLowerRoutes;
     expect(route.scoreEligibility).toBe('scored');
     expect(route.gaugeSource?.siteId).toBe('01170000');
-    expect(route.accessPoints?.some(point => point.name.includes('portage'))).toBe(true);
+    expect(route.accessPoints?.map(point => point.id)).toEqual([route.slug + '-put-in', route.slug + '-take-out']);
+    expect(route.logistics?.accessCaveats?.join(' ')).toMatch(/No. 2 Station portage is mandatory/);
+    expect(route.safetyProfile?.safetyNotes?.join(' ')).toMatch(/river right above the No. 2 dam ropes/);
     expect(auditRouteSafety(massachusettsDeerfieldLowerRoutes)).toEqual([]);
   });
 });

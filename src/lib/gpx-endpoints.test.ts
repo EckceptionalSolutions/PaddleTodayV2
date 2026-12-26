@@ -19,6 +19,13 @@ it.each([
   ['san-juan-river-among-waters-lions-park', false],
   ['san-juan-river-vereda-westland-park', false],
   ['san-juan-river-vereda-lions-park', false],
+  ['deerfield-river-zoar-picnic-shunpike', true],
+  ['deerfield-river-shunpike-east-charlemont', true],
+  ['deerfield-river-zoar-picnic-east-charlemont', true],
+  ['deerfield-river-fife-brook-zoar-picnic', false],
+  ['deerfield-river-fife-brook-shunpike', false],
+  ['deerfield-river-fife-brook-east-charlemont', false],
+  ['deerfield-river-wilcox-hollow-stillwater', false],
   ['crystal-river-marble-redstone', false],
   ['truckee-river-cottonwood-lockwood', false],
   ['truckee-river-crissie-caughlin-cottonwood', false],
@@ -396,6 +403,9 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
   const ids = [
     'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
     'selway-falls-wild-goose-clearwater',
+    'deerfield-river-zoar-picnic-shunpike',
+    'deerfield-river-shunpike-east-charlemont',
+    'deerfield-river-zoar-picnic-east-charlemont',
     'san-miguel-river-down-valley-specie-creek',
     'san-miguel-river-specie-beaver',
     'roaring-fork-basalt-carbondale',
@@ -405,7 +415,7 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
     'san-juan-river-westland-lions-park',
     ...listAllRiversForAudit().filter(r => r.slug.startsWith('jacks-fork-river-') && previousGpxPair(r.slug)).map(r => r.slug),
   ];
-  expect(ids).toHaveLength(24);
+  expect(ids).toHaveLength(27);
   for (const slug of ids) {
     const route = getRiverBySlug(slug)!;
     const points = routeAccessPoints(route);
@@ -427,6 +437,17 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
         expect(near(-91.5075, 37.10697), slug).toBe(true);
         expect(near(-91.506, 37.1058), slug).toBe(false);
       }
+    }
+    if (slug.startsWith('deerfield-river-')) {
+      const fromZoar = slug.includes('zoar-picnic');
+      const toRamp = slug.endsWith('east-charlemont');
+      expect(first.longitude).toBeCloseTo(fromZoar ? -72.95226 : -72.90638, 5);
+      expect(last.longitude).toBeCloseTo(toRamp ? -72.75498 : -72.90638, 5);
+      expect(near(-72.90662, 42.63561)).toBe(true);
+      const miles = line.slice(1).reduce((sum, [x, y], i) =>
+        sum + Math.hypot((x - line[i][0]) * 0.737, y - line[i][1]) * 69.1, 0);
+      expect(last.mileFromStart).toBe((fromZoar ? 3.5 : 0) + (toRamp ? 8.5 : 0));
+      expect(Math.abs(miles - last.mileFromStart)).toBeLessThan(0.1);
     }
     if (slug.startsWith('san-miguel-river-')) {
       const upstream = slug.endsWith('specie-creek');
