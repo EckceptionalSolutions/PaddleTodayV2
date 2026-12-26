@@ -1,3 +1,4 @@
+import { middleville, middlevilleNotice } from '../data/routes/middleville-hold.js';
 import { pascagoulaBridgeHolds } from '../data/routes/pascagoula-holds.js';
 import { schroonHolds } from '../data/routes/schroon-holds.js';
 import { roughCreekHolds } from '../data/routes/rough-creek-holds.js';
@@ -12,6 +13,7 @@ export const routeGeometryReviewHolds = new Map([
   ['mississippi-river-lum-park-kiwanis', 'Do not follow the old GPX or route line. It misses the mandatory river-right portage around Potlatch Dam. Discard saved copies. Confirm the signed landing, carry and relaunch before leaving Lum Park.'],
   ['west-fork-trinity-river-panther-island-handley-ederville', 'Do not follow the old route line or GPX. It omits mandatory dam portages between Panther Island and Handley. Check the Trinity Coalition map before launch.'],
   ...Object.entries(pascagoulaBridgeHolds),
+  [middleville, middlevilleNotice],
   ...Object.entries(schroonHolds),
   ...Object.entries(roughCreekHolds),
   ...Object.entries(bruneauHolds),
@@ -42,6 +44,7 @@ export function isRouteGeometryHeld(routeId) {
 const replacedRouteLines = new Set([
   'old-erie-canal-cedar-bay-chittenango-landing',
   'north-branch-saranac-river-north-branch-road-out-and-back',
+  'lynches-river-indigo-wicklow',
   'taylor-river-five-mile-almont',
   'snoqualmie-river-plum-fall-city',
   'snoqualmie-river-fall-city-neal',

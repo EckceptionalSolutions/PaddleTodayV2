@@ -2883,7 +2883,7 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('dam');
   });
 
-  it('publishes West Canada Creek as a direct-gauge regulated Class II section', () => {
+  it('keeps the West Canada Creek study reach private until access is verified', () => {
     const route = newYorkRoutes.find((candidate) => candidate.id === 'west-canada-creek-middleville-kast-bridge');
 
     expect(route?.routeType).toBe('whitewater');
@@ -2892,7 +2892,9 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.thresholdModel).toBe('two-sided');
     expect(route?.profile.tooLow).toBe(600);
     expect(route?.profile.tooHigh).toBe(10000);
-    expect(route?.scoreEligibility).toBe('scored');
+    expect(route?.scoreEligibility).toBe('planning');
+    expect(route?.safetyProfile?.reviewStatus).toBe('needs_review');
+    expect(publicRivers.some(r => r.slug === route?.slug)).toBe(false);
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.profile.difficulty).toBe('moderate');

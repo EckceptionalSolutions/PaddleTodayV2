@@ -64,7 +64,8 @@ export function missingOfflineDetails(packet: Pick<OfflineTrip, 'target' | 'miss
 }
 
 const canal = 'old-erie-canal-cedar-bay-chittenango-landing';
-const newLines = new Set([canal, 'north-branch-saranac-river-north-branch-road-out-and-back', 'taylor-river-five-mile-almont']);
+const newLines = new Set([canal, 'north-branch-saranac-river-north-branch-road-out-and-back', 'taylor-river-five-mile-almont',
+  'lynches-river-indigo-wicklow']);
 const canalPins = new Map([
   [canal + '-put-in', [43.043634, -76.035142]],
   [canal + '-poolsbrook', [43.073658, -75.921695]],

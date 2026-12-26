@@ -1,11 +1,17 @@
 import { existsSync, readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
-import { listRivers } from '../lib/rivers';
+import { middleville } from './routes/middleville-hold.js';
+import { listAllRiversForAudit, listRivers, WITHHELD_ROUTE_SLUGS } from '../lib/rivers';
 import { getApprovedRoutePhotos, getRouteGalleryPhotos, getRoutePreviewPhoto } from './route-gallery';
 import photos from './reviewed-route-photos.json';
 
 it('keeps local photos credited and assigns each reviewed trip once', () => {
   const routes = new Map(listRivers().map(route => [route.slug, route]));
+  // Preserve the reviewed photo and attribution on the private study record.
+  // The other mainstem reach already has its own route-specific USGS photo.
+  expect(routes.has(middleville)).toBe(false);
+  expect(WITHHELD_ROUTE_SLUGS.has(middleville)).toBe(true);
+  const study = listAllRiversForAudit().find(r => r.slug === middleville)!;
   const assigned = new Set<string>();
   const files = new Set<string>();
   const ids = new Set<string>();
@@ -21,7 +27,7 @@ it('keeps local photos credited and assigns each reviewed trip once', () => {
     for (const slug of [...photo.routes, ...photo.riverFallbacks]) {
       expect(assigned.has(slug), slug).toBe(false);
       assigned.add(slug);
-      const route = routes.get(slug)!;
+      const route = slug === middleville ? study : routes.get(slug)!;
       expect(route, slug).toBeDefined();
       const exact = photo.routes.includes(slug);
       const preview = getRoutePreviewPhoto(route);

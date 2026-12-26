@@ -114,6 +114,7 @@ it('retires an offline Snoqualmie detour even when the Plum and Neal pins match'
 it.each([
   'old-erie-canal-cedar-bay-chittenango-landing',
   'north-branch-saranac-river-north-branch-road-out-and-back',
+  'lynches-river-indigo-wicklow',
   'taylor-river-five-mile-almont',
 ])('rejects offline shortcuts for %s even with current access IDs', routeSlug => {
   const points = routeAccessPoints(getRiverBySlug(routeSlug)!);

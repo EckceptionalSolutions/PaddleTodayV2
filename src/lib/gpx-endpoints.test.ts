@@ -278,6 +278,7 @@ it.each([
   ['old-erie-canal-cedar-bay-chittenango-landing', 193],
   ['north-branch-saranac-river-north-branch-road-out-and-back', 139],
   ['taylor-river-five-mile-almont', 119],
+  ['lynches-river-indigo-wicklow', 818],
 ] as const)('replaces land shortcuts and cached downloads for %s', async (slug, count) => {
   const route = getRiverBySlug(slug)!;
   const points = routeAccessPoints(route);
@@ -301,6 +302,15 @@ it.each([
     expect(Math.min(...line.map(p => p[0]))).toBeGreaterThan(-74.148);
     expect(line[69]).toEqual([points[1].longitude, points[1].latitude]);
     expect(segments).toHaveLength(1);
+  } else if (slug.startsWith('lynches-')) {
+    // The old 818-point file jumped across the same neck twice by
+    // placing the head of the bend after its downstream end.
+    expect(line[583][0]).toBeCloseTo(-79.6678322, 6);
+    expect(line[589][0]).toBeCloseTo(-79.6674543, 6);
+    for (let i = 1; i < line.length; i++) {
+      const [x, y] = line[i], [a, b] = line[i - 1];
+      expect(Math.hypot((x - a) * 92400, (y - b) * 111100)).toBeLessThan(70);
+    }
   } else {
     expect(line.at(-1)![0]).toBeCloseTo(-106.847422, 5);
     expect(line.some(([x, y]) => Math.abs(x + 106.826955) < 0.00001 && y > 38.679)).toBe(true);
@@ -317,5 +327,18 @@ it.each([
     expect(status).toBe(200);
     expect(body.match(/<trkpt /g)!.length).toBeGreaterThan(8);
     if (path === current || path.startsWith('/trip.gpx?')) expect(body.match(/<trkpt /g)).toHaveLength(count);
+  }
+});
+
+it('rejects old Middleville downloads and cached lines at the bridge markers', async () => {
+  const slug = 'west-canada-creek-middleville-kast-bridge';
+  expect(acceptsRouteGeometry(slug, {})).toBe(false);
+  expect(await loadBuildRouteGeometry(slug)).toBeNull();
+  const pair = new URLSearchParams({ putin: slug + '-put-in', takeout: slug + '-take-out' });
+  for (const query of ['', '?' + pair]) {
+    let status = 0;
+    const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL('https://example.test/trip.gpx' + query), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(404);
   }
 });

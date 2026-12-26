@@ -1,3 +1,4 @@
+import { middlevilleNotice } from './middleville-hold.js';
 import type { River, RouteSafetyProfile, SourceProvider } from '../../lib/types';
 
 const waterTrailUrl = 'https://paddle607.com/itineraries/sidney-general-clinton-park';
@@ -4475,6 +4476,8 @@ export const newYorkRoutes: River[] = [
   }),
   buildAdditionalNewYorkRoute({
     id: 'west-canada-creek-middleville-kast-bridge',
+    reviewStatus: 'needs_review',
+    scoreEligibility: 'planning',
     riverId: 'west-canada-creek',
     riverName: 'West Canada Creek',
     contextImageUrl: 'https://ny.water.usgs.gov/images/StationPictures/01346000.jpg',
@@ -4508,8 +4511,8 @@ export const newYorkRoutes: River[] = [
     distanceMiles: 5.7,
     distanceLabel: 'About 5.7 river miles from the Middleville access to Kast Bridge, matching the NYSDEC reach description',
     paddleTime: 'About 2–4 hours depending on flow, power operations, group pace, scouting, breaks, and shuttle timing',
-    summary: 'A bounded 5.7-mile Class II–II+ West Canada Creek teaching section from the NYSDEC Middleville access to the Kast Bridge take-out area. American Whitewater documents the route character, direct Kast Bridge gauge, 600–10,000 cfs flow range, regulated releases, low-head dams, and bridge hazards; the access study identifies the Middleville and Kast Bridge access areas, and nearby riverfront camping supports a separate basecamp posture.',
-    statusText: 'Use direct USGS 01346000 at Kast Bridge. American Whitewater publishes 600–10,000 cfs as the recommended range, but Hinckley Reservoir regulation and diurnal powerplant fluctuation can make the river rise or surge during the day. The section is Class II–II+ with a harder rapid just above Kast Bridge, low-head dam/bridge hazards, and private banks. Launch only from the confirmed Middleville access and take out at the confirmed Kast Bridge area; do not continue toward the Mohawk without a separate route plan.',
+    summary: middlevilleNotice,
+    statusText: 'Withdrawn pending access and route review.',
     latitude: 43.070556,
     longitude: -74.99,
     putIn: { name: 'NYSDEC Rec Site 9 / Route 28 Middleville access', latitude: 43.138167, longitude: -74.970333 },
@@ -4528,7 +4531,7 @@ export const newYorkRoutes: River[] = [
       'Portage or avoid every marked dam and low-head feature. Bridges can create broaching and entrapment hazards at higher, faster levels; never commit to a feature that cannot be safely scouted from legal land.',
       'Respect private banks and use only the documented Middleville and Kast Bridge access areas. A roadside shoulder, fishing access, or visible bank is not blanket permission to launch, land, scout, or camp.',
     ],
-    shuttle: 'Stage the downstream vehicle at the confirmed Kast Bridge access area, then drive to NYSDEC Rec Site 9 north of Middleville. Allow time to verify both landings, check power-operation conditions, and identify the withdrawal point before the harder rapid above Kast Bridge.',
+    shuttle: 'Do not use the previous shuttle directions.',
     camping: 'West Canada Creek Campground provides nearby riverfront tent, RV, and cabin camping in the broader Poland corridor, subject to reservation and current private-facility rules. Treat it as a separate basecamp option; no legal on-route camping is claimed at the NYSDEC access, Kast Bridge, islands, or private banks.',
     campingClassification: 'nearby_basecamp',
     accessCaveats: [
