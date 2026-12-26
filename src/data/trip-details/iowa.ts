@@ -3799,8 +3799,8 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
     "putIn": {
       "id": "eureka-bridge-access",
       "name": "Eureka Bridge concrete boat-ramp access area",
-      "latitude": 42.0156,
-      "longitude": -94.4384
+      "latitude": 42.01347,
+      "longitude": -94.43156
     },
     "takeOut": {
       "id": "henderson-park-access",
@@ -3815,10 +3815,10 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific paddling permit is known. Use the Greene County public accesses, follow Iowa boating and PFD rules, and observe posted county park hours and ramp rules.",
       "camping": "Treat this as a day route. Nearby Greene County and Whiterock-area camping can support a base-camp trip, but the normal Eureka-to-Henderson paddle does not include an on-route campsite.",
       "campingClassification": "nearby_basecamp",
-      "summary": "Launch from the public concrete ramp at Eureka Bridge Access and take out at Henderson Park for the shorter half of the official McMahon-to-Henderson North Raccoon water-trail section. The saved Eureka point is the county access-area anchor, not a surveyed water-edge pin. Use the Jefferson gauge conservatively and scout wood and the Henderson rock-dam area.",
+      "summary": "Launch from the public concrete ramp at Eureka Bridge Access and take out at Henderson Park for the shorter half of the official McMahon-to-Henderson North Raccoon water-trail section. The Eureka pin marks the gravel turnaround. Discard older saved directions and GPX files. Check the Henderson rock dam from shore before you leave a vehicle there.",
       "accessCaveats": [
         "Greene County says Eureka Bridge is 4.5 miles upstream of Henderson Park, matching the short split from the DNR guide.",
-        "The DNR guide warns about a rock dam above Henderson Park Access. Identify the take-out and any required carry before relaxing near the finish.",
+        "The Henderson ramp is downstream of the rock dam. Confirm a safe, legal exit above the dam and a way to carry to the park before launch. If you cannot confirm both, choose another trip.",
         "The threshold range is route-adjacent rather than exact. Make a same-day visual call for wood, depth, and current at Eureka.",
         "Most banks are private outside public accesses; do not use farm banks as routine stops."
       ],
@@ -3833,11 +3833,11 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
       {
         "id": "eureka-bridge-access",
         "name": "Eureka Bridge concrete boat-ramp access area",
-        "latitude": 42.0156,
-        "longitude": -94.4384,
+        "latitude": 42.01347,
+        "longitude": -94.43156,
         "mileFromStart": 0,
         "segmentKind": "creek",
-        "note": "Greene County identifies a public concrete boat ramp for canoes, kayaks, and motorboats here. Keep this saved point as the access-area anchor; the reviewed county source does not publish a separate surveyed ramp-edge coordinate."
+        "note": "Follow posted public access signs to the gravel turnaround upstream of Eureka Bridge. The pin marks the parking area beside the concrete ramp. Walk down and check the waterline before unloading."
       },
       {
         "id": "henderson-park-access",
@@ -3846,7 +3846,7 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
         "longitude": -94.37393104079106,
         "mileFromStart": 4.5,
         "segmentKind": "creek",
-        "note": "Default take-out at the county park ramp south of Jefferson."
+        "note": "The ramp is below the rock dam. Scout from shore and confirm an exit upstream of the rocks before launching."
       }
     ]
   },

@@ -4819,8 +4819,8 @@ export const iowaRoutes: River[] = [
     "region": "Central Iowa",
     "summary": "Short Greene County North Raccoon split between two county ramps west and south of Jefferson, with glacial bluffs, bank-swallow habitat, wood, and a direct same-corridor Jefferson gauge.",
     "statusText": "Use the North Raccoon near Jefferson gauge. Treat 150 cfs as a conservative low-water floor from the broader Jefferson-to-Cooper range and about 2,000 cfs as the guarded upper edge; source quality is route-adjacent, so make a visual call at Eureka.",
-    "latitude": 42.0156,
-    "longitude": -94.4384,
+    "latitude": 42.01347,
+    "longitude": -94.43156,
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4830,7 +4830,7 @@ export const iowaRoutes: River[] = [
         "private_banks"
       ],
       "safetyNotes": [
-        "The DNR Greene County guide warns of downed trees, log piles, and a rock dam above Henderson Park Access.",
+        "The rock dam is immediately upstream of the Henderson Park ramp. Scout from shore before launch. If you cannot confirm a safe exit above the rocks and legal carry to the park, skip this trip. Watch for downed trees and log piles.",
         "This short split is easier to manage than the full McMahon-to-Henderson route, but high or rising water can still turn bends and wood into serious hazards.",
         "Use the county ramps only. Most banks outside public areas should be treated as private."
       ],

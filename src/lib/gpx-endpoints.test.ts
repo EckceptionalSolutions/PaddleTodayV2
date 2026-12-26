@@ -11,6 +11,7 @@ it.each([
   ['north-branch-raritan-river-burnt-mills-confluence', true],
   ['black-river-hawkinsville-norton-road', true],
   ['main-salmon-corn-creek-vinegar-carey', true],
+  ['north-raccoon-river-eureka-henderson', false],
   ['mississippi-river-lum-park-kiwanis', false],
   ['west-fork-trinity-river-panther-island-handley-ederville', false],
   ['milwaukee-river-thiensville-badger-meter', false],

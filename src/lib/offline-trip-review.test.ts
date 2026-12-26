@@ -75,6 +75,18 @@ it('applies the catalog holds and verified access pairs to offline copies withou
   expect(checked).toBeGreaterThan(4000);
 });
 
+it('retires the old Eureka pin and trace even though both access IDs are unchanged', () => {
+  const routeSlug = 'north-raccoon-river-eureka-henderson';
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  expect(putIn).toMatchObject({ id: 'eureka-bridge-access', latitude: 42.01347, longitude: -94.43156 });
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const old = { ...putIn, latitude: 42.0156, longitude: -94.4384 };
+  const packet = { target, putIn: old, takeOut, missing: [], segment: { distanceMiles: 4.5 } } as unknown as OfflineTrip;
+  expect(offlineOutlineNotice(routeSlug)).toContain('Henderson');
+  expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null, segment: undefined });
+  expect(offlineReview(target, { putIn, takeOut })).toBeUndefined();
+});
+
 it('rejects the old Lum Park mileage even with unchanged access IDs and coordinates', () => {
   const routeSlug = 'mississippi-river-lum-park-kiwanis';
   const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
