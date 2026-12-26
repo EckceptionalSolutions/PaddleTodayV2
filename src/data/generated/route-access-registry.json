@@ -21682,12 +21682,12 @@
         "roaring-fork-pink-to-black-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 39.4152,
-        "longitude": -107.224
+        "latitude": 39.41490657,
+        "longitude": -107.22222269
       },
       "accessCoordinate": {
-        "latitude": 39.4152,
-        "longitude": -107.224
+        "latitude": 39.41490657,
+        "longitude": -107.22222269
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -21696,38 +21696,30 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": null,
+      "waterEntryCoordinate": {
+        "latitude": 39.41490657,
+        "longitude": -107.22222269
+      },
       "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": false,
+      "waterEntryExactOnRiver": true,
       "waterEntryWaterbodyConfirmed": true,
       "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "nearby-variants",
-      "verificationStatus": "unverified",
-      "maximumSeparationFeet": 512,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "derived-consensus",
+      "maximumSeparationFeet": 0,
       "occurrenceCount": 4,
       "routeCount": 2,
       "coordinateVariants": [
-        {
-          "key": "39.41520,-107.22400",
-          "coordinate": {
-            "latitude": 39.4152,
-            "longitude": -107.224
-          },
-          "occurrenceCount": 2,
-          "routeCount": 1,
-          "routes": [
-            "roaring-fork-basalt-carbondale"
-          ]
-        },
         {
           "key": "39.41491,-107.22222",
           "coordinate": {
             "latitude": 39.41490657,
             "longitude": -107.22222269
           },
-          "occurrenceCount": 2,
-          "routeCount": 1,
+          "occurrenceCount": 4,
+          "routeCount": 2,
           "routes": [
+            "roaring-fork-basalt-carbondale",
             "roaring-fork-pink-to-black"
           ]
         }
@@ -21740,11 +21732,11 @@
           "endpoint": "accessPoint",
           "sourceId": "roaring-fork-basalt-carbondale-take-out",
           "name": "Bob Terrell State Wildlife Area non-motorized boat ramp",
-          "latitude": 39.4152,
-          "longitude": -107.224,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 154.41260003950995,
-          "endpointOnWaterbody": true,
+          "latitude": 39.41490657,
+          "longitude": -107.22222269,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -21754,11 +21746,11 @@
           "endpoint": "takeOut",
           "sourceId": "roaring-fork-basalt-carbondale-take-out",
           "name": "Bob Terrell State Wildlife Area non-motorized boat ramp",
-          "latitude": 39.4152,
-          "longitude": -107.224,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 154.41260003950995,
-          "endpointOnWaterbody": true,
+          "latitude": 39.41490657,
+          "longitude": -107.22222269,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -23705,12 +23697,12 @@
         "roaring-fork-basalt-carbondale-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 39.367508,
-        "longitude": -107.035886
+        "latitude": 39.36066,
+        "longitude": -107.027976
       },
       "accessCoordinate": {
-        "latitude": 39.367508,
-        "longitude": -107.035886
+        "latitude": 39.36066,
+        "longitude": -107.027976
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -23719,25 +23711,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 39.367508,
-        "longitude": -107.035886
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "39.36751,-107.03589",
+          "key": "39.36066,-107.02798",
           "coordinate": {
-            "latitude": 39.367508,
-            "longitude": -107.035886
+            "latitude": 39.36066,
+            "longitude": -107.027976
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -23754,11 +23743,11 @@
           "endpoint": "accessPoint",
           "sourceId": "roaring-fork-basalt-carbondale-put-in",
           "name": "Fisherman’s Park public boat ramp / Basalt Whitewater Park east end",
-          "latitude": 39.367508,
-          "longitude": -107.035886,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 52.70455416684427,
-          "endpointOnWaterbody": true,
+          "latitude": 39.36066,
+          "longitude": -107.027976,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -23768,11 +23757,11 @@
           "endpoint": "putIn",
           "sourceId": "roaring-fork-basalt-carbondale-put-in",
           "name": "Fisherman’s Park public boat ramp / Basalt Whitewater Park east end",
-          "latitude": 39.367508,
-          "longitude": -107.035886,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 52.70455416684427,
-          "endpointOnWaterbody": true,
+          "latitude": 39.36066,
+          "longitude": -107.027976,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

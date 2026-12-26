@@ -117,6 +117,7 @@ it.each([
   'jacks-fork-river-blue-spring-bay-creek',
   'san-juan-river-vereda-among-waters',
   'selway-falls-wild-goose-clearwater',
+  'roaring-fork-basalt-carbondale',
   'lynches-river-indigo-wicklow',
   'taylor-river-five-mile-almont',
 ])('rejects offline shortcuts for %s even with current access IDs', routeSlug => {
@@ -128,6 +129,10 @@ it.each([
   expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null });
   packet.geometry!.source = 'USGS NHD and access review - test';
   expect(reviewOfflineTrip(packet).review).toBeUndefined();
+  if (routeSlug === 'roaring-fork-basalt-carbondale') {
+    expect(offlineReview(target, { putIn: { ...putIn, latitude: 39.367508 }, takeOut })).toBe('landing');
+    expect(offlineReview(target, { putIn, takeOut: { ...takeOut, longitude: -107.224 } })).toBe('landing');
+  }
   if (routeSlug.startsWith('old-erie-')) {
     expect(offlineReview(target, { putIn: { ...putIn, latitude: 43.04328 }, takeOut })).toBe('landing');
   }

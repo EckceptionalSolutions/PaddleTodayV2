@@ -614,6 +614,7 @@ export const mileageExceptions: [string, number | null][] = [
   ["rio-chama-chavez-big-eddy",8.3],
   ["rio-chama-el-vado-chavez",22.3],
   ["rio-grande-lajitas-santa-elena-canyon",20.3],
+  ["roaring-fork-basalt-carbondale",13],
   ["rock-river-willow-street-johnson-creek",16.8],
   ["roeliff-jansen-kill-roe-jan-park-out-and-back",4.5],
   ["rondout-creek-high-falls-rosendale",6.4],

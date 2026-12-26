@@ -542,18 +542,18 @@ export const coloradoRiverTripDetails: Record<string, RiverTripDetails> = {
     ]
   },
   "roaring-fork-basalt-carbondale": {
-    "putIn": { "id": "roaring-fork-basalt-carbondale-put-in", "name": "Fisherman’s Park public boat ramp / Basalt Whitewater Park east end", "latitude": 39.367508, "longitude": -107.035886 },
-    "takeOut": { "id": "roaring-fork-basalt-carbondale-take-out", "name": "Bob Terrell State Wildlife Area non-motorized boat ramp", "latitude": 39.4152, "longitude": -107.224 },
+    "putIn": { "id": "roaring-fork-basalt-carbondale-put-in", "name": "Fisherman’s Park public boat ramp / Basalt Whitewater Park east end", "latitude": 39.36066, "longitude": -107.027976 },
+    "takeOut": { "id": "roaring-fork-basalt-carbondale-take-out", "name": "Bob Terrell State Wildlife Area non-motorized boat ramp", "latitude": 39.41490657, "longitude": -107.22222269 },
     "logistics": {
-      "distanceLabel": "Approximately 11.5 river miles",
+      "distanceLabel": "About 13 river miles between the two ramps",
       "estimatedPaddleTime": "Plan a full daylight window for Class III+ scouting, whitewater-park boundary review, bridge and wood review, cold-water preparation, breaks, and shuttle timing.",
       "shuttle": "Stage the Bob Terrell SWA take-out, then shuttle to Fisherman’s Park through the Basalt/Carbondale corridor. Confirm current CPW access, license/pass, parking, ramp conditions, construction, traffic, and daylight before unloading.",
       "permits": "Follow current Colorado Parks and Wildlife license/pass and State Wildlife Area rules, Town of Basalt/Pitkin County park and access rules, posted whitewater-park restrictions, commercial-use rules, and Colorado boating/PFD requirements. Bob Terrell allows non-motorized vessel launch/takeout but prohibits personal watercraft launch/takeout.",
       "camping": "No endpoint or on-route camping is established. The named parks, ramp, and river guide are day-use access contexts, and camping is prohibited in the documented lower Roaring Fork corridor. Use separate lawful lodging or a designated campground reservation; never camp on private banks, at the ramp, or in the whitewater park.",
       "campingClassification": "none",
-      "summary": "A guarded public Basalt-to-Carbondale reach with direct 09081000 telemetry, station-tied 100–5,000 cfs planning bounds and an 800–3,000 cfs preferred band, named public endpoints, whitewater-park and bridge hazards, CPW take-out rules, and no endpoint camping.",
+      "summary": "Plan for about 13 miles between these ramps. The American Whitewater reach estimate is 11.5 miles. Scout the park features and bridges, and locate Bob Terrell on river right just downstream of Highway 133 before launching.",
       "accessCaveats": [
-        "Use Fisherman’s Park as the documented upstream public ramp and Bob Terrell SWA as the documented downstream non-motorized ramp. The Fisherman’s coordinate is an approximate Basalt riverfront mapping anchor, not a surveyed ramp coordinate; verify the signed launch, parking, water entry, and current construction or closure status on site.",
+        "Use Fisherman’s Park as the documented upstream public ramp and Bob Terrell SWA as the documented downstream non-motorized ramp. The ramp pins are estimates. Verify the signed launch, parking, water entry, and current construction or closure status on site.",
         "Fisherman’s Park sits at the east end of Basalt Whitewater Park. The reach assessment excludes the park structures while safety modifications were ongoing; do not assume every feature is open or appropriate. Scout, portage, or postpone under current signage and local direction.",
         "Bob Terrell is a CPW State Wildlife Area access. Carry the current required license/pass for visitors age 16 and older, follow posted parking and vessel rules, and do not launch or take out personal watercraft there.",
         "The Roaring Fork corridor includes private banks, bridges, diversions, commercial traffic, and limited intermediate public access. Stay on the water except at documented lawful access, do not trespass for scouting or portage, and end at Bob Terrell before the separate lower Roaring Fork/Colorado River corridors."
@@ -565,8 +565,8 @@ export const coloradoRiverTripDetails: Record<string, RiverTripDetails> = {
       ]
     },
     "accessPoints": [
-      { "id": "roaring-fork-basalt-carbondale-put-in", "name": "Fisherman’s Park public boat ramp / Basalt Whitewater Park east end", "latitude": 39.367508, "longitude": -107.035886, "mileFromStart": 0, "segmentKind": "transition", "note": "Approximate Basalt riverfront mapping anchor for the Fisherman’s Park access context; it is not a surveyed ramp coordinate. Pitkin County and Basalt identify public river access and a boat launch; confirm the signed launch corridor, parking, water entry, and current whitewater-park construction or closure status on site." },
-      { "id": "roaring-fork-basalt-carbondale-take-out", "name": "Bob Terrell State Wildlife Area non-motorized boat ramp", "latitude": 39.4152, "longitude": -107.224, "mileFromStart": 11.5, "segmentKind": "transition", "note": "Approximate CPW mapping/directions anchor for the Bob Terrell non-motorized boat ramp. Carry the current CPW license/pass where required, obey posted vessel and parking rules, and verify the physical ramp and take-out before committing to the reach." }
+      { "id": "roaring-fork-basalt-carbondale-put-in", "name": "Fisherman’s Park public boat ramp / Basalt Whitewater Park east end", "latitude": 39.36066, "longitude": -107.027976, "mileFromStart": 0, "segmentKind": "transition", "note": "Use the right-bank ramp off Two Rivers Road upstream of the park waves. The pin is estimated from imagery. Pitkin County and Basalt identify public river access and a boat launch; confirm the signed launch corridor, parking, water entry, and current whitewater-park construction or closure status on site." },
+      { "id": "roaring-fork-basalt-carbondale-take-out", "name": "Bob Terrell State Wildlife Area non-motorized boat ramp", "latitude": 39.41490657, "longitude": -107.22222269, "mileFromStart": 13, "segmentKind": "transition", "note": "Exit on river right at the Bob Terrell boat ramp just downstream of the Highway 133 bridge. The pin is approximate. Carry the current CPW license/pass where required, obey posted vessel and parking rules, and verify the physical ramp and take-out before committing to the reach." }
     ]
   },
   "roaring-fork-pink-to-black": {

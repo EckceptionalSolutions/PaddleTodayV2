@@ -354,13 +354,14 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
   const ids = [
     'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
     'selway-falls-wild-goose-clearwater',
+    'roaring-fork-basalt-carbondale',
     'san-juan-river-blanco-vereda',
     'san-juan-river-blanco-among-waters',
     'san-juan-river-vereda-among-waters',
     'san-juan-river-westland-lions-park',
     ...listAllRiversForAudit().filter(r => r.slug.startsWith('jacks-fork-river-') && previousGpxPair(r.slug)).map(r => r.slug),
   ];
-  expect(ids).toHaveLength(21);
+  expect(ids).toHaveLength(22);
   for (const slug of ids) {
     const route = getRiverBySlug(slug)!;
     const points = routeAccessPoints(route);
@@ -382,6 +383,16 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
         expect(near(-91.5075, 37.10697), slug).toBe(true);
         expect(near(-91.506, 37.1058), slug).toBe(false);
       }
+    }
+    if (slug === 'roaring-fork-basalt-carbondale') {
+      expect(first.latitude).toBeCloseTo(39.36066, 5);
+      expect(near(-107.02941, 39.36287)).toBe(true);
+      expect(near(-107.18523, 39.40852)).toBe(true);
+      expect(near(-107.19797, 39.411)).toBe(true);
+      expect(near(-107.19542, 39.408901)).toBe(false);
+      const ramp = routeAccessPoints(getRiverBySlug('roaring-fork-pink-to-black')!)[0];
+      expect(last).toMatchObject({ latitude: ramp.latitude, longitude: ramp.longitude, mileFromStart: 13 });
+      expect(near(ramp.longitude!, ramp.latitude!)).toBe(true);
     }
     if (slug.startsWith('selway-')) expect(near(-115.595, 46.1331)).toBe(true);
     if (slug.endsWith('-among-waters')) expect(near(-108.1218, 36.7018)).toBe(true);

@@ -122,10 +122,12 @@ const lowerSelway = 'selway-falls-wild-goose-clearwater';
 
 export function isChannelRevision(slug: string) {
   return jacksPairs.has(slug) || slug === braddock || slug === lowerSelway ||
-    reviewedSanJuan.has(slug);
+    reviewedChannelPairs.has(slug);
 }
 
-const reviewedSanJuan = new Set([
+// These reaches use the standard route-specific put-in and take-out IDs.
+const reviewedChannelPairs = new Set([
+  'roaring-fork-basalt-carbondale',
   'san-juan-river-blanco-vereda',
   'san-juan-river-blanco-among-waters',
   'san-juan-river-vereda-among-waters',
@@ -160,7 +162,7 @@ export function previousGpxPair(slug: string) {
   if (slug === lowerSelway) return { putin: slug + '-1-put-in-below-selway-falls', takeout: slug + '-2-wild-goose-campground-access' };
   if (slug === canal) return { putin: slug + '-put-in', takeout: oldMuseum };
   if (slug === saranac) return { putin: slug + '-north-branch-launch', takeout: slug + '-return' };
-  if (correctedTracks.has(slug) || reviewedSanJuan.has(slug)) return { putin: slug + '-put-in', takeout: slug + '-take-out' };
+  if (correctedTracks.has(slug) || reviewedChannelPairs.has(slug)) return { putin: slug + '-put-in', takeout: slug + '-take-out' };
   if (slug === dargan) return { putin: 'potomac-shepherdstown-princess', takeout: 'potomac-dargan-bend' };
   if (slug === stones) return { putin: "Stone's Bridge Landing:46.43415:-91.67486", takeout: previousTakeout };
   if (slug === connector) return { putin: launch, takeout: 'bois-brule-landing-campground' };
