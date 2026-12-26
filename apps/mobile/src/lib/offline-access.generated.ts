@@ -370,7 +370,7 @@ export const mileageExceptions: [string, number | null][] = [
   ["great-chazy-river-point-au-roche",12.2],
   ["great-miami-river-heritage-dravo",null],
   ["green-river-lakes-lower-lake-out-and-back",8],
-  ["gunnison-river-almont-north-bridge",8.2],
+  ["gunnison-river-almont-north-bridge",8],
   ["gunnison-river-whitewater-park",0.5],
   ["gunpowder-falls-masemore-monkton",7.8],
   ["gunpowder-falls-monkton-phoenix",7.1],

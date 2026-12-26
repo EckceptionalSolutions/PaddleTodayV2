@@ -12,6 +12,7 @@ it.each([
   ['north-branch-raritan-river-burnt-mills-confluence', true],
   ['black-river-hawkinsville-norton-road', true],
   ['main-salmon-corn-creek-vinegar-carey', true],
+  ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],
   ['mississippi-river-lum-park-kiwanis', false],
   ['west-fork-trinity-river-panther-island-handley-ederville', false],
@@ -271,4 +272,50 @@ it.each([
   }
   expect(exports[0]).toHaveLength(line.length);
   expect(exports[1]).toEqual(exports[0]);
+});
+
+it.each([
+  ['old-erie-canal-cedar-bay-chittenango-landing', 193],
+  ['north-branch-saranac-river-north-branch-road-out-and-back', 139],
+  ['taylor-river-five-mile-almont', 119],
+] as const)('replaces land shortcuts and cached downloads for %s', async (slug, count) => {
+  const route = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(route);
+  const start = points[0], end = points.at(-1)!;
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const trace = prepareGpxTrace(slug, feature);
+  const line = gpxSegment(trace, start, end)!.coordinates;
+  expect(line).toHaveLength(count);
+  expect(acceptsRouteGeometry(slug, { properties: {} })).toBe(false);
+  const segments = availableGpxSegments(route, feature);
+  expect(segments).toContainEqual([start.id, end.id]);
+  const legacy = new URLSearchParams({ putin: start.id, takeout: end.id });
+  if (slug.startsWith('old-erie-')) {
+    expect(points).toHaveLength(3);
+    expect(line.at(-1)![1]).toBeCloseTo(43.059839, 5);
+    expect(line.some(([x, y]) => Math.abs(x + 76.01042) < 0.0001 && y < 43.045)).toBe(true);
+    expect(segments).toHaveLength(3);
+    legacy.set('takeout', 'Chittenango Landing Canal Boat Museum Old Erie Canal launch area:43.06041:-75.87072');
+  } else if (slug.startsWith('north-branch-')) {
+    expect(line).toEqual([...line].reverse());
+    expect(Math.min(...line.map(p => p[0]))).toBeGreaterThan(-74.148);
+    expect(line[69]).toEqual([points[1].longitude, points[1].latitude]);
+    expect(segments).toHaveLength(1);
+  } else {
+    expect(line.at(-1)![0]).toBeCloseTo(-106.847422, 5);
+    expect(line.some(([x, y]) => Math.abs(x + 106.826955) < 0.00001 && y > 38.679)).toBe(true);
+  }
+  const current = tripGpxPath(slug, start.id, end.id);
+  expect(current.endsWith(legacy.toString())).toBe(false);
+  for (const path of [current, '/trip.gpx?' + legacy, ...segments.map(([a, b]) => tripGpxPath(slug, a, b))]) {
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(200);
+    expect(body.match(/<trkpt /g)!.length).toBeGreaterThan(8);
+    if (path === current || path.startsWith('/trip.gpx?')) expect(body.match(/<trkpt /g)).toHaveLength(count);
+  }
 });

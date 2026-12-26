@@ -27,6 +27,9 @@ const corrected = new Map<string, {
   ['snoqualmie-river-fall-city-tolt', reviewedReach(fallCityPark, toltBoatLaunch, 10.5)],
   ['snoqualmie-river-plum-tolt', reviewedReach(plum, toltBoatLaunch, 13.7)],
   ['snoqualmie-river-neal-tolt', reviewedReach(neal, toltBoatLaunch, 7.5)],
+  ['gunnison-river-almont-north-bridge', { start: 'Almont access', end: 'Shady Island River Park boat ramps',
+    distanceLabel: 'Approximately 8 river miles from Almont to Shady Island River Park',
+    pins: [38.663285834603855, -106.84742186733735, 38.583125, -106.92014], miles: 8 }],
   ['north-raccoon-river-eureka-henderson', { start: 'Eureka Bridge concrete boat-ramp access area',
     end: 'Henderson Park Access', pins: [42.01347, -94.43156, 41.98815286189902, -94.37393104079106], miles: 4.5 }],
   ['mississippi-river-lum-park-kiwanis', { start: 'Rice Lake / Lum Park Public Water Access Site',
@@ -60,14 +63,33 @@ export function missingOfflineDetails(packet: Pick<OfflineTrip, 'target' | 'miss
     ? packet.missing.filter(item => item !== 'Route geometry') : packet.missing;
 }
 
-export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneboujou.has(slug);
+const canal = 'old-erie-canal-cedar-bay-chittenango-landing';
+const newLines = new Set([canal, 'north-branch-saranac-river-north-branch-road-out-and-back', 'taylor-river-five-mile-almont']);
+const canalPins = new Map([
+  [canal + '-put-in', [43.043634, -76.035142]],
+  [canal + '-poolsbrook', [43.073658, -75.921695]],
+  [canal + '-take-out', [43.059839, -75.871720]],
+]);
 
-export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts'] }): OfflineReview | undefined {
+export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneboujou.has(slug) || newLines.has(slug);
+
+export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts']; geometry?: OfflineTrip['geometry'] }): OfflineReview | undefined {
   const { routeSlug, putInId, takeOutId } = target;
   if (withheld.has(routeSlug)) return 'withdrawn';
   if (navigationWaypoints.some(([slug, id]) => slug === routeSlug && (putInId === id || takeOutId === id))) return 'waypoint';
   const section = sections.get(routeSlug);
   if (section && (putInId !== section[1] || takeOutId !== section[2])) return section[3] ? 'section' : 'pair';
+  // A saved outline may predate the replacement even if both landing IDs still match.
+  if (newLines.has(routeSlug)) {
+    if (!packet || ((packet.geometry || packet.segment?.geometry) &&
+      !packet.geometry?.source?.startsWith('USGS NHD and access review - '))) return 'landing';
+    if (routeSlug === canal) {
+      for (const point of [packet.putIn, packet.takeOut]) {
+        const pin = canalPins.get(point.id);
+        if (!pin || point.latitude !== pin[0] || point.longitude !== pin[1]) return 'landing';
+      }
+    }
+  }
   const side = winneboujou.get(routeSlug);
   if (side) {
     const point = packet?.[side];

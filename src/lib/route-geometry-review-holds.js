@@ -7,6 +7,7 @@ import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
 export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 
 export const routeGeometryReviewHolds = new Map([
+  ['gunnison-river-almont-north-bridge', 'Discard earlier GPX files and directions. Launch at Almont on river right below the confluence. Scout the Shady Island River Park ramps on river right before North Bridge. The old line misses the current approach and the bridge is not the landing.'],
   ['north-raccoon-river-eureka-henderson', 'Discard the old GPX and saved directions. The old Eureka Bridge pin was west of the ramp, and the track crossed the rock dam above Henderson Park without showing where to get out. Check both accesses and a legal exit above the dam before launching.'],
   ['mississippi-river-lum-park-kiwanis', 'Do not follow the old GPX or route line. It misses the mandatory river-right portage around Potlatch Dam. Discard saved copies. Confirm the signed landing, carry and relaunch before leaving Lum Park.'],
   ['west-fork-trinity-river-panther-island-handley-ederville', 'Do not follow the old route line or GPX. It omits mandatory dam portages between Panther Island and Handley. Check the Trinity Coalition map before launch.'],
@@ -39,6 +40,9 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'old-erie-canal-cedar-bay-chittenango-landing',
+  'north-branch-saranac-river-north-branch-road-out-and-back',
+  'taylor-river-five-mile-almont',
   'snoqualmie-river-plum-fall-city',
   'snoqualmie-river-fall-city-neal',
   'snoqualmie-river-plum-neal',

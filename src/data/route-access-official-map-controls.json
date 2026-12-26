@@ -8260,12 +8260,12 @@
       "id": "old_erie_canal_cedar_bay_chittenango_landing",
       "name": "Old Erie Canal Cedar Bay to Chittenango Landing public paddling access",
       "state": "New York",
-      "sourceUrl": "https://eriecanalway.org/explore/watertrail/paddling-trips",
-      "sourceType": "official-state-park-and-canalway-listing",
+      "sourceUrl": "https://static1.squarespace.com/static/58a49985f7e0abcffc492b20/t/66e9907432f46356c99fd0b7/1726582902620/Updated%2BOEC%2BPaddle%2BGuide%2Bfor%2BPrint.pdf#page=2",
+      "sourceType": "local-water-trail-guide",
       "sourceDocumentDate": null,
       "sourceSha256": null,
       "coordinateRole": "authoritative-water-entry",
-      "method": "The Erie Canalway National Heritage Corridor publishes the bounded 9.4-mile Cedar Bay Park to Chittenango Landing Old Erie Canal day trip. NYS Parks identifies Cedar Bay as a canoeing/day-use area, and the Canalway adaptive-paddling listing documents the Chittenango Landing dock and launch slide. Stored coordinates are public park/canal access-area anchors and require field verification of the wetted-edge entry, carry, parking, seasonal gates, and event restrictions.",
+      "method": "The local Old Erie Canal paddle guide, page 2, supplies three launch coordinates including the Chittenango feeder south of the bridge. Erie Canalway publishes the 9.4-mile day trip. Treat launch locations as access references and scout the approaches.",
       "controls": [
         {
           "featureId": "old-erie-canal-cedar-bay-chittenango-landing-put-in",
@@ -8276,25 +8276,25 @@
             "Lyndon Road Cedar Bay access"
           ],
           "waterbody": "Old Erie Canal",
-          "latitude": 43.04328,
-          "longitude": -76.0375,
+          "latitude": 43.043634,
+          "longitude": -76.035142,
           "riverMile": 0,
           "uncertaintyFeet": 150,
-          "coordinateText": "Public Cedar Bay Park/Old Erie Canal access-area anchor; NYS Parks confirms Cedar Bay canoeing and day-use facilities"
+          "coordinateText": "Cedar Bay launch path east of parking"
         },
         {
           "featureId": "old-erie-canal-cedar-bay-chittenango-landing-poolsbrook",
-          "name": "Poolsbrook Old Erie Canal access area",
+          "name": "Poolsbrook Park accessible launch",
           "aliases": [
             "Poolsbrook access",
             "Old Erie Canal Poolsbrook trailhead"
           ],
           "waterbody": "Old Erie Canal",
-          "latitude": 43.07335,
-          "longitude": -75.92142,
+          "latitude": 43.073658,
+          "longitude": -75.921695,
           "riverMile": 6.4,
           "uncertaintyFeet": 250,
-          "coordinateText": "NYS Parks Old Erie Canal trail-map access-area anchor; verify signed water entry and legal carry"
+          "coordinateText": "Poolsbrook Park accessible launch"
         },
         {
           "featureId": "old-erie-canal-cedar-bay-chittenango-landing-take-out",
@@ -8305,11 +8305,11 @@
             "Old Erie Canal Chittenango take-out"
           ],
           "waterbody": "Old Erie Canal",
-          "latitude": 43.06041,
-          "longitude": -75.87072,
+          "latitude": 43.059839,
+          "longitude": -75.87172,
           "riverMile": 9.4,
           "uncertaintyFeet": 150,
-          "coordinateText": "Public Chittenango Landing/Old Erie Canal access-area anchor near the Canalway-documented 717 Lakeport Road dock and launch slide"
+          "coordinateText": "Museum launch south of the feeder bridge"
         }
       ]
     },
@@ -18046,14 +18046,14 @@
     },
     {
       "id": "co_gunnison_almont_north_bridge_access",
-      "name": "Colorado Gunnison Almont to North Bridge access anchors",
+      "name": "Colorado Gunnison Almont to Shady Island River Park access anchors",
       "state": "Colorado",
-      "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/400/main",
+      "sourceUrl": "https://gunnisoncrestedbutte.com/blog/shady-island-river-park/",
       "sourceType": "authoritative-route-access-description",
       "sourceDocumentDate": null,
       "sourceSha256": null,
       "coordinateRole": "authoritative-access-anchor",
-      "method": "American Whitewater names the Almont and North Bridge/Garlic Mike’s access points for the Gunnison town run and publishes route-specific access context. Preserve the stored coordinates as near-water access anchors and verify the current public landing, parking, signage, and mandatory take-out before launch.",
+      "method": "Use the existing Taylor takeout reference below the confluence. The local tourism office confirms two park ramps upstream of North Bridge. The Shady Island estimate comes from imagery of the river-right ramp approach, reviewed 2026-12-26. Verify signage and access in person.",
       "controls": [
         {
           "featureId": "gunnison-almont-access",
@@ -18063,26 +18063,25 @@
             "Gunnison Almont access"
           ],
           "waterbody": "Gunnison River",
-          "latitude": 38.664833463427186,
-          "longitude": -106.84638183912354,
+          "latitude": 38.663285834603855,
+          "longitude": -106.84742186733735,
           "riverMile": 0,
           "uncertaintyFeet": 350,
-          "coordinateText": "American Whitewater route-specific Almont put-in anchor; verify the current landing, parking, signs, and private-property boundaries."
+          "coordinateText": "Almont river-right access below the confluence. Verify the signed approach."
         },
         {
           "featureId": "gunnison-north-bridge-ramp",
-          "name": "Garlic Mike’s / North Bridge / Shady Island Boat Ramp",
+          "name": "Shady Island River Park boat ramps",
           "aliases": [
-            "North Bridge take-out",
-            "Garlic Mike's ramp",
-            "Shady Island Boat Ramp"
+            "Shady Island Boat Ramp",
+            "Shady Island take-out"
           ],
           "waterbody": "Gunnison River",
-          "latitude": 38.58286013426891,
-          "longitude": -106.92154660259921,
-          "riverMile": 8.17,
+          "latitude": 38.583125,
+          "longitude": -106.92014,
+          "riverMile": 8,
           "uncertaintyFeet": 350,
-          "coordinateText": "American Whitewater route-specific North Bridge/Garlic Mike’s take-out anchor; verify the current landing and parking before the Gunnison Whitewater Park boundary."
+          "coordinateText": "Estimated river-right ramp area at 2714 Highway 135. Not surveyed."
         }
       ]
     },
