@@ -1,0 +1,91 @@
+name: PaddleToday iOS 57 production build
+on:
+  push:
+    branches: [codex/ios-store-57-1226]
+permissions:
+  contents: read
+jobs:
+  production:
+    runs-on: xcode-27
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.14.0'
+      - name: Verify toolchain and release source
+        run: |
+          git diff --exit-code 76b638d665eb02429561f00acd7285c5e45984c0 HEAD -- . ':(exclude).github/workflows/ios-store-57.yml' || exit 1
+          ls -d /Applications/Xcode*.app
+          if test -d /Applications/Xcode_27.2.app; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app
+          fi
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version | grep '^27\.'
+          fastlane --version
+          pod --version
+          "$(brew --prefix openssl@3)/bin/openssl" version
+      - run: npm ci --no-audit --no-fund
+      - name: Build iOS production package
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PUBLIC_API_BASE_URL: https://paddletoday.com
+          EXPO_PUBLIC_APP_ENV: production
+          EXPO_NO_TELEMETRY: '1'
+          EAS_LOCAL_BUILD_SKIP_CLEANUP: '1'
+          EAS_LOCAL_BUILD_WORKINGDIR: ${{ runner.temp }}/local
+          EAS_LOCAL_BUILD_ARTIFACTS_DIR: ${{ runner.temp }}/artifacts
+        run: |
+          export EAS_LOCAL_BUILD_ARTIFACTS_DIR="$RUNNER_TEMP/artifacts"
+          mkdir -p "$EAS_LOCAL_BUILD_ARTIFACTS_DIR"
+          ../../node_modules/.bin/eas build --platform ios --local --profile production --non-interactive --output "$RUNNER_TEMP/app.ipa" > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -iE 'error|fail|missing|not found|not available' "$RUNNER_TEMP/build.log" | grep -viE 'password|token|credential|profile|keychain|certificate|https:|base64|private|secret' | cut -c1-160 | tail -24
+            exit 1
+          }
+      - name: Validate signature and protect archive
+        run: |
+          cd "$RUNNER_TEMP"
+          mkdir -p artifacts
+          file app.ipa || true
+          find local artifacts -type f \( -name '*.ipa' -o -name '*.dSYM.zip' \) -exec file {} \;
+          if ! unzip -Z1 app.ipa 2>/dev/null | grep '^Payload/[^/]*\.app/Info.plist$'; then
+            mv app.ipa exported-artifact || true
+            if tar -tf exported-artifact >/dev/null 2>&1; then
+              mkdir exported
+              tar -xf exported-artifact -C exported
+            fi
+            mkdir -p exported
+            for f in $(find local artifacts exported -type f -name '*.ipa'); do
+              if unzip -Z1 "$f" 2>/dev/null | grep '^Payload/[^/]*\.app/Info.plist$'; then
+                cp "$f" app.ipa
+                break
+              fi
+            done
+          fi
+          test -s app.ipa
+          ditto -x -k app.ipa inspect
+          codesign --verify --deep --strict inspect/Payload/*.app
+          plist=$(echo inspect/Payload/*.app/Info.plist)
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleVersion' "$plist")" = 57
+          test "$(/usr/libexec/PlistBuddy -c 'Print CFBundleIdentifier' "$plist")" = com.paddletoday.mobile
+          sym=$(find local artifacts -type f -name '*.dSYM.zip' | head -1)
+          if [ -n "$sym" ]; then
+            cp "$sym" app.dSYM.zip
+          else
+            folder=$(find "$HOME/Library/Developer/Xcode/Archives" -type d -name dSYMs | head -1)
+            test -d "$folder"
+            ditto -c -k --keepParent "$folder" app.dSYM.zip
+          fi
+          tar -cf release.tar app.ipa app.dSYM.zip
+          echo 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVHekNDQW9PZ0F3SUJBZ0lVY2ZFMHZEZWV3b0J1YzRvYmtYcHllOEpFdVhVd0RRWUpLb1pJaHZjTkFRRUwKQlFBd0hURWJNQmtHQTFVRUF3d1NVR0ZrWkd4bFZHOWtZWGxDZFdsc1pEVTNNQjRYRFRJMk1USXlOakV6TkRBMQpPRm9YRFRJMk1USXlPVEV6TkRBMU9Gb3dIVEViTUJrR0ExVUVBd3dTVUdGa1pHeGxWRzlrWVhsQ2RXbHNaRFUzCk1JSUJvakFOQmdrcWhraUc5dzBCQVFFRkFBT0NBWThBTUlJQmlnS0NBWUVBdG5Ic3RZakQ5L3AzdUs3QmRLR2wKSCt2YjV3NU1yVmZrN2RhdmdVVDVJR0MxV0VDdDl5eGZxZlM1bjZ3R2xacUtiTm1IMmcwTW00Z1pjWkV6K2lsbgpLcVk4Ny8xTFNocTZnZ0cyNWZMTG1NenhEUjZaQ1g1M3pnbjNkQ1MvYkFld1BPN3A0TFlhZGZCam1FeUpaQjlCCkpjeTRxWGVMa3pEczBCUHdlVkdYTlUwK0l2R0JyZHJPMlBrSk9ld2tiWkppSGdRU2hCU0t3R3lGRGQzbXJEZ2sKRGFNOHFibklWOXF3S2RKR1ozaE9UcE9YZ245SGtaOGNNRGxTMmtFcTc2dzdvN0x3NjRtV29ST21haE5Rc0RQRQpieWdoQ3JDRGVCQkxRZXIzZFdqQk9xbXJCMGd2Sksyc2tvc3lRNXRlM0ZvUzE2cEFDek95QlVYME5MTkNYMFNpCklwODl4VGdhRStDL0lHaFR6d20xdndyL0FBYkh3TEhhcWFXMGhoWEZibmpxSEhVQm5NZGlVVmI5T05tSHVPNXgKb3ZTVHBTckJ4KytLNUhIamJPR1JVUzYreTVaQjM1ZWdLZWI1TjdIUEpHejNtV2hMNTR1Z2tuamo5QW0yYXhMMAoxU0V3b3V4ZUcreUU5Q0ExMElPVUl0UXZ6UlB2QUlqenNKMnFvYWlNdXlBWEFnTUJBQUdqVXpCUk1CMEdBMVVkCkRnUVdCQlRtV1V2N040R1FEK0ZxOVlrU1JkRnRwTHI3MVRBZkJnTlZIU01FR0RBV2dCVG1XVXY3TjRHUUQrRnEKOVlrU1JkRnRwTHI3MVRBUEJnTlZIUk1CQWY4RUJUQURBUUgvTUEwR0NTcUdTSWIzRFFFQkN3VUFBNElCZ1FBQgp2djZzRWxaZGFsdG5WaXJ1eGVHYjZ5NmxDQjJoOFpRZXU3UmY3SGdGa0xPRmJRYkhaVW5vSFZ5R0YrWUVoUkxjCm5BN3J1Y1REOWpQSm9yMEllZGUwMCsvTldFRTZjUTdBeVpvRURUWU9WYk1ObUFQVkZzdTJmd05mRkFPYnQ2dWIKNVhOYVZ2Z3dYaDVKWUowemw5WlN3OUt2TStzajJ5KzJBNm04Z2hEYTRJK1V4dDNGcE1pL1RxTWJPREx3NUpMMgpITHZkMFVLUkd0d1cvS3VueFJVcEZCNEZHOW5OUnFqQTlnQ21uNlJpKzBNd2pMWDBESFFCTm9adkx1S2VtY3RHCmJTaUl0cWdwQ3dLN1REVlp6THJ0YUJiWFlzY1VZZ0Zlc0c3ZXZRUCtOZ0hNbW93UXVSbmVVKytaaUlXWTB6K08KMXJ1SVlDZFZkN0QrRWdOTERlVW1pVGF3Y2oySStReW02eHNsQTR6elZoZk5jaE5JK1ZPNjE1MlV2bDNWZHVUSwo4a0dHWmVsNTZlMzBmRjJqR1VRRnc5cWpMaTdsYlJDdi9ndVl4YWpjV052VXpZMjBWV1ZZT0IxOCtGRU5uYVJzCklwUkVoSGJTSVdpVW5YZDhvMW1DcFVKcGRwVFl1d3EvVHdtRE9USGk5NU14M0dBNmgwbGQzTHZRWHFlN3BQZz0KLS0tLS1FTkQgQ0VSVElGSUNBVEUtLS0tLQo=' | base64 -D > recipient.pem
+          "$(brew --prefix openssl@3)/bin/openssl" cms -encrypt -binary -aes-256-gcm -in release.tar -outform DER -out release.cms recipient.pem
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-store-57
+          path: ${{ runner.temp }}/release.cms
+          if-no-files-found: error
+          retention-days: 1
