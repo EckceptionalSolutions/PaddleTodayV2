@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { buildSync } from 'esbuild';
 import { applyMarkerSnapshotFix } from './apply-react-native-maps-android-marker-fix.mjs';
 import { applyExplorePreviewFix, applyMarkerAccessibilityFix, applyMarkerManagerAccessibilityFix } from './apply-react-native-maps-android-accessibility-fix.mjs';
 
@@ -96,10 +97,20 @@ check('iOS scene lifecycle plugin and delegate ship in the EAS archive', () =>
     existsSync(join(mobileRoot, 'plugins', file)) && includedInArchive('apps/mobile/plugins/' + file)
   )
 );
-check('EAS archive includes the offline route review lists and their parent directories', () =>
-  ['src/data/route-distance-review.ts', 'src/data/generated/withheld-route-slugs.ts']
-    .every(file => existsSync(join(root, file)) && includedInArchive(file))
-);
+check('EAS archive includes offline trip review and its local dependencies', () => {
+  // Trace runtime imports so new review data cannot silently fall outside the archive.
+  const { metafile } = buildSync({
+    absWorkingDir: root,
+    entryPoints: ['apps/mobile/src/lib/offline-trip-review.ts'],
+    bundle: true,
+    packages: 'external',
+    metafile: true,
+    write: false,
+  });
+  const missing = Object.keys(metafile.inputs).filter(file => !includedInArchive(file));
+  if (missing.length) throw new Error(`Excluded by .easignore: ${missing.join(', ')}`);
+  return true;
+});
 check('EAS archive excludes workspace attachments, Expo state and QA files', () =>
   ['.codex-remote-attachments/session/photo.jpg', '.expo/devices.json', '.expo/settings.json',
     '.tmp-m6.html', 'weekend-header-check.png', 'weekend-layout-check-populated.png', 'upload-cert.RSA']
