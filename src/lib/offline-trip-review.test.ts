@@ -98,3 +98,15 @@ it('rejects the old Lum Park mileage even with unchanged access IDs and coordina
   expect(offlineOutlineNotice(routeSlug)).toContain('Potlatch Dam');
   expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null, segment: undefined });
 });
+
+it('retires an offline Snoqualmie detour even when the Plum and Neal pins match', () => {
+  const routeSlug = 'snoqualmie-river-plum-neal';
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { target, putIn, takeOut, facts: [{ label: 'Full route distance', text: 'About 8 river miles' }],
+    geometry: { type: 'LineString', coordinates: [] }, missing: [] } as unknown as OfflineTrip;
+  expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null });
+  expect(reviewOfflineTrip({ ...packet, facts: [] }).review).toBe('landing');
+  packet.facts[0].text = 'About 6.2 river miles';
+  expect(reviewOfflineTrip(packet).review).toBeUndefined();
+});

@@ -1,5 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
+import { acceptsRouteGeometry } from './route-geometry-review-holds.js';
 import { routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
@@ -225,4 +226,49 @@ it('blocks a cached water-only line that omits the Potlatch Dam carry', async ()
   expect(await loadBuildRouteGeometry(slug)).toBeNull();
   expect(river.logistics?.accessCaveats?.join(' ')).toMatch(/Potlatch Dam.*river right/);
   expect(river.sourceLinks.some(s => s.url === 'https://www.mississippiheadwaters.org/rivermaps/LumPark.pdf')).toBe(true);
+});
+
+it.each([
+  ['plum-fall-city', 3.2],
+  ['fall-city-neal', 3],
+  ['plum-neal', 6.2],
+  ['fall-city-tolt', 10.5],
+  ['plum-tolt', 13.7],
+  ['neal-tolt', 7.5],
+] as const)('keeps Snoqualmie %s on the shared main stem and renews cached downloads', async (reach, miles) => {
+  const slug = 'snoqualmie-river-' + reach;
+  const route = getRiverBySlug(slug)!;
+  const [start, end] = routeAccessPoints(route);
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const line = gpxSegment(prepareGpxTrace(slug, feature), start, end)!.coordinates;
+  if (reach.startsWith('plum-')) {
+    // East bend of the main river. The old long tracks took an intermittent channel across the course.
+    expect(line.some(([x, y]) => x > -121.874 && y > 47.566 && y < 47.5675)).toBe(true);
+  }
+  if (reach.includes('fall-city')) {
+    expect(reach.startsWith('fall-city') ? start : end).toMatchObject({ latitude: 47.56866, longitude: -121.88817 });
+  }
+  if (reach.endsWith('tolt')) {
+    expect(end).toMatchObject({ latitude: 47.63874, longitude: -121.92762 });
+    expect(line.at(-1)![0]).toBeLessThan(-121.9276);
+  }
+  expect(end.mileFromStart).toBe(miles);
+  expect(availableGpxSegments(route, feature)).toContainEqual([start.id, end.id]);
+  expect(acceptsRouteGeometry(slug, { properties: {} })).toBe(false);
+  const current = tripGpxPath(slug, start.id, end.id);
+  const legacy = '/api/rivers/' + slug + '/trip.gpx?' + new URLSearchParams({ putin: start.id, takeout: end.id });
+  expect(current).not.toBe(legacy);
+  const exports = [];
+  for (const path of [current, legacy]) {
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(200);
+    exports.push([...body.matchAll(/<trkpt [^>]+>/g)].map(m => m[0]));
+  }
+  expect(exports[0]).toHaveLength(line.length);
+  expect(exports[1]).toEqual(exports[0]);
 });

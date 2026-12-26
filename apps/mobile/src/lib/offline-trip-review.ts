@@ -2,6 +2,7 @@ import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
 import { boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
 import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
 import { distanceReview } from '../../../../src/data/route-distance-review';
+import { plum, fallCityPark, neal, toltBoatLaunch } from '../../../../src/data/snoqualmie-access';
 import { fullRouteOnly, mileageExceptions, navigationWaypoints } from './offline-access.generated';
 import type { OfflineTrip } from './offline-trips';
 import type { TripDraftTarget } from './trip-drafts';
@@ -11,11 +12,21 @@ const bases = new Map(mileageExceptions);
 const sections = new Map<string, typeof fullRouteOnly[number]>(fullRouteOnly.map(row => [row[0], row]));
 export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'section' | 'waypoint';
 
+function reviewedReach(a: typeof plum, b: typeof plum, miles: number) {
+  return { start: a.name, end: b.name, pins: [a.latitude, a.longitude, b.latitude, b.longitude], miles };
+}
+
 // The previous 11-mile itineraries used the same IDs AND coordinates.
 // Check the revised access names and measurements as well as the pins.
 const corrected = new Map<string, {
   start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
+  ['snoqualmie-river-plum-fall-city', reviewedReach(plum, fallCityPark, 3.2)],
+  ['snoqualmie-river-fall-city-neal', reviewedReach(fallCityPark, neal, 3)],
+  ['snoqualmie-river-plum-neal', reviewedReach(plum, neal, 6.2)],
+  ['snoqualmie-river-fall-city-tolt', reviewedReach(fallCityPark, toltBoatLaunch, 10.5)],
+  ['snoqualmie-river-plum-tolt', reviewedReach(plum, toltBoatLaunch, 13.7)],
+  ['snoqualmie-river-neal-tolt', reviewedReach(neal, toltBoatLaunch, 7.5)],
   ['north-raccoon-river-eureka-henderson', { start: 'Eureka Bridge concrete boat-ramp access area',
     end: 'Henderson Park Access', pins: [42.01347, -94.43156, 41.98815286189902, -94.37393104079106], miles: 4.5 }],
   ['mississippi-river-lum-park-kiwanis', { start: 'Rice Lake / Lum Park Public Water Access Site',
@@ -69,6 +80,8 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
       packet.putIn.latitude !== pins[0] || packet.putIn.longitude !== pins[1] ||
       packet.takeOut.latitude !== pins[2] || packet.takeOut.longitude !== pins[3]) return 'landing';
     const saved = packet.facts?.find(f => f.label === 'Full route distance');
+    // Plum to Neal retained both pins. Only the mileage distinguishes old exported outlines.
+    if (routeSlug === 'snoqualmie-river-plum-neal' && packet.facts && !saved && packet.segment?.distanceMiles == null) return 'landing';
     if (offlineOutlineNotice(routeSlug) && packet.facts && !saved) return 'landing';
     if ((saved && (current.distanceLabel ? saved.text !== current.distanceLabel : publishedMiles(saved.text) !== miles)) ||
       (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';

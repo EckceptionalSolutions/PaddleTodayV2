@@ -39,6 +39,12 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'snoqualmie-river-plum-fall-city',
+  'snoqualmie-river-fall-city-neal',
+  'snoqualmie-river-plum-neal',
+  'snoqualmie-river-fall-city-tolt',
+  'snoqualmie-river-plum-tolt',
+  'snoqualmie-river-neal-tolt',
   'allagash-river-churchill-dam-umsaskis',
   'saco-river-route-160-brownfield',
   'potomac-river-shepherdstown-dargan',

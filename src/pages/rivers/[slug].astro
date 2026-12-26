@@ -920,7 +920,9 @@ const routeStructuredData = {
           )}
           {previousGpxPair(river.slug) && tripGpxHref && (
             <p data-landing-correction>
-              {river.slug === 'potomac-river-shepherdstown-dargan' ? (
+              {river.slug.startsWith('snoqualmie-river-') ? (
+                <strong>Replace older Snoqualmie tracks and directions. Some left the main river or marked the wrong access at Fall City or Tolt.</strong>
+              ) : river.slug === 'potomac-river-shepherdstown-dargan' ? (
                 <strong>Replace the old GPX. It crossed land and ended midriver. The corrected track ends at the Maryland ramp at Dargan Bend.</strong>
               ) : (
                 <strong>Winneboujou Landing has a corrected map pin. Older GPX files point to Station Rapids.</strong>
