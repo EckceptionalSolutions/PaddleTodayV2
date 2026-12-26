@@ -87,6 +87,51 @@ function asRouteAccessPoint(
 const canal = 'old-erie-canal-cedar-bay-chittenango-landing';
 const oldMuseum = 'Chittenango Landing Canal Boat Museum Old Erie Canal launch area:43.06041:-75.87072';
 const saranac = 'north-branch-saranac-river-north-branch-road-out-and-back';
+// Old Jacks Fork packets used name and coordinates as the ID. Only
+// recognize the exact published pair for a given reach.
+const oldJacksAccess = {
+  buck: 'Buck Hollow / Highway 17 Bridge Access:37.057183:-91.664061',
+  rymers: 'Rymers Access:37.061386:-91.559117',
+  blue: 'Blue Spring River Access:37.054497:-91.638198',
+  bay: 'Bay Creek River Access:37.1231:-91.5018',
+  alley: 'Alley Spring River Access:37.1484:-91.4499',
+  bayCamp: 'Bay Creek River Access / Backcountry Campground:37.1231:-91.5018',
+  chilton: 'Joshua T. Chilton Memorial Landing / Eminence:37.152717:-91.353486',
+  alleyAccess: 'Alley Spring Access:37.147975:-91.444906',
+};
+type JacksAccess = keyof typeof oldJacksAccess;
+const jacksPairs = new Map<string, [JacksAccess, JacksAccess]>([
+  ['jacks-fork-river-buck-hollow-rymers', ['buck', 'rymers']],
+  ['jacks-fork-river-highway-17-blue-spring', ['buck', 'blue']],
+  ['jacks-fork-river-highway-17-bay-creek', ['buck', 'bay']],
+  ['jacks-fork-river-blue-spring-rymers', ['blue', 'rymers']],
+  ['jacks-fork-river-blue-spring-bay-creek', ['blue', 'bay']],
+  ['jacks-fork-river-rymers-bay-creek', ['rymers', 'bay']],
+  ['jacks-fork-river-rymers-alley-spring', ['rymers', 'alley']],
+  ['jacks-fork-river-highway-17-alley-spring', ['buck', 'alley']],
+  ['jacks-fork-river-blue-spring-alley-spring', ['blue', 'alley']],
+  ['jacks-fork-river-bay-creek-alley-spring', ['bayCamp', 'alley']],
+  ['jacks-fork-river-bay-creek-chilton', ['bayCamp', 'chilton']],
+  ['jacks-fork-river-highway-17-chilton', ['buck', 'chilton']],
+  ['jacks-fork-river-blue-spring-chilton', ['blue', 'chilton']],
+  ['jacks-fork-river-rymers-chilton', ['rymers', 'chilton']],
+  ['jacks-fork-river-alley-spring-chilton', ['alleyAccess', 'chilton']],
+]);
+const braddock = 'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back';
+const lowerSelway = 'selway-falls-wild-goose-clearwater';
+
+export function isChannelRevision(slug: string) {
+  return jacksPairs.has(slug) || slug === braddock || slug === lowerSelway ||
+    reviewedSanJuan.has(slug);
+}
+
+const reviewedSanJuan = new Set([
+  'san-juan-river-blanco-vereda',
+  'san-juan-river-blanco-among-waters',
+  'san-juan-river-vereda-among-waters',
+  'san-juan-river-westland-lions-park',
+]);
+
 const correctedTracks = new Set([
   'lynches-river-indigo-wicklow',
   'taylor-river-five-mile-almont',
@@ -109,9 +154,13 @@ const exportLaunch = launch + ':' + landing;
 
 // These exact pairs appeared in downloads before the landing correction.
 export function previousGpxPair(slug: string) {
+  const pair = jacksPairs.get(slug);
+  if (pair) return { putin: oldJacksAccess[pair[0]], takeout: oldJacksAccess[pair[1]] };
+  if (slug === braddock) return { putin: slug + '-launch', takeout: slug + '-return' };
+  if (slug === lowerSelway) return { putin: slug + '-1-put-in-below-selway-falls', takeout: slug + '-2-wild-goose-campground-access' };
   if (slug === canal) return { putin: slug + '-put-in', takeout: oldMuseum };
   if (slug === saranac) return { putin: slug + '-north-branch-launch', takeout: slug + '-return' };
-  if (correctedTracks.has(slug)) return { putin: slug + '-put-in', takeout: slug + '-take-out' };
+  if (correctedTracks.has(slug) || reviewedSanJuan.has(slug)) return { putin: slug + '-put-in', takeout: slug + '-take-out' };
   if (slug === dargan) return { putin: 'potomac-shepherdstown-princess', takeout: 'potomac-dargan-bend' };
   if (slug === stones) return { putin: "Stone's Bridge Landing:46.43415:-91.67486", takeout: previousTakeout };
   if (slug === connector) return { putin: launch, takeout: 'bois-brule-landing-campground' };
@@ -133,7 +182,7 @@ export function previousGpxPairs(slug: string) {
 // landing under the new URL. It rejects an unknown put-in ID. Only resolve
 // this GPX alias when the selected point actually has the reviewed location.
 export function gpxPutInId(slug: string, id: string | null, points: readonly RiverRouteAccessPoint[]) {
-  if (correctedTracks.has(slug) || slug === canal || slug === saranac) {
+  if (correctedTracks.has(slug) || isChannelRevision(slug) || slug === canal || slug === saranac) {
     return points.find(p => reviewedLaunch(p.id) === id)?.id ?? id;
   }
   if (slug !== connector || id !== exportLaunch) return id;
@@ -151,7 +200,7 @@ export function gpxTakeOutId(slug: string, id: string) {
 
 export function tripGpxPath(slug: string, putin: string, takeout: string) {
   const params = new URLSearchParams({ putin, takeout: gpxTakeOutId(slug, takeout) });
-  if (correctedTracks.has(slug) || slug === canal || slug === saranac) params.set('putin', reviewedLaunch(putin));
+  if (correctedTracks.has(slug) || isChannelRevision(slug) || slug === canal || slug === saranac) params.set('putin', reviewedLaunch(putin));
   if (slug === connector && putin === launch) params.set('putin', exportLaunch);
   return `/api/rivers/${encodeURIComponent(slug)}/trip.gpx?${params}`;
 }

@@ -8287,7 +8287,7 @@ export const idahoRoutes: River[] = [
     region: "North-Central Idaho / Selway-Lochsa",
     routeType: "whitewater",
     summary:
-      "An 18-mile Class II-III lower Selway section below Selway Falls, with public road access and a developed Wild Goose take-out on the Clearwater.",
+      "This Class II-III run starts below Selway Falls. Allow for nearly 20 miles on the mapped line, including the Middle Fork Clearwater to the Wild Goose beach. Scout split channels, gravel bars and rapids.",
     statusText:
       "Gauge-scored lower Selway route. American Whitewater lists 1,000-40,000 cfs on the Lowell reference gauge; this lower section is easier than the permit-only wilderness run but remains remote and cold-water dependent.",
     distance: "About 18 miles",

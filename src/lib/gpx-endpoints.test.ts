@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
 import { acceptsRouteGeometry } from './route-geometry-review-holds.js';
-import { routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
+import { previousGpxPair, routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
 import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segments';
@@ -12,6 +12,13 @@ it.each([
   ['north-branch-raritan-river-burnt-mills-confluence', true],
   ['black-river-hawkinsville-norton-road', true],
   ['main-salmon-corn-creek-vinegar-carey', true],
+  ['san-juan-river-navajo-dam-blanco', false],
+  ['san-juan-river-navajo-dam-vereda', false],
+  ['san-juan-river-navajo-dam-among-waters', false],
+  ['san-juan-river-among-waters-westland-park', false],
+  ['san-juan-river-among-waters-lions-park', false],
+  ['san-juan-river-vereda-westland-park', false],
+  ['san-juan-river-vereda-lions-park', false],
   ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],
   ['mississippi-river-lum-park-kiwanis', false],
@@ -340,5 +347,53 @@ it('rejects old Middleville downloads and cached lines at the bridge markers', a
     const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;
     await handleRiverTripPack(new URL('https://example.test/trip.gpx' + query), response, 'fixture', true, slug, 'gpx');
     expect(status).toBe(404);
+  }
+});
+
+it('follows the reviewed water corridors on current and legacy GPX links', async () => {
+  const ids = [
+    'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
+    'selway-falls-wild-goose-clearwater',
+    'san-juan-river-blanco-vereda',
+    'san-juan-river-blanco-among-waters',
+    'san-juan-river-vereda-among-waters',
+    'san-juan-river-westland-lions-park',
+    ...listAllRiversForAudit().filter(r => r.slug.startsWith('jacks-fork-river-') && previousGpxPair(r.slug)).map(r => r.slug),
+  ];
+  expect(ids).toHaveLength(21);
+  for (const slug of ids) {
+    const route = getRiverBySlug(slug)!;
+    const points = routeAccessPoints(route);
+    const first = points[0], last = points.at(-1)!;
+    const feature = await loadBuildRouteGeometry(slug);
+    expect(acceptsRouteGeometry(slug, { properties: {} }), slug).toBe(false);
+    const line = gpxSegment(prepareGpxTrace(slug, feature), first, last)!.coordinates;
+    const near = (x: number, y: number) => line.some(([lon, lat]) =>
+      Math.abs(lon - x) < 0.0005 && Math.abs(lat - y) < 0.0005);
+    if (slug.startsWith('braddock-')) {
+      expect(line).toEqual([...line].reverse());
+      expect(first.latitude).toBeCloseTo(43.30637, 5);
+      expect(line.every(([x, y]) => x > -77.72 || y > 43.314)).toBe(true);
+    }
+    if (slug.startsWith('jacks-')) {
+      if (first.name.startsWith('Buck Hollow')) expect(first.longitude).toBeCloseTo(-91.667148, 5);
+      if (last.name.startsWith('Bay Creek')) expect(last.longitude).toBeCloseTo(-91.50443, 5);
+      if (/-(rymers|blue-spring|highway-17)-(bay-creek|alley-spring|chilton)$/.test(slug)) {
+        expect(near(-91.5075, 37.10697), slug).toBe(true);
+        expect(near(-91.506, 37.1058), slug).toBe(false);
+      }
+    }
+    if (slug.startsWith('selway-')) expect(near(-115.595, 46.1331)).toBe(true);
+    if (slug.endsWith('-among-waters')) expect(near(-108.1218, 36.7018)).toBe(true);
+    const old = previousGpxPair(slug)!;
+    const current = tripGpxPath(slug, first.id, last.id);
+    expect(current, slug).toContain('-reviewed-');
+    for (const path of [current, '/trip.gpx?' + new URLSearchParams(old)]) {
+      let status = 0, body = '';
+      const response = { writeHead(code: number) { status = code; }, end(value: Buffer) { body = String(value); } } as unknown as ServerResponse;
+      await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+      expect(status, slug).toBe(200);
+      expect(body.match(/<trkpt /g), slug).toHaveLength(line.length);
+    }
   }
 });

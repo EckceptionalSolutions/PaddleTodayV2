@@ -1,3 +1,4 @@
+import { sanJuanGeometryHolds } from './san-juan-geometry-holds.js';
 import { navajoGuide } from '../upper-water';
 import type { River } from '../../lib/types';
 import type { RouteHazard } from '@paddletoday/api-contract';
@@ -28,6 +29,7 @@ const common = {
 };
 
 function makeRoute(spec: { id: string; reach: string; putIn: River['putIn']; takeOut: River['takeOut']; miles: number; distanceLabel?: string; summary: string; time: string; note: string; watch: string[]; gauge: typeof gaugeUpper; region?: string; profile?: Partial<River['profile']>; safetyProfile?: Partial<NonNullable<River['safetyProfile']>>; logistics?: Partial<NonNullable<River['logistics']>>; accessPoints?: NonNullable<River['accessPoints']>; sourceLinks?: River['sourceLinks']; extraEvidence?: River['evidenceNotes']; consolidation?: River['consolidation'] }): River {
+  const hold = sanJuanGeometryHolds[spec.id as keyof typeof sanJuanGeometryHolds];
   return {
     ...common,
     region: spec.region ?? common.region,
@@ -40,10 +42,16 @@ function makeRoute(spec: { id: string; reach: string; putIn: River['putIn']; tak
     longitude: spec.putIn!.longitude!,
     gaugeSource: spec.gauge,
     profile: { ...common.profile, ...(spec.profile ?? {}) },
-    safetyProfile: { ...common.safetyProfile, ...(spec.safetyProfile ?? {}) },
+    safetyProfile: {
+      ...common.safetyProfile, ...spec.safetyProfile,
+      ...(hold ? {
+        hazards: [...new Set<RouteHazard>([...(spec.safetyProfile?.hazards ?? hazards), 'dam'])],
+        safetyNotes: [hold, ...(spec.safetyProfile?.safetyNotes ?? common.safetyProfile.safetyNotes)],
+      } : {}),
+    },
     sourceLinks: [...common.sourceLinks, ...(spec.sourceLinks ?? [])],
     summary: spec.summary,
-    statusText: `Check USGS ${spec.gauge.siteId}, release trend, weather, wind and current access notices before launch; portage all unscouted dams and fences.` +
+    statusText: (hold ? hold + ' ' : '') + `Check USGS ${spec.gauge.siteId}, release trend, weather, wind and current access notices before launch; portage all unscouted dams and fences.` +
       (spec.id.startsWith('san-juan-river-navajo-dam-') ? ' Skip above 2,000 cfs at Archuleta on the opening leg to Blanco.' : ''),
     accessPoints: spec.accessPoints ?? [
       { ...spec.putIn!, id: `${spec.id}-put-in`, mileFromStart: 0, segmentKind: 'transition', note: spec.note },
@@ -57,7 +65,7 @@ function makeRoute(spec: { id: string; reach: string; putIn: River['putIn']; tak
       camping: 'No overnight river camping is included. Navajo Lake State Park offers developed camping near the upper reach; otherwise use established campgrounds or lodging near Farmington and do not camp on private or tribal banks.',
       campingClassification: 'nearby_basecamp',
       summary: spec.summary,
-      accessCaveats: ['Use only named public launches and take-outs; several lower-river access points have limited parking or hand-carry approaches.', 'Portage diversion dams and fences on the riverbank before proceeding.', 'Respect private, state, BLM and Navajo Nation boundaries and leave no trace at access sites.'],
+      accessCaveats: ['Use only named public launches and take-outs; several lower-river access points have limited parking or hand-carry approaches.', 'Confirm legal exits and carries before committing to any obstruction. Stop upstream if passage is uncertain.', 'Respect private, state, BLM and Navajo Nation boundaries and leave no trace at access sites.'],
       watchFor: spec.watch,
       ...(spec.logistics ?? {}),
     },

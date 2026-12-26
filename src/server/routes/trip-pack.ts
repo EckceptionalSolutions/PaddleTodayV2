@@ -23,11 +23,13 @@ export async function handleRiverTripPack(
   const putInId = format === 'gpx' ? gpxPutInId(slug, requestedPutIn, points) : requestedPutIn;
   const previous = format === 'gpx' ? previousGpxPairs(slug) : [];
   const requestedTakeOut = requestUrl.searchParams.get('takeout');
-  const takeOutId = requestedTakeOut && previous.some(pair => requestedPutIn === pair.putin && requestedTakeOut === pair.takeout)
+  const legacyPair = previous.some(pair => requestedPutIn === pair.putin && requestedTakeOut === pair.takeout);
+  const takeOutId = requestedTakeOut && legacyPair
     ? gpxTakeOutId(slug, requestedTakeOut)
     : requestedTakeOut;
-  const putIn = putInId ? selectPoint(points, putInId, river.putIn, points[0]) : points[0];
-  const takeOut = takeOutId ? selectPoint(points, takeOutId, river.takeOut, points.at(-1)) : points.at(-1);
+  const oldJacksPair = legacyPair && points.length === 2 && slug.startsWith('jacks-fork-river-');
+  const putIn = oldJacksPair ? points[0] : putInId ? selectPoint(points, putInId, river.putIn, points[0]) : points[0];
+  const takeOut = oldJacksPair ? points[1] : takeOutId ? selectPoint(points, takeOutId, river.takeOut, points.at(-1)) : points.at(-1);
   const putInIndex = putIn ? points.indexOf(putIn) : -1;
   const takeOutIndex = takeOut ? points.indexOf(takeOut) : -1;
   if (!putIn || !takeOut || putInIndex < 0 || takeOutIndex <= putInIndex || !hasCoordinates(putIn) || !hasCoordinates(takeOut)) {

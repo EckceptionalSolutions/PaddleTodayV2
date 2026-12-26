@@ -1515,17 +1515,18 @@
     },
     {
       "id": "ny_braddock_bay_hand_launch_lake_ontario_marsh_out_and_back",
-      "name": "New York Braddock Bay public hand-launch water entries",
+      "name": "New York Braddock Bay public hand-launch facility location",
       "state": "New York",
       "sourceUrl": "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Boat_Launch_Sites/FeatureServer/4",
       "sourceType": "official-state-boat-launch-service",
       "sourceDocumentDate": "2026-09-02",
       "sourceSha256": null,
-      "coordinateRole": "authoritative-water-entry",
-      "method": "The official New York boat-launch service records a DEC hand launch for Lake Ontario/Braddock Bay at 43.3056515988064, -77.7076508184183. Retain this current state launch coordinate as the water-entry anchor and use the same point for the planned return; verify the dock or kayak slide, parking, waterline, wildlife-area rules, signage, and current closure status before travel.",
+      "coordinateRole": "authoritative-area-anchor",
+      "method": "The state coordinate marks the parking area. Use it only as a facility reference. The dock pin is estimated from New York aerial imagery.",
       "controls": [
         {
           "featureId": "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back-launch",
+          "routeIds": ["braddock-bay-hand-launch-lake-ontario-marsh-out-and-back"],
           "name": "Braddock Bay Park public hand launch",
           "aliases": [
             "DEC Braddock Bay Park public hand launch",
@@ -1538,10 +1539,11 @@
           "longitude": -77.7076508184183,
           "riverMile": 0,
           "uncertaintyFeet": 300,
-          "coordinateText": "Current official New York boat-launch service coordinate for the DEC hand launch at Lake Ontario/Braddock Bay; verify the physical dock or kayak slide, parking, and waterline on site."
+          "coordinateText": "DEC facility marker in the parking area. Check the signed hand launch on site."
         },
         {
           "featureId": "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back-return",
+          "routeIds": ["braddock-bay-hand-launch-lake-ontario-marsh-out-and-back"],
           "name": "Braddock Bay Park public hand launch — same-launch return",
           "aliases": [
             "DEC Braddock Bay Park public hand launch — same-launch return",
@@ -1551,9 +1553,9 @@
           "waterbody": "Lake Ontario/Braddock Bay",
           "latitude": 43.3056515988064,
           "longitude": -77.7076508184183,
-          "riverMile": 2.5,
+          "riverMile": 2.2,
           "uncertaintyFeet": 300,
-          "coordinateText": "Same authoritative state hand-launch water-entry anchor used as the route return; this is not a second take-out or permission to land at Lake Ontario shoreline, private banks, marina property, or an unlisted beach."
+          "coordinateText": "DEC facility marker in the parking area. Check the signed hand launch on site."
         }
       ]
     },

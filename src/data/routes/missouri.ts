@@ -1316,8 +1316,8 @@ export const missouriRoutes: River[] = [
     "region": "Missouri Ozarks",
     "summary": "Remote upper Jacks Fork day float from the Highway 17 bridge at Buck Hollow to Rymers, with NPS access at both ends, bluff-and-cave scenery, and a direct Mountain View gauge used as a conservative low-water check.",
     "statusText": "Use the Jacks Fork near Mountain View gauge. Around 100 cfs is the low-water marker; below that, expect shallow riffles, dragging, and possible poling or lining. Paddler reports will help tune the useful range.",
-    "latitude": 37.057183,
-    "longitude": -91.664061,
+    "latitude": 37.056242,
+    "longitude": -91.667148,
     "routeType": "whitewater",
     "safetyProfile": {
       "riskLevel": "caution",
@@ -1385,7 +1385,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "Route mileage and coordinates",
         "value": "About 9.4 mi",
-        "note": "Rivers.MOHERP and public paddling-location guides place Buck Hollow to Rymers at about 9.4 miles. Southwest Paddler publishes access coordinates for the Highway 17 / Buck Hollow bridge and Rymer Landing, corroborated by a separate Rymers paddling-location coordinate listing.",
+        "note": "Rivers.MOHERP and public paddling-location guides place Buck Hollow to Rymers at about 9.4 miles. Use the signed Buck Hollow gravel access beside the Highway 17 bridge. The former guide coordinate was downstream. Check the carry and gravel bar at both ends on arrival.",
         "sourceUrl": "https://www.southwestpaddler.com/docs/current4.html"
       },
       {
@@ -1440,8 +1440,8 @@ export const missouriRoutes: River[] = [
     "region": "Missouri Ozarks",
     "summary": "Shortest upper Jacks Fork split from Buck Hollow to Blue Spring, backed by current NPS float-time support, primitive camping context at the take-out, and the direct Mountain View gauge used conservatively.",
     "statusText": "Use the Jacks Fork near Mountain View gauge. Around 100 cfs is the conservative low-water floor; below that, expect shallow riffles, dragging, and possible short lining near Blue Spring. High or rising water deserves extra caution in this narrow upper-river corridor.",
-    "latitude": 37.057183,
-    "longitude": -91.664061,
+    "latitude": 37.056242,
+    "longitude": -91.667148,
     "routeType": "whitewater",
     "safetyProfile": {
       "riskLevel": "caution",
@@ -1549,8 +1549,8 @@ export const missouriRoutes: River[] = [
     "region": "Missouri Ozarks",
     "summary": "Longer upper Jacks Fork day from Buck Hollow to Bay Creek, backed by current NPS float-time rows, primitive camping context at both public accesses, and the same direct Mountain View gauge used conservatively on adjacent upper-river splits.",
     "statusText": "Use the Jacks Fork near Mountain View gauge. Around 100 cfs is the conservative low-water floor; below that, expect repeated scraping, dragging, and possible short lining through riffles above Bay Creek. High or rising water deserves extra caution in this narrow upper-river corridor.",
-    "latitude": 37.057183,
-    "longitude": -91.664061,
+    "latitude": 37.056242,
+    "longitude": -91.667148,
     "routeType": "whitewater",
     "safetyProfile": {
       "riskLevel": "caution",
@@ -2063,8 +2063,8 @@ export const missouriRoutes: River[] = [
     "region": "Missouri Ozarks",
     "summary": "Full upper Jacks Fork continuation from Buck Hollow to Alley Spring, backed by current NPS float-time support, named public accesses throughout the corridor, and the direct Alley Spring gauge used conservatively.",
     "statusText": "Use the Jacks Fork at Alley Spring gauge. Around 100 cfs is the conservative low-water floor; below that, expect repeated scraping, dragging, and possible short lining across this all-day upper-river route.",
-    "latitude": 37.057183,
-    "longitude": -91.664061,
+    "latitude": 37.056242,
+    "longitude": -91.667148,
     "routeType": "whitewater",
     "safetyProfile": {
       "riskLevel": "caution",
@@ -2269,8 +2269,8 @@ export const missouriRoutes: River[] = [
     "region": "Missouri Ozarks",
     "summary": "Short upper Jacks Fork day from Bay Creek to Alley Spring. NPS lists the exact float, Recreation.gov confirms Bay Creek river-edge access, and the direct Alley Spring gauge now supports a conservative low-water check.",
     "statusText": "Use the Jacks Fork at Alley Spring gauge. Around 100 cfs is the conservative low-water floor; below that, expect frequent dragging above Alley Spring. High or rising water deserves extra caution, and MoHERP marks current high and flood stages as unsuitable for casual trips.",
-    "latitude": 37.1231,
-    "longitude": -91.5018,
+    "latitude": 37.12105,
+    "longitude": -91.50443,
     "routeType": "whitewater",
     "safetyProfile": {
       "riskLevel": "caution",
@@ -2344,7 +2344,7 @@ export const missouriRoutes: River[] = [
       {
         "label": "Coordinate support",
         "value": "Bay Creek River Access to Alley Spring River Access",
-        "note": "TopoQuest / USGS topo-derived records list Bay Creek River Access at 37.1231, -91.5018 and Alley Spring River Access at 37.1484, -91.4499.",
+        "note": "The named areas are broad references. Use the signed Bay Creek landing on river left and the campground landing at Alley Spring on river right. The pins are planning estimates from aerial imagery.",
         "sourceUrl": "https://topoquest.com/place-detail.php?id=713232"
       },
       {
@@ -2399,8 +2399,8 @@ export const missouriRoutes: River[] = [
     "region": "Missouri Ozarks",
     "summary": "Bay Creek-to-Eminence continuation that links the upper Bay Creek float into the classic Alley Spring-to-town finish, using current NPS float-time rows, public access support, and the direct Eminence gauge conservatively.",
     "statusText": "Use the Jacks Fork at Eminence gauge. Around 200 cfs is the conservative low-water floor; below that, expect shallow riffles, slower travel, and extra scraping, especially above Alley Spring.",
-    "latitude": 37.1231,
-    "longitude": -91.5018,
+    "latitude": 37.12105,
+    "longitude": -91.50443,
     "routeType": "whitewater",
     "safetyProfile": {
       "riskLevel": "caution",
@@ -2506,8 +2506,8 @@ export const missouriRoutes: River[] = [
     "region": "Missouri Ozarks",
     "summary": "Full Buck-Hollow-to-Eminence Jacks Fork continuation that links the longest current upper-Jacks corridor into the classic Alley-to-town finish, using current NPS route rows, named public accesses, and the direct Eminence gauge conservatively.",
     "statusText": "Use the Jacks Fork at Eminence gauge. Around 200 cfs is the conservative low-water floor; below that, expect scrape-prone upper-river riffles, slower travel, and a very long day.",
-    "latitude": 37.057183,
-    "longitude": -91.664061,
+    "latitude": 37.056242,
+    "longitude": -91.667148,
     "routeType": "whitewater",
     "safetyProfile": {
       "riskLevel": "caution",
