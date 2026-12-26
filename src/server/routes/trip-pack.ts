@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { allowsUnverifiedTrace, gpxSegment, prepareGpxTrace } from '../../lib/gpx-segments';
-import { gpxPutInId, gpxTakeOutId, previousGpxPair, isRouteLanding, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
+import { gpxPutInId, gpxTakeOutId, previousGpxPairs, isRouteLanding, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 import { buildGpx, buildIcs, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
 import { getRiverBySlug } from '../../lib/rivers';
 import { sendBinary, sendJson } from '../http';
@@ -21,9 +21,9 @@ export async function handleRiverTripPack(
   const points = routeAccessPoints(river);
   const requestedPutIn = requestUrl.searchParams.get('putin');
   const putInId = format === 'gpx' ? gpxPutInId(slug, requestedPutIn, points) : requestedPutIn;
-  const previous = format === 'gpx' ? previousGpxPair(slug) : null;
+  const previous = format === 'gpx' ? previousGpxPairs(slug) : [];
   const requestedTakeOut = requestUrl.searchParams.get('takeout');
-  const takeOutId = previous && requestedPutIn === previous.putin && requestedTakeOut === previous.takeout
+  const takeOutId = requestedTakeOut && previous.some(pair => requestedPutIn === pair.putin && requestedTakeOut === pair.takeout)
     ? gpxTakeOutId(slug, requestedTakeOut)
     : requestedTakeOut;
   const putIn = putInId ? selectPoint(points, putInId, river.putIn, points[0]) : points[0];
@@ -108,7 +108,7 @@ export async function handleRiverTripPack(
     200,
     Buffer.from(body, 'utf8'),
     'application/gpx+xml; charset=utf-8',
-    previous ? 'public, no-cache, must-revalidate' : 'public, max-age=86400, stale-while-revalidate=604800',
+    previous.length ? 'public, no-cache, must-revalidate' : 'public, max-age=86400, stale-while-revalidate=604800',
     includeBody,
     {
       'content-disposition': `attachment; filename="${tripPackFilename(basePlan, 'gpx')}"`,

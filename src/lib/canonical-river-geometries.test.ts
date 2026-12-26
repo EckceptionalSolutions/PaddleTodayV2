@@ -198,7 +198,6 @@ describe('canonical river geometry asset', () => {
     for (const routeId of [
       'eau-claire-river-east-branch-wayside-county-i',
       'keuka-outlet-penn-yan-dresden',
-      'old-erie-canal-cedar-bay-chittenango-landing',
       'erie-canal-waterford-flight',
       'erie-canal-lock-e7-waterford-flight',
       'erie-canal-tonawanda-amherst',

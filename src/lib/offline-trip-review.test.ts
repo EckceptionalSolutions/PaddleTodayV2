@@ -110,3 +110,21 @@ it('retires an offline Snoqualmie detour even when the Plum and Neal pins match'
   packet.facts[0].text = 'About 6.2 river miles';
   expect(reviewOfflineTrip(packet).review).toBeUndefined();
 });
+
+it.each([
+  'old-erie-canal-cedar-bay-chittenango-landing',
+  'north-branch-saranac-river-north-branch-road-out-and-back',
+  'taylor-river-five-mile-almont',
+])('rejects offline shortcuts for %s even with current access IDs', routeSlug => {
+  const points = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const putIn = points[0], takeOut = points.at(-1)!;
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { target, putIn, takeOut, facts: [], missing: [],
+    geometry: { lines: [], source: 'USGS NHD Flowline' } } as unknown as OfflineTrip;
+  expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null });
+  packet.geometry!.source = 'USGS NHD and access review - test';
+  expect(reviewOfflineTrip(packet).review).toBeUndefined();
+  if (routeSlug.startsWith('old-erie-')) {
+    expect(offlineReview(target, { putIn: { ...putIn, latitude: 43.04328 }, takeOut })).toBe('landing');
+  }
+});

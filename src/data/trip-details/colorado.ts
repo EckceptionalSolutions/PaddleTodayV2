@@ -1158,31 +1158,31 @@ export const coloradoRiverTripDetails: Record<string, RiverTripDetails> = {
     ]
   },
   "gunnison-river-almont-north-bridge": {
-    "putIn": { "id": "gunnison-river-almont-north-bridge-put-in", "name": "Almont access", "latitude": 38.664833463427186, "longitude": -106.84638183912354 },
-    "takeOut": { "id": "gunnison-river-almont-north-bridge-take-out", "name": "Garlic Mike’s / North Bridge / Shady Island Boat Ramp", "latitude": 38.58286013426891, "longitude": -106.92154660259921 },
+    "putIn": { "id": "gunnison-river-almont-north-bridge-put-in", "name": "Almont access", "latitude": 38.663285834603855, "longitude": -106.84742186733735 },
+    "takeOut": { "id": "gunnison-river-almont-north-bridge-take-out", "name": "Shady Island River Park boat ramps", "latitude": 38.583125, "longitude": -106.92014 },
     "logistics": {
-      "distanceLabel": "Approximately 8.2 river miles from Almont to Garlic Mike’s / North Bridge",
+      "distanceLabel": "Approximately 8 river miles from Almont to Shady Island River Park",
       "estimatedPaddleTime": "Allow a daylight window of roughly 2–4 hours depending on flow, craft, group pace, scouting, cold-water preparation, and the takeout; source mileage is approximate.",
-      "shuttle": "Stage the North Bridge / Shady Island takeout first, then drive back to the Almont access. Confirm current parking, landing, signage, private-property boundaries, and road conditions before unloading.",
+      "shuttle": "Stage the Shady Island River Park takeout first, then drive back to the Almont access. Confirm current parking, landing, signage, private-property boundaries, and road conditions before unloading.",
       "permits": "No route-specific permit claim is made. Follow current Colorado boating/PFD rules, posted access notices, private-property restrictions, and local road or facility rules.",
       "camping": "No on-route camping is included. Use separately verified developed camping or lawful lodging; do not camp at either access, bridge, whitewater feature, or private bank.",
       "campingClassification": "nearby_basecamp",
-      "summary": "A guarded Class II Gunnison town-run segment with direct 09114500 discharge, 350–3000 cfs runnable planning context, named Almont and North Bridge accesses, and a mandatory exit before the whitewater park.",
+      "summary": "A guarded Class II Gunnison town-run segment with direct 09114500 discharge, 350–3000 cfs runnable planning context, named Almont and Shady Island accesses, and a mandatory exit before the whitewater park.",
       "accessCaveats": [
-        "American Whitewater identifies Almont as the put-in and Garlic Mike’s / North Bridge / Shady Island as the 8.17-mile downstream access. Verify current landing, parking, signs, and lawful access on site.",
-        "End at the North Bridge / Shady Island access. The Gunnison Whitewater Park and downstream Psychedelic Falls are separate route features and are not included in this scored segment.",
+        "Launch on river right at the signed Almont access below the confluence. Verify the Shady Island ramps and approach on site before committing.",
+        "End at the Shady Island River Park access. The Gunnison Whitewater Park and downstream Psychedelic Falls are separate route features and are not included in this scored segment.",
         "The local boating guide states that many Gunnison Valley rivers run through private property and that riverbed ownership can be private. Do not scout, stop, or exit on unverified banks.",
         "If either endpoint is closed, occupied, unsafe, unclear, or inconsistent with current access signs, the route is unavailable. Use a separately verified campground or lodging reservation."
       ],
       "watchFor": [
         "USGS 09114500 below 350 cfs, above 3000 cfs, rapidly changing, unavailable, or inconsistent with the physical river; the AW band is planning context, not a guarantee",
         "cold water, wood/strainers, fast current, bridge clearance, private banks, limited recovery, and changing weather",
-        "the North Bridge / Shady Island takeout and the boundary before the Gunnison Whitewater Park"
+        "the Shady Island River Park takeout and the boundary before the Gunnison Whitewater Park"
       ]
     },
     "accessPoints": [
-      { "id": "gunnison-river-almont-north-bridge-put-in", "name": "Almont access", "latitude": 38.664833463427186, "longitude": -106.84638183912354, "mileFromStart": 0, "segmentKind": "transition", "note": "American Whitewater identifies this as the town-run put-in. Verify current landing, parking, signage, and private-property boundaries before unloading." },
-      { "id": "gunnison-river-almont-north-bridge-take-out", "name": "Garlic Mike’s / North Bridge / Shady Island Boat Ramp", "latitude": 38.58286013426891, "longitude": -106.92154660259921, "mileFromStart": 8.17, "segmentKind": "transition", "note": "American Whitewater identifies this named access approximately 8.17 miles downstream. Treat it as the mandatory exit before the Gunnison Whitewater Park and confirm current landing and parking conditions." }
+      { "id": "gunnison-river-almont-north-bridge-put-in", "name": "Almont access", "latitude": 38.663285834603855, "longitude": -106.84742186733735, "mileFromStart": 0, "segmentKind": "transition", "note": "Use the Highway 135 access on river right below the East and Taylor confluence. Check the ramp, signs and parking on arrival." },
+      { "id": "gunnison-river-almont-north-bridge-take-out", "name": "Shady Island River Park boat ramps", "latitude": 38.583125, "longitude": -106.92014, "mileFromStart": 8, "segmentKind": "transition", "note": "Exit on river right at the signed park ramps upstream of North Bridge. Confirm access at 2714 Highway 135 before launching." }
     ]
   },
   "gunnison-river-whitewater-park": {

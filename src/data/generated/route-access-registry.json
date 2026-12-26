@@ -2,13 +2,13 @@
   "generatedAt": "2026-12-25T03:18:23.984Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4132,
+    "entryCount": 4131,
     "repeatedEntryCount": 1202,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2287,
-    "authoritativeAccessCount": 1266,
-    "authoritativeWaterEntryCount": 499,
+    "derivedWaterEntryCount": 2286,
+    "authoritativeAccessCount": 1264,
+    "authoritativeWaterEntryCount": 498,
     "areaAnchorOnlyCount": 3,
     "authoritativeAccessMismatchCount": 0
   },
@@ -20092,8 +20092,8 @@
         "gunnison-river-almont-north-bridge-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 38.664833463427186,
-        "longitude": -106.84638183912354
+        "latitude": 38.663285834603855,
+        "longitude": -106.84742186733735
       },
       "accessCoordinate": {
         "latitude": 38.664833463427186,
@@ -20124,7 +20124,7 @@
         "uncertaintyFeet": 350,
         "onNhdWaterbody": false,
         "coordinateText": "American Whitewater route-specific Almont put-in anchor; verify the current landing, parking, signs, and private-property boundaries.",
-        "distanceFromStoredFeet": 0
+        "distanceFromStoredFeet": 637.6080297751917
       },
       "authoritativeFacilityAnchor": {
         "provider": "co_gunnison_almont_north_bridge_access",
@@ -20150,12 +20150,12 @@
         "uncertaintyFeet": 350,
         "onNhdWaterbody": false,
         "coordinateText": "American Whitewater route-specific Almont put-in anchor; verify the current landing, parking, signs, and private-property boundaries.",
-        "distanceFromStoredFeet": 0
+        "distanceFromStoredFeet": 637.6080297751917
       },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": 0,
+      "authoritativeAccessMismatchFeet": 638,
       "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
@@ -20168,10 +20168,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "38.66483,-106.84638",
+          "key": "38.66329,-106.84742",
           "coordinate": {
-            "latitude": 38.664833463427186,
-            "longitude": -106.84638183912354
+            "latitude": 38.663285834603855,
+            "longitude": -106.84742186733735
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -20188,12 +20188,12 @@
           "endpoint": "accessPoint",
           "sourceId": "gunnison-river-almont-north-bridge-put-in",
           "name": "Almont access",
-          "latitude": 38.664833463427186,
-          "longitude": -106.84638183912354,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 220.96587117585747,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 38.663285834603855,
+          "longitude": -106.84742186733735,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "gunnison-river-almont-north-bridge",
@@ -20202,12 +20202,12 @@
           "endpoint": "putIn",
           "sourceId": "gunnison-river-almont-north-bridge-put-in",
           "name": "Almont access",
-          "latitude": 38.664833463427186,
-          "longitude": -106.84638183912354,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 220.96587117585747,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 38.663285834603855,
+          "longitude": -106.84742186733735,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
@@ -24024,138 +24024,6 @@
       ]
     },
     {
-      "id": "colorado--garlic-mike-s-north-bridge-shady-island-boat-ramp",
-      "state": "Colorado",
-      "name": "Garlic Mike’s / North Bridge / Shady Island Boat Ramp",
-      "aliases": [
-        "Garlic Mike’s / North Bridge / Shady Island Boat Ramp"
-      ],
-      "sourceIds": [
-        "gunnison-river-almont-north-bridge-take-out"
-      ],
-      "storedAccessCoordinate": {
-        "latitude": 38.58286013426891,
-        "longitude": -106.92154660259921
-      },
-      "accessCoordinate": {
-        "latitude": 38.58286013426891,
-        "longitude": -106.92154660259921
-      },
-      "accessCoordinateSource": "co_gunnison_almont_north_bridge_access",
-      "authoritativeAccess": {
-        "provider": "co_gunnison_almont_north_bridge_access",
-        "featureId": "gunnison-north-bridge-ramp",
-        "name": "Garlic Mike's ramp",
-        "officialName": "Garlic Mike’s / North Bridge / Shady Island Boat Ramp",
-        "aliases": [
-          "North Bridge take-out",
-          "Garlic Mike's ramp",
-          "Shady Island Boat Ramp"
-        ],
-        "latitude": 38.58286013426891,
-        "longitude": -106.92154660259921,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 146.09624519887538,
-        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/400/main",
-        "coordinateRole": "authoritative-access-anchor",
-        "sourceType": "authoritative-route-access-description",
-        "sourceDocumentDate": null,
-        "sourceSha256": null,
-        "extractionMethod": "American Whitewater names the Almont and North Bridge/Garlic Mike’s access points for the Gunnison town run and publishes route-specific access context. Preserve the stored coordinates as near-water access anchors and verify the current public landing, parking, signage, and mandatory take-out before launch.",
-        "waterbody": "Gunnison River",
-        "riverMile": 8.17,
-        "uncertaintyFeet": 350,
-        "onNhdWaterbody": false,
-        "coordinateText": "American Whitewater route-specific North Bridge/Garlic Mike’s take-out anchor; verify the current landing and parking before the Gunnison Whitewater Park boundary.",
-        "distanceFromStoredFeet": 0
-      },
-      "authoritativeFacilityAnchor": {
-        "provider": "co_gunnison_almont_north_bridge_access",
-        "featureId": "gunnison-north-bridge-ramp",
-        "name": "Garlic Mike's ramp",
-        "officialName": "Garlic Mike’s / North Bridge / Shady Island Boat Ramp",
-        "aliases": [
-          "North Bridge take-out",
-          "Garlic Mike's ramp",
-          "Shady Island Boat Ramp"
-        ],
-        "latitude": 38.58286013426891,
-        "longitude": -106.92154660259921,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 146.09624519887538,
-        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/400/main",
-        "coordinateRole": "authoritative-access-anchor",
-        "sourceType": "authoritative-route-access-description",
-        "sourceDocumentDate": null,
-        "sourceSha256": null,
-        "extractionMethod": "American Whitewater names the Almont and North Bridge/Garlic Mike’s access points for the Gunnison town run and publishes route-specific access context. Preserve the stored coordinates as near-water access anchors and verify the current public landing, parking, signage, and mandatory take-out before launch.",
-        "waterbody": "Gunnison River",
-        "riverMile": 8.17,
-        "uncertaintyFeet": 350,
-        "onNhdWaterbody": false,
-        "coordinateText": "American Whitewater route-specific North Bridge/Garlic Mike’s take-out anchor; verify the current landing and parking before the Gunnison Whitewater Park boundary.",
-        "distanceFromStoredFeet": 0
-      },
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
-      "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": 0,
-      "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 0,
-      "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": false,
-      "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "unverified",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 2,
-      "routeCount": 1,
-      "coordinateVariants": [
-        {
-          "key": "38.58286,-106.92155",
-          "coordinate": {
-            "latitude": 38.58286013426891,
-            "longitude": -106.92154660259921
-          },
-          "occurrenceCount": 2,
-          "routeCount": 1,
-          "routes": [
-            "gunnison-river-almont-north-bridge"
-          ]
-        }
-      ],
-      "occurrences": [
-        {
-          "routeId": "gunnison-river-almont-north-bridge",
-          "routeName": "Gunnison River",
-          "state": "Colorado",
-          "endpoint": "accessPoint",
-          "sourceId": "gunnison-river-almont-north-bridge-take-out",
-          "name": "Garlic Mike’s / North Bridge / Shady Island Boat Ramp",
-          "latitude": 38.58286013426891,
-          "longitude": -106.92154660259921,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 146.09624519887538,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
-        },
-        {
-          "routeId": "gunnison-river-almont-north-bridge",
-          "routeName": "Gunnison River",
-          "state": "Colorado",
-          "endpoint": "takeOut",
-          "sourceId": "gunnison-river-almont-north-bridge-take-out",
-          "name": "Garlic Mike’s / North Bridge / Shady Island Boat Ramp",
-          "latitude": 38.58286013426891,
-          "longitude": -106.92154660259921,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 146.09624519887538,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
-        }
-      ]
-    },
-    {
       "id": "colorado--golden-whitewater-park-lions-park-access",
       "state": "Colorado",
       "name": "Golden Whitewater Park / Lions Park access",
@@ -27556,6 +27424,86 @@
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 20.04905345600935,
           "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "colorado--shady-island-river-park-boat-ramps",
+      "state": "Colorado",
+      "name": "Shady Island River Park boat ramps",
+      "aliases": [
+        "Shady Island River Park boat ramps"
+      ],
+      "sourceIds": [
+        "gunnison-river-almont-north-bridge-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 38.583125,
+        "longitude": -106.92014
+      },
+      "accessCoordinate": {
+        "latitude": 38.583125,
+        "longitude": -106.92014
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "38.58313,-106.92014",
+          "coordinate": {
+            "latitude": 38.583125,
+            "longitude": -106.92014
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "gunnison-river-almont-north-bridge"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "gunnison-river-almont-north-bridge",
+          "routeName": "Gunnison River",
+          "state": "Colorado",
+          "endpoint": "accessPoint",
+          "sourceId": "gunnison-river-almont-north-bridge-take-out",
+          "name": "Shady Island River Park boat ramps",
+          "latitude": 38.583125,
+          "longitude": -106.92014,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "gunnison-river-almont-north-bridge",
+          "routeName": "Gunnison River",
+          "state": "Colorado",
+          "endpoint": "takeOut",
+          "sourceId": "gunnison-river-almont-north-bridge-take-out",
+          "name": "Shady Island River Park boat ramps",
+          "latitude": 38.583125,
+          "longitude": -106.92014,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -245158,12 +245106,12 @@
         "old-erie-canal-cedar-bay-chittenango-landing-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 43.04328,
-        "longitude": -76.0375
+        "latitude": 43.043634,
+        "longitude": -76.035142
       },
       "accessCoordinate": {
-        "latitude": 43.04328,
-        "longitude": -76.0375
+        "latitude": 43.043634,
+        "longitude": -76.035142
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -245184,10 +245132,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "43.04328,-76.03750",
+          "key": "43.04363,-76.03514",
           "coordinate": {
-            "latitude": 43.04328,
-            "longitude": -76.0375
+            "latitude": 43.043634,
+            "longitude": -76.035142
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -245204,12 +245152,12 @@
           "endpoint": "accessPoint",
           "sourceId": "old-erie-canal-cedar-bay-chittenango-landing-put-in",
           "name": "Cedar Bay Park Old Erie Canal launch area, DeWitt",
-          "latitude": 43.04328,
-          "longitude": -76.0375,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 78474.71974357379,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "latitude": 43.043634,
+          "longitude": -76.035142,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "old-erie-canal-cedar-bay-chittenango-landing",
@@ -245218,12 +245166,12 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Cedar Bay Park Old Erie Canal launch area, DeWitt",
-          "latitude": 43.04328,
-          "longitude": -76.0375,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 78474.71974357379,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "latitude": 43.043634,
+          "longitude": -76.035142,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
@@ -245668,12 +245616,12 @@
         "old-erie-canal-cedar-bay-chittenango-landing-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 43.06041,
-        "longitude": -75.87072
+        "latitude": 43.059839,
+        "longitude": -75.87172
       },
       "accessCoordinate": {
-        "latitude": 43.06041,
-        "longitude": -75.87072
+        "latitude": 43.059839,
+        "longitude": -75.87172
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -245690,16 +245638,16 @@
       "coordinateStatus": "consistent",
       "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
-      "occurrenceCount": 1,
+      "occurrenceCount": 2,
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "43.06041,-75.87072",
+          "key": "43.05984,-75.87172",
           "coordinate": {
-            "latitude": 43.06041,
-            "longitude": -75.87072
+            "latitude": 43.059839,
+            "longitude": -75.87172
           },
-          "occurrenceCount": 1,
+          "occurrenceCount": 2,
           "routeCount": 1,
           "routes": [
             "old-erie-canal-cedar-bay-chittenango-landing"
@@ -245714,76 +245662,26 @@
           "endpoint": "accessPoint",
           "sourceId": "old-erie-canal-cedar-bay-chittenango-landing-take-out",
           "name": "Chittenango Landing Canal Boat Museum dock and launch, Chittenango",
-          "latitude": 43.06041,
-          "longitude": -75.87072,
+          "latitude": 43.059839,
+          "longitude": -75.87172,
           "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
           "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
-        }
-      ]
-    },
-    {
-      "id": "new-york--chittenango-landing-canal-boat-museum-old-erie-canal-launch-area",
-      "state": "New York",
-      "name": "Chittenango Landing Canal Boat Museum Old Erie Canal launch area",
-      "aliases": [
-        "Chittenango Landing Canal Boat Museum Old Erie Canal launch area"
-      ],
-      "sourceIds": [],
-      "storedAccessCoordinate": {
-        "latitude": 43.06041,
-        "longitude": -75.87072
-      },
-      "accessCoordinate": {
-        "latitude": 43.06041,
-        "longitude": -75.87072
-      },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
-      "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
-      "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "unverified",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 1,
-      "routeCount": 1,
-      "coordinateVariants": [
-        {
-          "key": "43.06041,-75.87072",
-          "coordinate": {
-            "latitude": 43.06041,
-            "longitude": -75.87072
-          },
-          "occurrenceCount": 1,
-          "routeCount": 1,
-          "routes": [
-            "old-erie-canal-cedar-bay-chittenango-landing"
-          ]
-        }
-      ],
-      "occurrences": [
+        },
         {
           "routeId": "old-erie-canal-cedar-bay-chittenango-landing",
           "routeName": "Old Erie Canal",
           "state": "New York",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Chittenango Landing Canal Boat Museum Old Erie Canal launch area",
-          "latitude": 43.06041,
-          "longitude": -75.87072,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 122113.73810448252,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "name": "Chittenango Landing Canal Boat Museum dock and launch, Chittenango",
+          "latitude": 43.059839,
+          "longitude": -75.87172,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
@@ -262099,12 +261997,12 @@
         "north-branch-saranac-river-north-branch-road-out-and-back-kushaqua-objective"
       ],
       "storedAccessCoordinate": {
-        "latitude": 44.516351,
-        "longitude": -74.108729
+        "latitude": 44.5155249,
+        "longitude": -74.1184946
       },
       "accessCoordinate": {
-        "latitude": 44.516351,
-        "longitude": -74.108729
+        "latitude": 44.5155249,
+        "longitude": -74.1184946
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -262114,9 +262012,9 @@
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 1,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
       "verificationStatus": "unverified",
@@ -262125,10 +262023,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "44.51635,-74.10873",
+          "key": "44.51552,-74.11849",
           "coordinate": {
-            "latitude": 44.516351,
-            "longitude": -74.108729
+            "latitude": 44.5155249,
+            "longitude": -74.1184946
           },
           "occurrenceCount": 1,
           "routeCount": 1,
@@ -262145,11 +262043,11 @@
           "endpoint": "accessPoint",
           "sourceId": "north-branch-saranac-river-north-branch-road-out-and-back-kushaqua-objective",
           "name": "Lake Kushaqua approach water-only turnaround objective",
-          "latitude": 44.516351,
-          "longitude": -74.108729,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 1471.3722837989696,
-          "endpointOnWaterbody": true,
+          "latitude": 44.5155249,
+          "longitude": -74.1184946,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -296285,74 +296183,46 @@
       ]
     },
     {
-      "id": "new-york--poolsbrook-old-erie-canal-access-area",
+      "id": "new-york--poolsbrook-park-accessible-launch",
       "state": "New York",
-      "name": "Poolsbrook Old Erie Canal access area",
+      "name": "Poolsbrook Park accessible launch",
       "aliases": [
-        "Poolsbrook Old Erie Canal access area"
+        "Poolsbrook Park accessible launch"
       ],
       "sourceIds": [
         "old-erie-canal-cedar-bay-chittenango-landing-poolsbrook"
       ],
       "storedAccessCoordinate": {
-        "latitude": 43.07335,
-        "longitude": -75.92142
+        "latitude": 43.073658,
+        "longitude": -75.921695
       },
       "accessCoordinate": {
-        "latitude": 43.07335,
-        "longitude": -75.92142
+        "latitude": 43.073658,
+        "longitude": -75.921695
       },
-      "accessCoordinateSource": "old_erie_canal_cedar_bay_chittenango_landing",
-      "authoritativeAccess": {
-        "provider": "old_erie_canal_cedar_bay_chittenango_landing",
-        "featureId": "old-erie-canal-cedar-bay-chittenango-landing-poolsbrook",
-        "name": "Poolsbrook access",
-        "officialName": "Poolsbrook Old Erie Canal access area",
-        "aliases": [
-          "Poolsbrook access",
-          "Old Erie Canal Poolsbrook trailhead"
-        ],
-        "latitude": 43.07335,
-        "longitude": -75.92142,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 108455.50321315264,
-        "sourceUrl": "https://eriecanalway.org/explore/watertrail/paddling-trips",
-        "coordinateRole": "authoritative-water-entry",
-        "sourceType": "official-state-park-and-canalway-listing",
-        "sourceDocumentDate": null,
-        "sourceSha256": null,
-        "extractionMethod": "The Erie Canalway National Heritage Corridor publishes the bounded 9.4-mile Cedar Bay Park to Chittenango Landing Old Erie Canal day trip. NYS Parks identifies Cedar Bay as a canoeing/day-use area, and the Canalway adaptive-paddling listing documents the Chittenango Landing dock and launch slide. Stored coordinates are public park/canal access-area anchors and require field verification of the wetted-edge entry, carry, parking, seasonal gates, and event restrictions.",
-        "waterbody": "Old Erie Canal",
-        "riverMile": 6.4,
-        "uncertaintyFeet": 250,
-        "onNhdWaterbody": false,
-        "coordinateText": "NYS Parks Old Erie Canal trail-map access-area anchor; verify signed water entry and legal carry",
-        "distanceFromStoredFeet": 0
-      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
       "authoritativeFacilityAnchor": null,
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.07335,
-        "longitude": -75.92142
-      },
+      "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "authoritative-water-entry",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 1,
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "43.07335,-75.92142",
+          "key": "43.07366,-75.92169",
           "coordinate": {
-            "latitude": 43.07335,
-            "longitude": -75.92142
+            "latitude": 43.073658,
+            "longitude": -75.921695
           },
           "occurrenceCount": 1,
           "routeCount": 1,
@@ -296368,13 +296238,13 @@
           "state": "New York",
           "endpoint": "accessPoint",
           "sourceId": "old-erie-canal-cedar-bay-chittenango-landing-poolsbrook",
-          "name": "Poolsbrook Old Erie Canal access area",
-          "latitude": 43.07335,
-          "longitude": -75.92142,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 108455.50321315264,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "name": "Poolsbrook Park accessible launch",
+          "latitude": 43.073658,
+          "longitude": -75.921695,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
