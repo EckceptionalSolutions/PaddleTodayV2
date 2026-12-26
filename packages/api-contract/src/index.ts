@@ -169,6 +169,7 @@ export {
 export {
   buildRiverReadinessViewModel,
   buildRiverWeatherViewModel,
+  weatherConditionLabel,
   effectiveRiverLiveData,
   type RiverReadinessViewModel,
   type RiverReadinessViewModelOptions,

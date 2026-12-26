@@ -64,6 +64,24 @@ function weatherRiskLabel(state: RiverWeatherRiskState) {
   }
 }
 
+// A station can report temperature without describing the sky. Rain timing
+// describes the forecast and cannot fill that gap.
+export function weatherConditionLabel(weather: Pick<WeatherSnapshot, 'conditionLabel' | 'weatherCode'>) {
+  const description = weather.conditionLabel?.trim();
+  if (description) return description;
+  const code = weather.weatherCode;
+  if (code == null || !Number.isFinite(code)) return 'Condition unavailable';
+  if (code === 0) return 'Clear';
+  if ([1, 2].includes(code)) return 'Mostly clear';
+  if (code === 3) return 'Overcast';
+  if ([45, 48].includes(code)) return 'Fog';
+  if ([51, 53, 55, 56, 57].includes(code)) return 'Drizzle';
+  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'Rain';
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return 'Snow';
+  if ([95, 96, 99].includes(code)) return 'Thunderstorm';
+  return 'Mixed weather';
+}
+
 export function buildRiverWeatherViewModel(
   weather: WeatherSnapshot | null | undefined
 ): RiverWeatherViewModel {
@@ -92,7 +110,7 @@ export function buildRiverWeatherViewModel(
     label: state === 'calm' && windMph == null ? 'Wind unavailable' : weatherRiskLabel(state),
     summaryValue: `${rainChancePercent === null ? 'Rain chance unavailable' : `${rainChancePercent}% rain`} • ${windMph === null ? 'Wind unavailable' : `${windMph} mph wind`}${gustLabel}`,
     compactValue: `${temperatureF === null ? '--' : `${temperatureF}°F`} / ${windMph === null ? '--' : windMph} mph / ${rainChancePercent === null ? '--' : rainChancePercent}%`,
-    conditionLabel: weather.conditionLabel?.trim() || weather.rainTimingLabel || 'Today',
+    conditionLabel: weatherConditionLabel(weather),
     rainChancePercent,
     windMph,
     temperatureF,

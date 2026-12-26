@@ -48,12 +48,9 @@ test('records an arrival and attributes an actual route save and later public na
   expect(arrival.properties).toMatchObject({ embed_partner: partner, embed_route: slug, embed_entry: 'route' });
   // Arrival tracking can initialize before the route's action handlers do.
   await expect.poll(async () => (await events(page)).some(event => event.name === 'Route view')).toBe(true);
-  await expect.poll(async () => {
-    const label = await page.locator('[data-account-label]').textContent();
-    const login = await page.locator('[data-account-sign-in]').textContent();
-    return label === 'Sign in' || login === 'Sign-in availability';
-  }, { timeout: 15_000 }).toBe(true);
   const save = page.locator('[data-favorite-button]:visible').first();
+  await expect(save).toHaveAttribute('aria-pressed', 'false');
+  await expect(save).toBeEnabled();
   await save.click();
   await expect(save).toHaveAttribute('aria-pressed', 'true');
   await expect.poll(async () => (await events(page)).filter(event => event.name === 'Toggle favorite' && event.properties.label === 'save').length).toBe(1);
@@ -96,17 +93,29 @@ test('another campaign and an expired attribution window do not keep the old par
   expect((await events(page)).find(event => event.name === 'Route view')!.properties.embed_partner).toBeUndefined();
 });
 
-test('brand arrivals retain the card route and blocked storage does not break the landing', async ({ page }) => {
+test('brand arrivals retain the card route when session storage is blocked', async ({ page }) => {
   await page.addInitScript(() => {
-    Storage.prototype.getItem = () => { throw new Error('Storage blocked'); };
-    Storage.prototype.setItem = () => { throw new Error('Storage blocked'); };
-    Storage.prototype.removeItem = () => { throw new Error('Storage blocked'); };
+    Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('Session storage blocked'); } });
   });
   await page.goto(`/?${query}`);
   await expect.poll(async () => (await events(page)).some(event => event.name === 'Route card referral')).toBe(true);
   expect((await events(page)).find(event => event.name === 'Route card referral')!.properties)
     .toMatchObject({ embed_partner: partner, embed_route: slug, embed_entry: 'brand' });
   await expect(page.getByRole('heading', { name: 'Find the best paddle near you today', exact: true })).toBeVisible();
+});
+
+test('unreadable analytics preference prevents referral tracking without breaking the landing', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', { get() { throw new Error('Local storage blocked'); } });
+  });
+  const lookups: string[] = [];
+  page.on('request', request => {
+    if (new URL(request.url()).pathname === '/embed-attribution.json') lookups.push(request.url());
+  });
+  await page.goto(`/?${query}`);
+  await expect(page.getByRole('heading', { name: 'Find the best paddle near you today', exact: true })).toBeVisible();
+  expect(lookups).toHaveLength(0);
+  expect((await events(page)).filter(event => event.name === 'Route card referral')).toHaveLength(0);
 });
 
 test('preview campaigns and private pages never create partner referral events', async ({ page }) => {

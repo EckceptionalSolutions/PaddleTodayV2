@@ -30,6 +30,22 @@ function payload(now = Date.now()) {
     } } };
 }
 
+test('missing sky description keeps readings visible without a rain-timing label or cloud icon', async ({ page }) => {
+  const { result } = payload();
+  await page.route(`**/api/rivers/${slug}.json`, route => route.fulfill({ json: {
+    snapshotStatus: 'fresh', result: { ...result, weather: {
+      ...result.weather, conditionLabel: '', weatherCode: null, rainTimingLabel: 'None',
+    } },
+  } }));
+  await page.goto(`/embed/routes/${slug}/?partner=river-shop&preview=1&score=0`);
+  await expect(page.locator('[data-weather-temp]')).toHaveText('68°F');
+  await expect(page.locator('[data-weather-condition]')).toHaveText('Condition unavailable');
+  await expect(page.locator('.embed-weather-summary [data-weather-icon]')).toHaveAttribute('data-weather-icon', 'unknown');
+  await page.locator('[data-include-score="1"]').click();
+  await expect(page.locator('[data-score-value]')).toHaveText('76');
+  await expect(page.locator('[data-weather-condition]')).toHaveText('Condition unavailable');
+});
+
 test('partner preview compares the same reading and carries the selection into the installed card', async ({ page }) => {
   let requests = 0;
   await page.route(`**/api/rivers/${slug}.json`, route => {

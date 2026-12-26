@@ -37,6 +37,7 @@ import {
   currentDecision,
   buildRiverReadinessViewModel,
   buildRiverWeatherViewModel,
+  weatherConditionLabel,
   buildScoreBreakdownViewModel,
   findFirstHourlyRain,
   hourlyWeatherConditionKind,
@@ -2458,21 +2459,6 @@ function renderOutlooks(outlooks) {
     .join('');
 }
 
-function weatherConditionLabel(condition) {
-  if (typeof condition === 'string' && condition.trim()) return condition.trim();
-  const code = Number.isFinite(condition) ? condition : null;
-  if (code === null) return 'Condition unavailable';
-  if (code === 0) return 'Clear';
-  if ([1, 2].includes(code)) return 'Mostly clear';
-  if (code === 3) return 'Overcast';
-  if ([45, 48].includes(code)) return 'Fog';
-  if ([51, 53, 55, 56, 57].includes(code)) return 'Drizzle';
-  if ([61, 63, 65, 66, 67, 80, 81, 82].includes(code)) return 'Rain';
-  if ([71, 73, 75, 77, 85, 86].includes(code)) return 'Snow';
-  if ([95, 96, 99].includes(code)) return 'Thunderstorm';
-  return 'Mixed weather';
-}
-
 function weatherConditionShortLabel(condition) {
   if (typeof condition === 'string' && condition.trim()) {
     const label = condition.trim();
@@ -4403,7 +4389,7 @@ function renderWeatherVisual(weather, waterTemperature, winter = latestResult?.w
     return;
   }
 
-  setText('weather-condition', weatherConditionLabel(weather.conditionLabel ?? weather.weatherCode));
+  setText('weather-condition', weatherConditionLabel(weather));
   setText('weather-air-temp-summary', temperatureSummary(weather));
   setText('weather-wind-summary', windSummary(weather));
   setText('weather-gusts-detail', gustSummary(weather));
@@ -5262,7 +5248,7 @@ function renderPlanningRoute(result) {
   }
   setText('explanation', result?.explanation || 'Use the access and hazard notes to plan this trip. We do not issue a daily score for it.');
   if (result?.weather) {
-    setText('planning-weather-condition', weatherConditionLabel(result.weather.conditionLabel ?? result.weather.weatherCode));
+    setText('planning-weather-condition', weatherConditionLabel(result.weather));
     setText('planning-weather-summary', [
       temperatureSummary(result.weather),
       windSummary(result.weather),

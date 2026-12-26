@@ -131,6 +131,7 @@ export function embedConditions(result: EmbedConditionsInput | null, snapshotSta
   const weatherStale = failed || snapshotStatus === 'stale' || !fresh(result?.generatedAt)
     || !fresh(weatherSource?.observedAt) || result?.liveData.weather?.state !== 'live';
   const weather = buildRiverWeatherViewModel(weatherAvailable ? weatherSource : null);
+  const condition = weatherSource?.conditionLabel?.trim() || weatherSource?.weatherCode;
   const policy = flowPolicy(result?.river?.slug);
   const forecast = embedForecast(weatherAvailable ? weatherSource : null, result?.generatedAt);
   if (!forecast.timeZone && suwanneeLeg(result?.river?.slug)) forecast.timeZone = 'America/New_York';
@@ -163,7 +164,7 @@ export function embedConditions(result: EmbedConditionsInput | null, snapshotSta
       rain: weather.rainChancePercent === null ? '—' : `${weather.rainChancePercent}%`,
       condition: weatherAvailable ? weather.conditionLabel : 'Weather unavailable',
       risk: weatherAvailable && weather.state !== 'calm' ? weather.label : '',
-      kind: weatherAvailable ? hourlyWeatherConditionKind(weatherSource?.conditionLabel ?? weatherSource?.weatherCode) : 'unknown',
+      kind: weatherAvailable && condition != null ? hourlyWeatherConditionKind(condition) : 'unknown',
       observedAt: weatherAvailable ? weatherSource?.observedAt : null,
       status: !weatherAvailable ? 'Unavailable' : weatherStale ? 'Older weather' : 'Latest weather',
     },
