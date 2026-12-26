@@ -73,10 +73,16 @@ if (!slug) {
 void refreshCorrectedGpx(slug);
 const gpxHold = root.querySelector('[data-gpx-hold]');
 if (gpxHold && isRouteGeometryHeld(slug)) {
-  // Use only the published default pair, never guest link parameters.
+  // Include bookmarks for intermediate trips. Use published IDs only.
   const path = '/api/rivers/' + slug + '/trip.gpx';
   const { putInId, takeOutId } = root.dataset;
-  const paths = putInId && takeOutId ? [path, tripGpxPath(slug, putInId, takeOutId)] : [path];
+  const ids = gpxHold.dataset.heldLandings
+    ? JSON.parse(gpxHold.dataset.heldLandings)
+    : [putInId, takeOutId].filter(Boolean);
+  const paths = [path];
+  for (const [index, start] of ids.entries()) {
+    for (const end of ids.slice(index + 1)) paths.push(tripGpxPath(slug, start, end));
+  }
   void refreshLegacyGpx(paths, gpxHold, 'held');
 }
 

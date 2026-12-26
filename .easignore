@@ -78,6 +78,9 @@ apps/mobile/*.tsbuildinfo
 /src/data/*
 !/src/data/route-distance-review.ts
 !/src/data/snoqualmie-access.ts
+!/src/data/routes
+/src/data/routes/*
+!/src/data/routes/san-juan-geometry-holds.js
 !/src/data/generated
 /src/data/generated/*
 !/src/data/generated/withheld-route-slugs.ts

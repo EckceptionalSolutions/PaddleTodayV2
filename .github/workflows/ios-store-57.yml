@@ -18,7 +18,7 @@ jobs:
           node-version: '22.14.0'
       - name: Verify toolchain and release source
         run: |
-          git diff --exit-code 3a6505cf25d4e25c3e783883ea21c82ed325236f HEAD -- . ':(exclude).github/workflows/ios-store-57.yml' || exit 1
+          git diff --exit-code b4ad0a1219d5d4ba59700aeac4da08b8b86d7cd8 HEAD -- . ':(exclude).github/workflows/ios-store-57.yml' || exit 1
           ls -d /Applications/Xcode*.app
           if test -d /Applications/Xcode_27.2.app; then
             sudo xcode-select -s /Applications/Xcode_27.2.app

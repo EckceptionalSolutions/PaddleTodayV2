@@ -1,5 +1,5 @@
 import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
-import { boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
+import { isChannelRevision, boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
 import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
 import { distanceReview } from '../../../../src/data/route-distance-review';
 import { plum, fallCityPark, neal, toltBoatLaunch } from '../../../../src/data/snoqualmie-access';
@@ -66,13 +66,14 @@ export function missingOfflineDetails(packet: Pick<OfflineTrip, 'target' | 'miss
 const canal = 'old-erie-canal-cedar-bay-chittenango-landing';
 const newLines = new Set([canal, 'north-branch-saranac-river-north-branch-road-out-and-back', 'taylor-river-five-mile-almont',
   'lynches-river-indigo-wicklow']);
+const requiresNewLine = (slug: string) => newLines.has(slug) || isChannelRevision(slug);
 const canalPins = new Map([
   [canal + '-put-in', [43.043634, -76.035142]],
   [canal + '-poolsbrook', [43.073658, -75.921695]],
   [canal + '-take-out', [43.059839, -75.871720]],
 ]);
 
-export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneboujou.has(slug) || newLines.has(slug);
+export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneboujou.has(slug) || requiresNewLine(slug);
 
 export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts']; geometry?: OfflineTrip['geometry'] }): OfflineReview | undefined {
   const { routeSlug, putInId, takeOutId } = target;
@@ -81,9 +82,14 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
   const section = sections.get(routeSlug);
   if (section && (putInId !== section[1] || takeOutId !== section[2])) return section[3] ? 'section' : 'pair';
   // A saved outline may predate the replacement even if both landing IDs still match.
-  if (newLines.has(routeSlug)) {
+  if (requiresNewLine(routeSlug)) {
     if (!packet || ((packet.geometry || packet.segment?.geometry) &&
-      !packet.geometry?.source?.startsWith('USGS NHD and access review - '))) return 'landing';
+      !packet.geometry?.source?.startsWith(routeSlug.startsWith('braddock-bay-')
+        ? 'NYS imagery and access review - ' : 'USGS NHD and access review - '))) return 'landing';
+    if (routeSlug.startsWith('braddock-bay-') &&
+      [packet.putIn, packet.takeOut].some(p => p.latitude !== 43.30637 || p.longitude !== -77.70809)) return 'landing';
+    if (routeSlug.startsWith('jacks-fork-river-') && [packet.putIn, packet.takeOut].some(p =>
+      p.longitude === -91.664061 || p.longitude === -91.5018 || p.longitude === -91.4499)) return 'landing';
     if (routeSlug === canal) {
       for (const point of [packet.putIn, packet.takeOut]) {
         const pin = canalPins.get(point.id);
