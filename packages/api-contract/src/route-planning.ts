@@ -122,8 +122,13 @@ const lowerSelway = 'selway-falls-wild-goose-clearwater';
 
 export function isChannelRevision(slug: string) {
   return jacksPairs.has(slug) || slug === braddock || slug === lowerSelway ||
-    reviewedChannelPairs.has(slug);
+    sanMiguelPairs.has(slug) || reviewedChannelPairs.has(slug);
 }
+
+const sanMiguelPairs = new Map([
+  ['san-miguel-river-down-valley-specie-creek', { putin: 'san-miguel-down-valley-put-in', takeout: 'san-miguel-specie-creek-take-out' }],
+  ['san-miguel-river-specie-beaver', { putin: 'san-miguel-specie-beaver-specie-put-in', takeout: 'san-miguel-specie-beaver-upper-beaver-take-out' }],
+]);
 
 // These reaches use the standard route-specific put-in and take-out IDs.
 const reviewedChannelPairs = new Set([
@@ -156,6 +161,8 @@ const exportLaunch = launch + ':' + landing;
 
 // These exact pairs appeared in downloads before the landing correction.
 export function previousGpxPair(slug: string) {
+  const sanMiguel = sanMiguelPairs.get(slug);
+  if (sanMiguel) return sanMiguel;
   const pair = jacksPairs.get(slug);
   if (pair) return { putin: oldJacksAccess[pair[0]], takeout: oldJacksAccess[pair[1]] };
   if (slug === braddock) return { putin: slug + '-launch', takeout: slug + '-return' };

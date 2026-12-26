@@ -117,6 +117,8 @@ it.each([
   'jacks-fork-river-blue-spring-bay-creek',
   'san-juan-river-vereda-among-waters',
   'selway-falls-wild-goose-clearwater',
+  'san-miguel-river-down-valley-specie-creek',
+  'san-miguel-river-specie-beaver',
   'roaring-fork-basalt-carbondale',
   'lynches-river-indigo-wicklow',
   'taylor-river-five-mile-almont',
@@ -129,6 +131,10 @@ it.each([
   expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null });
   packet.geometry!.source = 'USGS NHD and access review - test';
   expect(reviewOfflineTrip(packet).review).toBeUndefined();
+  if (routeSlug.startsWith('san-miguel-river-')) {
+    expect(offlineReview(target, { putIn: { ...putIn, latitude: 38.030917 }, takeOut })).toBe('landing');
+    expect(offlineReview(target, { putIn, takeOut: { ...takeOut, latitude: 38.106897 } })).toBe('landing');
+  }
   if (routeSlug === 'roaring-fork-basalt-carbondale') {
     expect(offlineReview(target, { putIn: { ...putIn, latitude: 39.367508 }, takeOut })).toBe('landing');
     expect(offlineReview(target, { putIn, takeOut: { ...takeOut, longitude: -107.224 } })).toBe('landing');

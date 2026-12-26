@@ -655,7 +655,11 @@ async function main() {
   features.push(...curatedFeatures);
   features.sort((left, right) => left.properties.routeId.localeCompare(right.properties.routeId));
   for (const feature of features) {
-    feature.geometry.coordinates = compactGeometryCoordinates(feature.geometry.coordinates) as Point[][];
+    // Reviewed lines can include exact landing and turnaround coordinates.
+    // Rounding those breaks equality with the selected access points.
+    if (!feature.properties.fullRouteReviewedOn) {
+      feature.geometry.coordinates = compactGeometryCoordinates(feature.geometry.coordinates) as Point[][];
+    }
     // The Osprey reach has over 19,000 vertices. Preserve the endpoints and
     // remove redundant samples within 0.000002 degrees (at most 23 cm).
     if (feature.properties.routeId === 'umpqua-river-umpqua-landing-osprey') {

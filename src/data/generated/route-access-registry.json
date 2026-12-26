@@ -21063,8 +21063,8 @@
         "san-miguel-specie-creek-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 38.03007,
-        "longitude": -108.11093
+        "latitude": 38.0310321,
+        "longitude": -108.1132574
       },
       "accessCoordinate": {
         "latitude": 38.03007,
@@ -21096,7 +21096,7 @@
         "uncertaintyFeet": 250,
         "onNhdWaterbody": false,
         "coordinateText": "BLM publishes the Specie Creek Boat Launch coordinate and identifies it as the end of the Down Valley Park-to-Specie Creek run; verify the M44 Road approach, parking, current landing, and day-use rules.",
-        "distanceFromStoredFeet": 0
+        "distanceFromStoredFeet": 755
       },
       "authoritativeFacilityAnchor": {
         "provider": "co_san_miguel_down_valley_specie_access",
@@ -21123,44 +21123,33 @@
         "uncertaintyFeet": 250,
         "onNhdWaterbody": false,
         "coordinateText": "BLM publishes the Specie Creek Boat Launch coordinate and identifies it as the end of the Down Valley Park-to-Specie Creek run; verify the M44 Road approach, parking, current landing, and day-use rules.",
-        "distanceFromStoredFeet": 0
+        "distanceFromStoredFeet": 755
       },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": 0,
+      "authoritativeAccessMismatchFeet": 755,
       "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "nearby-variants",
+      "coordinateStatus": "consistent",
       "verificationStatus": "unverified",
-      "maximumSeparationFeet": 649,
+      "maximumSeparationFeet": 0,
       "occurrenceCount": 4,
       "routeCount": 2,
       "coordinateVariants": [
         {
-          "key": "38.03007,-108.11093",
+          "key": "38.03103,-108.11326",
           "coordinate": {
-            "latitude": 38.03007,
-            "longitude": -108.11093
+            "latitude": 38.0310321,
+            "longitude": -108.1132574
           },
-          "occurrenceCount": 2,
-          "routeCount": 1,
+          "occurrenceCount": 4,
+          "routeCount": 2,
           "routes": [
-            "san-miguel-river-down-valley-specie-creek"
-          ]
-        },
-        {
-          "key": "38.03092,-108.11292",
-          "coordinate": {
-            "latitude": 38.030917,
-            "longitude": -108.112915
-          },
-          "occurrenceCount": 2,
-          "routeCount": 1,
-          "routes": [
+            "san-miguel-river-down-valley-specie-creek",
             "san-miguel-river-specie-beaver"
           ]
         }
@@ -21173,12 +21162,12 @@
           "endpoint": "accessPoint",
           "sourceId": "san-miguel-specie-creek-take-out",
           "name": "BLM Specie Creek Boat Launch",
-          "latitude": 38.03007,
-          "longitude": -108.11093,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 92.15854014725939,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 38.0310321,
+          "longitude": -108.1132574,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "san-miguel-river-down-valley-specie-creek",
@@ -21187,12 +21176,12 @@
           "endpoint": "takeOut",
           "sourceId": "san-miguel-specie-creek-take-out",
           "name": "BLM Specie Creek Boat Launch",
-          "latitude": 38.03007,
-          "longitude": -108.11093,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 92.15854014725939,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 38.0310321,
+          "longitude": -108.1132574,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "san-miguel-river-specie-beaver",
@@ -21201,12 +21190,12 @@
           "endpoint": "accessPoint",
           "sourceId": "san-miguel-specie-beaver-specie-put-in",
           "name": "BLM Specie Creek Boat Launch",
-          "latitude": 38.030917,
-          "longitude": -108.112915,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 3.7659541865668316,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 38.0310321,
+          "longitude": -108.1132574,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "san-miguel-river-specie-beaver",
@@ -21215,12 +21204,12 @@
           "endpoint": "putIn",
           "sourceId": "san-miguel-specie-beaver-specie-put-in",
           "name": "BLM Specie Creek Boat Launch",
-          "latitude": 38.030917,
-          "longitude": -108.112915,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 3.7659541865668316,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 38.0310321,
+          "longitude": -108.1132574,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
@@ -21551,8 +21540,8 @@
         "san-miguel-specie-beaver-upper-beaver-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 38.106897,
-        "longitude": -108.187138
+        "latitude": 38.1078839,
+        "longitude": -108.1872577
       },
       "accessCoordinate": {
         "latitude": 38.106897,
@@ -21583,7 +21572,7 @@
         "uncertaintyFeet": 250,
         "onNhdWaterbody": false,
         "coordinateText": "American Whitewater endpoint coordinate matches the BLM Upper Beaver public boat-launch site; verify the easy-to-miss Highway 145 turn, parking, landing, and day-use rules.",
-        "distanceFromStoredFeet": 0
+        "distanceFromStoredFeet": 362
       },
       "authoritativeFacilityAnchor": {
         "provider": "co_san_miguel_specie_beaver_access",
@@ -21609,12 +21598,12 @@
         "uncertaintyFeet": 250,
         "onNhdWaterbody": false,
         "coordinateText": "American Whitewater endpoint coordinate matches the BLM Upper Beaver public boat-launch site; verify the easy-to-miss Highway 145 turn, parking, landing, and day-use rules.",
-        "distanceFromStoredFeet": 0
+        "distanceFromStoredFeet": 362
       },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": 0,
+      "authoritativeAccessMismatchFeet": 362,
       "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
@@ -21627,10 +21616,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "38.10690,-108.18714",
+          "key": "38.10788,-108.18726",
           "coordinate": {
-            "latitude": 38.106897,
-            "longitude": -108.187138
+            "latitude": 38.1078839,
+            "longitude": -108.1872577
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -21647,12 +21636,12 @@
           "endpoint": "accessPoint",
           "sourceId": "san-miguel-specie-beaver-upper-beaver-take-out",
           "name": "BLM Upper Beaver Creek Recreation Site",
-          "latitude": 38.106897,
-          "longitude": -108.187138,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 3.204855494043303,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 38.1078839,
+          "longitude": -108.1872577,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "san-miguel-river-specie-beaver",
@@ -21661,12 +21650,12 @@
           "endpoint": "takeOut",
           "sourceId": "san-miguel-specie-beaver-upper-beaver-take-out",
           "name": "BLM Upper Beaver Creek Recreation Site",
-          "latitude": 38.106897,
-          "longitude": -108.187138,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 3.204855494043303,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 38.1078839,
+          "longitude": -108.1872577,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
@@ -23242,8 +23231,8 @@
         "san-miguel-down-valley-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 37.998985274562614,
-        "longitude": -108.03468300332044
+        "latitude": 37.9969225,
+        "longitude": -108.0345663
       },
       "accessCoordinate": {
         "latitude": 37.998985274562614,
@@ -23275,7 +23264,7 @@
         "uncertaintyFeet": 450,
         "onNhdWaterbody": false,
         "coordinateText": "San Miguel County GIS park/water-access anchor corroborated by the official site map showing the service-road boat ramp and designated parking; verify the marked ramp, gate, carry, and water entry on arrival.",
-        "distanceFromStoredFeet": 0
+        "distanceFromStoredFeet": 753
       },
       "authoritativeFacilityAnchor": {
         "provider": "co_san_miguel_down_valley_specie_access",
@@ -23302,12 +23291,12 @@
         "uncertaintyFeet": 450,
         "onNhdWaterbody": false,
         "coordinateText": "San Miguel County GIS park/water-access anchor corroborated by the official site map showing the service-road boat ramp and designated parking; verify the marked ramp, gate, carry, and water entry on arrival.",
-        "distanceFromStoredFeet": 0
+        "distanceFromStoredFeet": 753
       },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": 0,
+      "authoritativeAccessMismatchFeet": 753,
       "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
@@ -23320,10 +23309,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "37.99899,-108.03468",
+          "key": "37.99692,-108.03457",
           "coordinate": {
-            "latitude": 37.998985274562614,
-            "longitude": -108.03468300332044
+            "latitude": 37.9969225,
+            "longitude": -108.0345663
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -23340,12 +23329,12 @@
           "endpoint": "accessPoint",
           "sourceId": "san-miguel-down-valley-put-in",
           "name": "Down Valley Park public boat ramp",
-          "latitude": 37.998985274562614,
-          "longitude": -108.03468300332044,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 108.23360323857456,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 37.9969225,
+          "longitude": -108.0345663,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "san-miguel-river-down-valley-specie-creek",
@@ -23354,12 +23343,12 @@
           "endpoint": "putIn",
           "sourceId": "san-miguel-down-valley-put-in",
           "name": "Down Valley Park public boat ramp",
-          "latitude": 37.998985274562614,
-          "longitude": -108.03468300332044,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 108.23360323857456,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "latitude": 37.9969225,
+          "longitude": -108.0345663,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
