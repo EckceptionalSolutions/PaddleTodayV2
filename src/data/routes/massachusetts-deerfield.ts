@@ -1,3 +1,4 @@
+import { fifeBrook, zoarPicnic, shunpike, eastCharlemont } from '../deerfield-access';
 import type { River } from '../../lib/types';
 import type { RouteHazard } from '@paddletoday/api-contract';
 
@@ -14,17 +15,103 @@ const common = {
   sourceLinks: [releaseGuide, recreationGuide, accessGuide, { label: 'USGS Charlemont gauge', url: gauge.detailUrl, provider: 'usgs' as const }],
 };
 
-function makeRoute(spec: { id: string; reach: string; putIn: River['putIn']; takeOut: River['takeOut']; miles: number; summary: string; time: string; note: string; watch?: string[] }): River {
-  return { ...common, id: spec.id, slug: spec.id, reach: spec.reach, putIn: spec.putIn, takeOut: spec.takeOut, latitude: spec.putIn!.latitude!, longitude: spec.putIn!.longitude!, summary: spec.summary, statusText: 'Check the Charlemont gauge, Fife Brook release schedule and weather before launch; current, cold water and whitewater remain hazards.', accessPoints: [{ ...spec.putIn!, id: `${spec.id}-put-in`, mileFromStart: 0, segmentKind: 'transition', note: spec.note }, { ...spec.takeOut!, id: `${spec.id}-take-out`, mileFromStart: spec.miles, segmentKind: 'transition', note: 'Confirm public parking, water entry and current access notices before staging.' }], logistics: { distanceLabel: `About ${spec.miles} river miles`, estimatedPaddleTime: spec.time, shuttle: 'Stage the downstream vehicle at the named public access, then drive to the upstream launch.', permits: 'Confirm current town, state, utility and day-use access rules before unloading.', camping: 'No overnight camping is included; use separately permitted campgrounds and never camp on private banks.', campingClassification: 'none', summary: spec.summary, accessCaveats: ['Use only the named public access points and existing paths.', 'Do not approach Fife Brook, Zoar or other dam structures.', 'Respect parking limits and private property along the corridor.'], watchFor: spec.watch ?? ['Scheduled releases and fast rises', 'Strainers, rocks and cold water', 'Whitewater features and limited exits'] }, evidenceNotes: [{ label: 'Access and reach', value: `${spec.reach}; ${spec.miles} miles`, note: 'Deerfield River Watershed Association and American Whitewater identify the named public access chain and popular reaches.', sourceUrl: recreationGuide.url }, { label: 'Scoring band', value: '125 cfs base flow; 800 cfs scheduled releases; 800–1,000 cfs community planning band', note: 'SafeWaters publishes the live Fife Brook flow and release schedule. Recheck the direct Charlemont gauge and local warnings before travel.', sourceUrl: releaseGuide.url }, { label: 'Gauge', value: 'USGS 01168500 Charlemont', note: 'Direct Deerfield gauge for the selected Charlemont corridor; verify telemetry and trend before launch.', sourceUrl: gauge.detailUrl }] };
+const fifeGuide = { label: 'American Whitewater Fife Brook and Zoar Gap', url: 'https://www.americanwhitewater.org/content/River/view/river-detail/682/main', provider: 'american_whitewater' as const };
+const trailMap = { label: 'Mohican–Mohawk Trail public access map', url: 'https://townofshelburnema.gov/files/1_Mohican_Mohawk_Trail_Map_2024.pdf', provider: 'local' as const };
+const gapWarning = 'Class III Zoar Gap before the picnic area. Open boats must portage. Never tube through the Gap.';
+const rampWarning = 'Identify the river-left ramp before launching. Stay well upstream of the No. 4 dam barrier.';
+
+function makeRoute(spec: {
+  id: string; reach: string; putIn: typeof shunpike; takeOut: typeof shunpike;
+  miles: number; summary: string; time: string; watch: string[];
+}): River {
+  const crossesGap = spec.putIn === fifeBrook;
+  const guide = crossesGap ? fifeGuide : accessGuide;
+  const launch = crossesGap
+    ? 'Use the public access below Fife Brook Dam. Scout the river-right portage above Zoar Gap and confirm lawful re-entry before launch.'
+    : spec.putIn === zoarPicnic
+      ? 'Use the picnic area steps on river left below the bridge and Zoar Gap. Do not launch above the rapid.'
+      : 'Use the river-left Shunpike access below the Route 2 crossing.';
+  const landing = spec.takeOut === eastCharlemont
+    ? 'Stage at the small Route 2 ramp on river left west of the park and ride. The old pin was about 3.6 river miles upstream. Stay clear of the No. 4 dam.'
+    : spec.takeOut === shunpike
+      ? 'Find the river-left landing at Shunpike Rest Area below the Route 2 crossing.'
+      : 'The picnic area stairs are on river left below Zoar Gap and the bridge. This is too late to avoid the rapid.';
+  return {
+    ...common, id: spec.id, slug: spec.id, reach: spec.reach, putIn: spec.putIn, takeOut: spec.takeOut,
+    latitude: spec.putIn.latitude, longitude: spec.putIn.longitude, summary: spec.summary,
+    statusText: 'Check the Charlemont gauge, Fife Brook releases and weather before launch. Watch for cold water, fast rises and whitewater.',
+    profile: {
+      ...common.profile,
+      difficultyNotes: crossesGap ? gapWarning : 'Moving water and Class I–II features below Zoar Gap. Scout for wood and changes in flow.',
+    },
+    accessPoints: [
+      { ...spec.putIn, id: spec.id + '-put-in', mileFromStart: 0, segmentKind: 'transition', note: launch },
+      { ...spec.takeOut, id: spec.id + '-take-out', mileFromStart: spec.miles, segmentKind: 'transition', note: landing },
+    ],
+    logistics: {
+      distanceLabel: `About ${spec.miles} river miles`, estimatedPaddleTime: spec.time,
+      shuttle: 'Stage the downstream vehicle at the named public access, then drive to the upstream launch.',
+      permits: 'Confirm current town, state, utility and day-use access rules before unloading.',
+      camping: 'No overnight camping is included. Use separately permitted campgrounds and never camp on private banks.',
+      campingClassification: 'none', summary: spec.summary,
+      accessCaveats: [
+        'Discard earlier tracks and directions. Recheck the updated mileage and access points.',
+        launch, landing, 'Use named public paths, respect parking limits and private property, and stay clear of dams.',
+      ],
+      watchFor: spec.watch,
+    },
+    evidenceNotes: [
+      { label: 'Access and reach', value: `${spec.reach}, about ${spec.miles} miles`, note: 'Approximate river mileage measured along USGS flowlines between the access points. Allow extra time for scouting and carries.', sourceUrl: guide.url },
+      { label: 'Scoring band', value: '125 cfs base flow, 800 cfs scheduled releases, 800–1,000 cfs community planning band', note: 'SafeWaters publishes the live Fife Brook flow and release schedule. Recheck the direct Charlemont gauge and local warnings before travel.', sourceUrl: releaseGuide.url },
+      { label: 'Gauge', value: 'USGS 01168500 Charlemont', note: 'Direct Deerfield gauge for the selected Charlemont corridor. Verify telemetry and trend before launch.', sourceUrl: gauge.detailUrl },
+    ],
+    sourceLinks: [...common.sourceLinks, trailMap, ...(crossesGap ? [fifeGuide] : [])],
+  };
 }
 
 export const massachusettsDeerfieldRoutes: River[] = [
-  makeRoute({ id: 'deerfield-river-fife-brook-zoar-picnic', reach: 'Fife Brook Dam access to Zoar Picnic Area', putIn: { name: 'Fife Brook access below Fife Brook Dam, Florida (water-entry edge)', latitude: 42.68141, longitude: -72.97614 }, takeOut: { name: 'Zoar Picnic Area public access, Charlemont (refined water-entry edge)', latitude: 42.651505, longitude: -72.948609 }, miles: 7.0, summary: 'A popular upper Deerfield moving-water run from the Fife Brook access to the Zoar Picnic Area, ending above the Zoar Gap hazard.', time: 'Allow 3–5 hours with release timing and feature scouting', note: 'MassDFW and utility recreation materials identify the Fife Brook access; the coordinate is refined from the picnic-area anchor to the mapped river edge. Confirm the dam exclusion and launch stairs before unloading.', watch: ['Fife Brook release timing and dam exclusion', 'Class I–II rapids and strainers', 'Zoar Gap immediately downstream of the take-out'] }),
-  makeRoute({ id: 'deerfield-river-zoar-picnic-shunpike', reach: 'Zoar Picnic Area to Route 2 Shunpike Rest Area', putIn: { name: 'Zoar Picnic Area public access, Charlemont (refined water-entry edge)', latitude: 42.651505, longitude: -72.948609 }, takeOut: { name: 'Route 2 Shunpike Rest Area, Charlemont (water-entry edge)', latitude: 42.63574, longitude: -72.90638 }, miles: 4.0, summary: 'The best-known Deerfield tubing and paddling reach from Zoar Picnic Area to the Route 2 Shunpike Rest Area, with a mandatory Zoar Gap skill check or portage.', time: 'Allow 2–4 hours with scouting, parking and shuttle time', note: 'Deerfield River Watershed Association identifies this as a popular section; the coordinate is refined from the picnic-area anchor to the mapped river edge. Zoar Gap is a distinct Class III hazard.', watch: ['Zoar Gap Class III: portage unless trained', 'Limited parking and seasonal toilets', 'Strainers, rocks and cold releases'] }),
-  makeRoute({ id: 'deerfield-river-shunpike-east-charlemont', reach: 'Route 2 Shunpike Rest Area to East Charlemont Boat Ramp', putIn: { name: 'Route 2 Shunpike Rest Area, Charlemont (water-entry edge)', latitude: 42.63574, longitude: -72.90638 }, takeOut: { name: 'East Charlemont Boat Ramp (river-left public access)', latitude: 42.6188, longitude: -72.8220 }, miles: 12.0, summary: 'A longer lower Deerfield reach linking the Shunpike Rest Area with the documented East Charlemont public boat ramp.', time: 'Allow 4–7 hours with current, scouting and shuttle time', note: 'American Whitewater lists Shunpike as an intermediate access and East Charlemont as a public take-out; verify parking and water entry on arrival.', watch: ['Long reach with limited intermediate exits', 'Fast rises, strainers and private banks', 'Route 2 and East Charlemont access traffic'] }),
-  makeRoute({ id: 'deerfield-river-fife-brook-shunpike', reach: 'Fife Brook Dam access to Route 2 Shunpike Rest Area', putIn: { name: 'Fife Brook access below Fife Brook Dam, Florida (water-entry edge)', latitude: 42.68141, longitude: -72.97614 }, takeOut: { name: 'Route 2 Shunpike Rest Area, Charlemont (water-entry edge)', latitude: 42.63574, longitude: -72.90638 }, miles: 11.0, summary: 'A full upper Deerfield day reach from the Fife Brook access to Shunpike, combining the popular release corridor above the Zoar Gap take-out.', time: 'Allow 5–8 hours with release timing and feature scouting', note: 'Use the Fife Brook access below the dam and end at Shunpike above the lower corridor; Zoar Gap requires a trained portage decision.', watch: ['Fife Brook release timing and dam exclusion', 'Zoar Gap Class III: portage unless trained', 'Long reach with limited exits'] }),
-  makeRoute({ id: 'deerfield-river-zoar-picnic-east-charlemont', reach: 'Zoar Picnic Area to East Charlemont Boat Ramp', putIn: { name: 'Zoar Picnic Area public access, Charlemont (refined water-entry edge)', latitude: 42.651505, longitude: -72.948609 }, takeOut: { name: 'East Charlemont Boat Ramp (river-left public access)', latitude: 42.6188, longitude: -72.8220 }, miles: 16.0, summary: 'A longer lower Deerfield reach from Zoar Picnic through the Shunpike corridor to East Charlemont.', time: 'Allow 5–8 hours with current, scouting and shuttle time', note: 'The reach links two documented public accesses; confirm the Zoar-area launch, parking and East Charlemont landing before staging.', watch: ['Zoar Gap Class III: portage unless trained', 'Fast rises, strainers and private banks', 'Limited intermediate exits'] }),
-  makeRoute({ id: 'deerfield-river-fife-brook-east-charlemont', reach: 'Fife Brook Dam access to East Charlemont Boat Ramp', putIn: { name: 'Fife Brook access below Fife Brook Dam, Florida (water-entry edge)', latitude: 42.68141, longitude: -72.97614 }, takeOut: { name: 'East Charlemont Boat Ramp (river-left public access)', latitude: 42.6188, longitude: -72.8220 }, miles: 23.0, summary: 'The longest selected Deerfield starter route, running from the Fife Brook release corridor to East Charlemont.', time: 'Allow 7–10 hours with release timing, scouting and shuttle time', note: 'Plan a full-day shuttle and keep the Fife Brook dam and Zoar Gap boundaries explicit; the route is for experienced moving-water paddlers.', watch: ['Fife Brook release timing and dam exclusion', 'Zoar Gap Class III: portage unless trained', 'Long reach and limited exits'] }),
+  makeRoute({
+    id: 'deerfield-river-fife-brook-zoar-picnic', reach: 'Fife Brook Dam access to Zoar Picnic Area',
+    putIn: fifeBrook, takeOut: zoarPicnic, miles: 5.5,
+    summary: 'Zoar Gap comes before this take-out. Only experienced whitewater paddlers should run the Class III rapid. Open boats must portage.',
+    time: 'Allow 3–5 hours with release timing and feature scouting',
+    watch: ['Fife Brook release timing and dam exclusion', gapWarning, 'Picnic area below the bridge on river left'],
+  }),
+  makeRoute({
+    id: 'deerfield-river-zoar-picnic-shunpike', reach: 'Zoar Picnic Area to Route 2 Shunpike Rest Area',
+    putIn: zoarPicnic, takeOut: shunpike, miles: 3.5,
+    summary: 'Put in below Zoar Gap at the picnic area. Follow the moving water past the Cold River junction to Shunpike on river left.',
+    time: 'Allow 2–4 hours with scouting, parking and shuttle time',
+    watch: ['Launch downstream of Zoar Gap and the bridge', 'Limited parking and seasonal toilets', 'Strainers, rocks and cold releases'],
+  }),
+  makeRoute({
+    id: 'deerfield-river-shunpike-east-charlemont', reach: 'Route 2 Shunpike Rest Area to East Charlemont Boat Ramp',
+    putIn: shunpike, takeOut: eastCharlemont, miles: 8.5,
+    summary: 'Paddle through Charlemont to the public ramp off Route 2 on river left. Stop well before the No. 4 dam.',
+    time: 'Allow 4–7 hours with current, scouting and shuttle time',
+    watch: ['Limited intermediate exits', 'Fast rises, strainers and private banks', rampWarning],
+  }),
+  makeRoute({
+    id: 'deerfield-river-fife-brook-shunpike', reach: 'Fife Brook Dam access to Route 2 Shunpike Rest Area',
+    putIn: fifeBrook, takeOut: shunpike, miles: 9,
+    summary: 'This release run passes Class III Zoar Gap before the picnic area and continues to Shunpike. Plan the carry before leaving Fife Brook.',
+    time: 'Allow 5–8 hours with release timing and feature scouting',
+    watch: ['Fife Brook release timing and dam exclusion', gapWarning, 'Long reach with limited exits'],
+  }),
+  makeRoute({
+    id: 'deerfield-river-zoar-picnic-east-charlemont', reach: 'Zoar Picnic Area to East Charlemont Boat Ramp',
+    putIn: zoarPicnic, takeOut: eastCharlemont, miles: 12,
+    summary: 'Launch below Zoar Gap. Pass Shunpike about 3.5 miles downstream, then continue about 8.5 miles to the East Charlemont ramp on river left.',
+    time: 'Allow 5–8 hours with current, scouting and shuttle time',
+    watch: ['Launch downstream of Zoar Gap and the bridge', 'Fast rises, strainers and private banks', rampWarning],
+  }),
+  makeRoute({
+    id: 'deerfield-river-fife-brook-east-charlemont', reach: 'Fife Brook Dam access to East Charlemont Boat Ramp',
+    putIn: fifeBrook, takeOut: eastCharlemont, miles: 17.5,
+    summary: 'A full day from Fife Brook through the Zoar Gap corridor to East Charlemont. The picnic area is below the Class III rapid.',
+    time: 'Allow 7–10 hours with release timing, scouting and shuttle time',
+    watch: ['Fife Brook release timing and dam exclusion', gapWarning, rampWarning],
+  }),
 ];
 
 const drywayReleaseGuide = { label: 'American Whitewater Dryway reach and release context', url: 'https://www.americanwhitewater.org/content/River/view/river-detail/681/main', provider: 'american_whitewater' as const };
@@ -106,20 +193,19 @@ export const massachusettsDeerfieldLowerRoutes: River[] = [{
     riskLevel: 'caution', reviewStatus: 'reviewed', hazards: ['low_water','fast_rise','cold_water','dam','strainers','private_banks'],
     safetyNotes: [
       'Wear a properly fitted PFD and carry communication, offline navigation and cold-water protection during spring or high-flow trips.',
-      'Take out before the No. 2 station dam, follow the documented land portage and relaunch only at the established below-dam entry. Never approach the facility or ropes across the river.',
+      'Exit on river right above the No. 2 dam ropes. The old marker was below the dam. Confirm the legal carry and steep re-entry before launching. Never approach the facility or ropes.',
       'Scout the waterfall, No. 2 Station rapid, bridge debris and wood; portage any feature outside the group’s skill.',
       'Use only the named public accesses. Do not rely on railroad property, private banks or utility roads for bailout or camping.',
     ],
   },
   accessPoints: [
     { name: 'Wilcox Hollow public access (water-entry edge)', latitude: 42.591012, longitude: -72.730603, id: 'deerfield-river-wilcox-hollow-stillwater-put-in', mileFromStart: 0, segmentKind: 'transition', note: 'American Whitewater identifies the Wilcox Hollow launch. Confirm the carry, parking and water entry before unloading.' },
-    { name: 'No. 2 Station dam portage take-out', latitude: 42.56335, longitude: -72.68765, id: 'deerfield-river-wilcox-hollow-stillwater-portage', mileFromStart: 1.7, segmentKind: 'transition', note: 'Take out before the No. 2 station ropes and complete the documented 800-foot land portage around the facility.' },
     { name: 'Stillwater Bridge public access (water-entry edge)', latitude: 42.52660077, longitude: -72.63244013, id: 'deerfield-river-wilcox-hollow-stillwater-take-out', mileFromStart: 8, segmentKind: 'transition', note: 'American Whitewater identifies Stillwater Bridge as the eight-mile take-out. Confirm the landing and parking before staging.' },
   ],
   logistics: {
     distanceLabel: 'About 8 river miles plus one mandatory dam portage', estimatedPaddleTime: 'Allow 4–7 hours with the portage, scouting and shuttle time',
     shuttle: 'Stage the downstream vehicle at Stillwater Bridge, then drive to Wilcox Hollow. Allow daylight and extra time for the No. 2 Station portage.',
-    permits: 'Confirm current town, utility and access rules. The documented portage does not authorize entry onto restricted facility property.',
+    permits: 'Confirm current town, utility and access rules. Confirm lawful passage before launch. The portage description does not authorize entry onto restricted facility property.',
     camping: 'No overnight camping is included. Use separately permitted campgrounds or lodging; do not camp at access points, portage areas or private banks.', campingClassification: 'none',
     summary: 'A direct-gauge lower Deerfield day run with a documented public access chain and mandatory No. 2 Station portage.',
     accessCaveats: ['Wilcox Hollow and Stillwater Bridge are mapped public access anchors; inspect the actual water-entry edge.', 'The No. 2 Station portage is mandatory and includes a steep, uneven carry; do not enter the power facility.', 'The river corridor includes railroad and private property; remain on lawful access paths.'],

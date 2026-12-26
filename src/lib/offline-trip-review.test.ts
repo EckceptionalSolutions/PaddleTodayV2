@@ -117,6 +117,9 @@ it.each([
   'jacks-fork-river-blue-spring-bay-creek',
   'san-juan-river-vereda-among-waters',
   'selway-falls-wild-goose-clearwater',
+  'deerfield-river-zoar-picnic-shunpike',
+  'deerfield-river-shunpike-east-charlemont',
+  'deerfield-river-zoar-picnic-east-charlemont',
   'san-miguel-river-down-valley-specie-creek',
   'san-miguel-river-specie-beaver',
   'roaring-fork-basalt-carbondale',
@@ -131,6 +134,12 @@ it.each([
   expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null });
   packet.geometry!.source = 'USGS NHD and access review - test';
   expect(reviewOfflineTrip(packet).review).toBeUndefined();
+  if (routeSlug.startsWith('deerfield-river-')) {
+    const old = routeSlug.includes('zoar-picnic')
+      ? { putIn: { ...putIn, longitude: -72.948609 }, takeOut }
+      : { putIn, takeOut: { ...takeOut, longitude: -72.822 } };
+    expect(offlineReview(target, old)).toBe('landing');
+  }
   if (routeSlug.startsWith('san-miguel-river-')) {
     expect(offlineReview(target, { putIn: { ...putIn, latitude: 38.030917 }, takeOut })).toBe('landing');
     expect(offlineReview(target, { putIn, takeOut: { ...takeOut, latitude: 38.106897 } })).toBe('landing');
@@ -142,4 +151,12 @@ it.each([
   if (routeSlug.startsWith('old-erie-')) {
     expect(offlineReview(target, { putIn: { ...putIn, latitude: 43.04328 }, takeOut })).toBe('landing');
   }
+});
+
+it('rejects the misplaced Wilcox portage marker as either end of a saved trip', () => {
+  const routeSlug = 'deerfield-river-wilcox-hollow-stillwater';
+  const [start, end] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const old = routeSlug + '-portage';
+  expect(offlineReview({ routeSlug, putInId: start.id, takeOutId: old })).toBe('landing');
+  expect(offlineReview({ routeSlug, putInId: old, takeOutId: end.id })).toBe('landing');
 });

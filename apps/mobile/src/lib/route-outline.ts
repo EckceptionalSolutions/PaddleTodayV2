@@ -1,3 +1,4 @@
+import { deerfieldGeometryHolds } from '../../../../src/data/routes/deerfield-geometry-holds.js';
 import { truckeeGeometryHolds } from '../../../../src/data/routes/truckee-geometry-holds.js';
 import { crystalRiverGeometryHold } from '../../../../src/data/routes/crystal-river-geometry-hold.js';
 import { sanJuanGeometryHolds } from '../../../../src/data/routes/san-juan-geometry-holds.js';
@@ -6,6 +7,7 @@ import { sanJuanGeometryHolds } from '../../../../src/data/routes/san-juan-geome
 const notices = new Map([
   ...Object.entries(sanJuanGeometryHolds),
   ...Object.entries(crystalRiverGeometryHold),
+  ...Object.entries(deerfieldGeometryHolds),
   ...Object.entries(truckeeGeometryHolds),
   ['gunnison-river-almont-north-bridge', 'Discard earlier GPX files and directions. Launch at Almont on river right below the confluence. Scout the Shady Island River Park ramps on river right before North Bridge. The old line misses the current approach and the bridge is not the landing.'],
   ['north-raccoon-river-eureka-henderson', 'Discard the old GPX and saved directions. The old Eureka Bridge pin was west of the ramp, and the track crossed the rock dam above Henderson Park without showing where to get out. Check both accesses and a legal exit above the dam before launching.'],

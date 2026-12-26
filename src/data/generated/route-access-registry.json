@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-25T03:18:23.984Z",
+  "generatedAt": "2026-12-26T22:45:54.212Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4131,
+    "entryCount": 4130,
     "repeatedEntryCount": 1202,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2281,
+    "derivedWaterEntryCount": 2278,
     "authoritativeAccessCount": 1261,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
@@ -151442,11 +151442,11 @@
       ]
     },
     {
-      "id": "massachusetts--east-charlemont-boat-ramp-river-left-public-access",
+      "id": "massachusetts--east-charlemont-boat-ramp-river-left-off-route-2-above-dam-no-4",
       "state": "Massachusetts",
-      "name": "East Charlemont Boat Ramp (river-left public access)",
+      "name": "East Charlemont Boat Ramp, river left off Route 2 above Dam No. 4",
       "aliases": [
-        "East Charlemont Boat Ramp (river-left public access)"
+        "East Charlemont Boat Ramp, river left off Route 2 above Dam No. 4"
       ],
       "sourceIds": [
         "deerfield-river-fife-brook-east-charlemont-take-out",
@@ -151454,12 +151454,12 @@
         "deerfield-river-zoar-picnic-east-charlemont-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 42.6188,
-        "longitude": -72.822
+        "latitude": 42.62136,
+        "longitude": -72.75498
       },
       "accessCoordinate": {
-        "latitude": 42.6188,
-        "longitude": -72.822
+        "latitude": 42.62136,
+        "longitude": -72.75498
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -151468,25 +151468,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 42.6188,
-        "longitude": -72.822
-      },
-      "waterEntryConsensusRouteCount": 3,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 6,
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "42.61880,-72.82200",
+          "key": "42.62136,-72.75498",
           "coordinate": {
-            "latitude": 42.6188,
-            "longitude": -72.822
+            "latitude": 42.62136,
+            "longitude": -72.75498
           },
           "occurrenceCount": 6,
           "routeCount": 3,
@@ -151504,12 +151501,12 @@
           "state": "Massachusetts",
           "endpoint": "accessPoint",
           "sourceId": "deerfield-river-fife-brook-east-charlemont-take-out",
-          "name": "East Charlemont Boat Ramp (river-left public access)",
-          "latitude": 42.6188,
-          "longitude": -72.822,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 36.78657595818018,
-          "endpointOnWaterbody": true,
+          "name": "East Charlemont Boat Ramp, river left off Route 2 above Dam No. 4",
+          "latitude": 42.62136,
+          "longitude": -72.75498,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -151518,12 +151515,12 @@
           "state": "Massachusetts",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "East Charlemont Boat Ramp (river-left public access)",
-          "latitude": 42.6188,
-          "longitude": -72.822,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 36.78657595818018,
-          "endpointOnWaterbody": true,
+          "name": "East Charlemont Boat Ramp, river left off Route 2 above Dam No. 4",
+          "latitude": 42.62136,
+          "longitude": -72.75498,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -151532,12 +151529,12 @@
           "state": "Massachusetts",
           "endpoint": "accessPoint",
           "sourceId": "deerfield-river-shunpike-east-charlemont-take-out",
-          "name": "East Charlemont Boat Ramp (river-left public access)",
-          "latitude": 42.6188,
-          "longitude": -72.822,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 36.78657595818018,
-          "endpointOnWaterbody": true,
+          "name": "East Charlemont Boat Ramp, river left off Route 2 above Dam No. 4",
+          "latitude": 42.62136,
+          "longitude": -72.75498,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -151546,12 +151543,12 @@
           "state": "Massachusetts",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "East Charlemont Boat Ramp (river-left public access)",
-          "latitude": 42.6188,
-          "longitude": -72.822,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 36.78657595818018,
-          "endpointOnWaterbody": true,
+          "name": "East Charlemont Boat Ramp, river left off Route 2 above Dam No. 4",
+          "latitude": 42.62136,
+          "longitude": -72.75498,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -151560,12 +151557,12 @@
           "state": "Massachusetts",
           "endpoint": "accessPoint",
           "sourceId": "deerfield-river-zoar-picnic-east-charlemont-take-out",
-          "name": "East Charlemont Boat Ramp (river-left public access)",
-          "latitude": 42.6188,
-          "longitude": -72.822,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 36.78657595818018,
-          "endpointOnWaterbody": true,
+          "name": "East Charlemont Boat Ramp, river left off Route 2 above Dam No. 4",
+          "latitude": 42.62136,
+          "longitude": -72.75498,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -151574,12 +151571,12 @@
           "state": "Massachusetts",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "East Charlemont Boat Ramp (river-left public access)",
-          "latitude": 42.6188,
-          "longitude": -72.822,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 36.78657595818018,
-          "endpointOnWaterbody": true,
+          "name": "East Charlemont Boat Ramp, river left off Route 2 above Dam No. 4",
+          "latitude": 42.62136,
+          "longitude": -72.75498,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -153421,75 +153418,6 @@
           "longitude": -72.49179,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 45.43375557632608,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        }
-      ]
-    },
-    {
-      "id": "massachusetts--no-2-station-dam-portage-take-out",
-      "state": "Massachusetts",
-      "name": "No. 2 Station dam portage take-out",
-      "aliases": [
-        "No. 2 Station dam portage take-out"
-      ],
-      "sourceIds": [
-        "deerfield-river-wilcox-hollow-stillwater-portage"
-      ],
-      "storedAccessCoordinate": {
-        "latitude": 42.56335,
-        "longitude": -72.68765
-      },
-      "accessCoordinate": {
-        "latitude": 42.56335,
-        "longitude": -72.68765
-      },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
-      "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 42.56335,
-        "longitude": -72.68765
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
-      "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 1,
-      "routeCount": 1,
-      "coordinateVariants": [
-        {
-          "key": "42.56335,-72.68765",
-          "coordinate": {
-            "latitude": 42.56335,
-            "longitude": -72.68765
-          },
-          "occurrenceCount": 1,
-          "routeCount": 1,
-          "routes": [
-            "deerfield-river-wilcox-hollow-stillwater"
-          ]
-        }
-      ],
-      "occurrences": [
-        {
-          "routeId": "deerfield-river-wilcox-hollow-stillwater",
-          "routeName": "Deerfield River",
-          "state": "Massachusetts",
-          "endpoint": "accessPoint",
-          "sourceId": "deerfield-river-wilcox-hollow-stillwater-portage",
-          "name": "No. 2 Station dam portage take-out",
-          "latitude": 42.56335,
-          "longitude": -72.68765,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 95.59859608222888,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -155847,11 +155775,11 @@
       ]
     },
     {
-      "id": "massachusetts--zoar-picnic-area-public-access-charlemont-refined-water-entry-edge",
+      "id": "massachusetts--zoar-picnic-area-stairs-below-zoar-gap-river-left",
       "state": "Massachusetts",
-      "name": "Zoar Picnic Area public access, Charlemont (refined water-entry edge)",
+      "name": "Zoar Picnic Area stairs below Zoar Gap, river left",
       "aliases": [
-        "Zoar Picnic Area public access, Charlemont (refined water-entry edge)"
+        "Zoar Picnic Area stairs below Zoar Gap, river left"
       ],
       "sourceIds": [
         "deerfield-river-fife-brook-zoar-picnic-take-out",
@@ -155859,12 +155787,12 @@
         "deerfield-river-zoar-picnic-shunpike-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 42.65150499999999,
-        "longitude": -72.94860900000002
+        "latitude": 42.65112,
+        "longitude": -72.95226000000001
       },
       "accessCoordinate": {
-        "latitude": 42.65150499999999,
-        "longitude": -72.94860900000002
+        "latitude": 42.65112,
+        "longitude": -72.95226000000001
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -155873,25 +155801,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 42.65150499999999,
-        "longitude": -72.94860900000002
-      },
-      "waterEntryConsensusRouteCount": 3,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 6,
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "42.65151,-72.94861",
+          "key": "42.65112,-72.95226",
           "coordinate": {
-            "latitude": 42.65150499999999,
-            "longitude": -72.94860900000002
+            "latitude": 42.65112,
+            "longitude": -72.95226000000001
           },
           "occurrenceCount": 6,
           "routeCount": 3,
@@ -155909,12 +155834,12 @@
           "state": "Massachusetts",
           "endpoint": "accessPoint",
           "sourceId": "deerfield-river-fife-brook-zoar-picnic-take-out",
-          "name": "Zoar Picnic Area public access, Charlemont (refined water-entry edge)",
-          "latitude": 42.651505,
-          "longitude": -72.948609,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 0,
-          "endpointOnWaterbody": true,
+          "name": "Zoar Picnic Area stairs below Zoar Gap, river left",
+          "latitude": 42.65112,
+          "longitude": -72.95226,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -155923,12 +155848,12 @@
           "state": "Massachusetts",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Zoar Picnic Area public access, Charlemont (refined water-entry edge)",
-          "latitude": 42.651505,
-          "longitude": -72.948609,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 0,
-          "endpointOnWaterbody": true,
+          "name": "Zoar Picnic Area stairs below Zoar Gap, river left",
+          "latitude": 42.65112,
+          "longitude": -72.95226,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -155937,12 +155862,12 @@
           "state": "Massachusetts",
           "endpoint": "accessPoint",
           "sourceId": "deerfield-river-zoar-picnic-east-charlemont-put-in",
-          "name": "Zoar Picnic Area public access, Charlemont (refined water-entry edge)",
-          "latitude": 42.651505,
-          "longitude": -72.948609,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 0,
-          "endpointOnWaterbody": true,
+          "name": "Zoar Picnic Area stairs below Zoar Gap, river left",
+          "latitude": 42.65112,
+          "longitude": -72.95226,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -155951,12 +155876,12 @@
           "state": "Massachusetts",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Zoar Picnic Area public access, Charlemont (refined water-entry edge)",
-          "latitude": 42.651505,
-          "longitude": -72.948609,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 0,
-          "endpointOnWaterbody": true,
+          "name": "Zoar Picnic Area stairs below Zoar Gap, river left",
+          "latitude": 42.65112,
+          "longitude": -72.95226,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -155965,12 +155890,12 @@
           "state": "Massachusetts",
           "endpoint": "accessPoint",
           "sourceId": "deerfield-river-zoar-picnic-shunpike-put-in",
-          "name": "Zoar Picnic Area public access, Charlemont (refined water-entry edge)",
-          "latitude": 42.651505,
-          "longitude": -72.948609,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 0,
-          "endpointOnWaterbody": true,
+          "name": "Zoar Picnic Area stairs below Zoar Gap, river left",
+          "latitude": 42.65112,
+          "longitude": -72.95226,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -155979,12 +155904,12 @@
           "state": "Massachusetts",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Zoar Picnic Area public access, Charlemont (refined water-entry edge)",
-          "latitude": 42.651505,
-          "longitude": -72.948609,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 0,
-          "endpointOnWaterbody": true,
+          "name": "Zoar Picnic Area stairs below Zoar Gap, river left",
+          "latitude": 42.65112,
+          "longitude": -72.95226,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
