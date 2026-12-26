@@ -84,6 +84,16 @@ function asRouteAccessPoint(
   };
 }
 
+const snoqualmie = new Set([
+  'snoqualmie-river-plum-fall-city',
+  'snoqualmie-river-fall-city-neal',
+  'snoqualmie-river-plum-neal',
+  'snoqualmie-river-fall-city-tolt',
+  'snoqualmie-river-plum-tolt',
+  'snoqualmie-river-neal-tolt',
+]);
+const reviewedLaunch = (slug: string) => slug + '-put-in-reviewed-20261226';
+
 const dargan = 'potomac-river-shepherdstown-dargan';
 const stones = 'bois-brule-river-stones-winneboujou';
 const previousTakeout = 'Winneboujou Landing:46.5133:-91.6022';
@@ -94,6 +104,7 @@ const exportLaunch = launch + ':' + landing;
 
 // These exact pairs appeared in downloads before the landing correction.
 export function previousGpxPair(slug: string) {
+  if (snoqualmie.has(slug)) return { putin: slug + '-put-in', takeout: slug + '-take-out' };
   if (slug === dargan) return { putin: 'potomac-shepherdstown-princess', takeout: 'potomac-dargan-bend' };
   if (slug === stones) return { putin: "Stone's Bridge Landing:46.43415:-91.67486", takeout: previousTakeout };
   if (slug === connector) return { putin: launch, takeout: 'bois-brule-landing-campground' };
@@ -104,6 +115,7 @@ export function previousGpxPair(slug: string) {
 // landing under the new URL. It rejects an unknown put-in ID. Only resolve
 // this GPX alias when the selected point actually has the reviewed location.
 export function gpxPutInId(slug: string, id: string | null, points: readonly RiverRouteAccessPoint[]) {
+  if (snoqualmie.has(slug) && id === reviewedLaunch(slug)) return slug + '-put-in';
   if (slug !== connector || id !== exportLaunch) return id;
   const point = points.find(p => p.id === launch);
   return point && point.latitude + ':' + point.longitude === landing ? launch : id;
@@ -118,6 +130,7 @@ export function gpxTakeOutId(slug: string, id: string) {
 
 export function tripGpxPath(slug: string, putin: string, takeout: string) {
   const params = new URLSearchParams({ putin, takeout: gpxTakeOutId(slug, takeout) });
+  if (snoqualmie.has(slug) && putin === slug + '-put-in') params.set('putin', reviewedLaunch(slug));
   if (slug === connector && putin === launch) params.set('putin', exportLaunch);
   return `/api/rivers/${encodeURIComponent(slug)}/trip.gpx?${params}`;
 }

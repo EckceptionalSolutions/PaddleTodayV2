@@ -6,7 +6,7 @@
     "repeatedEntryCount": 1202,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2289,
+    "derivedWaterEntryCount": 2287,
     "authoritativeAccessCount": 1266,
     "authoritativeWaterEntryCount": 499,
     "areaAnchorOnlyCount": 3,
@@ -377767,12 +377767,12 @@
         "snoqualmie-river-plum-fall-city-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 47.566917999999994,
-        "longitude": -121.881333
+        "latitude": 47.56866,
+        "longitude": -121.88816999999999
       },
       "accessCoordinate": {
-        "latitude": 47.566917999999994,
-        "longitude": -121.881333
+        "latitude": 47.56866,
+        "longitude": -121.88816999999999
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -377781,25 +377781,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 47.566917999999994,
-        "longitude": -121.881333
-      },
-      "waterEntryConsensusRouteCount": 3,
-      "waterEntryExactOnRiver": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 6,
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "47.56692,-121.88133",
+          "key": "47.56866,-121.88817",
           "coordinate": {
-            "latitude": 47.566917999999994,
-            "longitude": -121.881333
+            "latitude": 47.56866,
+            "longitude": -121.88816999999999
           },
           "occurrenceCount": 6,
           "routeCount": 3,
@@ -377818,11 +377815,11 @@
           "endpoint": "accessPoint",
           "sourceId": "snoqualmie-river-fall-city-neal-put-in",
           "name": "Fall City Community Park river-entry trail below SR-202",
-          "latitude": 47.566918,
-          "longitude": -121.881333,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 3.498035427744627e-9,
-          "endpointOnWaterbody": false,
+          "latitude": 47.56866,
+          "longitude": -121.88817,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -377832,11 +377829,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Fall City Community Park river-entry trail below SR-202",
-          "latitude": 47.566918,
-          "longitude": -121.881333,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 3.498035427744627e-9,
-          "endpointOnWaterbody": false,
+          "latitude": 47.56866,
+          "longitude": -121.88817,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -377846,11 +377843,11 @@
           "endpoint": "accessPoint",
           "sourceId": "snoqualmie-river-fall-city-tolt-put-in",
           "name": "Fall City Community Park river-entry trail below SR-202",
-          "latitude": 47.566918,
-          "longitude": -121.881333,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 3.498035427744627e-9,
-          "endpointOnWaterbody": false,
+          "latitude": 47.56866,
+          "longitude": -121.88817,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -377860,11 +377857,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Fall City Community Park river-entry trail below SR-202",
-          "latitude": 47.566918,
-          "longitude": -121.881333,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 3.498035427744627e-9,
-          "endpointOnWaterbody": false,
+          "latitude": 47.56866,
+          "longitude": -121.88817,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -377874,11 +377871,11 @@
           "endpoint": "accessPoint",
           "sourceId": "snoqualmie-river-plum-fall-city-take-out",
           "name": "Fall City Community Park river-entry trail below SR-202",
-          "latitude": 47.566918,
-          "longitude": -121.881333,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 3.498035427744627e-9,
-          "endpointOnWaterbody": false,
+          "latitude": 47.56866,
+          "longitude": -121.88817,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -377888,11 +377885,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Fall City Community Park river-entry trail below SR-202",
-          "latitude": 47.566918,
-          "longitude": -121.881333,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 3.498035427744627e-9,
-          "endpointOnWaterbody": false,
+          "latitude": 47.56866,
+          "longitude": -121.88817,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -381994,12 +381991,12 @@
         "snoqualmie-river-plum-tolt-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 47.6385904,
-        "longitude": -121.9263098
+        "latitude": 47.63873999999999,
+        "longitude": -121.92762
       },
       "accessCoordinate": {
-        "latitude": 47.6385904,
-        "longitude": -121.9263098
+        "latitude": 47.63873999999999,
+        "longitude": -121.92762
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -382008,25 +382005,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 47.6385904,
-        "longitude": -121.9263098
-      },
-      "waterEntryConsensusRouteCount": 3,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 6,
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "47.63859,-121.92631",
+          "key": "47.63874,-121.92762",
           "coordinate": {
-            "latitude": 47.6385904,
-            "longitude": -121.9263098
+            "latitude": 47.63873999999999,
+            "longitude": -121.92762
           },
           "occurrenceCount": 6,
           "routeCount": 3,
@@ -382045,12 +382039,12 @@
           "endpoint": "accessPoint",
           "sourceId": "snoqualmie-river-fall-city-tolt-take-out",
           "name": "Tolt-MacDonald Park boat launch (imagery-derived water-entry edge)",
-          "latitude": 47.6385904,
-          "longitude": -121.9263098,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 120.4160767165086,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "latitude": 47.63874,
+          "longitude": -121.92762,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "snoqualmie-river-fall-city-tolt",
@@ -382059,12 +382053,12 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Tolt-MacDonald Park boat launch (imagery-derived water-entry edge)",
-          "latitude": 47.6385904,
-          "longitude": -121.9263098,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 120.4160767165086,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "latitude": 47.63874,
+          "longitude": -121.92762,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "snoqualmie-river-neal-tolt",
@@ -382073,12 +382067,12 @@
           "endpoint": "accessPoint",
           "sourceId": "snoqualmie-river-neal-tolt-take-out",
           "name": "Tolt-MacDonald Park boat launch (imagery-derived water-entry edge)",
-          "latitude": 47.6385904,
-          "longitude": -121.9263098,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 120.4160767165086,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "latitude": 47.63874,
+          "longitude": -121.92762,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "snoqualmie-river-neal-tolt",
@@ -382087,12 +382081,12 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Tolt-MacDonald Park boat launch (imagery-derived water-entry edge)",
-          "latitude": 47.6385904,
-          "longitude": -121.9263098,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 120.4160767165086,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "latitude": 47.63874,
+          "longitude": -121.92762,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "snoqualmie-river-plum-tolt",
@@ -382101,12 +382095,12 @@
           "endpoint": "accessPoint",
           "sourceId": "snoqualmie-river-plum-tolt-take-out",
           "name": "Tolt-MacDonald Park boat launch (imagery-derived water-entry edge)",
-          "latitude": 47.6385904,
-          "longitude": -121.9263098,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 120.4160767165086,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "latitude": 47.63874,
+          "longitude": -121.92762,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "snoqualmie-river-plum-tolt",
@@ -382115,12 +382109,12 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Tolt-MacDonald Park boat launch (imagery-derived water-entry edge)",
-          "latitude": 47.6385904,
-          "longitude": -121.9263098,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 120.4160767165086,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "latitude": 47.63874,
+          "longitude": -121.92762,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
