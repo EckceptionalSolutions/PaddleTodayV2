@@ -1,3 +1,4 @@
+import { sanJuanGeometryHolds } from '../data/routes/san-juan-geometry-holds.js';
 import { middleville, middlevilleNotice } from '../data/routes/middleville-hold.js';
 import { pascagoulaBridgeHolds } from '../data/routes/pascagoula-holds.js';
 import { schroonHolds } from '../data/routes/schroon-holds.js';
@@ -8,6 +9,7 @@ import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
 export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 
 export const routeGeometryReviewHolds = new Map([
+  ...Object.entries(sanJuanGeometryHolds),
   ['gunnison-river-almont-north-bridge', 'Discard earlier GPX files and directions. Launch at Almont on river right below the confluence. Scout the Shady Island River Park ramps on river right before North Bridge. The old line misses the current approach and the bridge is not the landing.'],
   ['north-raccoon-river-eureka-henderson', 'Discard the old GPX and saved directions. The old Eureka Bridge pin was west of the ramp, and the track crossed the rock dam above Henderson Park without showing where to get out. Check both accesses and a legal exit above the dam before launching.'],
   ['mississippi-river-lum-park-kiwanis', 'Do not follow the old GPX or route line. It misses the mandatory river-right portage around Potlatch Dam. Discard saved copies. Confirm the signed landing, carry and relaunch before leaving Lum Park.'],
@@ -42,6 +44,27 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
+  'selway-falls-wild-goose-clearwater',
+  'jacks-fork-river-buck-hollow-rymers',
+  'jacks-fork-river-highway-17-blue-spring',
+  'jacks-fork-river-highway-17-bay-creek',
+  'jacks-fork-river-blue-spring-rymers',
+  'jacks-fork-river-blue-spring-bay-creek',
+  'jacks-fork-river-rymers-bay-creek',
+  'jacks-fork-river-rymers-alley-spring',
+  'jacks-fork-river-highway-17-alley-spring',
+  'jacks-fork-river-blue-spring-alley-spring',
+  'jacks-fork-river-bay-creek-alley-spring',
+  'jacks-fork-river-bay-creek-chilton',
+  'jacks-fork-river-highway-17-chilton',
+  'jacks-fork-river-blue-spring-chilton',
+  'jacks-fork-river-rymers-chilton',
+  'jacks-fork-river-alley-spring-chilton',
+  'san-juan-river-blanco-vereda',
+  'san-juan-river-vereda-among-waters',
+  'san-juan-river-blanco-among-waters',
+  'san-juan-river-westland-lions-park',
   'old-erie-canal-cedar-bay-chittenango-landing',
   'north-branch-saranac-river-north-branch-road-out-and-back',
   'lynches-river-indigo-wicklow',

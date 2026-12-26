@@ -195,8 +195,8 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
   "jacks-fork-river-buck-hollow-rymers": {
     "putIn": {
       "name": "Buck Hollow / Highway 17 Bridge Access",
-      "latitude": 37.057183,
-      "longitude": -91.664061
+      "latitude": 37.056242,
+      "longitude": -91.667148
     },
     "takeOut": {
       "name": "Rymers Access",
@@ -226,8 +226,8 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
   "jacks-fork-river-highway-17-blue-spring": {
     "putIn": {
       "name": "Buck Hollow / Highway 17 Bridge Access",
-      "latitude": 37.057183,
-      "longitude": -91.664061
+      "latitude": 37.056242,
+      "longitude": -91.667148
     },
     "takeOut": {
       "name": "Blue Spring River Access",
@@ -257,13 +257,13 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
   "jacks-fork-river-highway-17-bay-creek": {
     "putIn": {
       "name": "Buck Hollow / Highway 17 Bridge Access",
-      "latitude": 37.057183,
-      "longitude": -91.664061
+      "latitude": 37.056242,
+      "longitude": -91.667148
     },
     "takeOut": {
       "name": "Bay Creek River Access",
-      "latitude": 37.1231,
-      "longitude": -91.5018
+      "latitude": 37.12105,
+      "longitude": -91.50443
     },
     "logistics": {
       "distanceLabel": "About 18.2 mi",
@@ -324,8 +324,8 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "takeOut": {
       "name": "Bay Creek River Access",
-      "latitude": 37.1231,
-      "longitude": -91.5018
+      "latitude": 37.12105,
+      "longitude": -91.50443
     },
     "logistics": {
       "distanceLabel": "About 15.6 mi",
@@ -355,8 +355,8 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "takeOut": {
       "name": "Bay Creek River Access",
-      "latitude": 37.1231,
-      "longitude": -91.5018
+      "latitude": 37.12105,
+      "longitude": -91.50443
     },
     "logistics": {
       "distanceLabel": "About 8 to 9 mi by NPS sources",
@@ -386,8 +386,8 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "takeOut": {
       "name": "Alley Spring River Access",
-      "latitude": 37.1484,
-      "longitude": -91.4499
+      "latitude": 37.147975,
+      "longitude": -91.444906
     },
     "logistics": {
       "distanceLabel": "About 14.8 mi",
@@ -412,13 +412,13 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
   "jacks-fork-river-highway-17-alley-spring": {
     "putIn": {
       "name": "Buck Hollow / Highway 17 Bridge Access",
-      "latitude": 37.057183,
-      "longitude": -91.664061
+      "latitude": 37.056242,
+      "longitude": -91.667148
     },
     "takeOut": {
       "name": "Alley Spring River Access",
-      "latitude": 37.1484,
-      "longitude": -91.4499
+      "latitude": 37.147975,
+      "longitude": -91.444906
     },
     "logistics": {
       "distanceLabel": "About 24 mi by current NPS segment totals",
@@ -450,8 +450,8 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "takeOut": {
       "name": "Alley Spring River Access",
-      "latitude": 37.1484,
-      "longitude": -91.4499
+      "latitude": 37.147975,
+      "longitude": -91.444906
     },
     "logistics": {
       "distanceLabel": "About 21.4 mi by current NPS segment totals",
@@ -2131,13 +2131,13 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
   "jacks-fork-river-bay-creek-alley-spring": {
     "putIn": {
       "name": "Bay Creek River Access / Backcountry Campground",
-      "latitude": 37.1231,
-      "longitude": -91.5018
+      "latitude": 37.12105,
+      "longitude": -91.50443
     },
     "takeOut": {
       "name": "Alley Spring River Access",
-      "latitude": 37.1484,
-      "longitude": -91.4499
+      "latitude": 37.147975,
+      "longitude": -91.444906
     },
     "logistics": {
       "distanceLabel": "About 5.8 mi",
@@ -2163,8 +2163,8 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
   "jacks-fork-river-bay-creek-chilton": {
     "putIn": {
       "name": "Bay Creek River Access / Backcountry Campground",
-      "latitude": 37.1231,
-      "longitude": -91.5018
+      "latitude": 37.12105,
+      "longitude": -91.50443
     },
     "takeOut": {
       "name": "Joshua T. Chilton Memorial Landing / Eminence",
@@ -2196,8 +2196,8 @@ export const missouriRiverTripDetails: Record<string, RiverTripDetails> = {
   "jacks-fork-river-highway-17-chilton": {
     "putIn": {
       "name": "Buck Hollow / Highway 17 Bridge Access",
-      "latitude": 37.057183,
-      "longitude": -91.664061
+      "latitude": 37.056242,
+      "longitude": -91.667148
     },
     "takeOut": {
       "name": "Joshua T. Chilton Memorial Landing / Eminence",

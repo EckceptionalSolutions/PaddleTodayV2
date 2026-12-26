@@ -6,10 +6,10 @@
     "repeatedEntryCount": 1202,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2286,
-    "authoritativeAccessCount": 1264,
-    "authoritativeWaterEntryCount": 498,
-    "areaAnchorOnlyCount": 3,
+    "derivedWaterEntryCount": 2281,
+    "authoritativeAccessCount": 1262,
+    "authoritativeWaterEntryCount": 496,
+    "areaAnchorOnlyCount": 5,
     "authoritativeAccessMismatchCount": 0
   },
   "entries": [
@@ -204528,12 +204528,12 @@
       ],
       "sourceIds": [],
       "storedAccessCoordinate": {
-        "latitude": 37.1484,
-        "longitude": -91.4499
+        "latitude": 37.147975,
+        "longitude": -91.444906
       },
       "accessCoordinate": {
-        "latitude": 37.1484,
-        "longitude": -91.4499
+        "latitude": 37.147975,
+        "longitude": -91.444906
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -204554,10 +204554,10 @@
       "routeCount": 4,
       "coordinateVariants": [
         {
-          "key": "37.14840,-91.44990",
+          "key": "37.14798,-91.44491",
           "coordinate": {
-            "latitude": 37.1484,
-            "longitude": -91.4499
+            "latitude": 37.147975,
+            "longitude": -91.444906
           },
           "occurrenceCount": 4,
           "routeCount": 4,
@@ -204577,11 +204577,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Alley Spring River Access",
-          "latitude": 37.1484,
-          "longitude": -91.4499,
-          "auditSeverity": "review",
+          "latitude": 37.147975,
+          "longitude": -91.444906,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -204591,11 +204591,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Alley Spring River Access",
-          "latitude": 37.1484,
-          "longitude": -91.4499,
-          "auditSeverity": "review",
+          "latitude": 37.147975,
+          "longitude": -91.444906,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -204605,11 +204605,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Alley Spring River Access",
-          "latitude": 37.1484,
-          "longitude": -91.4499,
-          "auditSeverity": "review",
+          "latitude": 37.147975,
+          "longitude": -91.444906,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -204619,11 +204619,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Alley Spring River Access",
-          "latitude": 37.1484,
-          "longitude": -91.4499,
-          "auditSeverity": "review",
+          "latitude": 37.147975,
+          "longitude": -91.444906,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -204701,12 +204701,12 @@
       ],
       "sourceIds": [],
       "storedAccessCoordinate": {
-        "latitude": 37.1231,
-        "longitude": -91.5018
+        "latitude": 37.12105,
+        "longitude": -91.50443
       },
       "accessCoordinate": {
-        "latitude": 37.1231,
-        "longitude": -91.5018
+        "latitude": 37.12105,
+        "longitude": -91.50443
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -204715,25 +204715,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 37.1231,
-        "longitude": -91.5018
-      },
-      "waterEntryConsensusRouteCount": 3,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 3,
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "37.12310,-91.50180",
+          "key": "37.12105,-91.50443",
           "coordinate": {
-            "latitude": 37.1231,
-            "longitude": -91.5018
+            "latitude": 37.12105,
+            "longitude": -91.50443
           },
           "occurrenceCount": 3,
           "routeCount": 3,
@@ -204752,11 +204749,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Bay Creek River Access",
-          "latitude": 37.1231,
-          "longitude": -91.5018,
-          "auditSeverity": "review",
+          "latitude": 37.12105,
+          "longitude": -91.50443,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -204766,11 +204763,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Bay Creek River Access",
-          "latitude": 37.1231,
-          "longitude": -91.5018,
-          "auditSeverity": "review",
+          "latitude": 37.12105,
+          "longitude": -91.50443,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -204780,11 +204777,11 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Bay Creek River Access",
-          "latitude": 37.1231,
-          "longitude": -91.5018,
-          "auditSeverity": "review",
+          "latitude": 37.12105,
+          "longitude": -91.50443,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -204798,12 +204795,12 @@
       ],
       "sourceIds": [],
       "storedAccessCoordinate": {
-        "latitude": 37.1231,
-        "longitude": -91.5018
+        "latitude": 37.12105,
+        "longitude": -91.50443
       },
       "accessCoordinate": {
-        "latitude": 37.1231,
-        "longitude": -91.5018
+        "latitude": 37.12105,
+        "longitude": -91.50443
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -204812,25 +204809,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 37.1231,
-        "longitude": -91.5018
-      },
-      "waterEntryConsensusRouteCount": 2,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 2,
       "coordinateVariants": [
         {
-          "key": "37.12310,-91.50180",
+          "key": "37.12105,-91.50443",
           "coordinate": {
-            "latitude": 37.1231,
-            "longitude": -91.5018
+            "latitude": 37.12105,
+            "longitude": -91.50443
           },
           "occurrenceCount": 2,
           "routeCount": 2,
@@ -204848,11 +204842,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Bay Creek River Access / Backcountry Campground",
-          "latitude": 37.1231,
-          "longitude": -91.5018,
-          "auditSeverity": "review",
+          "latitude": 37.12105,
+          "longitude": -91.50443,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -204862,11 +204856,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Bay Creek River Access / Backcountry Campground",
-          "latitude": 37.1231,
-          "longitude": -91.5018,
-          "auditSeverity": "review",
+          "latitude": 37.12105,
+          "longitude": -91.50443,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -205475,12 +205469,12 @@
       ],
       "sourceIds": [],
       "storedAccessCoordinate": {
-        "latitude": 37.057183,
-        "longitude": -91.664061
+        "latitude": 37.056242,
+        "longitude": -91.667148
       },
       "accessCoordinate": {
-        "latitude": 37.057183,
-        "longitude": -91.664061
+        "latitude": 37.056242,
+        "longitude": -91.667148
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -205489,25 +205483,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 37.057183,
-        "longitude": -91.664061
-      },
-      "waterEntryConsensusRouteCount": 5,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 5,
       "routeCount": 5,
       "coordinateVariants": [
         {
-          "key": "37.05718,-91.66406",
+          "key": "37.05624,-91.66715",
           "coordinate": {
-            "latitude": 37.057183,
-            "longitude": -91.664061
+            "latitude": 37.056242,
+            "longitude": -91.667148
           },
           "occurrenceCount": 5,
           "routeCount": 5,
@@ -205528,11 +205519,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Buck Hollow / Highway 17 Bridge Access",
-          "latitude": 37.057183,
-          "longitude": -91.664061,
-          "auditSeverity": "review",
+          "latitude": 37.056242,
+          "longitude": -91.667148,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -205542,11 +205533,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Buck Hollow / Highway 17 Bridge Access",
-          "latitude": 37.057183,
-          "longitude": -91.664061,
-          "auditSeverity": "review",
+          "latitude": 37.056242,
+          "longitude": -91.667148,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -205556,11 +205547,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Buck Hollow / Highway 17 Bridge Access",
-          "latitude": 37.057183,
-          "longitude": -91.664061,
-          "auditSeverity": "review",
+          "latitude": 37.056242,
+          "longitude": -91.667148,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -205570,11 +205561,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Buck Hollow / Highway 17 Bridge Access",
-          "latitude": 37.057183,
-          "longitude": -91.664061,
-          "auditSeverity": "review",
+          "latitude": 37.056242,
+          "longitude": -91.667148,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -205584,11 +205575,11 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Buck Hollow / Highway 17 Bridge Access",
-          "latitude": 37.057183,
-          "longitude": -91.664061,
-          "auditSeverity": "review",
+          "latitude": 37.056242,
+          "longitude": -91.667148,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -241264,19 +241255,18 @@
         "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back-launch"
       ],
       "storedAccessCoordinate": {
-        "latitude": 43.3056515988064,
-        "longitude": -77.7076508184183
+        "latitude": 43.30637,
+        "longitude": -77.70809
       },
-      "accessCoordinate": {
-        "latitude": 43.3056515988064,
-        "longitude": -77.7076508184183
-      },
-      "accessCoordinateSource": "ny_braddock_bay_hand_launch_lake_ontario_marsh_out_and_back",
-      "authoritativeAccess": {
+      "accessCoordinate": null,
+      "accessCoordinateSource": "official-area-anchor-not-access",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": {
         "provider": "ny_braddock_bay_hand_launch_lake_ontario_marsh_out_and_back",
         "featureId": "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back-launch",
-        "name": "DEC Braddock Bay Park public hand launch",
-        "officialName": "Braddock Bay Park public hand launch",
+        "name": "Braddock Bay Park public hand launch",
+        "officialName": "New York Braddock Bay public hand-launch facility location",
         "aliases": [
           "DEC Braddock Bay Park public hand launch",
           "Braddock Bay hand launch",
@@ -241285,45 +241275,32 @@
         ],
         "latitude": 43.3056515988064,
         "longitude": -77.7076508184183,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": null,
         "sourceUrl": "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Boat_Launch_Sites/FeatureServer/4",
-        "coordinateRole": "authoritative-water-entry",
-        "sourceType": "official-state-boat-launch-service",
-        "sourceDocumentDate": "2026-09-02",
-        "sourceSha256": null,
-        "extractionMethod": "The official New York boat-launch service records a DEC hand launch for Lake Ontario/Braddock Bay at 43.3056515988064, -77.7076508184183. Retain this current state launch coordinate as the water-entry anchor and use the same point for the planned return; verify the dock or kayak slide, parking, waterline, wildlife-area rules, signage, and current closure status before travel.",
         "waterbody": "Lake Ontario/Braddock Bay",
-        "riverMile": 0,
+        "coordinateRole": "authoritative-area-anchor",
         "uncertaintyFeet": 300,
-        "onNhdWaterbody": false,
-        "coordinateText": "Current official New York boat-launch service coordinate for the DEC hand launch at Lake Ontario/Braddock Bay; verify the physical dock or kayak slide, parking, and waterline on site.",
-        "distanceFromStoredFeet": 0
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 286.8490006078267
       },
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
+      "storedCoordinateIsAreaAnchor": true,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.3056515988064,
-        "longitude": -77.7076508184183
-      },
+      "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "authoritative-water-entry",
+      "verificationStatus": "area-anchor-only",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "43.30565,-77.70765",
+          "key": "43.30637,-77.70809",
           "coordinate": {
-            "latitude": 43.3056515988064,
-            "longitude": -77.7076508184183
+            "latitude": 43.30637,
+            "longitude": -77.70809
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -241340,12 +241317,12 @@
           "endpoint": "accessPoint",
           "sourceId": "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back-launch",
           "name": "Braddock Bay Park public hand launch",
-          "latitude": 43.3056515988064,
-          "longitude": -77.7076508184183,
-          "auditSeverity": "review",
+          "latitude": 43.30637,
+          "longitude": -77.70809,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back",
@@ -241354,12 +241331,12 @@
           "endpoint": "putIn",
           "sourceId": null,
           "name": "Braddock Bay Park public hand launch",
-          "latitude": 43.3056515988064,
-          "longitude": -77.7076508184183,
-          "auditSeverity": "review",
+          "latitude": 43.30637,
+          "longitude": -77.70809,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
@@ -241374,19 +241351,18 @@
         "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back-return"
       ],
       "storedAccessCoordinate": {
-        "latitude": 43.3056515988064,
-        "longitude": -77.7076508184183
+        "latitude": 43.30637,
+        "longitude": -77.70809
       },
-      "accessCoordinate": {
-        "latitude": 43.3056515988064,
-        "longitude": -77.7076508184183
-      },
-      "accessCoordinateSource": "ny_braddock_bay_hand_launch_lake_ontario_marsh_out_and_back",
-      "authoritativeAccess": {
+      "accessCoordinate": null,
+      "accessCoordinateSource": "official-area-anchor-not-access",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": {
         "provider": "ny_braddock_bay_hand_launch_lake_ontario_marsh_out_and_back",
         "featureId": "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back-return",
-        "name": "DEC Braddock Bay Park public hand launch — same-launch return",
-        "officialName": "Braddock Bay Park public hand launch — same-launch return",
+        "name": "Braddock Bay Park public hand launch — same-launch return",
+        "officialName": "New York Braddock Bay public hand-launch facility location",
         "aliases": [
           "DEC Braddock Bay Park public hand launch — same-launch return",
           "Braddock Bay same-launch return",
@@ -241394,45 +241370,32 @@
         ],
         "latitude": 43.3056515988064,
         "longitude": -77.7076508184183,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": null,
         "sourceUrl": "https://services6.arcgis.com/DZHaqZm9cxOD4CWM/arcgis/rest/services/Boat_Launch_Sites/FeatureServer/4",
-        "coordinateRole": "authoritative-water-entry",
-        "sourceType": "official-state-boat-launch-service",
-        "sourceDocumentDate": "2026-09-02",
-        "sourceSha256": null,
-        "extractionMethod": "The official New York boat-launch service records a DEC hand launch for Lake Ontario/Braddock Bay at 43.3056515988064, -77.7076508184183. Retain this current state launch coordinate as the water-entry anchor and use the same point for the planned return; verify the dock or kayak slide, parking, waterline, wildlife-area rules, signage, and current closure status before travel.",
         "waterbody": "Lake Ontario/Braddock Bay",
-        "riverMile": 2.5,
+        "coordinateRole": "authoritative-area-anchor",
         "uncertaintyFeet": 300,
-        "onNhdWaterbody": false,
-        "coordinateText": "Same authoritative state hand-launch water-entry anchor used as the route return; this is not a second take-out or permission to land at Lake Ontario shoreline, private banks, marina property, or an unlisted beach.",
-        "distanceFromStoredFeet": 0
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 286.8490006078267
       },
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
+      "storedCoordinateIsAreaAnchor": true,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.3056515988064,
-        "longitude": -77.7076508184183
-      },
+      "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "authoritative-water-entry",
+      "verificationStatus": "area-anchor-only",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "43.30565,-77.70765",
+          "key": "43.30637,-77.70809",
           "coordinate": {
-            "latitude": 43.3056515988064,
-            "longitude": -77.7076508184183
+            "latitude": 43.30637,
+            "longitude": -77.70809
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -241449,12 +241412,12 @@
           "endpoint": "accessPoint",
           "sourceId": "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back-return",
           "name": "Braddock Bay Park public hand launch — same-launch return",
-          "latitude": 43.3056515988064,
-          "longitude": -77.7076508184183,
-          "auditSeverity": "review",
+          "latitude": 43.30637,
+          "longitude": -77.70809,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "braddock-bay-hand-launch-lake-ontario-marsh-out-and-back",
@@ -241463,12 +241426,12 @@
           "endpoint": "takeOut",
           "sourceId": null,
           "name": "Braddock Bay Park public hand launch — same-launch return",
-          "latitude": 43.3056515988064,
-          "longitude": -77.7076508184183,
-          "auditSeverity": "review",
+          "latitude": 43.30637,
+          "longitude": -77.70809,
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },

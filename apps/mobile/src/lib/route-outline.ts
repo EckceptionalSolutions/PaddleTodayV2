@@ -1,6 +1,8 @@
+import { sanJuanGeometryHolds } from '../../../../src/data/routes/san-juan-geometry-holds.js';
 // Older servers and persisted queries can still supply a withdrawn trace.
 // Keep facility markers, but suppress both the trace and straight-line substitutes.
 const notices = new Map([
+  ...Object.entries(sanJuanGeometryHolds),
   ['gunnison-river-almont-north-bridge', 'Discard earlier GPX files and directions. Launch at Almont on river right below the confluence. Scout the Shady Island River Park ramps on river right before North Bridge. The old line misses the current approach and the bridge is not the landing.'],
   ['north-raccoon-river-eureka-henderson', 'Discard the old GPX and saved directions. The old Eureka Bridge pin was west of the ramp, and the track crossed the rock dam above Henderson Park without showing where to get out. Check both accesses and a legal exit above the dam before launching.'],
   ['mississippi-river-lum-park-kiwanis', 'Do not follow the old GPX or route line. It misses the mandatory river-right portage around Potlatch Dam. Discard saved copies. Confirm the signed landing, carry and relaunch before leaving Lum Park.'],

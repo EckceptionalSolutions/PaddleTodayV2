@@ -38,7 +38,12 @@ describe('New Mexico San Juan routes', () => {
     });
     expect(extended?.consolidation?.relatedRouteIds).toContain('san-juan-river-vereda-among-waters');
     expect(extended?.logistics?.campingClassification).toBe('none');
-    expect(extended?.safetyProfile?.hazards).not.toContain('dam');
+    // City of Farmington river signage marks hazard 6 before Westland.
+    for (const route of [short, extended, veredaWestland, veredaLions]) {
+      expect(route?.safetyProfile?.hazards).toContain('dam');
+      expect(route?.statusText).toContain('diversion dam');
+    }
+    expect(classic?.safetyProfile?.hazards).not.toContain('dam');
     expect(veredaWestland?.logistics?.distanceLabel).toContain('19.14');
     expect(veredaWestland?.accessPoints?.[1]).toMatchObject({
       id: 'san-juan-river-vereda-westland-park-intermediate',

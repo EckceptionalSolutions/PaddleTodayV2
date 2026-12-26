@@ -913,9 +913,15 @@ const routeStructuredData = {
         <div class="river-launch-plan__copy">
           <h2 class="river-subtitle">Access and shuttle</h2>
           {geometryReviewReason && (
-            <p data-gpx-hold>
+            <p data-gpx-hold data-held-landings={hasAccessPlanner ? JSON.stringify(defaultAccessPoints.map(p => p.id)) : undefined}>
               <strong>Discard earlier GPX files for this trip.</strong>
               {' '}{geometryReviewReason}
+              {river.slug.startsWith('san-juan-river-vereda-') && (
+                <span> See the shorter trip from <a href={routePageHref('san-juan-river-vereda-among-waters')}>Vereda to Among the Waters</a>.</span>
+              )}
+              {river.slug.startsWith('san-juan-river-') && river.slug.endsWith('-lions-park') && (
+                <span> See the shorter trip from <a href={routePageHref('san-juan-river-westland-lions-park')}>Westland to Lions Park</a>.</span>
+              )}
             </p>
           )}
           {previousGpxPair(river.slug) && tripGpxHref && (

@@ -156,7 +156,7 @@ export const mileageExceptions: [string, number | null][] = [
   ["boquet-river-northway-boquet",16.6],
   ["boquet-river-route-73-split-rock",3.9],
   ["boquet-river-willsboro-noblewood",3],
-  ["braddock-bay-hand-launch-lake-ontario-marsh-out-and-back",2.5],
+  ["braddock-bay-hand-launch-lake-ontario-marsh-out-and-back",2.2],
   ["brandywine-creek-smith-bridge-thompsons-bridge",4],
   ["brazos-river-brazos-park-east-bledsoe-miller",2.4],
   ["brazos-river-spivey-crossing-brazos-river-nature-center",10.5],
