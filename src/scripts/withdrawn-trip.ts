@@ -1,3 +1,4 @@
+import { ridgway, ridgwayNotice } from '../data/routes/ridgway-hold.js';
 import { middleville, middlevilleNotice } from '../data/routes/middleville-hold.js';
 import { westForkSlug, westForkGpxPaths } from '../data/routes/bruneau-holds.js';
 import { riverbank, southHoricon, schroonHolds, schroonGpxPaths } from '../data/routes/schroon-holds.js';
@@ -6,17 +7,19 @@ import { refreshLegacyGpx } from './legacy-gpx-cache';
 
 export function showWithdrawnTrip() {
   const path = location.pathname.replace(/\/$/, '');
-  const slug = [middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
+  const slug = [ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
   if (!slug) return;
   const title = document.querySelector('#not-found-title');
   const message = document.querySelector('[data-missing-description]');
   if (!title || !message) return;
-  if (slug === middleville || Object.hasOwn(pascagoulaBridgeHolds, slug)) {
-    title.textContent = slug === middleville ? 'West Canada Creek trip withdrawn' : 'Pascagoula River trip withdrawn';
+  if (slug === ridgway || slug === middleville || Object.hasOwn(pascagoulaBridgeHolds, slug)) {
+    title.textContent = slug === ridgway ? 'Ridgway Town Run withdrawn' : slug === middleville ? 'West Canada Creek trip withdrawn' : 'Pascagoula River trip withdrawn';
     document.title = title.textContent + ' | Paddle Today';
-    message.textContent = slug === middleville ? middlevilleNotice : pascagoulaBridgeNotice;
+    message.textContent = slug === ridgway ? ridgwayNotice : slug === middleville ? middlevilleNotice : pascagoulaBridgeNotice;
     const path = '/api/rivers/' + slug + '/trip.gpx';
-    const pair = new URLSearchParams({ putin: slug + '-put-in', takeout: slug + '-take-out' });
+    const pair = new URLSearchParams(slug === ridgway
+      ? { putin: 'uncompahgre-ridgway-rollans-put-in', takeout: 'uncompahgre-ridgway-reservoir-take-out' }
+      : { putin: slug + '-put-in', takeout: slug + '-take-out' });
     void refreshLegacyGpx([path, path + '?' + pair], message, 'withdrawn');
     return;
   }

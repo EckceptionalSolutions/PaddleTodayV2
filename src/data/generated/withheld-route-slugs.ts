@@ -219,6 +219,7 @@ export const coordinateWithheldRouteSlugs = [
   "tilghman-bay-hundred-pwec-front-creek-loop",
   "trempealeau-river-whitehall-independence",
   "turtle-creek-town-of-turtle-milwaukee-road",
+  "uncompahgre-river-ridgway-town-run",
   "upper-iowa-river-kendallville-bluffton",
   "verde-river-89a-sheep-crossing",
   "verde-river-bignotti-sheep-crossing",

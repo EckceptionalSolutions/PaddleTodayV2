@@ -1,3 +1,4 @@
+import { ridgwayNotice } from './ridgway-hold.js';
 import type { River } from '../../lib/types';
 
 const pumphouseBlmUrl = 'https://www.blm.gov/visit/pumphouse-recreation-area';
@@ -2095,8 +2096,8 @@ export const coloradoRoutes: River[] = [
     state: 'Colorado',
     region: 'Uncompahgre River / Ridgway',
     routeType: 'whitewater',
-    summary: 'A guarded approximately 4.5-mile Class II–III town run from public Rollans Park in Ridgway to the Ridgway Reservoir edge, including the Ridgway Whitewater Park features and a condition-dependent reservoir take-out.',
-    statusText: 'Use direct USGS 09146200 Uncompahgre River near Ridgway as the flow check. Plan only within the 500–2,500 cfs route correlation; the 500 cfs floor is a conservative planning gate, not a safety guarantee. At low water, expect rocks, shallow braided channel, scraping, and possible short carries; at high water, reassess park features, bridge exposure, strainers, and the reservoir landing. Confirm current access, weather, fire restrictions, and take-out before launch.',
+    summary: ridgwayNotice,
+    statusText: 'Withdrawn pending access and route review.',
     latitude: 38.152,
     longitude: -107.752,
     safetyProfile: {
@@ -2106,10 +2107,10 @@ export const coloradoRoutes: River[] = [
         'American Whitewater rates the Rollans Park to Ridgway Reservoir Town Run Class II–III. Use a properly fitted PFD, cold-water protection, confident current skills, and a daylight plan; this is not a guaranteed beginner float at the published flow band.',
         'The route includes instream whitewater-park features, shallow rocks and braided channel, and a reservoir transition. Scout the park and reservoir entry, avoid wood and unstable banks, and portage or postpone whenever the line or exit is unclear.',
         'The 500–2,500 cfs correlation is route-planning guidance from station-linked recreational sources, not a universal safe envelope. Check direct discharge, trend, weather, debris, local closures, and actual channel conditions immediately before launching.',
-        'Take out at the documented Ridgway Reservoir endpoint before committing to open-reservoir travel or any downstream/private-bank alternative. Confirm the current landing and carry route from the waterline to a lawful vehicle area.',
+        'Do not use the previous endpoint or continue toward the dam.',
         'Historic mining and runoff in the Uncompahgre watershed create a water-quality context; avoid swallowing river water and follow current local advisories.'
       ],
-      reviewStatus: 'reviewed',
+      reviewStatus: 'needs_review',
     },
     gaugeSource: {
       id: 'usgs-09146200',
@@ -2138,15 +2139,15 @@ export const coloradoRoutes: River[] = [
       confidenceNotes: 'High corridor and direct-gauge confidence: American Whitewater identifies the exact Rollans Park and Ridgway Reservoir access points and pairs the route with USGS 09146200; BoaterBeta supplies current station-linked 500–2,500 cfs guidance; Town/Ridgway and CPW sources support public park and camping context. The reservoir endpoint remains a near-water access anchor requiring launch-day landing verification.',
     },
     putIn: { name: 'Rollans Park public Uncompahgre River access', latitude: 38.152, longitude: -107.752 },
-    takeOut: { name: 'Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor', latitude: 38.191, longitude: -107.748 },
+    takeOut: { name: 'Ridgway Reservoir endpoint under review', latitude: 38.191, longitude: -107.748 },
     logistics: {
       distanceLabel: 'Approximately 4.5 river miles',
       estimatedPaddleTime: 'Plan 1.5–2.5 hours for the moving-water reach, with extra time for scouting, low-water carries, breaks, and the reservoir transition.',
-      shuttle: 'Stage at the Ridgway Reservoir endpoint, then shuttle to Rollans Park in Ridgway. Confirm current town parking, event restrictions, state-park entry/parking, and the final reservoir-side carry before launch.',
+      shuttle: 'Do not use the previous shuttle directions.',
       permits: 'Follow current Town of Ridgway, Ridgway State Park/CPW, county, boating, posted access, fire, and event rules. Do not treat the route source’s access coordinates as permission to park on shoulders or cross private land.',
       camping: 'Ridgway State Park provides nearby designated campgrounds and facilities; reserve or confirm availability separately. Rollans Park and the reservoir-side endpoint are day-use access areas, not endpoint camping sites.',
       campingClassification: 'nearby_basecamp',
-      summary: 'A guarded approximately 4.5-mile Ridgway Town Run with direct 09146200 telemetry, Class II–III park features, a 500–2,500 cfs planning correlation, public Rollans Park access, and a condition-dependent Ridgway Reservoir take-out.',
+      summary: ridgwayNotice,
       accessCaveats: [
         'American Whitewater publishes the exact Rollans Park and reservoir endpoint coordinates. Treat them as planning anchors and verify the current public carry, parking, bank, water entry, and reservoir-side landing in person.',
         'Rollans Park is a public river-side town park with restroom/picnic context and local paddling activity; check town/event restrictions and do not unload from a roadway or private business frontage.',
@@ -2162,7 +2163,7 @@ export const coloradoRoutes: River[] = [
     },
     accessPoints: [
       { id: 'uncompahgre-ridgway-rollans-put-in', name: 'Rollans Park public Uncompahgre River access', latitude: 38.152, longitude: -107.752, mileFromStart: 0, segmentKind: 'transition', note: 'American Whitewater identifies the Rollans Park put-in at this coordinate; local Ridgway sources identify the public river-side park. Confirm current parking, event restrictions, carry, and water entry before unloading.' },
-      { id: 'uncompahgre-ridgway-reservoir-take-out', name: 'Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor', latitude: 38.191, longitude: -107.748, mileFromStart: 4.5, segmentKind: 'transition', note: 'American Whitewater identifies the reservoir endpoint at this coordinate. Confirm the current river-to-reservoir transition, lawful landing, park access, and vehicle carry before launching; take out before open-reservoir travel.' },
+      { id: 'uncompahgre-ridgway-reservoir-take-out', name: 'Ridgway Reservoir endpoint under review', latitude: 38.191, longitude: -107.748, mileFromStart: 4.5, segmentKind: 'transition', note: 'Unverified endpoint. Do not navigate to this marker.' },
     ],
     evidenceNotes: [
       { label: 'Named public corridor', value: 'Rollans Park to Ridgway Reservoir Town Run, approximately 4.5 miles, Class II–III', note: 'American Whitewater names the route, endpoint pair, length, and difficulty; Ridgway sources corroborate the town park and recreational corridor.', sourceUrl: uncompahgreRidgwayAwUrl },
@@ -2181,7 +2182,7 @@ export const coloradoRoutes: River[] = [
       { label: 'BoaterBeta Ridgway Town Run flow history', url: uncompahgreRidgwayFlowUrl, provider: 'manual' },
       { label: 'Wikimedia Commons Uncompahgre River at Ridgway image', url: uncompahgreRidgwayImageUrl, provider: 'manual' },
     ],
-    scoreEligibility: 'scored',
+    scoreEligibility: 'planning',
   },
   {
     id: 'san-miguel-river-down-valley-specie-creek',

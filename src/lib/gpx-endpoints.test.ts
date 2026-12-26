@@ -397,3 +397,17 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
     }
   }
 });
+
+it('rejects the withdrawn Ridgway GPX, including saved landing selections', async () => {
+  const slug = 'uncompahgre-river-ridgway-town-run';
+  expect(getRiverBySlug(slug)).toBeFalsy();
+  expect(acceptsRouteGeometry(slug, {})).toBe(false);
+  expect(await loadBuildRouteGeometry(slug)).toBeNull();
+  const pair = new URLSearchParams({ putin: 'uncompahgre-ridgway-rollans-put-in', takeout: 'uncompahgre-ridgway-reservoir-take-out' });
+  for (const query of ['', '?' + pair]) {
+    let status = 0;
+    const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL('https://example.test/trip.gpx' + query), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(404);
+  }
+});
