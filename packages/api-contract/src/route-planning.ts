@@ -88,6 +88,7 @@ const canal = 'old-erie-canal-cedar-bay-chittenango-landing';
 const oldMuseum = 'Chittenango Landing Canal Boat Museum Old Erie Canal launch area:43.06041:-75.87072';
 const saranac = 'north-branch-saranac-river-north-branch-road-out-and-back';
 const correctedTracks = new Set([
+  'lynches-river-indigo-wicklow',
   'taylor-river-five-mile-almont',
   'snoqualmie-river-plum-fall-city',
   'snoqualmie-river-fall-city-neal',

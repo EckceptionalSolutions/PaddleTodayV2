@@ -774,7 +774,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["west-branch-sacandaga-chub-lake-shaker-place",8],
   ["west-branch-sacandaga-whitehouse-campsite",7.6],
   ["west-branch-st-regis-five-mile-hand-launches",5],
-  ["west-canada-creek-middleville-kast-bridge",5.7],
   ["west-canada-creek-partridge-hill-route-28-overlook",3],
   ["west-fork-trinity-river-handley-ederville-river-legacy",13.3],
   ["west-fork-trinity-river-panther-island-handley-ederville",13.8],

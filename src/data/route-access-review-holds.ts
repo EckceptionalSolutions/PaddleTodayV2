@@ -1,3 +1,4 @@
+import { middleville, middlevilleNotice } from './routes/middleville-hold.js';
 import { pascagoulaBridgeHolds } from './routes/pascagoula-holds.js';
 import { schroonHolds } from './routes/schroon-holds.js';
 import { roughCreekHolds } from './routes/rough-creek-holds.js';
@@ -13,6 +14,7 @@ const broadLockhartTransferHold = 'This combined Broad River itinerary crosses t
 
 export const routeAccessReviewHolds: Readonly<Record<string, string>> = {
   ...pascagoulaBridgeHolds,
+  [middleville]: middlevilleNotice,
   ...schroonHolds,
   ...roughCreekHolds,
   ...bruneauHolds,

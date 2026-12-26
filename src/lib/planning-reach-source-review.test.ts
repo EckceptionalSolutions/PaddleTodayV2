@@ -24,10 +24,11 @@ describe('source-defined planning reaches', () => {
     const slugs = getRiverGroupById('west-canada-creek')!.routes.map(route => route.slug);
     expect(slugs.sort()).toEqual([
       'south-branch-west-canada-creek-fayle-nobleboro',
-      'west-canada-creek-middleville-kast-bridge',
       'west-canada-creek-partridge-hill-route-28-overlook',
     ]);
-    expect(getRiverBySlug('west-canada-creek-middleville-kast-bridge')?.scoreEligibility).toBe('scored');
+    expect(getRiverBySlug('west-canada-creek-middleville-kast-bridge')).toBeUndefined();
+    expect(routeAccessReviewHolds['west-canada-creek-middleville-kast-bridge']).toContain('bridge');
+    expect(listScoredRivers().some(r => r.slug === 'west-canada-creek-middleville-kast-bridge')).toBe(false);
     expect(getRiverBySlug('west-canada-creek-partridge-hill-route-28-overlook')?.scoreEligibility).toBe('planning');
   });
 });

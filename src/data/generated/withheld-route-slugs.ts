@@ -229,6 +229,7 @@ export const coordinateWithheldRouteSlugs = [
   "verde-river-tuzigoot-sheep-crossing",
   "vermilion-river-schoepfle-mill-hollow",
   "wappinger-creek-cady-greenvale",
+  "west-canada-creek-middleville-kast-bridge",
   "west-canada-creek-route-28-middleville",
   "west-fork-bruneau-rowland-indian-hot-springs",
   "winooski-river-bolton-canoe-floodplain",
