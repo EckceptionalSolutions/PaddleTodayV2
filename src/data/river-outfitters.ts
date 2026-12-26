@@ -5365,15 +5365,6 @@ export const riverOutfitterReviews: Record<string, RiverReview> = {
       routes: [],
     }],
   },
-  'uncompahgre-river': {
-    reviewedOn: '2026-11-24',
-    outfitters: [{
-      name: 'Best Slope Adventure Company',
-      url: 'https://www.bestslopeadventure.com/rentals',
-      service: 'Pick up an inflatable kayak or raft at the Ridgway shop for a self-guided river trip. Confirm craft choice and vehicle arrangements with the outfitter.',
-      routes: ['uncompahgre-river-ridgway-town-run'],
-    }],
-  },
   'upper-colorado-river': {
     reviewedOn: '2026-11-24',
     outfitters: [{

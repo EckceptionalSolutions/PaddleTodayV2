@@ -42,21 +42,21 @@ export const coloradoRiverTripDetails: Record<string, RiverTripDetails> = {
   },
   "uncompahgre-river-ridgway-town-run": {
     "putIn": { "id": "uncompahgre-ridgway-rollans-put-in", "name": "Rollans Park public Uncompahgre River access", "latitude": 38.152, "longitude": -107.752 },
-    "takeOut": { "id": "uncompahgre-ridgway-reservoir-take-out", "name": "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor", "latitude": 38.191, "longitude": -107.748 },
+    "takeOut": { "id": "uncompahgre-ridgway-reservoir-take-out", "name": "Ridgway Reservoir endpoint under review", "latitude": 38.191, "longitude": -107.748 },
     "logistics": {
       "distanceLabel": "Approximately 4.5 river miles",
       "estimatedPaddleTime": "Plan 1.5–2.5 hours for the moving-water reach, with extra time for scouting, low-water carries, breaks, and the reservoir transition.",
-      "shuttle": "Stage at the Ridgway Reservoir endpoint, then shuttle to Rollans Park in Ridgway. Confirm current town parking, event restrictions, state-park entry/parking, and the final reservoir-side carry before launch.",
+      "shuttle": "Do not use the previous shuttle directions.",
       "permits": "Follow current Town of Ridgway, Ridgway State Park/CPW, county, boating, posted access, fire, and event rules. Do not treat the route source’s access coordinates as permission to park on shoulders or cross private land.",
       "camping": "Ridgway State Park provides nearby designated campgrounds and facilities; reserve or confirm availability separately. Rollans Park and the reservoir-side endpoint are day-use access areas, not endpoint camping sites.",
       "campingClassification": "nearby_basecamp",
-      "summary": "A guarded approximately 4.5-mile Ridgway Town Run with direct 09146200 telemetry, Class II–III park features, a 500–2,500 cfs planning correlation, public Rollans Park access, and a condition-dependent Ridgway Reservoir take-out.",
+      "summary": "Discard the old Ridgway Town Run GPX and directions. The track stops short of the stated trip distance. The old take-out label incorrectly named Pa-Co-Chu-Puk, below Ridgway Dam, where boating is prohibited. Do not continue to the dam. We have not verified a legal reservoir landing and carry.",
       "accessCaveats": ["American Whitewater publishes the exact Rollans Park and reservoir endpoint coordinates. Treat them as planning anchors and verify the current public carry, parking, bank, water entry, and reservoir-side landing in person.", "Rollans Park is a public river-side town park with restroom/picnic context and local paddling activity; check town/event restrictions and do not unload from a roadway or private business frontage.", "The reservoir endpoint is not a promise of a maintained take-out ramp for this moving-water route. Confirm the waterline-to-vehicle carry and state-park access before committing; postpone if the final landing is unsafe or unlawful.", "Ridgway State Park camping is nearby basecamp context only. Follow reservations, park hours, fees, fire restrictions, and current closures separately.", "The route ends at the reservoir edge; do not continue into open reservoir travel or substitute a downstream private-bank landing."],
       "watchFor": ["USGS 09146200 below 500 cfs, above 2,500 cfs, rapidly rising, unavailable, or inconsistent with the local river visual", "Ridgway Whitewater Park features, shallow cobble, exposed rocks, strainers, cold water, bridge/park users, and the reservoir transition/take-out", "Town events, parking changes, CPW/state-park fees or closures, stage 2 fire restrictions, private-property boundaries, water-quality advisories, and an unsafe reservoir-side carry"]
     },
     "accessPoints": [
       { "id": "uncompahgre-ridgway-rollans-put-in", "name": "Rollans Park public Uncompahgre River access", "latitude": 38.152, "longitude": -107.752, "mileFromStart": 0, "segmentKind": "transition", "note": "American Whitewater identifies the Rollans Park put-in at this coordinate; local Ridgway sources identify the public river-side park. Confirm current parking, event restrictions, carry, and water entry before unloading." },
-      { "id": "uncompahgre-ridgway-reservoir-take-out", "name": "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor", "latitude": 38.191, "longitude": -107.748, "mileFromStart": 4.5, "segmentKind": "transition", "note": "American Whitewater identifies the reservoir endpoint at this coordinate. Confirm the current river-to-reservoir transition, lawful landing, park access, and vehicle carry before launching; take out before open-reservoir travel." }
+      { "id": "uncompahgre-ridgway-reservoir-take-out", "name": "Ridgway Reservoir endpoint under review", "latitude": 38.191, "longitude": -107.748, "mileFromStart": 4.5, "segmentKind": "transition", "note": "Unverified endpoint. Do not navigate to this marker." }
     ]
   },
   "eagle-river-lower-edwards-eagle": {

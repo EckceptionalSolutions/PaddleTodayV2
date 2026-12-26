@@ -7,7 +7,7 @@
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
     "derivedWaterEntryCount": 2281,
-    "authoritativeAccessCount": 1262,
+    "authoritativeAccessCount": 1261,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
     "authoritativeAccessMismatchCount": 0
@@ -26595,11 +26595,11 @@
       ]
     },
     {
-      "id": "colorado--ridgway-reservoir-pa-co-chu-puk-reservoir-side-take-out-anchor",
+      "id": "colorado--ridgway-reservoir-endpoint-under-review",
       "state": "Colorado",
-      "name": "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor",
+      "name": "Ridgway Reservoir endpoint under review",
       "aliases": [
-        "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor"
+        "Ridgway Reservoir endpoint under review"
       ],
       "sourceIds": [
         "uncompahgre-ridgway-reservoir-take-out"
@@ -26612,65 +26612,13 @@
         "latitude": 38.191,
         "longitude": -107.748
       },
-      "accessCoordinateSource": "co_uncompahgre_ridgway_town_run_access",
-      "authoritativeAccess": {
-        "provider": "co_uncompahgre_ridgway_town_run_access",
-        "featureId": "uncompahgre-ridgway-reservoir-edge",
-        "name": "Ridgway Reservoir take-out",
-        "officialName": "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor",
-        "aliases": [
-          "Ridgway Reservoir take-out",
-          "Ridgway Town Run take-out",
-          "Pa-Co-Chu-Puk Uncompahgre access"
-        ],
-        "latitude": 38.191,
-        "longitude": -107.748,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 57.5300477775919,
-        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/5180/main",
-        "coordinateRole": "authoritative-access-anchor",
-        "sourceType": "authoritative-route-access-description",
-        "sourceDocumentDate": null,
-        "sourceSha256": null,
-        "extractionMethod": "American Whitewater publishes the exact Rollans Park and Ridgway Reservoir endpoint coordinates for the Town Run and pairs the reach directly with USGS 09146200. Town of Ridgway and local river-festival materials identify Rollans Park as a public river-side park, while CPW documents the nearby Ridgway State Park/reservoir facilities and designated camping. Treat both stored points as planning/access anchors and confirm current carry, parking, water entry, reservoir-side landing, fees, events, and closures.",
-        "waterbody": "Uncompahgre River",
-        "riverMile": 4.5,
-        "uncertaintyFeet": 600,
-        "onNhdWaterbody": false,
-        "coordinateText": "American Whitewater exact reservoir endpoint coordinate, paired with CPW Ridgway State Park/reservoir facilities; not a surveyed moving-water landing, so verify the current waterline carry and lawful vehicle access before launch.",
-        "distanceFromStoredFeet": 0
-      },
-      "authoritativeFacilityAnchor": {
-        "provider": "co_uncompahgre_ridgway_town_run_access",
-        "featureId": "uncompahgre-ridgway-reservoir-edge",
-        "name": "Ridgway Reservoir take-out",
-        "officialName": "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor",
-        "aliases": [
-          "Ridgway Reservoir take-out",
-          "Ridgway Town Run take-out",
-          "Pa-Co-Chu-Puk Uncompahgre access"
-        ],
-        "latitude": 38.191,
-        "longitude": -107.748,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 57.5300477775919,
-        "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/5180/main",
-        "coordinateRole": "authoritative-access-anchor",
-        "sourceType": "authoritative-route-access-description",
-        "sourceDocumentDate": null,
-        "sourceSha256": null,
-        "extractionMethod": "American Whitewater publishes the exact Rollans Park and Ridgway Reservoir endpoint coordinates for the Town Run and pairs the reach directly with USGS 09146200. Town of Ridgway and local river-festival materials identify Rollans Park as a public river-side park, while CPW documents the nearby Ridgway State Park/reservoir facilities and designated camping. Treat both stored points as planning/access anchors and confirm current carry, parking, water entry, reservoir-side landing, fees, events, and closures.",
-        "waterbody": "Uncompahgre River",
-        "riverMile": 4.5,
-        "uncertaintyFeet": 600,
-        "onNhdWaterbody": false,
-        "coordinateText": "American Whitewater exact reservoir endpoint coordinate, paired with CPW Ridgway State Park/reservoir facilities; not a surveyed moving-water landing, so verify the current waterline carry and lawful vehicle access before launch.",
-        "distanceFromStoredFeet": 0
-      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": 0,
+      "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
@@ -26702,13 +26650,13 @@
           "state": "Colorado",
           "endpoint": "accessPoint",
           "sourceId": "uncompahgre-ridgway-reservoir-take-out",
-          "name": "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor",
+          "name": "Ridgway Reservoir endpoint under review",
           "latitude": 38.191,
           "longitude": -107.748,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 57.5300477775919,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "uncompahgre-river-ridgway-town-run",
@@ -26716,13 +26664,13 @@
           "state": "Colorado",
           "endpoint": "takeOut",
           "sourceId": "uncompahgre-ridgway-reservoir-take-out",
-          "name": "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor",
+          "name": "Ridgway Reservoir endpoint under review",
           "latitude": 38.191,
           "longitude": -107.748,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 57.5300477775919,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },

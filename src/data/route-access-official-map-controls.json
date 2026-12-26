@@ -12850,18 +12850,17 @@
         },
         {
           "featureId": "uncompahgre-ridgway-reservoir-edge",
-          "name": "Ridgway Reservoir / Pa-Co-Chu-Puk reservoir-side take-out anchor",
+          "name": "Ridgway Reservoir endpoint under review",
           "aliases": [
             "Ridgway Reservoir take-out",
-            "Ridgway Town Run take-out",
-            "Pa-Co-Chu-Puk Uncompahgre access"
+            "Ridgway Town Run take-out"
           ],
           "waterbody": "Uncompahgre River",
           "latitude": 38.191,
           "longitude": -107.748,
           "riverMile": 4.5,
           "uncertaintyFeet": 600,
-          "coordinateText": "American Whitewater exact reservoir endpoint coordinate, paired with CPW Ridgway State Park/reservoir facilities; not a surveyed moving-water landing, so verify the current waterline carry and lawful vehicle access before launch."
+          "coordinateText": "Historical endpoint only. No verified public landing or carry. Do not direct users to this marker."
         }
       ]
     },
