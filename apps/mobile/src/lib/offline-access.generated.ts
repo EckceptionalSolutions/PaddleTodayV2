@@ -636,6 +636,8 @@ export const mileageExceptions: [string, number | null][] = [
   ["san-juan-river-navajo-dam-among-waters",46.3],
   ["san-juan-river-vereda-lions-park",24.6],
   ["san-juan-river-vereda-westland-park",19.1],
+  ["san-miguel-river-down-valley-specie-creek",6],
+  ["san-miguel-river-specie-beaver",7.6],
   ["sangerfield-river-nine-mile-park-out-and-back",6],
   ["saranac-river-imperial-mill-lake-champlain",3],
   ["saranac-river-kent-falls-military-turnpike",7],

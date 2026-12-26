@@ -19,6 +19,7 @@ it.each([
   ['san-juan-river-among-waters-lions-park', false],
   ['san-juan-river-vereda-westland-park', false],
   ['san-juan-river-vereda-lions-park', false],
+  ['crystal-river-marble-redstone', false],
   ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],
   ['mississippi-river-lum-park-kiwanis', false],
@@ -354,6 +355,8 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
   const ids = [
     'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
     'selway-falls-wild-goose-clearwater',
+    'san-miguel-river-down-valley-specie-creek',
+    'san-miguel-river-specie-beaver',
     'roaring-fork-basalt-carbondale',
     'san-juan-river-blanco-vereda',
     'san-juan-river-blanco-among-waters',
@@ -361,7 +364,7 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
     'san-juan-river-westland-lions-park',
     ...listAllRiversForAudit().filter(r => r.slug.startsWith('jacks-fork-river-') && previousGpxPair(r.slug)).map(r => r.slug),
   ];
-  expect(ids).toHaveLength(22);
+  expect(ids).toHaveLength(24);
   for (const slug of ids) {
     const route = getRiverBySlug(slug)!;
     const points = routeAccessPoints(route);
@@ -383,6 +386,14 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
         expect(near(-91.5075, 37.10697), slug).toBe(true);
         expect(near(-91.506, 37.1058), slug).toBe(false);
       }
+    }
+    if (slug.startsWith('san-miguel-river-')) {
+      const upstream = slug.endsWith('specie-creek');
+      expect(upstream ? last : first).toMatchObject({ latitude: 38.0310321, longitude: -108.1132574 });
+      expect(last.mileFromStart).toBe(upstream ? 6 : 7.6);
+      expect(line.length).toBeGreaterThan(250);
+      expect(upstream ? near(-108.091565, 38.026812) : near(-108.146134, 38.054108)).toBe(true);
+      expect(line.every(([x, y], i) => !i || Math.hypot((x - line[i - 1][0]) * 0.79, y - line[i - 1][1]) < 0.00085)).toBe(true);
     }
     if (slug === 'roaring-fork-basalt-carbondale') {
       expect(first.latitude).toBeCloseTo(39.36066, 5);
