@@ -20,6 +20,30 @@ it.each([
   ['san-juan-river-vereda-westland-park', false],
   ['san-juan-river-vereda-lions-park', false],
   ['crystal-river-marble-redstone', false],
+  ['truckee-river-cottonwood-lockwood', false],
+  ['truckee-river-crissie-caughlin-cottonwood', false],
+  ['truckee-river-crissie-caughlin-lockwood', false],
+  ['truckee-river-crystal-peak-cottonwood', false],
+  ['truckee-river-crystal-peak-crissie-caughlin', false],
+  ['truckee-river-crystal-peak-idlewild', false],
+  ['truckee-river-crystal-peak-lockwood', false],
+  ['truckee-river-crystal-peak-mayberry', false],
+  ['truckee-river-crystal-peak-wingfield', false],
+  ['truckee-river-floriston-crystal-peak', false],
+  ['truckee-river-idlewild-cottonwood', false],
+  ['truckee-river-idlewild-lockwood', false],
+  ['truckee-river-mayberry-cottonwood', false],
+  ['truckee-river-mayberry-crissie-caughlin', false],
+  ['truckee-river-mayberry-idlewild', false],
+  ['truckee-river-mayberry-lockwood', false],
+  ['truckee-river-mayberry-wingfield', false],
+  ['truckee-river-usa-parkway-wadsworth', false],
+  ['truckee-river-wingfield-cottonwood', false],
+  ['truckee-river-wingfield-lockwood', false],
+  ['truckee-river-crissie-caughlin-idlewild', true],
+  ['truckee-river-crissie-caughlin-wingfield', true],
+  ['truckee-river-idlewild-wingfield', true],
+  ['truckee-river-lockwood-usa-parkway', true],
   ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],
   ['mississippi-river-lum-park-kiwanis', false],
@@ -90,6 +114,23 @@ it.each([
     expect(track.at(-2)).toEqual([-98.44628, 31.017907]);
     expect(track.at(-1)![0]).toBeGreaterThan(-98.4467);
   }
+});
+
+it('rejects a saved Truckee track that runs through Derby Dam despite matching the landings', () => {
+  const slug = 'truckee-river-usa-parkway-wadsworth';
+  const route = getRiverBySlug(slug)!;
+  const { putIn, takeOut } = route;
+  const stale = {
+    type: 'Feature' as const, properties: { routeId: slug },
+    geometry: { type: 'LineString' as const, coordinates: [
+      [putIn.longitude!, putIn.latitude!], [-119.448142, 39.585892], [-119.447526, 39.5859],
+      [takeOut.longitude!, takeOut.latitude!],
+    ] },
+  };
+  expect(acceptsRouteGeometry(slug, stale)).toBe(false);
+  expect(availableGpxSegments(route, stale)).toEqual([]);
+  expect(canonicalRiverRouteLineFromFeature(stale, route.accessPoints)).toBeNull();
+  expect(route.logistics?.watchFor?.join(' ')).toMatch(/Derby Dam mandatory left-bank portage/);
 });
 
 it('rejects cached West Fork tracks for both legs around the mandatory dam portages', () => {
