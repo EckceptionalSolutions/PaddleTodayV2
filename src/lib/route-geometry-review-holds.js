@@ -48,6 +48,7 @@ export function isRouteGeometryHeld(routeId) {
 const replacedRouteLines = new Set([
   'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
   'selway-falls-wild-goose-clearwater',
+  'roaring-fork-basalt-carbondale',
   'jacks-fork-river-buck-hollow-rymers',
   'jacks-fork-river-highway-17-blue-spring',
   'jacks-fork-river-highway-17-bay-creek',

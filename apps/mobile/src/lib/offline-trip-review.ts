@@ -88,6 +88,9 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
         ? 'NYS imagery and access review - ' : 'USGS NHD and access review - '))) return 'landing';
     if (routeSlug.startsWith('braddock-bay-') &&
       [packet.putIn, packet.takeOut].some(p => p.latitude !== 43.30637 || p.longitude !== -77.70809)) return 'landing';
+    if (routeSlug === 'roaring-fork-basalt-carbondale' &&
+      (packet.putIn.latitude !== 39.36066 || packet.putIn.longitude !== -107.027976 ||
+       packet.takeOut.latitude !== 39.41490657 || packet.takeOut.longitude !== -107.22222269)) return 'landing';
     if (routeSlug.startsWith('jacks-fork-river-') && [packet.putIn, packet.takeOut].some(p =>
       p.longitude === -91.664061 || p.longitude === -91.5018 || p.longitude === -91.4499)) return 'landing';
     if (routeSlug === canal) {
