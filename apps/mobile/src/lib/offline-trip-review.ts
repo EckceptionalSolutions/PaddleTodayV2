@@ -16,6 +16,8 @@ export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'sec
 const corrected = new Map<string, {
   start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
+  ['north-raccoon-river-eureka-henderson', { start: 'Eureka Bridge concrete boat-ramp access area',
+    end: 'Henderson Park Access', pins: [42.01347, -94.43156, 41.98815286189902, -94.37393104079106], miles: 4.5 }],
   ['mississippi-river-lum-park-kiwanis', { start: 'Rice Lake / Lum Park Public Water Access Site',
     end: 'Mississippi River, Kiwanis Park Public Water Access Site',
     pins: [46.3708379856475, -94.16598052360733, 46.346546055567686, -94.20722309254398], miles: 5,

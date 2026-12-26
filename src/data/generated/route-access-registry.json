@@ -81562,12 +81562,12 @@
         "eureka-bridge-access"
       ],
       "storedAccessCoordinate": {
-        "latitude": 42.0156,
-        "longitude": -94.4384
+        "latitude": 42.01347,
+        "longitude": -94.43156
       },
       "accessCoordinate": {
-        "latitude": 42.0156,
-        "longitude": -94.4384
+        "latitude": 42.01347,
+        "longitude": -94.43156
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -81588,10 +81588,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "42.01560,-94.43840",
+          "key": "42.01347,-94.43156",
           "coordinate": {
-            "latitude": 42.0156,
-            "longitude": -94.4384
+            "latitude": 42.01347,
+            "longitude": -94.43156
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -81608,11 +81608,11 @@
           "endpoint": "accessPoint",
           "sourceId": "eureka-bridge-access",
           "name": "Eureka Bridge concrete boat-ramp access area",
-          "latitude": 42.0156,
-          "longitude": -94.4384,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 447.6161355690887,
-          "endpointOnWaterbody": false,
+          "latitude": 42.01347,
+          "longitude": -94.43156,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -81622,11 +81622,11 @@
           "endpoint": "putIn",
           "sourceId": "eureka-bridge-access",
           "name": "Eureka Bridge concrete boat-ramp access area",
-          "latitude": 42.0156,
-          "longitude": -94.4384,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 447.6161355690887,
-          "endpointOnWaterbody": false,
+          "latitude": 42.01347,
+          "longitude": -94.43156,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
