@@ -59,7 +59,7 @@ apps/mobile/web-build/
 apps/mobile/expo-env.d.ts
 apps/mobile/*.tsbuildinfo
 
-# The app also uses two small route review lists for disconnected devices.
+# Include only the shared route data needed for offline trip review.
 /.git
 /.github/
 /automations/
@@ -77,6 +77,7 @@ apps/mobile/*.tsbuildinfo
 !/src/data
 /src/data/*
 !/src/data/route-distance-review.ts
+!/src/data/snoqualmie-access.ts
 !/src/data/generated
 /src/data/generated/*
 !/src/data/generated/withheld-route-slugs.ts
