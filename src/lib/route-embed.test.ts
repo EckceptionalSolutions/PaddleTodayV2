@@ -31,6 +31,25 @@ function conditionsFixture(): EmbedConditionsInput {
 }
 
 describe('embeddable conditions summary', () => {
+  it('keeps a missing station description separate from rain timing and a zero weather code', () => {
+    const input = conditionsFixture();
+    const weather = input.weather!;
+    weather.conditionLabel = '';
+    weather.weatherCode = null;
+    weather.rainTimingLabel = 'None';
+    const card = embedConditions(input, 'fresh', { now, showScore: false });
+    expect(card.weather).toMatchObject({
+      available: true, condition: 'Condition unavailable', kind: 'unknown',
+      temperature: '68°F', wind: '10 mph', rain: '20%',
+    });
+    weather.conditionLabel = '  ';
+    weather.rainTimingLabel = 'Later today';
+    weather.weatherCode = 0;
+    expect(embedConditions(input, 'fresh', { now }).weather).toMatchObject({ condition: 'Clear', kind: 'clear' });
+    weather.conditionLabel = '  Rain  ';
+    expect(embedConditions(input, 'fresh', { now }).weather).toMatchObject({ condition: 'Rain', kind: 'rain' });
+  });
+
   it('dates snapshots and observations using the river forecast offset instead of the visitor timezone', () => {
     expect(embedDateTime('2026-10-22T01:30:00Z', '2026-10-21T21:00:00-04:00'))
       .toMatchObject({ dateKey: '2026-10-21', dateLabel: 'Wed, Oct 21, 2026', timeLabel: '9:30 PM', zoneLabel: 'UTC−04:00' });
