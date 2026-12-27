@@ -48,7 +48,11 @@ it('keeps the park admission requirement separate from customer parking and flag
   expect(full.logistics!.permits).toContain('admission');
   const gibson = routes.filter(r => r.slug.includes('gibson'));
   expect(gibson).toHaveLength(7);
+  expect(full.embedAccessNotice).toBeUndefined();
   for (const r of gibson) {
+    expect(r.embedAccessNotice?.message).toBe(r.logistics!.accessCaveats![0]);
+    expect(r.embedAccessNotice?.source.url).toBe('https://hamiltoncountyfl.com/parks-recreation/');
+    expect(r.sourceLinks).toContainEqual(r.embedAccessNotice?.source);
     expect(r.statusText).toContain('Skip this route if unconfirmed');
     expect(r.accessPoints!.find(p => p.name.includes('Gibson'))!.note).toContain('county posts a closure');
     expect(r.accessPoints!.some(p => p.note?.includes('designated intermediate river-camp bailout'))).toBe(false);

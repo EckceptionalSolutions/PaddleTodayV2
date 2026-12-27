@@ -16,6 +16,7 @@ const { river } = Astro.props;
 const policy = flowPolicy(river.slug);
 const stages = stagePolicies(river.slug);
 const leg = suwanneeLeg(river.slug);
+const access = river.embedAccessNotice;
 const cardPhoto = getCardPhoto(river.slug);
 const photo = cardPhoto ?? getRoutePreviewPhoto(river);
 const planning = river.scoreEligibility === 'planning';
@@ -86,6 +87,11 @@ const photoContext = !('sourceKind' in photo) ? 'Trip area · not current condit
         <p class="embed-band-unavailable" data-band-unavailable>{planning ? 'No calibrated water-level range for this trip.' : 'Checking the route’s water-level guidance…'}</p>
         </section>
         </div>
+        {access && <aside class="embed-flow" aria-label="Landing access">
+          <strong>Verify access before you go</strong>
+          <p>{access.message}</p>
+          <a href={access.source.url} target="_blank" rel="noopener nofollow">{access.source.label}</a>
+        </aside>}
         {river.slug === 'west-fork-trinity-river-panther-island-handley-ederville' && <aside class="embed-flow" aria-label="Required dam portages">
           <strong>Carry around the dams. Start the Main Street portage at Panther Island Beach.</strong>
           <p>Skip above 2,000 cfs at Fort Worth or Beach Street. Exit on river left above Handley Dam.</p>

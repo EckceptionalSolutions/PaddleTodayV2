@@ -211,6 +211,7 @@ export interface River {
   continuityStatus?: RiverTripDetails['continuityStatus'];
   evidenceNotes: RiverEvidenceNote[];
   sourceLinks: SourceLink[];
+  embedAccessNotice?: { message: string; source: SourceLink };
   consolidation?: RiverConsolidation;
   scoreEligibility?: RouteScoreEligibility;
   scoreEligibilityReason?: RouteScoreEligibilityReason;
