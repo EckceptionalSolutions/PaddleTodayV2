@@ -9,6 +9,18 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['merrimack-river-franklin-boscawen', true],
+  ['merrimack-river-boscawen-intervale', true],
+  ['merrimack-river-intervale-riverland', true],
+  ['merrimack-river-boscawen-riverland', true],
+  ['merrimack-river-intervale-sewalls-falls', true],
+  ['merrimack-river-boscawen-sewalls-falls', true],
+  ['merrimack-river-franklin-sewalls-falls', true],
+  ['merrimack-river-franklin-everett-arena', false],
+  ['merrimack-river-boscawen-everett-arena', false],
+  ['merrimack-river-sewalls-falls-everett-arena', false],
+  ['merrimack-river-bow-lambert-park', false],
+  ['merrimack-river-ferry-street-lambert-park', false],
   ['north-branch-raritan-river-burnt-mills-confluence', true],
   ['black-river-hawkinsville-norton-road', true],
   ['main-salmon-corn-creek-vinegar-carey', true],
@@ -158,6 +170,37 @@ it.each([
   const feature = await loadBuildRouteGeometry(slug);
   expect(availableGpxSegments(route, feature)).toEqual([]);
   expect(canonicalRiverRouteLineFromFeature(feature, route.accessPoints)).toBeNull();
+});
+
+it.each([
+  ['merrimack-river-franklin-boscawen', 6.4],
+  ['merrimack-river-boscawen-intervale', 1.1],
+  ['merrimack-river-intervale-riverland', 8.1],
+  ['merrimack-river-boscawen-riverland', 9.1],
+  ['merrimack-river-intervale-sewalls-falls', 10.8],
+  ['merrimack-river-boscawen-sewalls-falls', 11.8],
+  ['merrimack-river-franklin-sewalls-falls', 18.2],
+] as const)('keeps %s on the reviewed Merrimack reach and renews cached GPX URLs', async (slug, miles) => {
+  const [start, end] = routeAccessPoints(getRiverBySlug(slug)!);
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const line = gpxSegment(prepareGpxTrace(slug, feature), start, end)!.coordinates;
+  expect(line.length).toBeGreaterThan(25);
+  expect(end.mileFromStart).toBe(miles);
+  let meters = 0;
+  for (let i = 1; i < line.length; i++) {
+    const step = Math.hypot((line[i][0] - line[i - 1][0]) * 81_000, (line[i][1] - line[i - 1][1]) * 111_100);
+    expect(step).toBeLessThan(430);
+    meters += step;
+  }
+  expect(Math.abs(meters / 1609.344 - miles)).toBeLessThan(0.1);
+  if (slug.endsWith('sewalls-falls')) {
+    expect(end.latitude).toBe(43.270359);
+    // The old pin was East Concord, downstream of the breached dam.
+    expect(Math.min(...line.map(p => p[1]))).toBeGreaterThan(43.270);
+  }
+  expect(acceptsRouteGeometry(slug, { properties: {} })).toBe(false);
+  expect(tripGpxPath(slug, start.id, end.id)).not.toBe('/api/rivers/' + slug + '/trip.gpx?' +
+    new URLSearchParams({ putin: start.id, takeout: end.id }));
 });
 
 it('rejects a saved Truckee track that runs through Derby Dam despite matching the landings', () => {

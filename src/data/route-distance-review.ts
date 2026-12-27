@@ -2,6 +2,9 @@
 // data for rechecks. Remove a hold only after verifying the exact access pair.
 export const distanceReview = new Set([
   'russian-river-cloverdale-del-rio',
+  'merrimack-river-sewalls-falls-everett-arena',
+  'merrimack-river-bow-lambert-park',
+  'merrimack-river-ferry-street-lambert-park',
   'merrimack-river-intervale-bow',
   'merrimack-river-intervale-lambert-park',
   'merrimack-river-sewalls-lambert-park',

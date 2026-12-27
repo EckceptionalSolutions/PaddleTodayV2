@@ -1,3 +1,4 @@
+import { merrimackGeometryHolds } from '../../../../src/data/routes/merrimack-geometry-holds.js';
 import { oswegatchieGeometryHolds } from '../../../../src/data/routes/oswegatchie-geometry-holds.js';
 import { deerfieldGeometryHolds } from '../../../../src/data/routes/deerfield-geometry-holds.js';
 import { truckeeGeometryHolds } from '../../../../src/data/routes/truckee-geometry-holds.js';
@@ -8,6 +9,7 @@ import { sanJuanGeometryHolds } from '../../../../src/data/routes/san-juan-geome
 const notices = new Map([
   ...Object.entries(sanJuanGeometryHolds),
   ...Object.entries(crystalRiverGeometryHold),
+  ...Object.entries(merrimackGeometryHolds),
   ...Object.entries(oswegatchieGeometryHolds),
   ...Object.entries(deerfieldGeometryHolds),
   ...Object.entries(truckeeGeometryHolds),

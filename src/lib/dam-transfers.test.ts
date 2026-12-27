@@ -10,14 +10,14 @@ import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { acceptsRouteGeometry, routeGeometryReviewHolds } from './route-geometry-review-holds.js';
 
 const cases = [
-  ['merrimack-river-sewalls-falls-ferry-street', 'Garvins Falls', 43.22954, 43.1282927],
+  ['merrimack-river-sewalls-falls-ferry-street', 'Garvins Falls', 43.270359, 43.1282927],
   ['merrimack-river-everett-arena-ferry-street', 'Garvins Falls', 43.2096002, 43.1282927],
-  ['merrimack-river-sewalls-bow', 'Garvins Falls', 43.22954, 43.130415],
+  ['merrimack-river-sewalls-bow', 'Garvins Falls', 43.270359, 43.130415],
   ['merrimack-river-boscawen-bow', 'Garvins Falls', 43.363534, 43.130415],
   ['merrimack-river-boscawen-lambert-park', 'Garvins Falls', 43.363534, 43.100449],
   ['merrimack-river-intervale-bow', 'Garvins Falls', 43.353121, 43.130415],
   ['merrimack-river-intervale-lambert-park', 'Garvins Falls', 43.353121, 43.100449],
-  ['merrimack-river-sewalls-lambert-park', 'Garvins Falls', 43.22954, 43.100449],
+  ['merrimack-river-sewalls-lambert-park', 'Garvins Falls', 43.270359, 43.100449],
   ['penobscot-river-medway-lincoln', 'Mattaseunk', 45.61483, 45.34172],
   ['penobscot-river-lincoln-passadumkeag', 'West Enfield', 45.34172, 45.18585],
   ['penobscot-river-medway-greenbush', 'Mattaseunk', 45.61483, 45.05796],

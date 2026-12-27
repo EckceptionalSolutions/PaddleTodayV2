@@ -1,3 +1,4 @@
+import { merrimackGeometryHolds } from '../data/routes/merrimack-geometry-holds.js';
 import { oswegatchieGeometryHolds } from '../data/routes/oswegatchie-geometry-holds.js';
 import { deerfieldGeometryHolds } from '../data/routes/deerfield-geometry-holds.js';
 import { truckeeGeometryHolds } from '../data/routes/truckee-geometry-holds.js';
@@ -16,6 +17,7 @@ export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 export const routeGeometryReviewHolds = new Map([
   ...Object.entries(sanJuanGeometryHolds),
   ...Object.entries(crystalRiverGeometryHold),
+  ...Object.entries(merrimackGeometryHolds),
   ...Object.entries(oswegatchieGeometryHolds),
   ...Object.entries(deerfieldGeometryHolds),
   ...Object.entries(truckeeGeometryHolds),
@@ -56,6 +58,13 @@ export function isRouteGeometryHeld(routeId) {
 const replacedRouteLines = new Set([
   'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
   'selway-falls-wild-goose-clearwater',
+  'merrimack-river-franklin-boscawen',
+  'merrimack-river-boscawen-intervale',
+  'merrimack-river-intervale-riverland',
+  'merrimack-river-boscawen-riverland',
+  'merrimack-river-intervale-sewalls-falls',
+  'merrimack-river-boscawen-sewalls-falls',
+  'merrimack-river-franklin-sewalls-falls',
   'deerfield-river-zoar-picnic-shunpike',
   'deerfield-river-shunpike-east-charlemont',
   'deerfield-river-zoar-picnic-east-charlemont',
