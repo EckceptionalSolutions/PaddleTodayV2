@@ -1,3 +1,4 @@
+import { oswegatchieGeometryHolds } from '../data/routes/oswegatchie-geometry-holds.js';
 import { deerfieldGeometryHolds } from '../data/routes/deerfield-geometry-holds.js';
 import { truckeeGeometryHolds } from '../data/routes/truckee-geometry-holds.js';
 import { crystalRiverGeometryHold } from '../data/routes/crystal-river-geometry-hold.js';
@@ -15,6 +16,7 @@ export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 export const routeGeometryReviewHolds = new Map([
   ...Object.entries(sanJuanGeometryHolds),
   ...Object.entries(crystalRiverGeometryHold),
+  ...Object.entries(oswegatchieGeometryHolds),
   ...Object.entries(deerfieldGeometryHolds),
   ...Object.entries(truckeeGeometryHolds),
   ['gunnison-river-almont-north-bridge', 'Discard earlier GPX files and directions. Launch at Almont on river right below the confluence. Scout the Shady Island River Park ramps on river right before North Bridge. The old line misses the current approach and the bridge is not the landing.'],

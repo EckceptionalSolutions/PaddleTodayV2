@@ -9,7 +9,7 @@ import { distanceReview } from './route-estimate-review';
 it('retains conflicting source measurements for review without recommending them publicly', () => {
   const published = new Map(listRivers().map(route => [route.slug, route]));
   const conflicts = listAllRiversForAudit().filter(route => distanceReview.has(route.slug));
-  expect(conflicts).toHaveLength(13);
+  expect(conflicts).toHaveLength(distanceReview.size);
   for (const source of conflicts) {
     const route = published.get(source.slug);
     expect(source.accessPoints).toHaveLength(2);
@@ -31,6 +31,14 @@ it('retains conflicting source measurements for review without recommending them
     expect(route.summary).not.toMatch(/\d+(?:\.\d+)?[- ](?:river )?miles?\b/);
     expect(route.logistics?.distanceLabel).toBe('Distance under review');
   }
+});
+
+it('distinguishes the upstream High Falls turnaround from the return to Inlet', () => {
+  const route = listRivers().find(r => r.slug === 'oswegatchie-river-inlet-high-falls')!;
+  expect(fullRouteDistanceMiles(route)).toBe(11.1);
+  expect(route.logistics?.distanceLabel).toContain('22.2 miles round trip');
+  expect(route.logistics?.estimatedPaddleTime).toContain('8 hours upstream and 5 hours back');
+  expect(route.logistics?.watchFor?.join(' ')).toContain('High Falls');
 });
 
 it.each([

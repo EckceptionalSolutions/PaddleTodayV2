@@ -26,6 +26,13 @@ it.each([
   ['deerfield-river-fife-brook-shunpike', false],
   ['deerfield-river-fife-brook-east-charlemont', false],
   ['deerfield-river-wilcox-hollow-stillwater', false],
+  ['hudson-river-newcomb-indian-confluence', false],
+  ['bog-river-lows-oswegatchie-inlet', false],
+  ['oswegatchie-east-branch-flat-rock-edwards', false],
+  ['oswegatchie-east-branch-inlet-wanakena', false],
+  ['oswegatchie-river-heuvelton-ogdensburg', false],
+  ['oswegatchie-river-inlet-high-falls', false],
+  ['west-branch-oswegatchie-jerden-kimballs', false],
   ['crystal-river-marble-redstone', false],
   ['truckee-river-cottonwood-lockwood', false],
   ['truckee-river-crissie-caughlin-cottonwood', false],
@@ -121,6 +128,36 @@ it.each([
     expect(track.at(-2)).toEqual([-98.44628, 31.017907]);
     expect(track.at(-1)![0]).toBeGreaterThan(-98.4467);
   }
+});
+
+it('rejects cached shortcuts even when they match both Inlet and Wanakena pins', () => {
+  const slug = 'oswegatchie-east-branch-inlet-wanakena';
+  const route = getRiverBySlug(slug)!;
+  const stale = {
+    type: 'Feature' as const, properties: { routeId: slug },
+    geometry: { type: 'LineString' as const, coordinates: [
+      [-74.960055, 44.124464], [-74.953, 44.123], [-74.945, 44.124],
+      [-74.937, 44.126], [-74.930, 44.129], [-74.924355, 44.132562],
+    ] },
+  };
+  expect(acceptsRouteGeometry(slug, stale)).toBe(false);
+  expect(availableGpxSegments(route, stale)).toEqual([]);
+  expect(canonicalRiverRouteLineFromFeature(stale, route.accessPoints)).toBeNull();
+});
+
+it.each([
+  'hudson-river-newcomb-indian-confluence',
+  'bog-river-lows-oswegatchie-inlet',
+  'oswegatchie-east-branch-flat-rock-edwards',
+  'oswegatchie-east-branch-inlet-wanakena',
+  'oswegatchie-river-heuvelton-ogdensburg',
+  'oswegatchie-river-inlet-high-falls',
+  'west-branch-oswegatchie-jerden-kimballs',
+])('withholds the entire map and every access pair for %s', async slug => {
+  const route = getRiverBySlug(slug)!;
+  const feature = await loadBuildRouteGeometry(slug);
+  expect(availableGpxSegments(route, feature)).toEqual([]);
+  expect(canonicalRiverRouteLineFromFeature(feature, route.accessPoints)).toBeNull();
 });
 
 it('rejects a saved Truckee track that runs through Derby Dam despite matching the landings', () => {
