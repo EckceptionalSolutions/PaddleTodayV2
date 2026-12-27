@@ -1,3 +1,4 @@
+import { bibbys, germanys, horseshoe, petersIsland, jayBird } from '../../../../src/data/tallapoosa-access';
 import { franklin, boscawen, intervale, riverland, sewall, everett } from '../../../../src/data/merrimack-access';
 import { fifeBrook, zoarPicnic, shunpike, eastCharlemont } from '../../../../src/data/deerfield-access';
 import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
@@ -23,6 +24,13 @@ function reviewedReach(a: typeof plum, b: typeof plum, miles: number) {
 const corrected = new Map<string, {
   start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
+  ['tallapoosa-river-bibbys-germanys-ferry', reviewedReach(bibbys, germanys, 8.3)],
+  ['tallapoosa-river-germanys-horseshoe-bend', reviewedReach(germanys, horseshoe, 9.5)],
+  ['tallapoosa-river-horseshoe-bend-jay-bird', reviewedReach(horseshoe, jayBird, 5.8)],
+  ['tallapoosa-river-peters-island-jay-bird', reviewedReach(petersIsland, jayBird, 4.7)],
+  ['tallapoosa-river-bibbys-horseshoe-bend', reviewedReach(bibbys, horseshoe, 17.8)],
+  ['tallapoosa-river-germanys-jay-bird', reviewedReach(germanys, jayBird, 15.3)],
+  ['tallapoosa-river-bibbys-jay-bird', reviewedReach(bibbys, jayBird, 23.6)],
   ['merrimack-river-franklin-boscawen', reviewedReach(franklin, boscawen, 6.4)],
   ['merrimack-river-boscawen-intervale', reviewedReach(boscawen, intervale, 1.1)],
   ['merrimack-river-intervale-riverland', reviewedReach(intervale, riverland, 8.1)],

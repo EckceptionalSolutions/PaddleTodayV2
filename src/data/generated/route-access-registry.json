@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-27T19:39:07.785Z",
+  "generatedAt": "2026-12-27T23:40:07.840Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
     "entryCount": 4129,
     "repeatedEntryCount": 1201,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2272,
+    "derivedWaterEntryCount": 2271,
     "authoritativeAccessCount": 1266,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
@@ -94,11 +94,11 @@
       ]
     },
     {
-      "id": "alabama--bibby-s-ferry-public-access-bibbys-ferry-road-water-edge",
+      "id": "alabama--bibby-s-ferry-access-from-chambers-county-road-62",
       "state": "Alabama",
-      "name": "Bibby's Ferry public access (Bibbys Ferry Road water edge)",
+      "name": "Bibby’s Ferry access from Chambers County Road 62",
       "aliases": [
-        "Bibby's Ferry public access (Bibbys Ferry Road water edge)"
+        "Bibby’s Ferry access from Chambers County Road 62"
       ],
       "sourceIds": [
         "tallapoosa-river-bibbys-germanys-ferry-put-in",
@@ -106,12 +106,12 @@
         "tallapoosa-river-bibbys-jay-bird-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 33.03116549999999,
-        "longitude": -85.58505430000001
+        "latitude": 33.023571800000006,
+        "longitude": -85.575821
       },
       "accessCoordinate": {
-        "latitude": 33.03116549999999,
-        "longitude": -85.58505430000001
+        "latitude": 33.023571800000006,
+        "longitude": -85.575821
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -121,8 +121,8 @@
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": {
-        "latitude": 33.03116549999999,
-        "longitude": -85.58505430000001
+        "latitude": 33.023571800000006,
+        "longitude": -85.575821
       },
       "waterEntryConsensusRouteCount": 3,
       "waterEntryExactOnRiver": false,
@@ -135,10 +135,10 @@
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "33.03117,-85.58505",
+          "key": "33.02357,-85.57582",
           "coordinate": {
-            "latitude": 33.03116549999999,
-            "longitude": -85.58505430000001
+            "latitude": 33.023571800000006,
+            "longitude": -85.575821
           },
           "occurrenceCount": 6,
           "routeCount": 3,
@@ -156,11 +156,11 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-bibbys-germanys-ferry-put-in",
-          "name": "Bibby's Ferry public access (Bibbys Ferry Road water edge)",
-          "latitude": 33.0311655,
-          "longitude": -85.5850543,
+          "name": "Bibby’s Ferry access from Chambers County Road 62",
+          "latitude": 33.0235718,
+          "longitude": -85.575821,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 349.08318111799065,
+          "distanceFeetToMatchedRiver": 90.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -170,11 +170,11 @@
           "state": "Alabama",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Bibby's Ferry public access (Bibbys Ferry Road water edge)",
-          "latitude": 33.0311655,
-          "longitude": -85.5850543,
+          "name": "Bibby’s Ferry access from Chambers County Road 62",
+          "latitude": 33.0235718,
+          "longitude": -85.575821,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 349.08318111799065,
+          "distanceFeetToMatchedRiver": 90.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -184,11 +184,11 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-bibbys-horseshoe-bend-put-in",
-          "name": "Bibby's Ferry public access (Bibbys Ferry Road water edge)",
-          "latitude": 33.0311655,
-          "longitude": -85.5850543,
+          "name": "Bibby’s Ferry access from Chambers County Road 62",
+          "latitude": 33.0235718,
+          "longitude": -85.575821,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 349.0837859907669,
+          "distanceFeetToMatchedRiver": 90.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -198,11 +198,11 @@
           "state": "Alabama",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Bibby's Ferry public access (Bibbys Ferry Road water edge)",
-          "latitude": 33.0311655,
-          "longitude": -85.5850543,
+          "name": "Bibby’s Ferry access from Chambers County Road 62",
+          "latitude": 33.0235718,
+          "longitude": -85.575821,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 349.0837859907669,
+          "distanceFeetToMatchedRiver": 90.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -212,11 +212,11 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-bibbys-jay-bird-put-in",
-          "name": "Bibby's Ferry public access (Bibbys Ferry Road water edge)",
-          "latitude": 33.0311655,
-          "longitude": -85.5850543,
+          "name": "Bibby’s Ferry access from Chambers County Road 62",
+          "latitude": 33.0235718,
+          "longitude": -85.575821,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 349.08318111799065,
+          "distanceFeetToMatchedRiver": 90.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -226,11 +226,11 @@
           "state": "Alabama",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Bibby's Ferry public access (Bibbys Ferry Road water edge)",
-          "latitude": 33.0311655,
-          "longitude": -85.5850543,
+          "name": "Bibby’s Ferry access from Chambers County Road 62",
+          "latitude": 33.0235718,
+          "longitude": -85.575821,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 349.08318111799065,
+          "distanceFeetToMatchedRiver": 90.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -1942,11 +1942,11 @@
       ]
     },
     {
-      "id": "alabama--germany-s-ferry-public-access-county-road-80-bridge-water-edge",
+      "id": "alabama--germany-s-ferry-bridge-access-on-the-north-bank",
       "state": "Alabama",
-      "name": "Germany's Ferry public access (County Road 80 bridge water edge)",
+      "name": "Germany’s Ferry Bridge access on the north bank",
       "aliases": [
-        "Germany's Ferry public access (County Road 80 bridge water edge)"
+        "Germany’s Ferry Bridge access on the north bank"
       ],
       "sourceIds": [
         "tallapoosa-river-bibbys-germanys-ferry-take-out",
@@ -1954,12 +1954,12 @@
         "tallapoosa-river-germanys-jay-bird-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 32.9649966,
-        "longitude": -85.6475521
+        "latitude": 32.9656128,
+        "longitude": -85.647892
       },
       "accessCoordinate": {
-        "latitude": 32.9649966,
-        "longitude": -85.6475521
+        "latitude": 32.9656128,
+        "longitude": -85.647892
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -1969,12 +1969,12 @@
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": {
-        "latitude": 32.9649966,
-        "longitude": -85.6475521
+        "latitude": 32.9656128,
+        "longitude": -85.647892
       },
       "waterEntryConsensusRouteCount": 3,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
       "verificationStatus": "derived-consensus",
@@ -1983,10 +1983,10 @@
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "32.96500,-85.64755",
+          "key": "32.96561,-85.64789",
           "coordinate": {
-            "latitude": 32.9649966,
-            "longitude": -85.6475521
+            "latitude": 32.9656128,
+            "longitude": -85.647892
           },
           "occurrenceCount": 6,
           "routeCount": 3,
@@ -2004,12 +2004,12 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-bibbys-germanys-ferry-take-out",
-          "name": "Germany's Ferry public access (County Road 80 bridge water edge)",
-          "latitude": 32.9649966,
-          "longitude": -85.6475521,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 43.47355506123358,
-          "endpointOnWaterbody": true,
+          "name": "Germany’s Ferry Bridge access on the north bank",
+          "latitude": 32.9656128,
+          "longitude": -85.647892,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 166.8,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -2018,12 +2018,12 @@
           "state": "Alabama",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Germany's Ferry public access (County Road 80 bridge water edge)",
-          "latitude": 32.9649966,
-          "longitude": -85.6475521,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 43.47355506123358,
-          "endpointOnWaterbody": true,
+          "name": "Germany’s Ferry Bridge access on the north bank",
+          "latitude": 32.9656128,
+          "longitude": -85.647892,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 166.8,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -2032,12 +2032,12 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-germanys-horseshoe-bend-put-in",
-          "name": "Germany's Ferry public access (County Road 80 bridge water edge)",
-          "latitude": 32.9649966,
-          "longitude": -85.6475521,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 43.473557907498396,
-          "endpointOnWaterbody": true,
+          "name": "Germany’s Ferry Bridge access on the north bank",
+          "latitude": 32.9656128,
+          "longitude": -85.647892,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 166.8,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -2046,12 +2046,12 @@
           "state": "Alabama",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Germany's Ferry public access (County Road 80 bridge water edge)",
-          "latitude": 32.9649966,
-          "longitude": -85.6475521,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 43.473557907498396,
-          "endpointOnWaterbody": true,
+          "name": "Germany’s Ferry Bridge access on the north bank",
+          "latitude": 32.9656128,
+          "longitude": -85.647892,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 166.8,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -2060,12 +2060,12 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-germanys-jay-bird-put-in",
-          "name": "Germany's Ferry public access (County Road 80 bridge water edge)",
-          "latitude": 32.9649966,
-          "longitude": -85.6475521,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 43.473557907498396,
-          "endpointOnWaterbody": true,
+          "name": "Germany’s Ferry Bridge access on the north bank",
+          "latitude": 32.9656128,
+          "longitude": -85.647892,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 166.8,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -2074,12 +2074,12 @@
           "state": "Alabama",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Germany's Ferry public access (County Road 80 bridge water edge)",
-          "latitude": 32.9649966,
-          "longitude": -85.6475521,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 43.473557907498396,
-          "endpointOnWaterbody": true,
+          "name": "Germany’s Ferry Bridge access on the north bank",
+          "latitude": 32.9656128,
+          "longitude": -85.647892,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 166.8,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         }
       ]
@@ -2617,11 +2617,11 @@
       ]
     },
     {
-      "id": "alabama--horseshoe-bend-public-access-al-49-bridge-water-edge",
+      "id": "alabama--horseshoe-bend-boat-ramp-just-downstream-of-the-al-49-bridge",
       "state": "Alabama",
-      "name": "Horseshoe Bend public access (AL 49 bridge water edge)",
+      "name": "Horseshoe Bend boat ramp just downstream of the AL 49 bridge",
       "aliases": [
-        "Horseshoe Bend public access (AL 49 bridge water edge)"
+        "Horseshoe Bend boat ramp just downstream of the AL 49 bridge"
       ],
       "sourceIds": [
         "tallapoosa-river-bibbys-horseshoe-bend-take-out",
@@ -2629,12 +2629,12 @@
         "tallapoosa-river-horseshoe-bend-jay-bird-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 32.98699870000001,
-        "longitude": -85.75367900000002
+        "latitude": 32.97617209999999,
+        "longitude": -85.7410287
       },
       "accessCoordinate": {
-        "latitude": 32.98699870000001,
-        "longitude": -85.75367900000002
+        "latitude": 32.97617209999999,
+        "longitude": -85.7410287
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -2644,8 +2644,8 @@
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": {
-        "latitude": 32.98699870000001,
-        "longitude": -85.75367900000002
+        "latitude": 32.97617209999999,
+        "longitude": -85.7410287
       },
       "waterEntryConsensusRouteCount": 3,
       "waterEntryExactOnRiver": false,
@@ -2658,10 +2658,10 @@
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "32.98700,-85.75368",
+          "key": "32.97617,-85.74103",
           "coordinate": {
-            "latitude": 32.98699870000001,
-            "longitude": -85.75367900000002
+            "latitude": 32.97617209999999,
+            "longitude": -85.7410287
           },
           "occurrenceCount": 6,
           "routeCount": 3,
@@ -2679,11 +2679,11 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-bibbys-horseshoe-bend-take-out",
-          "name": "Horseshoe Bend public access (AL 49 bridge water edge)",
-          "latitude": 32.9869987,
-          "longitude": -85.753679,
+          "name": "Horseshoe Bend boat ramp just downstream of the AL 49 bridge",
+          "latitude": 32.9761721,
+          "longitude": -85.7410287,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 776.5855836907642,
+          "distanceFeetToMatchedRiver": 78.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -2693,11 +2693,11 @@
           "state": "Alabama",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Horseshoe Bend public access (AL 49 bridge water edge)",
-          "latitude": 32.9869987,
-          "longitude": -85.753679,
+          "name": "Horseshoe Bend boat ramp just downstream of the AL 49 bridge",
+          "latitude": 32.9761721,
+          "longitude": -85.7410287,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 776.5855836907642,
+          "distanceFeetToMatchedRiver": 78.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -2707,11 +2707,11 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-germanys-horseshoe-bend-take-out",
-          "name": "Horseshoe Bend public access (AL 49 bridge water edge)",
-          "latitude": 32.9869987,
-          "longitude": -85.753679,
+          "name": "Horseshoe Bend boat ramp just downstream of the AL 49 bridge",
+          "latitude": 32.9761721,
+          "longitude": -85.7410287,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 8.870484863330566,
+          "distanceFeetToMatchedRiver": 78.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -2721,11 +2721,11 @@
           "state": "Alabama",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Horseshoe Bend public access (AL 49 bridge water edge)",
-          "latitude": 32.9869987,
-          "longitude": -85.753679,
+          "name": "Horseshoe Bend boat ramp just downstream of the AL 49 bridge",
+          "latitude": 32.9761721,
+          "longitude": -85.7410287,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 8.870484863330566,
+          "distanceFeetToMatchedRiver": 78.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -2735,11 +2735,11 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-horseshoe-bend-jay-bird-put-in",
-          "name": "Horseshoe Bend public access (AL 49 bridge water edge)",
-          "latitude": 32.9869987,
-          "longitude": -85.753679,
+          "name": "Horseshoe Bend boat ramp just downstream of the AL 49 bridge",
+          "latitude": 32.9761721,
+          "longitude": -85.7410287,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 8.87050097771414,
+          "distanceFeetToMatchedRiver": 78.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         },
@@ -2749,11 +2749,11 @@
           "state": "Alabama",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Horseshoe Bend public access (AL 49 bridge water edge)",
-          "latitude": 32.9869987,
-          "longitude": -85.753679,
+          "name": "Horseshoe Bend boat ramp just downstream of the AL 49 bridge",
+          "latitude": 32.9761721,
+          "longitude": -85.7410287,
           "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 8.87050097771414,
+          "distanceFeetToMatchedRiver": 78.7,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -2962,11 +2962,11 @@
       ]
     },
     {
-      "id": "alabama--jay-bird-creek-public-access-boone-valley-road-water-edge",
+      "id": "alabama--jay-bird-creek-landing-off-boone-valley-road",
       "state": "Alabama",
-      "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
+      "name": "Jay Bird Creek landing off Boone Valley Road",
       "aliases": [
-        "Jay Bird Creek public access (Boone Valley Road water edge)"
+        "Jay Bird Creek landing off Boone Valley Road"
       ],
       "sourceIds": [
         "tallapoosa-river-bibbys-jay-bird-take-out",
@@ -2975,12 +2975,12 @@
         "tallapoosa-river-peters-island-jay-bird-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 32.9568945,
-        "longitude": -85.8112029
+        "latitude": 32.95654,
+        "longitude": -85.81028890000002
       },
       "accessCoordinate": {
-        "latitude": 32.9568945,
-        "longitude": -85.8112029
+        "latitude": 32.95654,
+        "longitude": -85.81028890000002
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -2990,12 +2990,12 @@
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": {
-        "latitude": 32.9568945,
-        "longitude": -85.8112029
+        "latitude": 32.95654,
+        "longitude": -85.81028890000002
       },
       "waterEntryConsensusRouteCount": 4,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
       "verificationStatus": "derived-consensus",
@@ -3004,10 +3004,10 @@
       "routeCount": 4,
       "coordinateVariants": [
         {
-          "key": "32.95689,-85.81120",
+          "key": "32.95654,-85.81029",
           "coordinate": {
-            "latitude": 32.9568945,
-            "longitude": -85.8112029
+            "latitude": 32.95654,
+            "longitude": -85.81028890000002
           },
           "occurrenceCount": 8,
           "routeCount": 4,
@@ -3026,12 +3026,12 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-bibbys-jay-bird-take-out",
-          "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
-          "latitude": 32.9568945,
-          "longitude": -85.8112029,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 7.539770553989079,
-          "endpointOnWaterbody": true,
+          "name": "Jay Bird Creek landing off Boone Valley Road",
+          "latitude": 32.95654,
+          "longitude": -85.8102889,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 297.5,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -3040,12 +3040,12 @@
           "state": "Alabama",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
-          "latitude": 32.9568945,
-          "longitude": -85.8112029,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 7.539770553989079,
-          "endpointOnWaterbody": true,
+          "name": "Jay Bird Creek landing off Boone Valley Road",
+          "latitude": 32.95654,
+          "longitude": -85.8102889,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 297.5,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -3054,12 +3054,12 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-germanys-jay-bird-take-out",
-          "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
-          "latitude": 32.9568945,
-          "longitude": -85.8112029,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 7.539790286627522,
-          "endpointOnWaterbody": true,
+          "name": "Jay Bird Creek landing off Boone Valley Road",
+          "latitude": 32.95654,
+          "longitude": -85.8102889,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 297.5,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -3068,12 +3068,12 @@
           "state": "Alabama",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
-          "latitude": 32.9568945,
-          "longitude": -85.8112029,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 7.539790286627522,
-          "endpointOnWaterbody": true,
+          "name": "Jay Bird Creek landing off Boone Valley Road",
+          "latitude": 32.95654,
+          "longitude": -85.8102889,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 297.5,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -3082,12 +3082,12 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-horseshoe-bend-jay-bird-take-out",
-          "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
-          "latitude": 32.9568945,
-          "longitude": -85.8112029,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 7.539770553989079,
-          "endpointOnWaterbody": true,
+          "name": "Jay Bird Creek landing off Boone Valley Road",
+          "latitude": 32.95654,
+          "longitude": -85.8102889,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 297.5,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -3096,12 +3096,12 @@
           "state": "Alabama",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
-          "latitude": 32.9568945,
-          "longitude": -85.8112029,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 7.539770553989079,
-          "endpointOnWaterbody": true,
+          "name": "Jay Bird Creek landing off Boone Valley Road",
+          "latitude": 32.95654,
+          "longitude": -85.8102889,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 297.5,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -3110,12 +3110,12 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-peters-island-jay-bird-take-out",
-          "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
-          "latitude": 32.9568945,
-          "longitude": -85.8112029,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 7.539770553989079,
-          "endpointOnWaterbody": true,
+          "name": "Jay Bird Creek landing off Boone Valley Road",
+          "latitude": 32.95654,
+          "longitude": -85.8102889,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 297.5,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -3124,12 +3124,12 @@
           "state": "Alabama",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Jay Bird Creek public access (Boone Valley Road water edge)",
-          "latitude": 32.9568945,
-          "longitude": -85.8112029,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 7.539770553989079,
-          "endpointOnWaterbody": true,
+          "name": "Jay Bird Creek landing off Boone Valley Road",
+          "latitude": 32.95654,
+          "longitude": -85.8102889,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 297.5,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         }
       ]
@@ -3813,22 +3813,22 @@
       ]
     },
     {
-      "id": "alabama--peters-island-public-access-river-water-edge",
+      "id": "alabama--peters-island-road-access-on-the-north-channel",
       "state": "Alabama",
-      "name": "Peters Island public access (river water edge)",
+      "name": "Peters Island Road access on the north channel",
       "aliases": [
-        "Peters Island public access (river water edge)"
+        "Peters Island Road access on the north channel"
       ],
       "sourceIds": [
         "tallapoosa-river-peters-island-jay-bird-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 32.9873143,
-        "longitude": -85.7549147
+        "latitude": 32.9886738,
+        "longitude": -85.757785
       },
       "accessCoordinate": {
-        "latitude": 32.9873143,
-        "longitude": -85.7549147
+        "latitude": 32.9886738,
+        "longitude": -85.757785
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -3837,25 +3837,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 32.9873143,
-        "longitude": -85.7549147
-      },
+      "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "32.98731,-85.75491",
+          "key": "32.98867,-85.75778",
           "coordinate": {
-            "latitude": 32.9873143,
-            "longitude": -85.7549147
+            "latitude": 32.9886738,
+            "longitude": -85.757785
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -3871,12 +3868,12 @@
           "state": "Alabama",
           "endpoint": "accessPoint",
           "sourceId": "tallapoosa-river-peters-island-jay-bird-put-in",
-          "name": "Peters Island public access (river water edge)",
-          "latitude": 32.9873143,
-          "longitude": -85.7549147,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 1.6769661005877472,
-          "endpointOnWaterbody": true,
+          "name": "Peters Island Road access on the north channel",
+          "latitude": 32.9886738,
+          "longitude": -85.757785,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 71.9,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         },
         {
@@ -3885,12 +3882,12 @@
           "state": "Alabama",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Peters Island public access (river water edge)",
-          "latitude": 32.9873143,
-          "longitude": -85.7549147,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 1.6769661005877472,
-          "endpointOnWaterbody": true,
+          "name": "Peters Island Road access on the north channel",
+          "latitude": 32.9886738,
+          "longitude": -85.757785,
+          "auditSeverity": "review",
+          "distanceFeetToMatchedRiver": 71.9,
+          "endpointOnWaterbody": false,
           "coordinateEvidenceRole": null
         }
       ]

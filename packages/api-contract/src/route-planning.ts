@@ -132,6 +132,13 @@ const sanMiguelPairs = new Map([
 
 // These reaches use the standard route-specific put-in and take-out IDs.
 const reviewedChannelPairs = new Set([
+  'tallapoosa-river-bibbys-germanys-ferry',
+  'tallapoosa-river-germanys-horseshoe-bend',
+  'tallapoosa-river-horseshoe-bend-jay-bird',
+  'tallapoosa-river-peters-island-jay-bird',
+  'tallapoosa-river-bibbys-horseshoe-bend',
+  'tallapoosa-river-germanys-jay-bird',
+  'tallapoosa-river-bibbys-jay-bird',
   'merrimack-river-franklin-boscawen',
   'merrimack-river-boscawen-intervale',
   'merrimack-river-intervale-riverland',
