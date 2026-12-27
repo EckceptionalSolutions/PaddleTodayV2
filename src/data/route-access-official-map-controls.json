@@ -21221,7 +21221,8 @@
       "controls": [
         {
           "featureId": "oswegatchie-east-branch-flat-rock-edwards-fine",
-          "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 / Fine-South Edwards boundary",
+          "routeIds": ["oswegatchie-east-branch-flat-rock-edwards"],
+          "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 (route access unverified)",
           "aliases": [
             "Oswegatchie Edwards Route 58 launch",
             "East Branch Oswegatchie Fine-area hand launch",
@@ -21235,7 +21236,8 @@
         },
         {
           "featureId": "oswegatchie-east-branch-flat-rock-edwards-south",
-          "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street / South Edwards finish",
+          "routeIds": ["oswegatchie-east-branch-flat-rock-edwards"],
+          "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street (route access unverified)",
           "aliases": [
             "Oswegatchie Edwards New Street launch",
             "East Branch Oswegatchie South Edwards hand launch",

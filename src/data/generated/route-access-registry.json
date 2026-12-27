@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-26T22:45:54.212Z",
+  "generatedAt": "2026-12-27T15:27:00.594Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
     "entryCount": 4130,
@@ -286476,11 +286476,11 @@
       ]
     },
     {
-      "id": "new-york--nysdec-oswegatchie-river-edwards-hand-launch-new-street-south-edwards-finish",
+      "id": "new-york--nysdec-oswegatchie-river-edwards-hand-launch-new-street-route-access-unverified",
       "state": "New York",
-      "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street / South Edwards finish",
+      "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street (route access unverified)",
       "aliases": [
-        "NYSDEC Oswegatchie River Edwards hand launch — New Street / South Edwards finish"
+        "NYSDEC Oswegatchie River Edwards hand launch — New Street (route access unverified)"
       ],
       "sourceIds": [
         "oswegatchie-east-branch-flat-rock-edwards-south"
@@ -286497,8 +286497,8 @@
       "authoritativeAccess": {
         "provider": "ny_oswegatchie_east_branch_flat_rock_edwards_access",
         "featureId": "oswegatchie-east-branch-flat-rock-edwards-south",
-        "name": "Oswegatchie Edwards New Street launch",
-        "officialName": "NYSDEC Oswegatchie River Edwards hand launch — New Street / South Edwards finish",
+        "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street (route access unverified)",
+        "officialName": "New York East Branch Oswegatchie Edwards public hand launches",
         "aliases": [
           "Oswegatchie Edwards New Street launch",
           "East Branch Oswegatchie South Edwards hand launch",
@@ -286506,18 +286506,11 @@
         ],
         "latitude": 44.323799,
         "longitude": -75.252635,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": null,
         "sourceUrl": "https://dec.ny.gov/things-to-do/boating/launch-sites/st-lawrence-county",
-        "coordinateRole": "authoritative-water-entry",
-        "sourceType": "official-state-launch-directory",
-        "sourceDocumentDate": null,
-        "sourceSha256": null,
-        "extractionMethod": "The current NYSDEC St. Lawrence County launch directory lists two public Oswegatchie River hand launches in Edwards with five- and ten-car parking. American Whitewater separately names the expert Flat Rock-to-Edwards reach and recommends the bridge in Fine to bridge in South Edwards to avoid flat water. The DEC entries are retained as access-area anchors only; their Edwards-only labels do not assign endpoint roles, so confirm the route boundary, legal carry, parking, and wetted entry at both points before launching.",
         "waterbody": "East Branch Oswegatchie River",
+        "coordinateRole": "authoritative-water-entry",
         "uncertaintyFeet": 300,
-        "onNhdWaterbody": false,
-        "coordinateText": "Current DEC launch directory lists a second Edwards Oswegatchie River hand launch with ten-car parking; verify whether it is the American Whitewater South Edwards downstream endpoint and confirm the landing, carry, parking, dam boundary, and vehicle staging.",
+        "parkingToAccessFeet": null,
         "distanceFromStoredFeet": 0
       },
       "authoritativeFacilityAnchor": null,
@@ -286559,13 +286552,13 @@
           "state": "New York",
           "endpoint": "accessPoint",
           "sourceId": "oswegatchie-east-branch-flat-rock-edwards-south",
-          "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street / South Edwards finish",
+          "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street (route access unverified)",
           "latitude": 44.323799,
           "longitude": -75.252635,
-          "auditSeverity": "review",
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "oswegatchie-east-branch-flat-rock-edwards",
@@ -286573,22 +286566,22 @@
           "state": "New York",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street / South Edwards finish",
+          "name": "NYSDEC Oswegatchie River Edwards hand launch — New Street (route access unverified)",
           "latitude": 44.323799,
           "longitude": -75.252635,
-          "auditSeverity": "review",
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
     {
-      "id": "new-york--nysdec-oswegatchie-river-edwards-hand-launch-route-58-fine-south-edwards-boundary",
+      "id": "new-york--nysdec-oswegatchie-river-edwards-hand-launch-route-58-route-access-unverified",
       "state": "New York",
-      "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 / Fine-South Edwards boundary",
+      "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 (route access unverified)",
       "aliases": [
-        "NYSDEC Oswegatchie River Edwards hand launch — Route 58 / Fine-South Edwards boundary"
+        "NYSDEC Oswegatchie River Edwards hand launch — Route 58 (route access unverified)"
       ],
       "sourceIds": [
         "oswegatchie-east-branch-flat-rock-edwards-fine"
@@ -286605,8 +286598,8 @@
       "authoritativeAccess": {
         "provider": "ny_oswegatchie_east_branch_flat_rock_edwards_access",
         "featureId": "oswegatchie-east-branch-flat-rock-edwards-fine",
-        "name": "Oswegatchie Edwards Route 58 launch",
-        "officialName": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 / Fine-South Edwards boundary",
+        "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 (route access unverified)",
+        "officialName": "New York East Branch Oswegatchie Edwards public hand launches",
         "aliases": [
           "Oswegatchie Edwards Route 58 launch",
           "East Branch Oswegatchie Fine-area hand launch",
@@ -286614,18 +286607,11 @@
         ],
         "latitude": 44.316052,
         "longitude": -75.250835,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": null,
         "sourceUrl": "https://dec.ny.gov/things-to-do/boating/launch-sites/st-lawrence-county",
-        "coordinateRole": "authoritative-water-entry",
-        "sourceType": "official-state-launch-directory",
-        "sourceDocumentDate": null,
-        "sourceSha256": null,
-        "extractionMethod": "The current NYSDEC St. Lawrence County launch directory lists two public Oswegatchie River hand launches in Edwards with five- and ten-car parking. American Whitewater separately names the expert Flat Rock-to-Edwards reach and recommends the bridge in Fine to bridge in South Edwards to avoid flat water. The DEC entries are retained as access-area anchors only; their Edwards-only labels do not assign endpoint roles, so confirm the route boundary, legal carry, parking, and wetted entry at both points before launching.",
         "waterbody": "East Branch Oswegatchie River",
+        "coordinateRole": "authoritative-water-entry",
         "uncertaintyFeet": 300,
-        "onNhdWaterbody": false,
-        "coordinateText": "Current DEC launch directory lists an Edwards Oswegatchie River hand launch with five-car parking; verify whether it is the American Whitewater Fine/South-Edwards upstream boundary and confirm the exact wetted entry, carry, parking, and public-use signs.",
+        "parkingToAccessFeet": null,
         "distanceFromStoredFeet": 0
       },
       "authoritativeFacilityAnchor": null,
@@ -286637,9 +286623,9 @@
         "latitude": 44.316052,
         "longitude": -75.250835
       },
-      "waterEntryConsensusRouteCount": 1,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
       "verificationStatus": "authoritative-water-entry",
@@ -286667,13 +286653,13 @@
           "state": "New York",
           "endpoint": "accessPoint",
           "sourceId": "oswegatchie-east-branch-flat-rock-edwards-fine",
-          "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 / Fine-South Edwards boundary",
+          "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 (route access unverified)",
           "latitude": 44.316052,
           "longitude": -75.250835,
-          "auditSeverity": "review",
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "oswegatchie-east-branch-flat-rock-edwards",
@@ -286681,13 +286667,13 @@
           "state": "New York",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 / Fine-South Edwards boundary",
+          "name": "NYSDEC Oswegatchie River Edwards hand launch — Route 58 (route access unverified)",
           "latitude": 44.316052,
           "longitude": -75.250835,
-          "auditSeverity": "review",
+          "auditSeverity": null,
           "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
