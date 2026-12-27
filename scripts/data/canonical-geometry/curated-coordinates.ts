@@ -1960,10 +1960,6 @@ export const officialCuratedRouteCoordinates: Record<string, Coordinate[]> = {
   // New Hampshire public-access directory anchors preserve the mapped
   // Merrimack corridor pending a named NHD trace for these short reaches.
   'merrimack-river-sewalls-bow': [[-71.53805,43.22954],[-71.50,43.18],[-71.464918,43.130415]],
-  'merrimack-river-bow-lambert-park': [[-71.464918,43.130415],[-71.46306,43.100449]],
-  'merrimack-river-boscawen-intervale': [[-71.646713,43.363534],[-71.631419,43.353121]],
-  'merrimack-river-intervale-riverland': [[-71.631419,43.353121],[-71.61,43.32],[-71.589271,43.293561]],
-  'merrimack-river-boscawen-riverland': [[-71.646713,43.363534],[-71.631419,43.353121],[-71.589271,43.293561]],
   // California public-facility and monitoring anchors preserve the Russian
   // River access chain pending a route-specific named NHD trace review.
   'russian-river-cloverdale-del-rio': [[-123.00985,38.82307],[-122.95,38.72],[-122.87,38.65],[-122.827,38.62]],
@@ -1971,11 +1967,6 @@ export const officialCuratedRouteCoordinates: Record<string, Coordinate[]> = {
   'russian-river-alexander-healdsburg': [[-122.82969,38.65867],[-122.82,38.65],[-122.84,38.625],[-122.85933,38.60392]],
   'russian-river-alexander-del-rio': [[-122.82969,38.65867],[-122.82,38.65],[-122.827,38.62]],
   'russian-river-asti-alexander': [[-122.968026,38.764574],[-122.93,38.73],[-122.88,38.69],[-122.82969,38.65867]],
-  'merrimack-river-franklin-sewalls-falls': [[-71.65114,43.43973],[-71.62,43.38],[-71.57,43.30],[-71.53805,43.22954]],
-  'merrimack-river-franklin-everett-arena': [[-71.65114,43.43973],[-71.62,43.38],[-71.57,43.30],[-71.53805,43.22954],[-71.52871,43.2096]],
-  'merrimack-river-franklin-boscawen': [[-71.65114,43.43973],[-71.64671,43.36353],[-71.60,43.31],[-71.53805,43.22954]],
-  'merrimack-river-boscawen-sewalls-falls': [[-71.64671,43.36353],[-71.60,43.31],[-71.57,43.28],[-71.53805,43.22954]],
-  'merrimack-river-boscawen-everett-arena': [[-71.64671,43.36353],[-71.60,43.31],[-71.57,43.28],[-71.53805,43.22954],[-71.52871,43.2096]],
   'russian-river-del-rio-healdsburg': [[-122.827,38.62],[-122.80,38.615],[-122.85933,38.60392]],
   'russian-river-healdsburg-monte-rio-planning': [[-122.85933,38.60392],[-122.88338,38.50741],[-122.99475,38.50032],[-123.0122,38.4672]],
   'russian-river-guerneville-monte-rio-planning': [[-122.99475,38.50032],[-123.01,38.48],[-123.0122,38.4672]],

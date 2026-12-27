@@ -2,6 +2,99 @@
   "schemaVersion": 1,
   "providers": [
     {
+      "id": "nh_merrimack_public_access",
+      "name": "New Hampshire Fish and Game public access directory (2015 archive)",
+      "state": "New Hampshire",
+      "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+      "sourceType": "official-state-launch-directory",
+      "sourceDocumentDate": null,
+      "sourceSha256": null,
+      "coordinateRole": "authoritative-access-anchor",
+      "method": "Facility coordinates from the archived directory, checked against the Merrimack public access maps, Concord trail guide and imagery. Sewalls I is the ramp at Sewalls Falls Road. The East Concord launch is downstream of the breached dam. Riverland is seasonal shore access.",
+      "controls": [
+        {
+          "featureId": "nh-merrimack-franklin",
+          "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+          "routeIds": [
+            "merrimack-river-franklin-boscawen",
+            "merrimack-river-franklin-everett-arena",
+            "merrimack-river-franklin-sewalls-falls"
+          ],
+          "waterbody": "Winnipesaukee River",
+          "latitude": 43.439983,
+          "longitude": -71.651749,
+          "coordinateText": "Facility reference from the NH Fish and Game public access directory. Verify the landing on site. The river trace stays on water.",
+          "terminalAlternateWaterbody": {
+            "routeWaterbody": "Merrimack River",
+            "relationship": "tributary-before-confluence",
+            "sourceUrl": "https://www.bostonkayaker.com/cgi-bin/bkonekpage.cgi?pagekey=merrimackfranklin",
+            "sourceLabel": "Franklin High School launch on the Winnipesaukee to Boscawen"
+          }
+        },
+        {
+          "featureId": "nh-merrimack-boscawen",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
+          "routeIds": [
+            "merrimack-river-boscawen-bow",
+            "merrimack-river-boscawen-everett-arena",
+            "merrimack-river-boscawen-intervale",
+            "merrimack-river-boscawen-lambert-park",
+            "merrimack-river-boscawen-riverland",
+            "merrimack-river-boscawen-sewalls-falls",
+            "merrimack-river-franklin-boscawen"
+          ],
+          "waterbody": "Merrimack River",
+          "latitude": 43.363534,
+          "longitude": -71.646713,
+          "coordinateText": "Facility reference from the NH Fish and Game public access directory. Verify the landing on site. The river trace stays on water."
+        },
+        {
+          "featureId": "nh-merrimack-intervale",
+          "name": "Canterbury Intervale Road Canoe Access",
+          "routeIds": [
+            "merrimack-river-boscawen-intervale",
+            "merrimack-river-intervale-bow",
+            "merrimack-river-intervale-lambert-park",
+            "merrimack-river-intervale-riverland",
+            "merrimack-river-intervale-sewalls-falls"
+          ],
+          "waterbody": "Merrimack River",
+          "latitude": 43.353121,
+          "longitude": -71.631419,
+          "coordinateText": "Facility reference from the NH Fish and Game public access directory. Verify the landing on site. The river trace stays on water."
+        },
+        {
+          "featureId": "nh-merrimack-riverland",
+          "name": "Riverland Conservation Area seasonal shore access",
+          "routeIds": [
+            "merrimack-river-boscawen-riverland",
+            "merrimack-river-intervale-riverland"
+          ],
+          "waterbody": "Merrimack River",
+          "latitude": 43.293561,
+          "longitude": -71.589271,
+          "coordinateText": "Facility reference from the NH Fish and Game public access directory. Verify the landing on site. The river trace stays on water."
+        },
+        {
+          "featureId": "nh-merrimack-sewalls",
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "routeIds": [
+            "merrimack-river-boscawen-sewalls-falls",
+            "merrimack-river-franklin-sewalls-falls",
+            "merrimack-river-intervale-sewalls-falls",
+            "merrimack-river-sewalls-bow",
+            "merrimack-river-sewalls-falls-everett-arena",
+            "merrimack-river-sewalls-falls-ferry-street",
+            "merrimack-river-sewalls-lambert-park"
+          ],
+          "waterbody": "Merrimack River",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "coordinateText": "Facility reference from the NH Fish and Game public access directory. Verify the landing on site. The river trace stays on water."
+        }
+      ]
+    },
+    {
       "id": "usfs_sheyenne_2019_geopdf",
       "name": "USDA Forest Service Sheyenne River Water Trail GeoPDF",
       "state": "North Dakota",

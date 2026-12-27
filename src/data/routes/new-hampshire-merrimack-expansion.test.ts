@@ -1,3 +1,4 @@
+import { boscawen, intervale, riverland, sewall } from '../merrimack-access';
 import { describe, expect, it } from 'vitest';
 import { auditRouteSafety } from '../../lib/route-safety-audit';
 import { publicRivers } from '../rivers';
@@ -14,7 +15,15 @@ describe('New Hampshire Merrimack expansion routes', () => {
       expect(route.scoreEligibility).toBe('planning');
       expect(route.gaugeSource).toMatchObject({ siteId: '01081500', kind: 'proxy' });
       expect(route.accessPoints).toHaveLength(2);
-      expect(route.accessPoints?.every((point) => point.name.toLowerCase().includes('water-entry edge'))).toBe(true);
+      for (const point of route.accessPoints!) {
+        if (point.name.includes('Bow / PSNH') || point.name.includes('Lambert Park')) {
+          expect(point.name).toContain('water-entry edge');
+          continue;
+        }
+        const facility = [boscawen, intervale, riverland, sewall].find(p => p.name === point.name);
+        expect(facility).toBeDefined();
+        expect(point).toMatchObject(facility!);
+      }
       expect(route.logistics?.campingClassification).toBe('nearby_basecamp');
       expect(route.safetyProfile?.reviewStatus).toBe('reviewed');
       expect(auditRouteSafety([route])).toEqual([]);

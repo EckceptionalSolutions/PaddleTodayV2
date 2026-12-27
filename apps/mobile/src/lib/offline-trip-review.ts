@@ -1,3 +1,4 @@
+import { franklin, boscawen, intervale, riverland, sewall, everett } from '../../../../src/data/merrimack-access';
 import { fifeBrook, zoarPicnic, shunpike, eastCharlemont } from '../../../../src/data/deerfield-access';
 import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
 import { isChannelRevision, boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
@@ -22,6 +23,15 @@ function reviewedReach(a: typeof plum, b: typeof plum, miles: number) {
 const corrected = new Map<string, {
   start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
+  ['merrimack-river-franklin-boscawen', reviewedReach(franklin, boscawen, 6.4)],
+  ['merrimack-river-boscawen-intervale', reviewedReach(boscawen, intervale, 1.1)],
+  ['merrimack-river-intervale-riverland', reviewedReach(intervale, riverland, 8.1)],
+  ['merrimack-river-boscawen-riverland', reviewedReach(boscawen, riverland, 9.1)],
+  ['merrimack-river-intervale-sewalls-falls', reviewedReach(intervale, sewall, 10.8)],
+  ['merrimack-river-boscawen-sewalls-falls', reviewedReach(boscawen, sewall, 11.8)],
+  ['merrimack-river-franklin-sewalls-falls', reviewedReach(franklin, sewall, 18.2)],
+  ['merrimack-river-franklin-everett-arena', reviewedReach(franklin, everett, 25.4)],
+  ['merrimack-river-boscawen-everett-arena', reviewedReach(boscawen, everett, 19)],
   ['deerfield-river-zoar-picnic-shunpike', reviewedReach(zoarPicnic, shunpike, 3.5)],
   ['deerfield-river-shunpike-east-charlemont', reviewedReach(shunpike, eastCharlemont, 8.5)],
   ['deerfield-river-zoar-picnic-east-charlemont', reviewedReach(zoarPicnic, eastCharlemont, 12)],
@@ -120,6 +130,7 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
     const point = packet?.[side];
     if (point?.latitude !== 46.51654 || point.longitude !== -91.60344) return 'landing';
   }
+  if (routeSlug === 'merrimack-river-sewalls-falls-everett-arena' && packet?.putIn.latitude !== sewall.latitude) return 'landing';
   const current = corrected.get(routeSlug);
   if (current) {
     const { pins, start, end, miles } = current;

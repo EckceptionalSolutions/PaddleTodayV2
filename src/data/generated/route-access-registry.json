@@ -1,13 +1,13 @@
 {
-  "generatedAt": "2026-12-27T15:27:00.594Z",
+  "generatedAt": "2026-12-27T19:39:07.785Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4130,
-    "repeatedEntryCount": 1202,
+    "entryCount": 4129,
+    "repeatedEntryCount": 1201,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2278,
-    "authoritativeAccessCount": 1261,
+    "derivedWaterEntryCount": 2272,
+    "authoritativeAccessCount": 1266,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
     "authoritativeAccessMismatchCount": 0
@@ -220337,203 +220337,91 @@
       ]
     },
     {
-      "id": "new-hampshire--boscawen-depot-public-boat-ramp-water-entry-edge",
+      "id": "new-hampshire--boscawen-merrimack-county-boat-ramp-off-route-3",
       "state": "New Hampshire",
-      "name": "Boscawen Depot public boat ramp (water-entry edge)",
+      "name": "Boscawen Merrimack County boat ramp off Route 3",
       "aliases": [
-        "Boscawen Depot public boat ramp (water-entry edge)"
+        "Boscawen Merrimack County boat ramp off Route 3"
       ],
       "sourceIds": [
+        "merrimack-river-boscawen-bow-put-in",
         "merrimack-river-boscawen-everett-arena-put-in",
+        "merrimack-river-boscawen-intervale-put-in",
+        "merrimack-river-boscawen-lambert-park-put-in",
+        "merrimack-river-boscawen-riverland-put-in",
         "merrimack-river-boscawen-sewalls-falls-put-in",
         "merrimack-river-franklin-boscawen-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 43.36353400000001,
+        "latitude": 43.363534,
         "longitude": -71.64671299999999
       },
       "accessCoordinate": {
-        "latitude": 43.36353400000001,
-        "longitude": -71.64671299999999
+        "latitude": 43.363534,
+        "longitude": -71.646713
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
+      "accessCoordinateSource": "nh_merrimack_public_access",
+      "authoritativeAccess": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-boscawen",
+        "name": "Boscawen Merrimack County boat ramp off Route 3",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.363534,
+        "longitude": -71.646713,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Merrimack River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 3.769090141000669e-9
+      },
+      "authoritativeFacilityAnchor": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-boscawen",
+        "name": "Boscawen Merrimack County boat ramp off Route 3",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.363534,
+        "longitude": -71.646713,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Merrimack River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 3.769090141000669e-9
+      },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.36353400000001,
-        "longitude": -71.64671299999999
-      },
-      "waterEntryConsensusRouteCount": 3,
+      "authoritativeAccessMismatchFeet": 0,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
-      "occurrenceCount": 6,
-      "routeCount": 3,
+      "occurrenceCount": 14,
+      "routeCount": 7,
       "coordinateVariants": [
         {
           "key": "43.36353,-71.64671",
           "coordinate": {
-            "latitude": 43.36353400000001,
+            "latitude": 43.363534,
             "longitude": -71.64671299999999
           },
-          "occurrenceCount": 6,
-          "routeCount": 3,
-          "routes": [
-            "merrimack-river-boscawen-everett-arena",
-            "merrimack-river-boscawen-sewalls-falls",
-            "merrimack-river-franklin-boscawen"
-          ]
-        }
-      ],
-      "occurrences": [
-        {
-          "routeId": "merrimack-river-boscawen-everett-arena",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "accessPoint",
-          "sourceId": "merrimack-river-boscawen-everett-arena-put-in",
-          "name": "Boscawen Depot public boat ramp (water-entry edge)",
-          "latitude": 43.363534,
-          "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "merrimack-river-boscawen-everett-arena",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "putIn",
-          "sourceId": null,
-          "name": "Boscawen Depot public boat ramp (water-entry edge)",
-          "latitude": 43.363534,
-          "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "merrimack-river-boscawen-sewalls-falls",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "accessPoint",
-          "sourceId": "merrimack-river-boscawen-sewalls-falls-put-in",
-          "name": "Boscawen Depot public boat ramp (water-entry edge)",
-          "latitude": 43.363534,
-          "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "merrimack-river-boscawen-sewalls-falls",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "putIn",
-          "sourceId": null,
-          "name": "Boscawen Depot public boat ramp (water-entry edge)",
-          "latitude": 43.363534,
-          "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "merrimack-river-franklin-boscawen",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "accessPoint",
-          "sourceId": "merrimack-river-franklin-boscawen-take-out",
-          "name": "Boscawen Depot public boat ramp (water-entry edge)",
-          "latitude": 43.363534,
-          "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.4247772003521,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "merrimack-river-franklin-boscawen",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "takeOut",
-          "sourceId": null,
-          "name": "Boscawen Depot public boat ramp (water-entry edge)",
-          "latitude": 43.363534,
-          "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.4247772003521,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        }
-      ]
-    },
-    {
-      "id": "new-hampshire--boscawen-merrimack-river-boat-ramp-water-entry-edge",
-      "state": "New Hampshire",
-      "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
-      "aliases": [
-        "Boscawen Merrimack River Boat Ramp (water-entry edge)"
-      ],
-      "sourceIds": [
-        "merrimack-river-boscawen-bow-put-in",
-        "merrimack-river-boscawen-intervale-put-in",
-        "merrimack-river-boscawen-lambert-park-put-in",
-        "merrimack-river-boscawen-riverland-put-in"
-      ],
-      "storedAccessCoordinate": {
-        "latitude": 43.36353400000001,
-        "longitude": -71.64671299999999
-      },
-      "accessCoordinate": {
-        "latitude": 43.36353400000001,
-        "longitude": -71.64671299999999
-      },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
-      "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.36353400000001,
-        "longitude": -71.64671299999999
-      },
-      "waterEntryConsensusRouteCount": 4,
-      "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
-      "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 8,
-      "routeCount": 4,
-      "coordinateVariants": [
-        {
-          "key": "43.36353,-71.64671",
-          "coordinate": {
-            "latitude": 43.36353400000001,
-            "longitude": -71.64671299999999
-          },
-          "occurrenceCount": 8,
-          "routeCount": 4,
+          "occurrenceCount": 14,
+          "routeCount": 7,
           "routes": [
             "merrimack-river-boscawen-bow",
+            "merrimack-river-boscawen-everett-arena",
             "merrimack-river-boscawen-intervale",
             "merrimack-river-boscawen-lambert-park",
-            "merrimack-river-boscawen-riverland"
+            "merrimack-river-boscawen-riverland",
+            "merrimack-river-boscawen-sewalls-falls",
+            "merrimack-river-franklin-boscawen"
           ]
         }
       ],
@@ -220544,12 +220432,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-boscawen-bow-put-in",
-          "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
           "latitude": 43.363534,
           "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220558,12 +220446,40 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
           "latitude": 43.363534,
           "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-boscawen-everett-arena",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "accessPoint",
+          "sourceId": "merrimack-river-boscawen-everett-arena-put-in",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
+          "latitude": 43.363534,
+          "longitude": -71.646713,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-boscawen-everett-arena",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
+          "latitude": 43.363534,
+          "longitude": -71.646713,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220572,12 +220488,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-boscawen-intervale-put-in",
-          "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
           "latitude": 43.363534,
           "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220586,12 +220502,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
           "latitude": 43.363534,
           "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220600,12 +220516,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-boscawen-lambert-park-put-in",
-          "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
           "latitude": 43.363534,
           "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220614,12 +220530,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
           "latitude": 43.363534,
           "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220628,12 +220544,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-boscawen-riverland-put-in",
-          "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
           "latitude": 43.363534,
           "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220642,12 +220558,68 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Boscawen Merrimack River Boat Ramp (water-entry edge)",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
           "latitude": 43.363534,
           "longitude": -71.646713,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 213.42533356672567,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-boscawen-sewalls-falls",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "accessPoint",
+          "sourceId": "merrimack-river-boscawen-sewalls-falls-put-in",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
+          "latitude": 43.363534,
+          "longitude": -71.646713,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-boscawen-sewalls-falls",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
+          "latitude": 43.363534,
+          "longitude": -71.646713,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-franklin-boscawen",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "accessPoint",
+          "sourceId": "merrimack-river-franklin-boscawen-take-out",
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
+          "latitude": 43.363534,
+          "longitude": -71.646713,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-franklin-boscawen",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Boscawen Merrimack County boat ramp off Route 3",
+          "latitude": 43.363534,
+          "longitude": -71.646713,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -220826,11 +220798,11 @@
       ]
     },
     {
-      "id": "new-hampshire--canterbury-intervale-road-canoe-access-water-entry-edge",
+      "id": "new-hampshire--canterbury-intervale-road-canoe-access",
       "state": "New Hampshire",
-      "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+      "name": "Canterbury Intervale Road Canoe Access",
       "aliases": [
-        "Canterbury Intervale Road Canoe Access (water-entry edge)"
+        "Canterbury Intervale Road Canoe Access"
       ],
       "sourceIds": [
         "merrimack-river-boscawen-intervale-take-out",
@@ -220844,26 +220816,51 @@
         "longitude": -71.63141900000001
       },
       "accessCoordinate": {
-        "latitude": 43.353120999999994,
-        "longitude": -71.63141900000001
+        "latitude": 43.353121,
+        "longitude": -71.631419
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
+      "accessCoordinateSource": "nh_merrimack_public_access",
+      "authoritativeAccess": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-intervale",
+        "name": "Canterbury Intervale Road Canoe Access",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.353121,
+        "longitude": -71.631419,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Merrimack River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 4.574965714898677e-9
+      },
+      "authoritativeFacilityAnchor": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-intervale",
+        "name": "Canterbury Intervale Road Canoe Access",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.353121,
+        "longitude": -71.631419,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Merrimack River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 4.574965714898677e-9
+      },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.353120999999994,
-        "longitude": -71.63141900000001
-      },
-      "waterEntryConsensusRouteCount": 5,
+      "authoritativeAccessMismatchFeet": 0,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 10,
       "routeCount": 5,
@@ -220892,12 +220889,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-boscawen-intervale-take-out",
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220906,12 +220903,12 @@
           "state": "New Hampshire",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220920,12 +220917,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-intervale-bow-put-in",
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220934,12 +220931,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220948,12 +220945,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-intervale-lambert-park-put-in",
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220962,12 +220959,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220976,12 +220973,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-intervale-riverland-put-in",
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -220990,12 +220987,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -221004,12 +221001,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-intervale-sewalls-falls-put-in",
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -221018,125 +221015,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Canterbury Intervale Road Canoe Access (water-entry edge)",
+          "name": "Canterbury Intervale Road Canoe Access",
           "latitude": 43.353121,
           "longitude": -71.631419,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 270.8080754729223,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        }
-      ]
-    },
-    {
-      "id": "new-hampshire--canterbury-riverland-conservation-area-access-water-entry-edge",
-      "state": "New Hampshire",
-      "name": "Canterbury Riverland Conservation Area access (water-entry edge)",
-      "aliases": [
-        "Canterbury Riverland Conservation Area access (water-entry edge)"
-      ],
-      "sourceIds": [
-        "merrimack-river-boscawen-riverland-take-out",
-        "merrimack-river-intervale-riverland-take-out"
-      ],
-      "storedAccessCoordinate": {
-        "latitude": 43.293561,
-        "longitude": -71.589271
-      },
-      "accessCoordinate": {
-        "latitude": 43.293561,
-        "longitude": -71.589271
-      },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
-      "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.293561,
-        "longitude": -71.589271
-      },
-      "waterEntryConsensusRouteCount": 2,
-      "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
-      "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 4,
-      "routeCount": 2,
-      "coordinateVariants": [
-        {
-          "key": "43.29356,-71.58927",
-          "coordinate": {
-            "latitude": 43.293561,
-            "longitude": -71.589271
-          },
-          "occurrenceCount": 4,
-          "routeCount": 2,
-          "routes": [
-            "merrimack-river-boscawen-riverland",
-            "merrimack-river-intervale-riverland"
-          ]
-        }
-      ],
-      "occurrences": [
-        {
-          "routeId": "merrimack-river-boscawen-riverland",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "accessPoint",
-          "sourceId": "merrimack-river-boscawen-riverland-take-out",
-          "name": "Canterbury Riverland Conservation Area access (water-entry edge)",
-          "latitude": 43.293561,
-          "longitude": -71.589271,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 348.0892935241781,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "merrimack-river-boscawen-riverland",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "takeOut",
-          "sourceId": null,
-          "name": "Canterbury Riverland Conservation Area access (water-entry edge)",
-          "latitude": 43.293561,
-          "longitude": -71.589271,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 348.0892935241781,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "merrimack-river-intervale-riverland",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "accessPoint",
-          "sourceId": "merrimack-river-intervale-riverland-take-out",
-          "name": "Canterbury Riverland Conservation Area access (water-entry edge)",
-          "latitude": 43.293561,
-          "longitude": -71.589271,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 348.0892935241781,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "merrimack-river-intervale-riverland",
-          "routeName": "Merrimack River",
-          "state": "New Hampshire",
-          "endpoint": "takeOut",
-          "sourceId": null,
-          "name": "Canterbury Riverland Conservation Area access (water-entry edge)",
-          "latitude": 43.293561,
-          "longitude": -71.589271,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 348.0892935241781,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -222929,11 +222813,11 @@
       ]
     },
     {
-      "id": "new-hampshire--franklin-high-school-merrimack-access-water-entry-edge",
+      "id": "new-hampshire--franklin-high-lower-field-ramp-on-the-winnipesaukee",
       "state": "New Hampshire",
-      "name": "Franklin High School Merrimack access (water-entry edge)",
+      "name": "Franklin High Lower Field ramp on the Winnipesaukee",
       "aliases": [
-        "Franklin High School Merrimack access (water-entry edge)"
+        "Franklin High Lower Field ramp on the Winnipesaukee"
       ],
       "sourceIds": [
         "merrimack-river-franklin-boscawen-put-in",
@@ -222941,39 +222825,76 @@
         "merrimack-river-franklin-sewalls-falls-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 43.43973,
-        "longitude": -71.65114
+        "latitude": 43.43998299999999,
+        "longitude": -71.651749
       },
       "accessCoordinate": {
-        "latitude": 43.43973,
-        "longitude": -71.65114
+        "latitude": 43.439983,
+        "longitude": -71.651749
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
+      "accessCoordinateSource": "nh_merrimack_public_access",
+      "authoritativeAccess": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-franklin",
+        "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.439983,
+        "longitude": -71.651749,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Winnipesaukee River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "terminalAlternateWaterbody": {
+          "routeWaterbody": "Merrimack River",
+          "relationship": "tributary-before-confluence",
+          "sourceUrl": "https://www.bostonkayaker.com/cgi-bin/bkonekpage.cgi?pagekey=merrimackfranklin",
+          "sourceLabel": "Franklin High School launch on the Winnipesaukee to Boscawen"
+        },
+        "distanceFromStoredFeet": 2.5921794032483377e-9
+      },
+      "authoritativeFacilityAnchor": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-franklin",
+        "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.439983,
+        "longitude": -71.651749,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Winnipesaukee River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "terminalAlternateWaterbody": {
+          "routeWaterbody": "Merrimack River",
+          "relationship": "tributary-before-confluence",
+          "sourceUrl": "https://www.bostonkayaker.com/cgi-bin/bkonekpage.cgi?pagekey=merrimackfranklin",
+          "sourceLabel": "Franklin High School launch on the Winnipesaukee to Boscawen"
+        },
+        "distanceFromStoredFeet": 2.5921794032483377e-9
+      },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.43973,
-        "longitude": -71.65114
-      },
-      "waterEntryConsensusRouteCount": 3,
+      "authoritativeAccessMismatchFeet": 0,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 6,
       "routeCount": 3,
       "coordinateVariants": [
         {
-          "key": "43.43973,-71.65114",
+          "key": "43.43998,-71.65175",
           "coordinate": {
-            "latitude": 43.43973,
-            "longitude": -71.65114
+            "latitude": 43.43998299999999,
+            "longitude": -71.651749
           },
           "occurrenceCount": 6,
           "routeCount": 3,
@@ -222991,12 +222912,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-franklin-boscawen-put-in",
-          "name": "Franklin High School Merrimack access (water-entry edge)",
-          "latitude": 43.43973,
-          "longitude": -71.65114,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 0.4837720016667577,
-          "endpointOnWaterbody": true,
+          "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+          "latitude": 43.439983,
+          "longitude": -71.651749,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -223005,12 +222926,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Franklin High School Merrimack access (water-entry edge)",
-          "latitude": 43.43973,
-          "longitude": -71.65114,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 0.4837720016667577,
-          "endpointOnWaterbody": true,
+          "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+          "latitude": 43.439983,
+          "longitude": -71.651749,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -223019,12 +222940,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-franklin-everett-arena-put-in",
-          "name": "Franklin High School Merrimack access (water-entry edge)",
-          "latitude": 43.43973,
-          "longitude": -71.65114,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 0.4837720016667577,
-          "endpointOnWaterbody": true,
+          "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+          "latitude": 43.439983,
+          "longitude": -71.651749,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -223033,12 +222954,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Franklin High School Merrimack access (water-entry edge)",
-          "latitude": 43.43973,
-          "longitude": -71.65114,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 0.4837720016667577,
-          "endpointOnWaterbody": true,
+          "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+          "latitude": 43.439983,
+          "longitude": -71.651749,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -223047,12 +222968,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-franklin-sewalls-falls-put-in",
-          "name": "Franklin High School Merrimack access (water-entry edge)",
-          "latitude": 43.43973,
-          "longitude": -71.65114,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 0.4837720016667577,
-          "endpointOnWaterbody": true,
+          "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+          "latitude": 43.439983,
+          "longitude": -71.651749,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -223061,12 +222982,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Franklin High School Merrimack access (water-entry edge)",
-          "latitude": 43.43973,
-          "longitude": -71.65114,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 0.4837720016667577,
-          "endpointOnWaterbody": true,
+          "name": "Franklin High Lower Field ramp on the Winnipesaukee",
+          "latitude": 43.439983,
+          "longitude": -71.651749,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -223930,11 +223851,149 @@
       ]
     },
     {
-      "id": "new-hampshire--sewalls-falls-public-boat-ramp-water-entry-edge",
+      "id": "new-hampshire--riverland-conservation-area-seasonal-shore-access",
       "state": "New Hampshire",
-      "name": "Sewalls Falls public boat ramp (water-entry edge)",
+      "name": "Riverland Conservation Area seasonal shore access",
       "aliases": [
-        "Sewalls Falls public boat ramp (water-entry edge)"
+        "Riverland Conservation Area seasonal shore access"
+      ],
+      "sourceIds": [
+        "merrimack-river-boscawen-riverland-take-out",
+        "merrimack-river-intervale-riverland-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 43.293561,
+        "longitude": -71.589271
+      },
+      "accessCoordinate": {
+        "latitude": 43.293561,
+        "longitude": -71.589271
+      },
+      "accessCoordinateSource": "nh_merrimack_public_access",
+      "authoritativeAccess": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-riverland",
+        "name": "Riverland Conservation Area seasonal shore access",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.293561,
+        "longitude": -71.589271,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Merrimack River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-riverland",
+        "name": "Riverland Conservation Area seasonal shore access",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.293561,
+        "longitude": -71.589271,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Merrimack River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": 0,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "43.29356,-71.58927",
+          "coordinate": {
+            "latitude": 43.293561,
+            "longitude": -71.589271
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "merrimack-river-boscawen-riverland",
+            "merrimack-river-intervale-riverland"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "merrimack-river-boscawen-riverland",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "accessPoint",
+          "sourceId": "merrimack-river-boscawen-riverland-take-out",
+          "name": "Riverland Conservation Area seasonal shore access",
+          "latitude": 43.293561,
+          "longitude": -71.589271,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-boscawen-riverland",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Riverland Conservation Area seasonal shore access",
+          "latitude": 43.293561,
+          "longitude": -71.589271,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-intervale-riverland",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "accessPoint",
+          "sourceId": "merrimack-river-intervale-riverland-take-out",
+          "name": "Riverland Conservation Area seasonal shore access",
+          "latitude": 43.293561,
+          "longitude": -71.589271,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "merrimack-river-intervale-riverland",
+          "routeName": "Merrimack River",
+          "state": "New Hampshire",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Riverland Conservation Area seasonal shore access",
+          "latitude": 43.293561,
+          "longitude": -71.589271,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "new-hampshire--sewalls-i-ramp-at-sewalls-falls-road-bridge-above-the-breached-dam",
+      "state": "New Hampshire",
+      "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+      "aliases": [
+        "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam"
       ],
       "sourceIds": [
         "merrimack-river-boscawen-sewalls-falls-take-out",
@@ -223946,39 +224005,64 @@
         "merrimack-river-sewalls-lambert-park-put-in"
       ],
       "storedAccessCoordinate": {
-        "latitude": 43.22954,
-        "longitude": -71.53805
+        "latitude": 43.27035899999999,
+        "longitude": -71.564533
       },
       "accessCoordinate": {
-        "latitude": 43.22954,
-        "longitude": -71.53805
+        "latitude": 43.270359,
+        "longitude": -71.564533
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
+      "accessCoordinateSource": "nh_merrimack_public_access",
+      "authoritativeAccess": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-sewalls",
+        "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.270359,
+        "longitude": -71.564533,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Merrimack River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 2.5921794032483377e-9
+      },
+      "authoritativeFacilityAnchor": {
+        "provider": "nh_merrimack_public_access",
+        "featureId": "nh-merrimack-sewalls",
+        "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+        "officialName": "New Hampshire Fish and Game public access directory (2015 archive)",
+        "aliases": [],
+        "latitude": 43.270359,
+        "longitude": -71.564533,
+        "sourceUrl": "https://www.merrimackvalleypaddlers.com/access/public-access-2015.html",
+        "waterbody": "Merrimack River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 2.5921794032483377e-9
+      },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.22954,
-        "longitude": -71.53805
-      },
-      "waterEntryConsensusRouteCount": 7,
+      "authoritativeAccessMismatchFeet": 0,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 14,
       "routeCount": 7,
       "coordinateVariants": [
         {
-          "key": "43.22954,-71.53805",
+          "key": "43.27036,-71.56453",
           "coordinate": {
-            "latitude": 43.22954,
-            "longitude": -71.53805
+            "latitude": 43.27035899999999,
+            "longitude": -71.564533
           },
           "occurrenceCount": 14,
           "routeCount": 7,
@@ -224000,12 +224084,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-boscawen-sewalls-falls-take-out",
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362300177,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224014,12 +224098,12 @@
           "state": "New Hampshire",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362300177,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224028,12 +224112,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-franklin-sewalls-falls-take-out",
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362077638,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224042,12 +224126,12 @@
           "state": "New Hampshire",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362077638,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224056,12 +224140,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-intervale-sewalls-falls-take-out",
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362300177,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224070,12 +224154,12 @@
           "state": "New Hampshire",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362300177,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224084,12 +224168,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-sewalls-bow-put-in",
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362300177,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224098,12 +224182,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362300177,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224112,12 +224196,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-sewalls-falls-everett-arena-put-in",
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362300177,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224126,12 +224210,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85633362300177,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224140,12 +224224,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-sewalls-falls-ferry-street-put-in",
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85590382702162,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224154,12 +224238,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85590382702162,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224168,12 +224252,12 @@
           "state": "New Hampshire",
           "endpoint": "accessPoint",
           "sourceId": "merrimack-river-sewalls-lambert-park-put-in",
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85590382702162,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -224182,12 +224266,12 @@
           "state": "New Hampshire",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Sewalls Falls public boat ramp (water-entry edge)",
-          "latitude": 43.22954,
-          "longitude": -71.53805,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 178.85590382702162,
-          "endpointOnWaterbody": true,
+          "name": "Sewalls I ramp at Sewalls Falls Road bridge, above the breached dam",
+          "latitude": 43.270359,
+          "longitude": -71.564533,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

@@ -132,6 +132,13 @@ const sanMiguelPairs = new Map([
 
 // These reaches use the standard route-specific put-in and take-out IDs.
 const reviewedChannelPairs = new Set([
+  'merrimack-river-franklin-boscawen',
+  'merrimack-river-boscawen-intervale',
+  'merrimack-river-intervale-riverland',
+  'merrimack-river-boscawen-riverland',
+  'merrimack-river-intervale-sewalls-falls',
+  'merrimack-river-boscawen-sewalls-falls',
+  'merrimack-river-franklin-sewalls-falls',
   'deerfield-river-zoar-picnic-shunpike',
   'deerfield-river-shunpike-east-charlemont',
   'deerfield-river-zoar-picnic-east-charlemont',
