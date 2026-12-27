@@ -9,6 +9,13 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['tallapoosa-river-bibbys-germanys-ferry', true],
+  ['tallapoosa-river-germanys-horseshoe-bend', true],
+  ['tallapoosa-river-horseshoe-bend-jay-bird', true],
+  ['tallapoosa-river-peters-island-jay-bird', true],
+  ['tallapoosa-river-bibbys-horseshoe-bend', true],
+  ['tallapoosa-river-germanys-jay-bird', true],
+  ['tallapoosa-river-bibbys-jay-bird', true],
   ['merrimack-river-franklin-boscawen', true],
   ['merrimack-river-boscawen-intervale', true],
   ['merrimack-river-intervale-riverland', true],
@@ -574,4 +581,34 @@ it('rejects the withdrawn Ridgway GPX, including saved landing selections', asyn
     await handleRiverTripPack(new URL('https://example.test/trip.gpx' + query), response, 'fixture', true, slug, 'gpx');
     expect(status).toBe(404);
   }
+});
+
+it.each([
+  ['tallapoosa-river-bibbys-germanys-ferry', 8.3],
+  ['tallapoosa-river-germanys-horseshoe-bend', 9.5],
+  ['tallapoosa-river-horseshoe-bend-jay-bird', 5.8],
+  ['tallapoosa-river-peters-island-jay-bird', 4.7],
+  ['tallapoosa-river-bibbys-horseshoe-bend', 17.8],
+  ['tallapoosa-river-germanys-jay-bird', 15.3],
+  ['tallapoosa-river-bibbys-jay-bird', 23.6],
+] as const)('tracks the reviewed Tallapoosa channel and rejects the old line for %s', async (slug, miles) => {
+  const [start, end] = routeAccessPoints(getRiverBySlug(slug)!);
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const line = gpxSegment(prepareGpxTrace(slug, feature), start, end)!.coordinates;
+  expect(end.mileFromStart).toBe(miles);
+  expect(line.length).toBeGreaterThan(250);
+  let meters = 0;
+  for (let i = 1; i < line.length; i++) {
+    const step = Math.hypot((line[i][0] - line[i - 1][0]) * 93_450, (line[i][1] - line[i - 1][1]) * 110_900);
+    expect(step).toBeLessThan(270);
+    meters += step;
+  }
+  expect(Math.abs(meters / 1609.344 - miles)).toBeLessThan(0.1);
+  // All but the upper section and the separate Peters Island launch pass the AL 49 ramp.
+  if (!slug.endsWith('germanys-ferry') && !slug.includes('peters-island')) {
+    expect(line.some(([x, y]) => Math.abs(x + 85.74103) < 0.00025 && Math.abs(y - 32.97617) < 0.00025)).toBe(true);
+  }
+  expect(acceptsRouteGeometry(slug, { properties: {} })).toBe(false);
+  expect(tripGpxPath(slug, start.id, end.id)).not.toBe('/api/rivers/' + slug + '/trip.gpx?' +
+    new URLSearchParams({ putin: start.id, takeout: end.id }));
 });

@@ -13,6 +13,19 @@ describe('Alabama Tallapoosa starter routes', () => {
     expect(alabamaTallapoosaRoutes.every(route => route.putIn && route.takeOut && route.putIn.latitude !== route.takeOut.latitude)).toBe(true);
   });
 
+  it('distinguishes the two sides of the river and keeps the island launch downstream of AL 49', () => {
+    const [upper, middle, lower, island] = alabamaTallapoosaRoutes;
+    expect(upper.putIn).toMatchObject({ latitude: 33.0235718, longitude: -85.575821 });
+    expect(upper.takeOut).toEqual(middle.putIn);
+    expect(middle.putIn).toMatchObject({ latitude: 32.9656128, longitude: -85.647892 });
+    expect(middle.takeOut).toEqual(lower.putIn);
+    expect(lower.putIn).toMatchObject({ latitude: 32.9761721, longitude: -85.7410287 });
+    expect(island.putIn).toMatchObject({ latitude: 32.9886738, longitude: -85.757785 });
+    expect(island.accessPoints?.[0].note).toContain('four-wheel drive');
+    expect(island.takeOut).toEqual(lower.takeOut);
+    expect(lower.takeOut).toMatchObject({ latitude: 32.95654, longitude: -85.8102889 });
+  });
+
   it('is registered and carries the required safety evidence', () => {
     for (const route of alabamaTallapoosaRoutes) {
       expect(routeInventory.some(candidate => candidate.id === route.id)).toBe(true);
