@@ -270,17 +270,18 @@ const gibsonNotice = 'Gibson Park access is uncertain. The county posts a closur
 function checkGibsonAccess(route: River): River {
   const isGibson = (point: River['putIn']) => point?.name === 'Gibson County Park river landing';
   if (!isGibson(route.putIn) && !isGibson(route.takeOut)) return route;
-  const county = 'https://hamiltoncountyfl.com/parks-recreation/';
+  const county = { label: 'Hamilton County park notices', provider: 'local' as const, url: 'https://hamiltoncountyfl.com/parks-recreation/' };
   return {
     ...route,
+    embedAccessNotice: { message: gibsonNotice, source: county },
     statusText: gibsonNotice + ' ' + route.statusText,
     accessPoints: route.accessPoints?.map(point => isGibson(point) ? { ...point, note: gibsonNotice } : point),
     logistics: { ...route.logistics!, accessCaveats: [gibsonNotice, ...route.logistics!.accessCaveats!] },
     sourceLinks: [...route.sourceLinks,
-      { label: 'Hamilton County park notices', provider: 'local', url: county },
+      county,
       { label: 'FWC Hutch Gibson Park ramp inventory', provider: 'local', url: 'https://gis.myfwc.com/mapping/rest/services/Open_Data/FWC_Florida_Boat_Ramp_Inventory/MapServer/4/query?where=RampID%3D%27HM10001DU%27&outFields=*&returnGeometry=false&f=pjson' },
     ],
-    evidenceNotes: [{ label: 'Gibson Park', value: 'Verify before using this landing', note: gibsonNotice, sourceUrl: county }, ...route.evidenceNotes!],
+    evidenceNotes: [{ label: 'Gibson Park', value: 'Verify before using this landing', note: gibsonNotice, sourceUrl: county.url }, ...route.evidenceNotes!],
   };
 }
 

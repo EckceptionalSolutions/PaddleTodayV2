@@ -30,6 +30,24 @@ function payload(now = Date.now()) {
     } } };
 }
 
+test('Gibson Park access warning survives an outage in both card modes at either endpoint', async ({ page }) => {
+  await page.route('**/api/rivers/**', route => route.fulfill({ status: 503, json: {} }));
+  const warning = page.getByRole('complementary', { name: 'Landing access' });
+  for (const river of ['suwannee-river-gibson-suwannee-state-park', 'suwannee-river-spirit-gibson']) {
+    await page.goto(`/embed/routes/${river}/?layout=compact&partner=river-shop&preview=1&score=0`);
+    await expect(page.locator('.embed-score')).toBeHidden();
+    await expect(warning).toBeVisible();
+    await expect(warning).toContainText('Skip this route if unconfirmed');
+    await expect(warning.getByRole('link', { name: 'Hamilton County park notices' }))
+      .toHaveAttribute('href', 'https://hamiltoncountyfl.com/parks-recreation/');
+    await page.locator('[data-include-score="1"]').click();
+    await expect(page.locator('[data-score-label]')).toHaveText('Score unavailable');
+    await expect(warning).toBeVisible();
+  }
+  await page.goto('/embed/routes/suwannee-river-wayside-woods-ferry/');
+  await expect(warning).toHaveCount(0);
+});
+
 test('missing sky description keeps readings visible without a rain-timing label or cloud icon', async ({ page }) => {
   const { result } = payload();
   await page.route(`**/api/rivers/${slug}.json`, route => route.fulfill({ json: {
