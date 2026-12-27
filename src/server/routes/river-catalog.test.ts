@@ -126,3 +126,34 @@ it.each(['rio-grande-ute-mountain', 'colorado-river-hoover-dam-cottonwood-cove']
       vi.restoreAllMocks();
     }
   });
+
+it.each([
+  ['reported', 'live', 0],
+  ['recent-freeze', 'live', 1],
+  [undefined, 'live', 1],
+  ['reported', 'unavailable', 1],
+] as const)('handles a missing Big Sioux discharge with ice context %s and weather %s', async (iceContext, weather, retries) => {
+  const river = listScoredRivers().find(r => r.slug === 'big-sioux-river-carrs-landing-big-sioux-county-park')!;
+  const result = serializeDetailResult(scoreRiverCondition({ river, gauge: null, weather: null }));
+  result.liveData.weather.state = weather;
+  result.winter = { code: 'possible-ice', cap: 74, exclude: true, reason: 'Check the channel.', iceContext };
+  try {
+    vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockResolvedValue({
+      result, generatedAt: result.generatedAt, snapshotStatus: 'fresh', snapshotAgeSeconds: 30,
+    });
+    const live = vi.spyOn(rivers, 'getRiverScore').mockResolvedValue(scoreRiverCondition({ river, gauge: null, weather: null }));
+    const response = { writeHead: vi.fn(), end: vi.fn() };
+    await handleRiverDetail(response as unknown as ServerResponse, 'ice-gap', true, river.slug);
+    expect(live).toHaveBeenCalledTimes(retries);
+    expect(JSON.parse(response.end.mock.calls[0][0].toString())).toMatchObject({
+      generatedAt: result.generatedAt, snapshotStatus: 'fresh', snapshotAgeSeconds: 30,
+      result: {
+        rating: 'No-go', readiness: { status: 'withheld' },
+        liveData: { gauge: { state: 'unavailable' }, weather: { state: weather } },
+        winter: { code: 'possible-ice', exclude: true },
+      },
+    });
+  } finally {
+    vi.restoreAllMocks();
+  }
+});

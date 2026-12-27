@@ -210,12 +210,16 @@ export async function handleRiverDetail(
     });
   }
 
-  // Retrying an ice-flagged Lobatos reading or Hoover's stage-only feed on
-  // every page load stalls the response. The worker rechecks discharge each run.
+  // The worker rechecks discharge each run. For ice-related gaps, wait for
+  // that refresh only with a gauge report and live weather. A forecast or
+  // recent freeze alone should not suppress the live retry.
   const source = publicRiver.gaugeSource;
+  const reportedIce = source.kind === 'direct' && snapshot?.result.winter?.iceContext === 'reported' &&
+    snapshot.result.liveData.weather.state === 'live';
   const waitForGaugeRefresh = snapshot?.result.liveData.gauge.state === 'unavailable' &&
     (source.provider === 'co_dwr' ||
-      (source.provider === 'usgs' && source.siteId === '09421500' && source.metric === 'discharge_cfs'));
+      (source.provider === 'usgs' && source.metric === 'discharge_cfs' &&
+        (source.siteId === '09421500' || reportedIce)));
   if (snapshot && (snapshotOnly || snapshot.snapshotStatus === 'stale' || waitForGaugeRefresh ||
       snapshot.result.liveData.overall !== 'offline')) {
     return sendJson(response, 200, {
