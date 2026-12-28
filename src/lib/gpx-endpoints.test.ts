@@ -700,6 +700,47 @@ it.each([
   }
 });
 
+it('keeps all ten Upper Hudson segments on the reviewed river line above Rockwell Falls', async () => {
+  const slug = 'hudson-river-thurman-station-hadley';
+  const route = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(route);
+  const feature = await loadBuildRouteGeometry(slug);
+  const trace = prepareGpxTrace(slug, feature);
+  const old = previousGpxPairs(slug);
+  expect(old).toHaveLength(10);
+  expect(availableGpxSegments(route, feature)).toHaveLength(10);
+  expect(points.map(p => p.mileFromStart)).toEqual([0, 5.9, 7.5, 11.7, 14.1]);
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  for (const [i, a] of points.entries()) {
+    for (const b of points.slice(i + 1)) {
+      expect(old).toContainEqual({ putin: a.id, takeout: b.id });
+      expect(tripGpxPath(slug, a.id, b.id)).toContain('-reviewed-');
+      const line = gpxSegment(trace, a, b)!.coordinates;
+      expect(Math.abs(trackMiles(line) - (b.mileFromStart - a.mileFromStart))).toBeLessThan(0.09);
+      expect(line.every(([, y]) => y >= 43.320921)).toBe(true);
+      if (i === 0) {
+        expect(line[0]).toEqual([-73.8191526, 43.4800718]);
+        expect(line).toContainEqual([-73.8491653, 43.4563334]);
+      }
+      if (b === points.at(-1)) expect(line.at(-1)).toEqual([-73.846278, 43.320921]);
+    }
+  }
+});
+
+it('rejects the reversed downstream trip from Hadley, including saved selections', async () => {
+  const slug = 'hudson-river-hadley-lake-luzerne';
+  expect(getRiverBySlug(slug)).toBeFalsy();
+  expect(acceptsRouteGeometry(slug, {})).toBe(false);
+  expect(await loadBuildRouteGeometry(slug)).toBeNull();
+  const pair = new URLSearchParams({ putin: slug + '-put-in', takeout: slug + '-take-out' });
+  for (const query of ['', '?' + pair]) {
+    let status = 0;
+    const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL('https://example.test/trip.gpx' + query), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(404);
+  }
+});
+
 function trackMiles(line: readonly (readonly number[])[]) {
   let meters = 0;
   for (let i = 1; i < line.length; ++i) {

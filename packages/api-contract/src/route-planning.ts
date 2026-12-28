@@ -127,7 +127,10 @@ export function isChannelRevision(slug: string) {
 
 // Reviewed routes with access IDs that do not follow the slug-based convention.
 const oldJanesReturn = 'Janes Island State Park marina soft launch (return):38.00993:-75.84822';
+const hudson = 'hudson-river-thurman-station-hadley';
+const hudsonStops = ['thurman', 'buttermilk', 'darlings-ford', 'pikes-beach', 'hadley'].map(stop => hudson + '-' + stop);
 const reviewedAccessPairs = new Map([
+  [hudson, { putin: hudsonStops[0], takeout: hudsonStops[4] }],
   ...['short', 'yellow', 'blue', 'black', 'red', 'green', 'brown'].map(color => {
     const slug = 'janes-island-' + color + '-trail-loop';
     return [slug, { putin: slug + '-marina-put-in', takeout: oldJanesReturn }] as const;
@@ -210,6 +213,9 @@ export function previousGpxPair(slug: string) {
 export function previousGpxPairs(slug: string) {
   const pair = previousGpxPair(slug);
   if (!pair) return [];
+  if (slug === hudson) {
+    return hudsonStops.flatMap((putin, i) => hudsonStops.slice(i + 1).map(takeout => ({ putin, takeout })));
+  }
   if (slug === 'wapsipinicon-river-independence-quasqueton') {
     const iron = 'iron-bridge-access';
     return [pair, { putin: pair.putin, takeout: iron }, { putin: iron, takeout: pair.takeout }];

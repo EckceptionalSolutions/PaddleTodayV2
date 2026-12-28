@@ -5,6 +5,7 @@ import { deerfieldGeometryHolds } from '../data/routes/deerfield-geometry-holds.
 import { truckeeGeometryHolds } from '../data/routes/truckee-geometry-holds.js';
 import { crystalRiverGeometryHold } from '../data/routes/crystal-river-geometry-hold.js';
 import { sanJuanGeometryHolds } from '../data/routes/san-juan-geometry-holds.js';
+import { hadley, hadleyNotice } from '../data/routes/hadley-hold.js';
 import { ridgway, ridgwayNotice } from '../data/routes/ridgway-hold.js';
 import { middleville, middlevilleNotice } from '../data/routes/middleville-hold.js';
 import { pascagoulaBridgeHolds } from '../data/routes/pascagoula-holds.js';
@@ -28,6 +29,7 @@ export const routeGeometryReviewHolds = new Map([
   ['mississippi-river-lum-park-kiwanis', 'Do not follow the old GPX or route line. It misses the mandatory river-right portage around Potlatch Dam. Discard saved copies. Confirm the signed landing, carry and relaunch before leaving Lum Park.'],
   ['west-fork-trinity-river-panther-island-handley-ederville', 'Do not follow the old route line or GPX. It omits mandatory dam portages between Panther Island and Handley. Check the Trinity Coalition map before launch.'],
   ...Object.entries(pascagoulaBridgeHolds),
+  [hadley, hadleyNotice],
   [ridgway, ridgwayNotice],
   [middleville, middlevilleNotice],
   ...Object.entries(schroonHolds),
@@ -67,6 +69,7 @@ const replacedRouteLines = new Set([
   'janes-island-red-trail-loop',
   'janes-island-green-trail-loop',
   'janes-island-brown-trail-loop',
+  'hudson-river-thurman-station-hadley',
   'tilghman-bay-hundred-bayshore-lowes-wharf',
   'wapsipinicon-river-independence-quasqueton',
   'tilghman-bay-hundred-lowes-cabin-cove-loop',
