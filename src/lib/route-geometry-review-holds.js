@@ -58,6 +58,13 @@ export function isRouteGeometryHeld(routeId) {
 const replacedRouteLines = new Set([
   'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
   'selway-falls-wild-goose-clearwater',
+  'tilghman-bay-hundred-bayshore-lowes-wharf',
+  'wapsipinicon-river-independence-quasqueton',
+  'tilghman-bay-hundred-lowes-cabin-cove-loop',
+  'tilghman-bay-hundred-claiborne-tilghman-creek',
+  'tilghman-bay-hundred-claiborne-wades-point-loop',
+  'tilghman-bay-hundred-black-walnut-cove-loop',
+  'tilghman-bay-hundred-balls-creek-loop',
   'tallapoosa-river-bibbys-germanys-ferry',
   'tallapoosa-river-germanys-horseshoe-bend',
   'tallapoosa-river-horseshoe-bend-jay-bird',

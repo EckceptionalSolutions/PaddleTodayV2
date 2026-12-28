@@ -4466,13 +4466,13 @@ export const iowaRoutes: River[] = [
     "id": "wapsipinicon-river-independence-quasqueton",
     "slug": "wapsipinicon-river-independence-quasqueton",
     "name": "Wapsipinicon River",
-    "reach": "Knott's Landing / Three Elms to Quasqueton Campground",
+    "reach": "Knott's Landing to Veterans Memorial Park, Quasqueton",
     "state": "Iowa",
     "region": "Eastern Iowa",
-    "summary": "Popular Buchanan County Wapsi day from the Independence launches to Quasqueton, with Iron Bridge as a clean split point, sandbar stops, bluff scenery, and a direct Independence gauge.",
+    "summary": "Follow the Wapsi from Knott's Landing to the campground on river right above the Quasqueton rapids. Split the trip at Iron Bridge Access.",
     "statusText": "Use the Wapsipinicon River at Independence gauge. Treat about 150 to 2,000 cfs as the guarded published runnable range; below that expect bony shallows, and above it the Wapsi becomes pushy and hazard-prone.",
-    "latitude": 42.4576,
-    "longitude": -91.8948,
+    "latitude": 42.45869,
+    "longitude": -91.89136,
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
@@ -4482,7 +4482,7 @@ export const iowaRoutes: River[] = [
         "private_banks"
       ],
       "safetyNotes": [
-        "This route starts below the Independence dam complex; do not launch upstream unless you have a separate portage plan.",
+        "Replace older GPX files. Take out on river right at the Veterans Memorial Park campground after the cabins, before the Quasqueton rock arch rapids. Scout the exit before launching. The former track ran through the rapids. Start below the Independence dams.",
         "The Buchanan County water-trail guide warns that the Wapsi should not be paddled when it is quickly rising or near flood stage.",
         "Watch for rocks, logs, cutbank strainers, powerboats near Independence, and private banks outside public access points and legal sandbars."
       ],
@@ -4550,6 +4550,11 @@ export const iowaRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      {
+        "label": "Iowa DNR Wapsipinicon water trail and campground take-out",
+        "url": "https://www.iowadnr.gov/media/8898/download?inline=",
+        "provider": "local"
+      },
       {
         "label": "Buchanan County Wapsipinicon River Water Trail PDF",
         "url": "https://northeastiowarcd.org/wp-content/uploads/wapsi-river-water-trail.pdf",

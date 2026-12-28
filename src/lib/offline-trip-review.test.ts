@@ -117,6 +117,13 @@ it.each([
   'jacks-fork-river-blue-spring-bay-creek',
   'san-juan-river-vereda-among-waters',
   'selway-falls-wild-goose-clearwater',
+  'tilghman-bay-hundred-bayshore-lowes-wharf',
+  'wapsipinicon-river-independence-quasqueton',
+  'tilghman-bay-hundred-lowes-cabin-cove-loop',
+  'tilghman-bay-hundred-claiborne-tilghman-creek',
+  'tilghman-bay-hundred-claiborne-wades-point-loop',
+  'tilghman-bay-hundred-black-walnut-cove-loop',
+  'tilghman-bay-hundred-balls-creek-loop',
   'tallapoosa-river-bibbys-germanys-ferry',
   'tallapoosa-river-germanys-horseshoe-bend',
   'tallapoosa-river-horseshoe-bend-jay-bird',
@@ -161,6 +168,20 @@ it.each([
   if (routeSlug === 'roaring-fork-basalt-carbondale') {
     expect(offlineReview(target, { putIn: { ...putIn, latitude: 39.367508 }, takeOut })).toBe('landing');
     expect(offlineReview(target, { putIn, takeOut: { ...takeOut, longitude: -107.224 } })).toBe('landing');
+  }
+  if (routeSlug === 'wapsipinicon-river-independence-quasqueton') {
+    const iron = points[1];
+    expect(offlineReview({ ...target, putInId: iron.id }, {
+      putIn: iron, takeOut: { ...takeOut, latitude: 42.39221 },
+    })).toBe('landing');
+    expect(offlineReview({ ...target, takeOutId: iron.id }, {
+      putIn: { ...putIn, longitude: -91.8948 }, takeOut: iron,
+    })).toBe('landing');
+  }
+  if (routeSlug.startsWith('tilghman-bay-hundred-')) {
+    expect(offlineReview(target, { putIn, takeOut,
+      facts: [{ label: 'Full route distance', text: 'Approximately 3.33 miles round trip from Bayshore Road to Lowes Wharf' }],
+    })).toBe('landing');
   }
   if (routeSlug.startsWith('old-erie-')) {
     expect(offlineReview(target, { putIn: { ...putIn, latitude: 43.04328 }, takeOut })).toBe('landing');
