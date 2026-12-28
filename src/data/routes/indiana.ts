@@ -1,5 +1,8 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
+import { burnettLanding, paragonNotice } from './white-river-hold.js';
+
+const paragonAccess = { label: 'Indiana DNR public ramps', provider: 'local' as const, url: 'https://gisdata.in.gov/server/rest/services/Hosted/Fish_Access_RO/FeatureServer/0/query?where=accessid%20IN%20%28214%2C835%29&outFields=accessid,site_name,location,boat_ramp,lat_y,long_x,notice&outSR=4326&f=pjson' };
 
 import { monthsInRange } from '../route-season';
 
@@ -93,7 +96,8 @@ export const indianaRoutes: River[] = [
       "confidenceNotes": "The direct USGS station, official DNR identification of Henderson Ford and Burnett Landing, current public-ramp coordinates, and an exact outfitter reach description support a guarded minimum-only add. The 4.7-ft floor is community trip evidence rather than an official manager rule."
     },
     "putIn": {"name": "Henderson Ford Public Access", "latitude": 39.49870436, "longitude": -86.35706695},
-    "takeOut": {"name": "Burnett Landing at Paragon", "latitude": 39.434075, "longitude": -86.44855},
+    "takeOut": burnettLanding,
+    "embedAccessNotice": { message: paragonNotice, source: paragonAccess },
     "logistics": {
       "distanceLabel": "About 23.5 miles",
       "estimatedPaddleTime": "About 10–12 hours; plan a full day and conservative portage time",
@@ -107,19 +111,19 @@ export const indianaRoutes: River[] = [
     },
     "accessPoints": [
       {"id": "white-river-henderson-ford-access", "name": "Henderson Ford Public Access", "latitude": 39.49870436, "longitude": -86.35706695, "mileFromStart": 0, "segmentKind": "creek", "note": "DNR-managed public access identified by current ramp documentation; verify current signage, parking, and carry."},
-      {"id": "white-river-burnett-landing-paragon", "name": "Burnett Landing at Paragon", "latitude": 39.434075, "longitude": -86.44855, "mileFromStart": 23.5, "segmentKind": "creek", "note": "Indiana DNR Paragon survey documents Burnett Landing and a boat ramp; verify current landing condition."}
+      { ...burnettLanding, "mileFromStart": 23.5, "segmentKind": "creek", "note": "Use the DNR ramp on Paragon Road, river right above the bridge. Discard the old take-out pin and confirm the landing from shore." }
     ],
     "evidenceNotes": [
       {"label": "Direct live gauge", "value": "USGS 03354000 White River near Centerton", "note": "USGS provides continuous discharge and gage-height data at the Centerton station.", "sourceUrl": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03354000"},
       {"label": "Minimum-only paddling reference", "value": "About 4.7 ft stage", "note": "Indiana Outfitters reports a fast Martinsville-to-Paragon trip at about 4.7 ft on the Centerton gauge; this is community trip evidence, not an official safety threshold.", "sourceUrl": "https://www.indianaoutfitters.com/data_white_w.html"},
-      {"label": "Named public endpoints", "value": "Henderson Ford Public Access to Burnett Landing at Paragon", "note": "INDOT identifies the Henderson Ford White River public access as IDNR-managed, and the DNR Paragon survey identifies Burnett Landing with GPS coordinates and a boat ramp.", "sourceUrl": "https://www.in.gov/indot/projects/i69/files/I69S6FEIS_Ch8_Section4f.pdf"},
+      {"label": "Named public endpoints", "value": "Henderson Ford Public Access to Burnett Landing at Paragon", "note": "Indiana DNR lists Henderson Bridge (214) and Burnett Landing (835) as public ramps. Confirm the take-out on Paragon Road before launch.", "sourceUrl": paragonAccess.url},
       {"label": "Route length and hazards", "value": "About 23.5 miles / 10–12 hours / one dam portage", "note": "Indiana Outfitters documents the reach length, estimated duration, dam portage, and high-water warning.", "sourceUrl": "https://www.indianaoutfitters.com/white_river_w.html"}
     ],
     "sourceLinks": [
       {"label": "USGS 03354000 current conditions", "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=03354000", "provider": "usgs"},
       {"label": "Indiana Outfitters White River guide", "url": "https://www.indianaoutfitters.com/white_river_w.html", "provider": "local"},
       {"label": "Indiana Outfitters live-flow trip report", "url": "https://www.indianaoutfitters.com/data_white_w.html", "provider": "local"},
-      {"label": "Indiana DNR Paragon access survey", "url": "https://www.in.gov/dnr/fish-and-wildlife/files/fmp/fw-2021-OSR_Angler-51_WF_White_Rv_2020_Survey-Paragon_1_site_20WR0044.pdf", "provider": "local"},
+      paragonAccess,
       {"label": "INDOT Henderson Ford public access reference", "url": "https://www.in.gov/indot/projects/i69/files/I69S6FEIS_Ch8_Section4f.pdf", "provider": "local"},
       {"label": "Indiana river rights and usage", "url": "https://secure.in.gov/dnr/state-parks/recreation/water-trails/river-rights-and-usage/", "provider": "local"}
     ]

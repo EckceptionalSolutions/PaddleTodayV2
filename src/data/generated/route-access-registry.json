@@ -73114,12 +73114,12 @@
         "white-river-burnett-landing-paragon"
       ],
       "storedAccessCoordinate": {
-        "latitude": 39.434075,
-        "longitude": -86.44855
+        "latitude": 39.37353002,
+        "longitude": -86.5582389
       },
       "accessCoordinate": {
-        "latitude": 39.434075,
-        "longitude": -86.44855
+        "latitude": 39.37353002,
+        "longitude": -86.5582389
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -73129,9 +73129,9 @@
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 1,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
       "verificationStatus": "unverified",
@@ -73140,10 +73140,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "39.43407,-86.44855",
+          "key": "39.37353,-86.55824",
           "coordinate": {
-            "latitude": 39.434075,
-            "longitude": -86.44855
+            "latitude": 39.37353002,
+            "longitude": -86.5582389
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -73160,11 +73160,11 @@
           "endpoint": "accessPoint",
           "sourceId": "white-river-burnett-landing-paragon",
           "name": "Burnett Landing at Paragon",
-          "latitude": 39.434075,
-          "longitude": -86.44855,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 129.00976686609997,
-          "endpointOnWaterbody": true,
+          "latitude": 39.37353002,
+          "longitude": -86.5582389,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -73174,11 +73174,11 @@
           "endpoint": "takeOut",
           "sourceId": "white-river-burnett-landing-paragon",
           "name": "Burnett Landing at Paragon",
-          "latitude": 39.434075,
-          "longitude": -86.44855,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 129.00976686609997,
-          "endpointOnWaterbody": true,
+          "latitude": 39.37353002,
+          "longitude": -86.5582389,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

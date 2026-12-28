@@ -77,6 +77,24 @@ it('applies the catalog holds and verified access pairs to offline copies withou
   expect(checked).toBeGreaterThan(4000);
 });
 
+it('uses the DNR Burnett ramp and retires the old White River take-out even with the same landing ID', () => {
+  const routeSlug = 'west-fork-white-river-henderson-ford-paragon';
+  const route = getRiverBySlug(routeSlug)!;
+  const [putIn, takeOut] = routeAccessPoints(route);
+  const ramp = { id: 'white-river-burnett-landing-paragon', latitude: 39.37353002, longitude: -86.5582389 };
+  expect(route.takeOut).toMatchObject(ramp);
+  expect(takeOut).toMatchObject({ ...ramp, mileFromStart: 23.5 });
+  expect(putIn).toMatchObject({ latitude: 39.49870436, longitude: -86.35706695 });
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { target, putIn, takeOut, missing: [], segment: { distanceMiles: 23.5 },
+    facts: [{ label: 'Full route distance', text: 'About 23.5 miles' }] } as unknown as OfflineTrip;
+  const old = { ...takeOut, latitude: 39.434075, longitude: -86.44855 };
+  expect(offlineOutlineNotice(routeSlug)).toContain('Burnett Landing');
+  expect(offlineOutlineNotice(routeSlug)).toBe(routeGeometryReviewHolds.get(routeSlug));
+  expect(reviewOfflineTrip({ ...packet, takeOut: old })).toMatchObject({ review: 'landing', geometry: null, segment: undefined });
+  expect(offlineReview(target, packet)).toBeUndefined();
+});
+
 it('retires the old Eureka pin and trace even though both access IDs are unchanged', () => {
   const routeSlug = 'north-raccoon-river-eureka-henderson';
   const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
