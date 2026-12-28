@@ -1,14 +1,15 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { RiverTripDetails } from '../../lib/types';
+import { burnettLanding, paragonNotice } from '../routes/white-river-hold.js';
 
 export const indianaRiverTripDetails: Record<string, RiverTripDetails> = {
   "west-fork-white-river-henderson-ford-paragon": {
     "putIn": {"id": "white-river-henderson-ford-access", "name": "Henderson Ford Public Access", "latitude": 39.49870436, "longitude": -86.35706695},
-    "takeOut": {"id": "white-river-burnett-landing-paragon", "name": "Burnett Landing at Paragon", "latitude": 39.434075, "longitude": -86.44855},
+    "takeOut": burnettLanding,
     "logistics": {
       "distanceLabel": "About 23.5 miles",
       "estimatedPaddleTime": "About 10–12 hours; plan a full day and conservative portage time",
-      "shuttle": "Stage Burnett Landing first, then drive to Henderson Ford. Verify access, parking, signage, and the current condition of the dam-portage line before launching.",
+      "shuttle": "Stage a vehicle at Burnett Landing on Paragon Road first, then drive to Henderson Ford. " + paragonNotice,
       "permits": "No route-specific permit is identified. Follow Indiana boating/PFD rules, DNR access rules, and posted site restrictions.",
       "camping": "Day trip only. No legal on-route camping was verified between Henderson Ford and Paragon.",
       "campingClassification": "nearby_basecamp",

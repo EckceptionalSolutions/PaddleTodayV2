@@ -84,6 +84,23 @@ it('keeps the distinct neighboring planning reaches in the catalog', () => {
   }
 });
 
+it('blocks the partial Paragon track on the guide and maps even if a cached file claims review', async () => {
+  const slug = 'west-fork-white-river-henderson-ford-paragon';
+  const reason = routeGeometryReviewHolds.get(slug);
+  expect(reason).toContain('Burnett Landing');
+  expect(getRiverBySlug(slug)?.embedAccessNotice?.message).toBe(reason);
+  expect(acceptsRouteGeometry(slug, { properties: { fullRouteReviewedOn: '2026-12-28' } })).toBe(false);
+  expect(await loadRouteGeometry(slug)).toBeNull();
+  const file = 'public/data/canonical-river-geometries/routes/' + slug + '.json';
+  expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+    geometry: null, properties: { geometryReviewStatus: 'withheld', geometryReviewReason: reason },
+  });
+  for (const map of ['canonical-river-geometries/states/indiana.json', 'explore-map-overview.json']) {
+    const data = JSON.parse(readFileSync('public/data/' + map, 'utf8'));
+    expect(data.features.some((feature: { properties: { routeId: string } }) => feature.properties.routeId === slug)).toBe(false);
+  }
+});
+
 it('keeps Lane City Dam out of the FM 960 track and uses the full LCRA span', async () => {
   const slug = 'colorado-river-fm960-hollywood-bottom';
   const route = getRiverBySlug(slug)!;

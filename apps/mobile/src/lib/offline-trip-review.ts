@@ -1,3 +1,4 @@
+import { burnettLanding, paragonRoute } from '../../../../src/data/routes/white-river-hold.js';
 import { bibbys, germanys, horseshoe, petersIsland, jayBird } from '../../../../src/data/tallapoosa-access';
 import { franklin, boscawen, intervale, riverland, sewall, everett } from '../../../../src/data/merrimack-access';
 import { fifeBrook, zoarPicnic, shunpike, eastCharlemont } from '../../../../src/data/deerfield-access';
@@ -55,6 +56,8 @@ const corrected = new Map<string, {
   ['gunnison-river-almont-north-bridge', { start: 'Almont access', end: 'Shady Island River Park boat ramps',
     distanceLabel: 'Approximately 8 river miles from Almont to Shady Island River Park',
     pins: [38.663285834603855, -106.84742186733735, 38.583125, -106.92014], miles: 8 }],
+  [paragonRoute, { start: 'Henderson Ford Public Access', end: burnettLanding.name,
+    pins: [39.49870436, -86.35706695, burnettLanding.latitude, burnettLanding.longitude], miles: 23.5 }],
   ['north-raccoon-river-eureka-henderson', { start: 'Eureka Bridge concrete boat-ramp access area',
     end: 'Henderson Park Access', pins: [42.01347, -94.43156, 41.98815286189902, -94.37393104079106], miles: 4.5 }],
   ['mississippi-river-lum-park-kiwanis', { start: 'Rice Lake / Lum Park Public Water Access Site',

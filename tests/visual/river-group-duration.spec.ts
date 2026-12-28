@@ -147,18 +147,22 @@ test('early geometry keeps the linked White River trip and both landings in view
   const slug = 'west-fork-white-river-henderson-ford-paragon';
   const { routes } = getRiverGroupById(riverId)!;
   const trip = routes.find(route => route.slug === slug)!;
+  expect(trip.takeOut).toMatchObject({ latitude: 39.37353002, longitude: -86.5582389 });
   await installMapLibreHarness(page, { mapReady: false });
   await page.route(`**/api/river-groups/${riverId}.json*`, route => route.fulfill({ json: {
     result: serializeRiverGroupResult({ riverId, routes: [], planningRoutes: routes }),
   } }));
-  let geometryResponses = 0;
+  const geometryResponses: string[] = [];
   await page.route('**/data/canonical-river-geometries/routes/*.json', async route => {
     await route.fulfill({ path: `public${new URL(route.request().url()).pathname}` });
-    geometryResponses++;
+    geometryResponses.push(new URL(route.request().url()).pathname.split('/').pop()!);
   });
   await page.goto(`/rivers/by-river/${riverId}/#trip-${slug}`);
   await expect(page.locator('[data-group-map] canvas')).toHaveCount(1);
-  await expect.poll(() => geometryResponses).toBe(routes.length);
+  // The Paragon track is withdrawn. Other river trips still finish before the map is ready.
+  await expect.poll(() => [...geometryResponses].sort()).toEqual(
+    routes.filter(route => route.slug !== slug).map(route => route.slug + '.json').sort()
+  );
   await page.evaluate(() => {
     (window as any).maplibregl.Map.prototype.loaded = () => true;
     (window as any).maplibregl.Map.prototype.isStyleLoaded = () => true;
