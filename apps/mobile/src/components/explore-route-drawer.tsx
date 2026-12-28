@@ -378,7 +378,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     elevation: 16,
     zIndex: 20,
   },
-  preview: { gap: 4, paddingBottom: 10, flexShrink: 0 },
+  preview: { gap: 3, paddingBottom: 8, flexShrink: 0 },
   mapSheetHandleWrap: { alignItems: 'center', paddingTop: 9, paddingBottom: 5 },
   snapLabel: { fontSize: 12, fontWeight: '800', color: colors.accent },
   mapSheetHandle: {
