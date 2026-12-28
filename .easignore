@@ -84,6 +84,7 @@ apps/mobile/*.tsbuildinfo
 !/src/data/routes
 /src/data/routes/*
 !/src/data/routes/san-juan-geometry-holds.js
+!/src/data/routes/brushy-creek-hold.js
 !/src/data/routes/white-river-hold.js
 !/src/data/routes/great-mills-hold.js
 !/src/data/routes/lane-city-dam.js

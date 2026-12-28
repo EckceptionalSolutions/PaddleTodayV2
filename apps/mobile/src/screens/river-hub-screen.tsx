@@ -54,12 +54,12 @@ import { RouteChoiceCard } from '../river-hub/route-choice-card';
 import { createStyles } from '../river-hub/styles';
 
 export default function RiverHubScreen() {
-  const params = useLocalSearchParams<{ riverId?: string | string[]; reach?: string }>();
+  const params = useLocalSearchParams<{ riverId?: string | string[]; reach?: string; compare?: string }>();
   const riverId = Array.isArray(params.riverId) ? params.riverId[0] : params.riverId ?? '';
-  return <RiverHubContent key={riverId} riverId={riverId} initialReach={params.reach} />;
+  return <RiverHubContent key={riverId} riverId={riverId} initialReach={params.reach} startComparison={params.compare === '1'} />;
 }
 
-function RiverHubContent({ riverId, initialReach }: { riverId: string; initialReach?: string }) {
+function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: string; initialReach?: string; startComparison: boolean }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
@@ -98,6 +98,19 @@ function RiverHubContent({ riverId, initialReach }: { riverId: string; initialRe
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const result = groupQuery.data?.result ?? null;
   const allRoutes = result?.routes ?? [];
+  // Only a Compare action should add the originating reach. A normal
+  // deep link still focuses its route without changing the shortlist.
+  const comparisonStarted = useRef(false);
+  useEffect(() => {
+    if (!startComparison || !initialReach || comparisonStarted.current || !result) return;
+    if (!result.routes.some(route => route.river.slug === initialReach)) return;
+    comparisonStarted.current = true;
+    setComparison(current => {
+      const valid = current.slugs.filter(slug => result.routes.some(route => route.river.slug === slug));
+      if (valid.includes(initialReach) || valid.length >= ROUTE_COMPARISON_LIMIT) return current;
+      return { riverId, slugs: [initialReach, ...valid] };
+    });
+  }, [startComparison, initialReach, result, riverId]);
   const hero = useRoutePhoto(allRoutes[0]?.river ?? { slug: riverId, riverId }, 'hero', result?.group.heroPhoto?.src);
   const comparedRoutes = comparison.riverId === riverId
     ? comparison.slugs.map(slug => allRoutes.find(route => route.river.slug === slug)).filter((route): route is RiverDetailApiResult => Boolean(route)) : [];

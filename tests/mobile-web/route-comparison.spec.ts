@@ -1,6 +1,31 @@
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
+test('route details open planning and start comparison with the current reach', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const { river } = fixture.result;
+  const other = { ...fixture.result, river: { ...river, slug: 'other-reach', reach: 'Other reach' } };
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: fixture }));
+  await page.route('**/api/river-groups/rice-creek.json', route => route.fulfill({ json: {
+    generatedAt: new Date().toISOString(), result: {
+      group: { riverId: river.riverId, name: river.name, routeCount: 2, stateSummary: 'Minnesota', regions: [] },
+      routes: [fixture.result, other],
+    },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  const sheet = page.getByRole('dialog');
+  await expect(sheet.getByLabel('Check-in date and time', { exact: true })).toBeVisible();
+  await sheet.getByRole('button', { name: 'Close prepare trip' }).click();
+  await page.getByRole('button', { name: 'Compare 2 routes on ' + river.name }).click();
+  await expect(page.getByRole('button', { name: 'Compare 1 selected routes' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Add to comparison: Other reach' }).click();
+  await page.getByRole('button', { name: 'Compare 2 selected routes' }).click();
+  await expect(sheet.getByText(river.reach, { exact: true }).first()).toBeVisible();
+  await expect(sheet.getByText('Other reach', { exact: true }).first()).toBeVisible();
+});
+
 test('a mixed snapshot only hides calls for expired routes in the comparison', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   const generatedAt = new Date().toISOString();

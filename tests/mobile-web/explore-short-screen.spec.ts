@@ -22,7 +22,7 @@ for (const routeCount of [1, 2]) {
     expect((await summary.boundingBox())!.y + (await summary.boundingBox())!.height).toBeLessThanOrEqual((await tabs.boundingBox())!.y);
     const selected = page.getByRole('button', { name: 'Center selected route' });
     await expect(selected).toBeVisible();
-    await expect(page.getByRole('button', { name: /^Open route:/ })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^Open route: Rice Creek,/ })).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: `tmp/explore-peek-${routeCount}.png` });
     await page.getByRole('button', { name: 'Expand route drawer' }).click();
     if (routeCount === 2) await expect(page.getByRole('button', { name: 'See all 2 Rice Creek routes', exact: true })).toBeInViewport({ ratio: 1 });

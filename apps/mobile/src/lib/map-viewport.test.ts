@@ -16,6 +16,18 @@ describe('Individual route score placement', () => {
     expect(mapScoreLayout(points, { ...region, longitudeDelta: 1, latitudeDelta: 1 }, 390, 844).scoreIds.has('b')).toBe(true);
   });
 
+  it('keeps unavailable routes tappable without letting them hide public scores, including zero', () => {
+    const withheld = { ...point('a'), score: null, markerLabel: '—' };
+    const skip = { ...point('b', 45.01), score: 0 };
+    const planning = { ...point('c', 46), score: null };
+    const nearby = { ...point('d', 46, -92.4), score: null };
+    const routes = [withheld, skip, planning, nearby];
+    const layout = mapScoreLayout(routes, region, 390, 844);
+    expect(layout.points).toEqual(routes);
+    expect([...layout.scoreIds]).toEqual(['b', 'c']);
+    expect([...mapScoreLayout(routes, region, 390, 844, 'a').scoreIds]).toEqual(['a', 'c']);
+  });
+
   it('keeps identities, omits offscreen routes, and makes placement independent of input ordering', () => {
     const points = [point('a'), point('b', 45.01), point('far', 55), point('invalid', NaN)];
     const layout = mapScoreLayout(points, region, 390, 844);

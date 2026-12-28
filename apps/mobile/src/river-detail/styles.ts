@@ -937,6 +937,14 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   accessBlock: {
     gap: spacing.md,
   },
+  tripActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tripAction: {
+    flexGrow: 1, flexBasis: 130, minHeight: 48, borderRadius: radius.pill, borderWidth: 1,
+    borderColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    padding: spacing.sm, gap: spacing.xs,
+  },
+  planAction: { backgroundColor: colors.accent },
+  planLabel: { color: colors.onAccent, fontSize: 14, fontWeight: '900', flexShrink: 1, textAlign: 'center' },
   prepareTripButton: {
     flexDirection: 'row',
     alignItems: 'center',
