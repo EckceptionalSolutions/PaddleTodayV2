@@ -60,6 +60,13 @@ export function isRouteGeometryHeld(routeId) {
 const replacedRouteLines = new Set([
   'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
   'selway-falls-wild-goose-clearwater',
+  'janes-island-short-trail-loop',
+  'janes-island-yellow-trail-loop',
+  'janes-island-blue-trail-loop',
+  'janes-island-black-trail-loop',
+  'janes-island-red-trail-loop',
+  'janes-island-green-trail-loop',
+  'janes-island-brown-trail-loop',
   'tilghman-bay-hundred-bayshore-lowes-wharf',
   'wapsipinicon-river-independence-quasqueton',
   'tilghman-bay-hundred-lowes-cabin-cove-loop',
