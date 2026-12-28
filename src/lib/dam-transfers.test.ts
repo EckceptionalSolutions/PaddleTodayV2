@@ -84,10 +84,23 @@ it('keeps the distinct neighboring planning reaches in the catalog', () => {
   }
 });
 
-it('blocks the partial Paragon track on the guide and maps even if a cached file claims review', async () => {
-  const slug = 'west-fork-white-river-henderson-ford-paragon';
+it('names all three Brushy Creek portages in the guide and track warning', () => {
+  const slug = 'brushy-creek-chisholm-trail-red-bud';
   const reason = routeGeometryReviewHolds.get(slug);
-  expect(reason).toContain('Burnett Landing');
+  const route = getRiverBySlug(slug)!;
+  expect(route.safetyProfile?.hazards).toContain('portage');
+  for (const obstacle of ['Summit Street / Lee Street', 'Veterans Park Dam', 'Lance Lane']) {
+    expect(reason).toContain(obstacle);
+    expect(route.safetyProfile?.safetyNotes.join(' ')).toContain(obstacle);
+  }
+});
+
+it.each([
+  ['brushy-creek-chisholm-trail-red-bud', 'texas', 'three portages'],
+  ['west-fork-white-river-henderson-ford-paragon', 'indiana', 'Burnett Landing'],
+])('blocks the old %s track on the guide and maps even if a cached file claims review', async (slug, state, warning) => {
+  const reason = routeGeometryReviewHolds.get(slug);
+  expect(reason).toContain(warning);
   expect(getRiverBySlug(slug)?.embedAccessNotice?.message).toBe(reason);
   expect(acceptsRouteGeometry(slug, { properties: { fullRouteReviewedOn: '2026-12-28' } })).toBe(false);
   expect(await loadRouteGeometry(slug)).toBeNull();
@@ -95,7 +108,7 @@ it('blocks the partial Paragon track on the guide and maps even if a cached file
   expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
     geometry: null, properties: { geometryReviewStatus: 'withheld', geometryReviewReason: reason },
   });
-  for (const map of ['canonical-river-geometries/states/indiana.json', 'explore-map-overview.json']) {
+  for (const map of [`canonical-river-geometries/states/${state}.json`, 'explore-map-overview.json']) {
     const data = JSON.parse(readFileSync('public/data/' + map, 'utf8'));
     expect(data.features.some((feature: { properties: { routeId: string } }) => feature.properties.routeId === slug)).toBe(false);
   }

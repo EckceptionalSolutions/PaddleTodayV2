@@ -1,4 +1,5 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
+import { redBudBridge } from '../routes/brushy-creek-hold.js';
 import type { RiverTripDetails } from '../../lib/types';
 
 export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
@@ -4878,23 +4879,24 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
   },
   "brushy-creek-chisholm-trail-red-bud": {
     "putIn": {"id": "brushy-chisholm-trail-crossing", "name": "Chisholm Trail Crossing Park", "latitude": 30.51307, "longitude": -97.68939},
-    "takeOut": {"id": "brushy-red-bud-cr122", "name": "Red Bud Lane / CR 122 public access", "latitude": 30.53082, "longitude": -97.61374},
+    "takeOut": redBudBridge,
     "logistics": {
       "distanceLabel": "About 5.7 mi",
-      "estimatedPaddleTime": "About 2 to 4 hours when the direct gauge is in the documented runnable band; allow extra time for scouting, shallow sections, portage decisions, and urban traffic.",
-      "shuttle": "Stage a vehicle at the Red Bud Lane / CR 122 access only after verifying current construction, parking, and bank conditions, then return to Chisholm Trail Crossing Park. Do not use private low-water crossings or improvised shoreline exits.",
+      "estimatedPaddleTime": "About 2 to 4 hours when the direct gauge is in the documented runnable band; allow extra time for scouting, shallow sections, three required portages, and urban traffic.",
+      "shuttle": "Take out on river right under the Red Bud Lane / CR 122 bridge within the county easement. The pin marks the bridge only. Avoid the downstream low-water crossing and private banks. Confirm parking, construction and a usable exit before launch. Then return to Chisholm Trail Crossing Park.",
       "permits": "No route-specific paddling permit is published. Follow City of Round Rock park rules, Texas boating and PFD requirements, posted construction controls, and current access terms.",
       "camping": "No on-route camping is documented. Treat this as an urban day route and arrange lodging or a separately verified campground; do not camp in city parks, on private banks, or under road bridges.",
       "campingClassification": "nearby_basecamp",
-      "summary": "Launch below the Chisholm Trail dam at the named city park and take out at the Red Bud Lane / CR 122 public access. Use direct USGS 08105888, recent rain, flash-flood warnings, debris reports, construction notices, and same-day endpoint checks before leaving.",
+      "summary": "Launch below the Chisholm Trail dam only. Three river-right portages are required. Get out well upstream of Summit Street / Lee Street (culvert entrapment), Veterans Park Dam and Lance Lane (fatal pinning hazard). Never enter the culverts. Verify legal landings, carries and re-entry before launching or skip this trip. Exit under the Red Bud Lane bridge on river right.",
       "accessCaveats": [
         "Chisholm Trail Crossing Park is a public city park at 500 Chisholm Trail Road; put in below the dam only and do not run or approach the deadly hydraulic described by American Whitewater.",
-        "The Red Bud / CR 122 access is a dirt/gravel public access documented by the Brushy Creek RUAA, but current road construction and bank conditions can change. Confirm legal parking and a safe carry before launch.",
+        "Take out on river right under the Red Bud Lane / CR 122 bridge within the county easement. The pin marks the bridge only. Avoid the downstream low-water crossing and private banks. Confirm parking, construction and a usable exit before launch.",
         "American Whitewater and the RUAA identify private-property gaps, strainers, shallow riffles, tunnels, and low-water crossing hazards. Do not treat nearby banks, residences, or low-water crossings as public access.",
         "Round Rock and Williamson County trail/road projects may change access or traffic around the corridor; obey barricades and posted closures.",
         "Urban runoff and wastewater influences mean paddlers should avoid contact after heavy rain or any water-quality advisory."
       ],
       "watchFor": [
+        "Three river-right portages are required. Get out well upstream of Summit Street / Lee Street (culvert entrapment), Veterans Park Dam and Lance Lane (fatal pinning hazard). Never enter the culverts. Verify legal landings, carries and re-entry before launching or skip this trip.",
         "Discharge below about 200 cfs, falling flow, exposed bedrock, scraping, and walking; about 400 cfs is the local fun reference, not a safety guarantee.",
         "Dam hydraulics at Chisholm Trail Crossing, debris in tunnels, strainers, and rapidly rising water after thunderstorms.",
         "Construction, traffic, restricted parking, and a changed or blocked Red Bud Lane / CR 122 exit.",
@@ -4903,11 +4905,11 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "accessPoints": [
       {"id": "brushy-chisholm-trail-crossing", "name": "Chisholm Trail Crossing Park", "latitude": 30.51307, "longitude": -97.68939, "mileFromStart": 0, "segmentKind": "creek", "note": "City of Round Rock park and Brushy Creek RUAA access anchor; put in below the dam only."},
-      {"id": "brushy-red-bud-cr122", "name": "Red Bud Lane / CR 122 public access", "latitude": 30.53082, "longitude": -97.61374, "mileFromStart": 5.7, "segmentKind": "creek", "note": "Brushy Creek RUAA public dirt/gravel access under Red Bud Lane; verify current construction and parking."}
+      { ...redBudBridge, "mileFromStart": 5.7, "segmentKind": "creek", "note": "Take out on river right under the Red Bud Lane / CR 122 bridge within the county easement. The pin marks the bridge only. Avoid the downstream low-water crossing and private banks. Confirm parking, construction and a usable exit before launch."}
     ],
     "corridorId": "tx-brushy-creek-chisholm-red-bud",
     "corridorLabel": "Brushy Creek Chisholm Trail to Red Bud",
-    "continuityStatus": "verified"
+    "continuityStatus": "partial"
   },
   "colorado-river-fm580-colorado-bend": {
     "putIn": {

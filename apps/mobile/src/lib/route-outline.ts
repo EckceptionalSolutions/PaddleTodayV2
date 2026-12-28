@@ -1,3 +1,4 @@
+import { brushyNotice, brushyRoute } from '../../../../src/data/routes/brushy-creek-hold.js';
 import { paragonNotice, paragonRoute } from '../../../../src/data/routes/white-river-hold.js';
 import { greatMillsNotice, greatMillsRoute } from '../../../../src/data/routes/great-mills-hold.js';
 import { laneCityNotice, laneCityRoute } from '../../../../src/data/routes/lane-city-dam.js';
@@ -10,6 +11,7 @@ import { sanJuanGeometryHolds } from '../../../../src/data/routes/san-juan-geome
 // Older servers and persisted queries can still supply a withdrawn trace.
 // Keep facility markers, but suppress both the trace and straight-line substitutes.
 const notices = new Map([
+  [brushyRoute, brushyNotice],
   [paragonRoute, paragonNotice],
   [greatMillsRoute, greatMillsNotice],
   [laneCityRoute, laneCityNotice],

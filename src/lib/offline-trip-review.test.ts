@@ -77,6 +77,24 @@ it('applies the catalog holds and verified access pairs to offline copies withou
   expect(checked).toBeGreaterThan(4000);
 });
 
+it('rejects saved Brushy Creek directions downstream of the Red Bud bridge', () => {
+  const routeSlug = 'brushy-creek-chisholm-trail-red-bud';
+  const route = getRiverBySlug(routeSlug)!;
+  const [putIn, takeOut] = routeAccessPoints(route);
+  const bridge = { id: 'brushy-red-bud-cr122', latitude: 30.531, longitude: -97.61425 };
+  expect(route.takeOut).toMatchObject(bridge);
+  expect(takeOut).toMatchObject({ ...bridge, mileFromStart: 5.7 });
+  expect(putIn).toMatchObject({ latitude: 30.51307, longitude: -97.68939 });
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { target, putIn, takeOut, missing: [], segment: { distanceMiles: 5.7 },
+    facts: [{ label: 'Full route distance', text: 'About 5.7 miles' }] } as unknown as OfflineTrip;
+  const old = { ...takeOut, latitude: 30.53082, longitude: -97.61374 };
+  expect(offlineOutlineNotice(routeSlug)).toContain('three portages');
+  expect(offlineOutlineNotice(routeSlug)).toBe(routeGeometryReviewHolds.get(routeSlug));
+  expect(reviewOfflineTrip({ ...packet, takeOut: old })).toMatchObject({ review: 'landing', geometry: null, segment: undefined });
+  expect(offlineReview(target, packet)).toBeUndefined();
+});
+
 it('uses the DNR Burnett ramp and retires the old White River take-out even with the same landing ID', () => {
   const routeSlug = 'west-fork-white-river-henderson-ford-paragon';
   const route = getRiverBySlug(routeSlug)!;

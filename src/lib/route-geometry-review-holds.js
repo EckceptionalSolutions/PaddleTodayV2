@@ -1,3 +1,4 @@
+import { brushyNotice, brushyRoute } from '../data/routes/brushy-creek-hold.js';
 import { paragonNotice, paragonRoute } from '../data/routes/white-river-hold.js';
 import { greatMillsNotice, greatMillsRoute } from '../data/routes/great-mills-hold.js';
 import { laneCityNotice, laneCityRoute } from '../data/routes/lane-city-dam.js';
@@ -19,6 +20,7 @@ import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
 export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 
 export const routeGeometryReviewHolds = new Map([
+  [brushyRoute, brushyNotice],
   [paragonRoute, paragonNotice],
   [greatMillsRoute, greatMillsNotice],
   [laneCityRoute, laneCityNotice],
