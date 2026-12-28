@@ -6,7 +6,7 @@
     "repeatedEntryCount": 1201,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2270,
+    "derivedWaterEntryCount": 2269,
     "authoritativeAccessCount": 1268,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
@@ -357413,12 +357413,12 @@
         "brushy-red-bud-cr122"
       ],
       "storedAccessCoordinate": {
-        "latitude": 30.53082,
-        "longitude": -97.61374
+        "latitude": 30.531,
+        "longitude": -97.61425
       },
       "accessCoordinate": {
-        "latitude": 30.53082,
-        "longitude": -97.61374
+        "latitude": 30.531,
+        "longitude": -97.61425
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -357427,25 +357427,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 30.53082,
-        "longitude": -97.61374
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "30.53082,-97.61374",
+          "key": "30.53100,-97.61425",
           "coordinate": {
-            "latitude": 30.53082,
-            "longitude": -97.61374
+            "latitude": 30.531,
+            "longitude": -97.61425
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -357462,11 +357459,11 @@
           "endpoint": "accessPoint",
           "sourceId": "brushy-red-bud-cr122",
           "name": "Red Bud Lane / CR 122 public access",
-          "latitude": 30.53082,
-          "longitude": -97.61374,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 15.980442712571051,
-          "endpointOnWaterbody": false,
+          "latitude": 30.531,
+          "longitude": -97.61425,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -357476,11 +357473,11 @@
           "endpoint": "takeOut",
           "sourceId": "brushy-red-bud-cr122",
           "name": "Red Bud Lane / CR 122 public access",
-          "latitude": 30.53082,
-          "longitude": -97.61374,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 15.980442712571051,
-          "endpointOnWaterbody": false,
+          "latitude": 30.531,
+          "longitude": -97.61425,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

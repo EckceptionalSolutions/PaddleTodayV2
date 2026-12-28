@@ -1,7 +1,10 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { brushyNotice, redBudBridge } from './brushy-creek-hold.js';
 import { monthsInRange } from '../route-season';
+
+const brushyGuide = { label: 'American Whitewater Brushy Creek reach', provider: 'american_whitewater' as const, url: 'https://www.americanwhitewater.org/content/River/view/river-detail/2776/main' };
 
 const routeGauges = {
   "usgs-08175800/direct/discharge_cfs": {
@@ -10125,19 +10128,21 @@ export const texasRoutes: River[] = [
     "state": "Texas",
     "region": "Round Rock",
     "routeType": "recreational",
-    "summary": "American Whitewater's 5.7-mile Brushy Creek Class II+ reach from Chisholm Trail Road to CR 122 (Red Bud Lane), using the direct Kenney Fort Boulevard gauge and named public access anchors documented by the City of Round Rock and the Brushy Creek RUAA.",
-    "statusText": "Use direct USGS 08105888 at Kenney Fort Boulevard. American Whitewater's local beta treats about 200 cfs as a scrape-prone floor and about 400 cfs as a fun level. Below 200 cfs, expect scraping; confirm live trend, debris, dam hydraulics, and both access points before committing.",
+    "summary": "This 5.7-mile Class II+ run through Round Rock requires three river-right portages at Summit Street / Lee Street, Veterans Park Dam and Lance Lane. Launch below the Chisholm Trail dam and exit under the Red Bud Lane bridge.",
+    "statusText": "Verify all three portages and the Red Bud bridge exit before launching. Check USGS 08105888 at Kenney Fort Boulevard for rising water and scout for debris. Expect scraping near 200 cfs. Even 400 cfs can be dangerous.",
     "latitude": 30.51307,
     "longitude": -97.68939,
     "putIn": {"name": "Chisholm Trail Crossing Park", "latitude": 30.51307, "longitude": -97.68939},
-    "takeOut": {"name": "Red Bud Lane / CR 122 public access", "latitude": 30.53082, "longitude": -97.61374},
+    "takeOut": redBudBridge,
+    "embedAccessNotice": { message: brushyNotice, source: brushyGuide },
     "safetyProfile": {
       "riskLevel": "advanced",
-      "hazards": ["low_water", "fast_rise", "dam", "strainers", "flash_flood", "urban_water_quality", "private_banks", "access_uncertain"],
+      "hazards": ["low_water", "fast_rise", "dam", "portage", "strainers", "flash_flood", "urban_water_quality", "private_banks", "access_uncertain"],
       "safetyNotes": [
+        "Three river-right portages are required. Get out well upstream of Summit Street / Lee Street (culvert entrapment), Veterans Park Dam and Lance Lane (fatal pinning hazard). Never enter the culverts. Verify legal landings, carries and re-entry before launching or skip this trip.",
         "American Whitewater describes this as Class II+ and warns that the Chisholm Trail dam has a potentially deadly hydraulic even at flows around 400 cfs; put in below the dam only and never run or inspect the hydraulic from a boat.",
         "About 200 cfs can become scrapey, especially in a canoe, while runoff can raise this urban creek rapidly. Check the direct gauge, rainfall, flash-flood warnings, and debris before launching.",
-        "Use only the named public park and Red Bud/CR 122 access anchors. The RUAA identifies other crossings and private-property gaps; do not improvise a bank exit or use the low-water crossing near private property.",
+        "Take out on river right under the Red Bud Lane / CR 122 bridge within the county easement. The pin marks the bridge only. Avoid the downstream low-water crossing and private banks. Confirm parking, construction and a usable exit before launch.",
         "Expect strainers, wood, shallow spread-out rapids, bridge/tunnel debris, traffic, and changing construction around Red Bud Lane. Wear a properly fitted PFD and carry a float plan and emergency communication plan.",
         "Urban runoff and wastewater influences are documented in the Brushy Creek watershed. Avoid contact after heavy rain or a water-quality advisory and do not drink untreated water."
       ],
@@ -10165,19 +10170,19 @@ export const texasRoutes: River[] = [
       "seasonMonths": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12],
       "seasonNotes": "This urban creek is flow- and rainfall-dependent. American Whitewater's local beta describes the 200 cfs scrape-prone floor and 400 cfs fun level; winter and spring rain windows may be the most practical, but flash flooding and debris can make any season unsafe.",
       "difficulty": "hard",
-      "difficultyNotes": "Class II+ urban creek with a dam hydraulic, tunnels, shallow spread-out rapids, strainers, and rapidly changing runoff. The route is not a beginner float even when the gauge is above the local minimum.",
-      "confidenceNotes": "Confidence is good for a guarded scored route: American Whitewater publishes the exact reach, mileage, Class II+ rating, direct 08105888 gauge association, endpoint names, hazards, and local flow cues; the City of Round Rock publishes Chisholm Trail Crossing Park; and the Brushy Creek RUAA publishes public Chisholm Trail and Red Bud access coordinates plus private-property and water-access caveats. Current telemetry was available from USGS 08105888 during review."
+      "difficultyNotes": "Class II+ urban creek with three required carries, dam hydraulics, tunnels, shallow spread-out rapids, strainers, and rapidly changing runoff. The route is not a beginner float even when the gauge is above the local minimum.",
+      "confidenceNotes": "American Whitewater identifies this reach, the gauge and the river-right portages. The city documents the launch park and the RUAA describes access in the area. The precise carry paths and current exit conditions remain unverified."
     },
     "evidenceNotes": [
-      {"label": "Route shape and rating", "value": "Chisholm Trail Road to CR 122 / Red Bud Lane, 5.7 mi, Class II+", "note": "American Whitewater lists the named reach, mileage, gradient, gauge, dam/tunnel hazards, and local flow beta.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/2776/main"},
+      {"label": "Route shape and rating", "value": "Chisholm Trail Road to CR 122 / Red Bud Lane, 5.7 mi, Class II+", "note": "American Whitewater identifies river-right carries at Summit Street / Lee Street, Veterans Park Dam and Lance Lane.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/2776/main"},
       {"label": "Put-in access", "value": "Chisholm Trail Crossing Park, 500 Chisholm Trail Road; 30.51307, -97.68939", "note": "City of Round Rock publishes the public park and address; the Brushy Creek RUAA records easy water access at Chisholm Trail Road.", "sourceUrl": "https://www.roundrocktexas.gov/park/chisholm-trail-crossing-park/"},
-      {"label": "Take-out access", "value": "Red Bud Lane / CR 122, 30.53082, -97.61374", "note": "The Brushy Creek RUAA records a public dirt/gravel access under Red Bud Lane; verify current construction, parking, and bank conditions before committing.", "sourceUrl": "https://eportfolio.uhcl.edu/environmental-institute/research/publications/documents/10-006-brushy-creek-comp-ruaa-final-report.pdf"},
+      {"label": "Take-out access", "value": "Red Bud Lane / CR 122 bridge (approximate)", "note": "Take out on river right under the Red Bud Lane / CR 122 bridge within the county easement. The pin marks the bridge only. Avoid the downstream low-water crossing and private banks. Confirm parking, construction and a usable exit before launch.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/2776/main"},
       {"label": "Direct live gauge", "value": "USGS 08105888 at Kenney Fort Boulevard", "note": "USGS Water Services returned direct discharge and stage telemetry for the route-associated station during this review.", "sourceUrl": "https://waterservices.usgs.gov/nwis/iv/?format=json&sites=08105888&parameterCd=00060,00065&siteStatus=all"},
       {"label": "Flow posture", "value": "About 200 cfs scrape-prone floor; about 400 cfs fun local reference", "note": "American Whitewater reports local paddler beta; treat these as conservative planning cues, not a safety certification.", "sourceUrl": "https://www.americanwhitewater.org/content/River/view/river-detail/2776/main"},
       {"label": "Camping", "value": "No on-route camping documented", "note": "Plan for nearby lodging or confirm a separate campground before your trip.", "sourceUrl": "https://www.wilcotx.gov/1288/Brushy-Creek-Regional-Trail"}
     ],
     "sourceLinks": [
-      {"label": "American Whitewater Brushy Creek reach", "url": "https://www.americanwhitewater.org/content/River/view/river-detail/2776/main", "provider": "american_whitewater"},
+      brushyGuide,
       {"label": "City of Round Rock Chisholm Trail Crossing Park", "url": "https://www.roundrocktexas.gov/park/chisholm-trail-crossing-park/", "provider": "local"},
       {"label": "Brushy Creek Comprehensive RUAA", "url": "https://eportfolio.uhcl.edu/environmental-institute/research/publications/documents/10-006-brushy-creek-comp-ruaa-final-report.pdf", "provider": "local"},
       {"label": "Williamson County Brushy Creek Regional Trail", "url": "https://www.wilcotx.gov/1288/Brushy-Creek-Regional-Trail", "provider": "local"},
