@@ -81,7 +81,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["allegheny-river-allegany-olean",5],
   ["allegheny-river-olean-portville",5.5],
   ["allens-creek-corbett-glen",0.2],
-  ["alloway-creek-quinton-hancocks-bridge",6],
   ["anacostia-river-bladensburg-anacostia-park",9],
   ["animas-river-cedar-hill-animas-park",24.7],
   ["animas-river-cedar-hill-boyd-park",28.1],

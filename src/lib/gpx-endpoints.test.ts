@@ -643,6 +643,21 @@ it('ends both Wapsi approaches at the campground upstream of the rock arches', a
   }
 });
 
+it('matches Alloway Creek mileage to the GPX and covers all three tidal crossings', async () => {
+  const slug = 'alloway-creek-quinton-hancocks-bridge';
+  const route = getRiverBySlug(slug)!;
+  const [start, end] = routeAccessPoints(route);
+  const trace = prepareGpxTrace(slug, (await loadBuildRouteGeometry(slug))!);
+  const line = gpxSegment(trace, start, end)!.coordinates;
+  expect(trackMiles(line)).toBeCloseTo(4.8, 1);
+  expect(end.mileFromStart - start.mileFromStart).toBe(4.8);
+  expect(route.logistics?.distanceLabel).toContain('4.8');
+  const notes = route.safetyProfile?.safetyNotes?.join(' ');
+  expect(notes).toMatch(/Route 49.*New Bridge.*Hancocks Bridge/);
+  expect(notes).toMatch(/need not open.*24 hours/);
+  expect(route.sourceLinks?.some(link => link.url.includes('QT00115'))).toBe(true);
+});
+
 function trackMiles(line: readonly (readonly number[])[]) {
   let meters = 0;
   for (let i = 1; i < line.length; ++i) {
