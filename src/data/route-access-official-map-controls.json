@@ -6936,15 +6936,15 @@
       "sourceDocumentDate": null,
       "sourceSha256": null,
       "coordinateRole": "authoritative-water-entry",
-      "method": "The Hudson River Greenway Water Trail maps the Hadley Canoe Takeout and Warren County Canoe Access in Lake Luzerne as public cartop launches. NYSDEC Warren County listings corroborate the Hadley hand launch and the nearby Lake Luzerne launch inventory; the endpoint pair preserves the mandatory take-out above Rockwell Falls.",
+      "method": "The Hudson River Greenway Water Trail maps the Hadley Canoe Takeout and Warren County Canoe Access in Lake Luzerne as public cartop launches. NYSDEC Warren County listings corroborate the Hadley hand launch and the nearby Lake Luzerne launch inventory; the map places Warren County (224.4) upstream of Hadley (223.8). Do not use the pair for a downstream trip from Hadley.",
       "controls": [
         {
           "featureId": "hadley-canoe-takeout-hudson-launch",
-          "name": "Hadley Canoe Take-Out / Sacandaga confluence",
+          "name": "Hadley Canoe Take-Out above Rockwell Falls",
           "aliases": [
             "Hadley Hudson canoe access",
             "Hadley Canoe Takeout",
-            "Sacandaga confluence Hudson put-in"
+            "Hadley Woodard Avenue access"
           ],
           "waterbody": "Hudson River",
           "latitude": 43.3202,
@@ -21705,7 +21705,7 @@
       "sourceType": "nysdec-public-access-directory-and-water-trail",
       "sourceDocumentDate": null,
       "coordinateRole": "water-entry-and-bailout-anchors",
-      "method": "Current NYSDEC Warren County and Lake George Wild Forest listings identify Thurman Station Bridge, the Hudson River Special Management Area, Darling's Ford, and Pike's Beach as Hudson River hand-launch contexts. The Hudson River Greenway Water Trail maps the Hadley Canoe Takeout at the Sacandaga confluence. These controls support the documented approximately 14-mile Thurman Station/Warrensburg-to-Hadley day trip while retaining current carry, landing, parking, and private-boundary checks.",
+      "method": "Current NYSDEC Warren County and Lake George Wild Forest listings identify Thurman Station Bridge, the Hudson River Special Management Area, Darling's Ford, and Pike's Beach as Hudson River hand-launch contexts. The Hudson River Greenway Water Trail maps the Hadley Canoe Takeout on river right above Rockwell Falls. These controls support the documented approximately 14-mile Thurman Station/Warrensburg-to-Hadley day trip while retaining current carry, landing, parking, and private-boundary checks.",
       "controls": [
         {
           "featureId": "hudson-river-thurman-station-hadley-thurman",
@@ -21764,13 +21764,13 @@
           "name": "Hadley Canoe Takeout municipal Hudson River hand launch",
           "aliases": [
             "Hadley Canoe Takeout",
-            "Sacandaga confluence Hudson access"
+            "Woodard Avenue Hudson access"
           ],
           "waterbody": "Hudson River",
           "latitude": 43.320125,
           "longitude": -73.846957,
           "uncertaintyFeet": 180,
-          "coordinateText": "NYSDEC and Hudson River Greenway Water Trail endpoint at the Sacandaga confluence; confirm current landing and end before the Rockwell Falls boundary."
+          "coordinateText": "NYSDEC and Hudson River Greenway Water Trail endpoint on river right above Rockwell Falls; confirm current landing and end before the Rockwell Falls boundary."
         }
       ]
     },

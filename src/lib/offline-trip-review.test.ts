@@ -124,6 +124,7 @@ it.each([
   'janes-island-red-trail-loop',
   'janes-island-green-trail-loop',
   'janes-island-brown-trail-loop',
+  'hudson-river-thurman-station-hadley',
   'tilghman-bay-hundred-bayshore-lowes-wharf',
   'wapsipinicon-river-independence-quasqueton',
   'tilghman-bay-hundred-lowes-cabin-cove-loop',
@@ -175,6 +176,12 @@ it.each([
   if (routeSlug === 'roaring-fork-basalt-carbondale') {
     expect(offlineReview(target, { putIn: { ...putIn, latitude: 39.367508 }, takeOut })).toBe('landing');
     expect(offlineReview(target, { putIn, takeOut: { ...takeOut, longitude: -107.224 } })).toBe('landing');
+  }
+  if (routeSlug === 'hudson-river-thurman-station-hadley') {
+    const facts = [{ label: 'Full route distance', text: 'Approximately 14 river miles' }];
+    expect(offlineReview(target, { putIn, takeOut, facts })).toBe('landing');
+    facts[0].text = 'Approximately 14.1 river miles';
+    expect(offlineReview(target, { putIn, takeOut, facts })).toBeUndefined();
   }
   if (routeSlug === 'wapsipinicon-river-independence-quasqueton') {
     const iron = points[1];

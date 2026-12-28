@@ -138,6 +138,10 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
     if (routeSlug === 'wapsipinicon-river-independence-quasqueton' && [packet.putIn, packet.takeOut].some(p =>
       (p.id === 'knotts-landing-independence' && (p.latitude !== 42.45869 || p.longitude !== -91.89136)) ||
       (p.id === 'quasqueton-campground-access' && (p.latitude !== 42.39547 || p.longitude !== -91.7636)))) return 'landing';
+    if (routeSlug === 'hudson-river-thurman-station-hadley') {
+      const saved = packet.facts?.find(f => f.label === 'Full route distance');
+      if (saved && publishedMiles(saved.text) !== 14.1) return 'landing';
+    }
     const miles = tidalMiles.get(routeSlug);
     if (miles !== undefined) {
       const saved = packet.facts?.find(f => f.label === 'Full route distance');

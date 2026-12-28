@@ -90,6 +90,7 @@ export const coordinateWithheldRouteSlugs = [
   "glendo-reservoir-sandy-beach-loop",
   "glover-river-fr56000-glover",
   "grass-river-pyrites-canton",
+  "hudson-river-hadley-lake-luzerne",
   "johnson-creek-yellow-pine-airport-gauge",
   "kalamazoo-river-comstock-mayors-riverfront",
   "kennebec-river-fairfield-sidney",

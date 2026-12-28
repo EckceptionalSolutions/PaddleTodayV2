@@ -9,6 +9,7 @@ export const distanceReview = new Set([
   'merrimack-river-intervale-lambert-park',
   'merrimack-river-sewalls-lambert-park',
   'oswegatchie-east-branch-flat-rock-edwards',
+  'hudson-river-hadley-lake-luzerne',
   'grass-river-pyrites-canton',
   'salmon-river-rough-creek-yankee-fork',
   'west-fork-bruneau-rowland-indian-hot-springs',
