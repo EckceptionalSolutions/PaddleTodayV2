@@ -1,3 +1,4 @@
+import { laneCityNotice, laneCityRoute } from '../data/routes/lane-city-dam.js';
 import { merrimackGeometryHolds } from '../data/routes/merrimack-geometry-holds.js';
 import { oswegatchieGeometryHolds } from '../data/routes/oswegatchie-geometry-holds.js';
 import { deerfieldGeometryHolds } from '../data/routes/deerfield-geometry-holds.js';
@@ -15,6 +16,7 @@ import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
 export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 
 export const routeGeometryReviewHolds = new Map([
+  [laneCityRoute, laneCityNotice],
   ...Object.entries(sanJuanGeometryHolds),
   ...Object.entries(crystalRiverGeometryHold),
   ...Object.entries(merrimackGeometryHolds),

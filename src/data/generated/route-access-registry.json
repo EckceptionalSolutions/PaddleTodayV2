@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-28T02:53:41.022Z",
+  "generatedAt": "2026-12-28T05:58:27.261Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
     "entryCount": 4129,
@@ -7,7 +7,7 @@
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
     "derivedWaterEntryCount": 2270,
-    "authoritativeAccessCount": 1266,
+    "authoritativeAccessCount": 1268,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
     "authoritativeAccessMismatchCount": 0
@@ -352952,24 +352952,52 @@
         "fm-960-bridge-colorado"
       ],
       "storedAccessCoordinate": {
-        "latitude": 29.34,
-        "longitude": -96.2
+        "latitude": 29.335611,
+        "longitude": -96.197889
       },
       "accessCoordinate": {
-        "latitude": 29.34,
-        "longitude": -96.2
+        "latitude": 29.335611,
+        "longitude": -96.197889
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
+      "accessCoordinateSource": "tx_lcra_lower_colorado_access",
+      "authoritativeAccess": {
+        "provider": "tx_lcra_lower_colorado_access",
+        "featureId": "fm-960-bridge-colorado",
+        "name": "FM 960 Bridge",
+        "officialName": "Lower Colorado River Authority - Colorado River Public Access Sites",
+        "aliases": [],
+        "latitude": 29.335611,
+        "longitude": -96.197889,
+        "sourceUrl": "https://maps.lcra.org/getPDF.aspx?ID=191&MapPath=one_map_4_panel_access.pdf",
+        "waterbody": "Colorado River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": {
+        "provider": "tx_lcra_lower_colorado_access",
+        "featureId": "fm-960-bridge-colorado",
+        "name": "FM 960 Bridge",
+        "officialName": "Lower Colorado River Authority - Colorado River Public Access Sites",
+        "aliases": [],
+        "latitude": 29.335611,
+        "longitude": -96.197889,
+        "sourceUrl": "https://maps.lcra.org/getPDF.aspx?ID=191&MapPath=one_map_4_panel_access.pdf",
+        "waterbody": "Colorado River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
+      "authoritativeAccessMismatchFeet": 0,
       "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 1,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
       "verificationStatus": "unverified",
@@ -352978,10 +353006,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "29.34000,-96.20000",
+          "key": "29.33561,-96.19789",
           "coordinate": {
-            "latitude": 29.34,
-            "longitude": -96.2
+            "latitude": 29.335611,
+            "longitude": -96.197889
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -352998,11 +353026,11 @@
           "endpoint": "accessPoint",
           "sourceId": "fm-960-bridge-colorado",
           "name": "FM 960 Bridge",
-          "latitude": 29.34,
-          "longitude": -96.2,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 127.27698715644459,
-          "endpointOnWaterbody": true,
+          "latitude": 29.335611,
+          "longitude": -96.197889,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -353012,11 +353040,11 @@
           "endpoint": "putIn",
           "sourceId": "fm-960-bridge-colorado",
           "name": "FM 960 Bridge",
-          "latitude": 29.34,
-          "longitude": -96.2,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 127.27698715644459,
-          "endpointOnWaterbody": true,
+          "latitude": 29.335611,
+          "longitude": -96.197889,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -354513,22 +354541,50 @@
         "hollywood-bottom-park-colorado"
       ],
       "storedAccessCoordinate": {
-        "latitude": 29.16,
-        "longitude": -96.04
+        "latitude": 29.161611,
+        "longitude": -96.042861
       },
       "accessCoordinate": {
-        "latitude": 29.16,
-        "longitude": -96.04
+        "latitude": 29.161611,
+        "longitude": -96.042861
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
+      "accessCoordinateSource": "tx_lcra_lower_colorado_access",
+      "authoritativeAccess": {
+        "provider": "tx_lcra_lower_colorado_access",
+        "featureId": "hollywood-bottom-park-colorado",
+        "name": "Hollywood Bottom Park",
+        "officialName": "Lower Colorado River Authority - Colorado River Public Access Sites",
+        "aliases": [],
+        "latitude": 29.161611,
+        "longitude": -96.042861,
+        "sourceUrl": "https://maps.lcra.org/getPDF.aspx?ID=191&MapPath=one_map_4_panel_access.pdf",
+        "waterbody": "Colorado River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": {
+        "provider": "tx_lcra_lower_colorado_access",
+        "featureId": "hollywood-bottom-park-colorado",
+        "name": "Hollywood Bottom Park",
+        "officialName": "Lower Colorado River Authority - Colorado River Public Access Sites",
+        "aliases": [],
+        "latitude": 29.161611,
+        "longitude": -96.042861,
+        "sourceUrl": "https://maps.lcra.org/getPDF.aspx?ID=191&MapPath=one_map_4_panel_access.pdf",
+        "waterbody": "Colorado River",
+        "coordinateRole": "authoritative-access-anchor",
+        "uncertaintyFeet": 25,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
+      "authoritativeAccessMismatchFeet": 0,
       "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 1,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
@@ -354539,10 +354595,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "29.16000,-96.04000",
+          "key": "29.16161,-96.04286",
           "coordinate": {
-            "latitude": 29.16,
-            "longitude": -96.04
+            "latitude": 29.161611,
+            "longitude": -96.042861
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -354559,11 +354615,11 @@
           "endpoint": "accessPoint",
           "sourceId": "hollywood-bottom-park-colorado",
           "name": "Hollywood Bottom Park",
-          "latitude": 29.16,
-          "longitude": -96.04,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 132.79332196338493,
-          "endpointOnWaterbody": false,
+          "latitude": 29.161611,
+          "longitude": -96.042861,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -354573,11 +354629,11 @@
           "endpoint": "takeOut",
           "sourceId": "hollywood-bottom-park-colorado",
           "name": "Hollywood Bottom Park",
-          "latitude": 29.16,
-          "longitude": -96.04,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 132.79332196338493,
-          "endpointOnWaterbody": false,
+          "latitude": 29.161611,
+          "longitude": -96.042861,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
