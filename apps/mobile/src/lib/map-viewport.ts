@@ -176,15 +176,22 @@ export function mapScoreLayout(
   const south = mercator(region.latitude - region.latitudeDelta / 2);
   const cells = new Map<string, Array<{ x: number; y: number }>>();
   const spacing = 44; // 36px badge, selected border, and breathing room.
-  const ordered = [...visible].sort((a, b) => Number(b.id === selectedId) - Number(a.id === selectedId) || compareMarkerIds(a.id, b.id));
+  // Keep isolated no-call badges visible, but never let a dash displace a
+  // score. Selection wins even when the route has no public score.
+  const ordered = [...visible].sort((a, b) =>
+    Number(b.id === selectedId) - Number(a.id === selectedId)
+    || Number(a.score === null) - Number(b.score === null)
+    || compareMarkerIds(a.id, b.id));
   for (const point of ordered) {
     const x = (0.5 + (longitudeNear(point.longitude, region.longitude) - region.longitude) / region.longitudeDelta) * width;
     const y = (north - mercator(point.latitude)) / Math.max(north - south, 0.000001) * height;
     const cx = Math.floor(x / spacing);
     const cy = Math.floor(y / spacing);
+    const radius = point.score === null ? 2 : 1;
+    const clearance = radius * spacing;
     let overlaps = false;
-    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
-      if (cells.get(`${cx + dx}:${cy + dy}`)?.some((other) => Math.abs(x - other.x) < spacing && Math.abs(y - other.y) < spacing)) overlaps = true;
+    for (let dx = -radius; dx <= radius; dx++) for (let dy = -radius; dy <= radius; dy++) {
+      if (cells.get(`${cx + dx}:${cy + dy}`)?.some((other) => Math.abs(x - other.x) < clearance && Math.abs(y - other.y) < clearance)) overlaps = true;
     }
     if (overlaps) continue;
     scoreIds.add(point.id);

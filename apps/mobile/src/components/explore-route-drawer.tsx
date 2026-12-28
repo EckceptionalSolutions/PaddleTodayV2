@@ -13,7 +13,7 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { routeDecisionPresentation } from '../lib/map-decision';
 import { mapUrlForAccessPoint } from '../lib/maps';
 import { openExternalUrl } from '../lib/external-links';
-import { routeDecisionLine } from '../lib/route-facts';
+import { compactPaddleTime, routeDecisionLine } from '../lib/route-facts';
 import { formatPaddleTimeRange } from '../lib/format';
 import { RoutePhotoCard } from './route-photo-card';
 import { decisionColors } from './rating-pill';
@@ -74,6 +74,21 @@ export function ExploreRouteDrawer({
   const decision = routeDecisionPresentation(selectedRiver);
   const tone = decisionColors(selectedRiver.rating, decision.readiness, colors);
   const segmentLabel = exploreSegmentLabel(selectedRiver.river, selectedRiver.selectedSegment ?? null);
+  const segment = selectedRiver.selectedSegment;
+  const distance = segment ? `${segment.distanceMiles.toFixed(1)} mi` : selectedRiver.river.distanceLabel;
+  const duration = segment
+    ? segment.estimatedHours ? formatPaddleTimeRange(segment.estimatedHours.min, segment.estimatedHours.max) : null
+    : selectedRiver.river.estimatedPaddleTime;
+  const openButton = (
+    <Pressable
+      style={({ pressed }) => [styles.mapPreviewOpenButton, pressed ? { opacity: 0.75 } : null]}
+      onPress={onOpenRoute}
+      accessibilityRole="button"
+      accessibilityLabel={`Open route: ${selectedRiver.river.name}, ${selectedRiver.river.reach}`}
+    >
+      <Text style={styles.mapPreviewOpenText} numberOfLines={1}>Open route</Text>
+    </Pressable>
+  );
   const photo = <RoutePhotoCard key={`photo:${selectedRiver.river.slug}`} river={selectedRiver.river} compact
     height={86} onContributePhotos={() => onContributePhotos(selectedRiver.river.slug)} />;
 
@@ -124,6 +139,14 @@ export function ExploreRouteDrawer({
           {!full && <Text style={styles.mapPreviewReason} numberOfLines={1}>{drawerDecisionLine(selectedRiver)}</Text>}
           {outlineStatus ? <Text accessibilityLiveRegion="polite" style={styles.mapPreviewMeta}>{outlineStatus}</Text> : null}
         </View>
+        {!full && maxSheetHeight >= 360 ? (
+          <View style={styles.mapSheetPrimaryActions}>
+            <Text style={styles.quickFacts} numberOfLines={2}>
+              {[distance, duration && compactPaddleTime(duration)].filter(Boolean).join(' · ')}
+            </Text>
+            {openButton}
+          </View>
+        ) : null}
       </View>
       {full ? (
         <ScrollView
@@ -135,14 +158,7 @@ export function ExploreRouteDrawer({
         >
           <View style={styles.mapSheetActions}>
             <View style={styles.mapSheetPrimaryActions}>
-              <Pressable
-                style={({ pressed }) => [styles.mapPreviewOpenButton, pressed ? { opacity: 0.75 } : null]}
-                onPress={onOpenRoute}
-                accessibilityRole="button"
-                accessibilityLabel={`Open route: ${selectedRiver.river.name}, ${selectedRiver.river.reach}`}
-              >
-                <Text style={styles.mapPreviewOpenText} numberOfLines={1}>Open route</Text>
-              </Pressable>
+              {openButton}
               <Pressable
                 style={[styles.mapDirectionsButton, selectedDirectionsUrl ? null : styles.mapDirectionsButtonDisabled]}
                 disabled={!selectedDirectionsUrl}
@@ -362,7 +378,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     elevation: 16,
     zIndex: 20,
   },
-  preview: { gap: 4, paddingBottom: 10, flexShrink: 0 },
+  preview: { gap: 3, paddingBottom: 8, flexShrink: 0 },
   mapSheetHandleWrap: { alignItems: 'center', paddingTop: 9, paddingBottom: 5 },
   snapLabel: { fontSize: 12, fontWeight: '800', color: colors.accent },
   mapSheetHandle: {
@@ -472,6 +488,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
   },
+  quickFacts: { flex: 1, alignSelf: 'center', fontSize: 14, fontWeight: '700', color: colors.text },
   mapPreviewOpenButton: {
     flex: 1,
     minWidth: 0,

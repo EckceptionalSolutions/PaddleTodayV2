@@ -159,6 +159,11 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   // on Explore, even when fetching that outline fails.
   const drawableSpans = !explore || (selectedId && canonicalSpans?.has(selectedId)) ? selectedSpans : [];
   const endpoints = explore && selectedId ? selectedPoint?.spanSegments?.[0] : undefined;
+  // Fall back to the smaller pins when two text badges would overlap.
+  const showLandingLabels = endpoints && endpoints.length >= 2 && (
+    Math.abs(endpoints[0].longitude - endpoints[endpoints.length - 1].longitude) * mapWidth >= 64 * regionDelta.longitudeDelta
+    || Math.abs(endpoints[0].latitude - endpoints[endpoints.length - 1].latitude) * height >= 32 * regionDelta.latitudeDelta
+  );
   // Always leave a positive camera viewport on short or rotated screens.
   const insetScale = Math.min(1, Math.max(0, height - 100) / Math.max(1, (exploreTopInset ?? 0) + selectedFocusBottomInset));
   const explorePadding = {
@@ -399,6 +404,9 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 
             {endpoints && endpoints.length >= 2 ? [endpoints[0], endpoints[endpoints.length - 1]].map((coordinate, index) => {
               const label = index ? 'Take-out' : 'Put-in';
+              if (Platform.OS === 'android' && showLandingLabels) {
+                return <AndroidLandingMarker key={label} coordinate={coordinate} finish={index === 1} />;
+              }
               const pinColor = index ? '#c54d21' : '#15734b';
               return (
                 <Marker key={index ? 'takeout' : 'launch'} coordinate={coordinate}
@@ -582,6 +590,29 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
 
 // Keep native snapshot tracking local to the markers whose appearance changed.
 // Switching between selected routes should not re-snapshot the entire map.
+function AndroidLandingMarker({ coordinate, finish }: {
+  coordinate: { latitude: number; longitude: number };
+  finish: boolean;
+}) {
+  const Marker = getNativeMaps()!.Marker;
+  const ref = useRef<import('react-native-maps').MapMarker | null>(null);
+  const styles = useThemedStyles(createStyles);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => ref.current?.redraw());
+    return () => cancelAnimationFrame(frame);
+  }, [finish]);
+  const label = finish ? 'Finish, take-out' : 'Start, put-in';
+  return (
+    <Marker ref={ref} coordinate={coordinate} anchor={{ x: 0.5, y: 0.5 }}
+      title={label} accessibilityLabel={label} accessible zIndex={12} tracksViewChanges={false}>
+      <View collapsable={false} importantForAccessibility="no-hide-descendants"
+        style={[styles.landingBadge, finish ? styles.finishBadge : styles.startBadge]}>
+        <Text allowFontScaling={false} style={styles.landingText}>{finish ? 'Finish' : 'Start'}</Text>
+      </View>
+    </Marker>
+  );
+}
+
 const NativeScoreMarker = memo(function NativeScoreMarker({
   point, selected, dimmed, showScore, onSelect, preview,
 }: {
@@ -779,6 +810,13 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   // Android captures custom markers into a bitmap. A fixed root frame avoids
   // reusing a narrow dot snapshot when a wider score badge appears.
+  landingBadge: {
+    paddingHorizontal: 10, height: 28, borderWidth: 2, borderColor: '#fff',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  startBadge: { backgroundColor: '#205d4a', borderRadius: 14 },
+  finishBadge: { backgroundColor: '#8b4022', borderRadius: 6 },
+  landingText: { color: '#fff', fontSize: 12, fontWeight: '900', includeFontPadding: false },
   accessPin: {
     width: 30, height: 30, borderRadius: 15, borderBottomRightRadius: 3,
     borderWidth: 2, borderColor: '#fff', alignItems: 'center', justifyContent: 'center',
@@ -815,6 +853,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     opacity: 0.58,
   },
   nativeMarkerText: {
+    textAlign: 'center',
+    width: '100%',
     color: colors.onAccent,
     fontSize: 11,
     fontWeight: '900',

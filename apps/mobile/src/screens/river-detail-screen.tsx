@@ -495,15 +495,21 @@ export default function RiverDetailScreen() {
         </View>
 
         {needsReview ? (activeSection === 'Access' ? null : reviewAccess) : (
-          <Pressable style={styles.prepareTripButton} accessibilityRole="button" accessibilityLabel="Offline trip"
-            onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
-            <MaterialCommunityIcons name="download-outline" color={colors.accent} size={24} />
-            <View style={styles.prepareTripButtonCopy}>
+          <View style={styles.tripActions}>
+            <Pressable style={[styles.tripAction, styles.planAction]} accessibilityRole="button"
+              onPress={() => {
+                trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
+                setOfflineFirst(false);
+                setPrepareTripVisible(true);
+              }}>
+              <Text style={styles.planLabel}>Plan this route</Text>
+            </Pressable>
+            <Pressable style={styles.tripAction} accessibilityRole="button" accessibilityLabel="Offline trip"
+              onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
+              <MaterialCommunityIcons name="download-outline" color={colors.accent} size={20} />
               <Text style={styles.prepareTripButtonTitle}>Offline trip</Text>
-              <Text style={styles.prepareTripButtonText}>Download or open your selected route, plan, and dated conditions.</Text>
-            </View>
-            <Text style={styles.prepareTripButtonArrow}>›</Text>
-          </Pressable>
+            </Pressable>
+          </View>
         )}
 
         {detail.river.riverId && siblingRouteCount > 1 ? (
@@ -511,7 +517,7 @@ export default function RiverDetailScreen() {
             style={styles.riverHubLink}
             accessibilityRole="button"
             accessibilityLabel={`Compare ${siblingRouteCount} routes on ${detail.river.name}`}
-            onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId: detail.river.riverId ?? '' } })}
+            onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId: detail.river.riverId ?? '', reach: riverSlug, compare: '1' } })}
           >
             <View style={styles.riverHubLinkIcon}>
               <MaterialCommunityIcons name="routes" color={colors.accent} size={20} />
@@ -521,9 +527,7 @@ export default function RiverDetailScreen() {
                 Compare {siblingRouteCount} routes on {detail.river.name}
               </Text>
               <Text style={styles.riverHubLinkText}>
-                {routeSource === 'today'
-                  ? 'This is one route on the river. Find the fit for your access, distance, and today’s conditions.'
-                  : 'Compare by distance, difficulty, access, and today’s conditions.'}
+                Compare paddle time, difficulty, and access.
               </Text>
             </View>
             <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={22} />

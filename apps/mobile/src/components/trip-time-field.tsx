@@ -17,7 +17,7 @@ export function TripTimeField({ label, manualLabel, value, onChange, editable, i
     <Text style={styles.label}>{label}{optional ? ' (optional)' : ''}</Text>
     {manual ? <TextInput ref={input} accessibilityLabel={manualLabel} accessibilityHint={error} aria-invalid={Boolean(error)} value={value} onChangeText={onChange} editable={editable}
       autoFocus autoCorrect={false} autoCapitalize="none" placeholder={dateOnly ? "YYYY-MM-DD" : "YYYY-MM-DD HH:MM"} style={styles.input} />
-      : <TripTimePicker dateOnly={dateOnly} label={label} value={value} onChange={onChange} disabled={!editable} />}
+      : <TripTimePicker dateOnly={dateOnly} label={dateOnly ? label : label.replace(/ time$/i, '')} value={value} onChange={onChange} disabled={!editable} />}
     {error ? <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text> : null}
     <View style={styles.actions}>
       <Pressable accessibilityRole="button" accessibilityLabel={`${manual ? 'Use picker for' : 'Enter manually:'} ${label.toLowerCase()}`} disabled={!editable}
