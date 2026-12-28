@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-27T23:40:07.840Z",
+  "generatedAt": "2026-12-28T02:53:41.022Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
     "entryCount": 4129,
     "repeatedEntryCount": 1201,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2271,
+    "derivedWaterEntryCount": 2270,
     "authoritativeAccessCount": 1266,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
@@ -85708,22 +85708,22 @@
       ]
     },
     {
-      "id": "iowa--knott-s-landing-three-elms-launch-corridor",
+      "id": "iowa--knott-s-landing",
       "state": "Iowa",
-      "name": "Knott's Landing / Three Elms launch corridor",
+      "name": "Knott's Landing",
       "aliases": [
-        "Knott's Landing / Three Elms launch corridor"
+        "Knott's Landing"
       ],
       "sourceIds": [
         "knotts-landing-independence"
       ],
       "storedAccessCoordinate": {
-        "latitude": 42.4576,
-        "longitude": -91.8948
+        "latitude": 42.45869,
+        "longitude": -91.89136
       },
       "accessCoordinate": {
-        "latitude": 42.4576,
-        "longitude": -91.8948
+        "latitude": 42.45869,
+        "longitude": -91.89136
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -85733,9 +85733,9 @@
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 1,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
       "verificationStatus": "unverified",
@@ -85744,10 +85744,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "42.45760,-91.89480",
+          "key": "42.45869,-91.89136",
           "coordinate": {
-            "latitude": 42.4576,
-            "longitude": -91.8948
+            "latitude": 42.45869,
+            "longitude": -91.89136
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -85763,12 +85763,12 @@
           "state": "Iowa",
           "endpoint": "accessPoint",
           "sourceId": "knotts-landing-independence",
-          "name": "Knott's Landing / Three Elms launch corridor",
-          "latitude": 42.4576,
-          "longitude": -91.8948,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 119.23840329549499,
-          "endpointOnWaterbody": true,
+          "name": "Knott's Landing",
+          "latitude": 42.45869,
+          "longitude": -91.89136,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -85777,12 +85777,12 @@
           "state": "Iowa",
           "endpoint": "putIn",
           "sourceId": "knotts-landing-independence",
-          "name": "Knott's Landing / Three Elms launch corridor",
-          "latitude": 42.4576,
-          "longitude": -91.8948,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 119.23840329549499,
-          "endpointOnWaterbody": true,
+          "name": "Knott's Landing",
+          "latitude": 42.45869,
+          "longitude": -91.89136,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -90661,89 +90661,6 @@
           "longitude": -91.47395,
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 37.11088827361009,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        }
-      ]
-    },
-    {
-      "id": "iowa--quasqueton-campground-wapsipinicon-river-access",
-      "state": "Iowa",
-      "name": "Quasqueton Campground / Wapsipinicon River access",
-      "aliases": [
-        "Quasqueton Campground / Wapsipinicon River access"
-      ],
-      "sourceIds": [
-        "quasqueton-campground-access"
-      ],
-      "storedAccessCoordinate": {
-        "latitude": 42.39221062886891,
-        "longitude": -91.76221841104226
-      },
-      "accessCoordinate": {
-        "latitude": 42.39221062886891,
-        "longitude": -91.76221841104226
-      },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
-      "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 42.39221062886891,
-        "longitude": -91.76221841104226
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
-      "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 2,
-      "routeCount": 1,
-      "coordinateVariants": [
-        {
-          "key": "42.39221,-91.76222",
-          "coordinate": {
-            "latitude": 42.39221062886891,
-            "longitude": -91.76221841104226
-          },
-          "occurrenceCount": 2,
-          "routeCount": 1,
-          "routes": [
-            "wapsipinicon-river-independence-quasqueton"
-          ]
-        }
-      ],
-      "occurrences": [
-        {
-          "routeId": "wapsipinicon-river-independence-quasqueton",
-          "routeName": "Wapsipinicon River",
-          "state": "Iowa",
-          "endpoint": "accessPoint",
-          "sourceId": "quasqueton-campground-access",
-          "name": "Quasqueton Campground / Wapsipinicon River access",
-          "latitude": 42.39221062886891,
-          "longitude": -91.76221841104226,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 96.89782017555736,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "wapsipinicon-river-independence-quasqueton",
-          "routeName": "Wapsipinicon River",
-          "state": "Iowa",
-          "endpoint": "takeOut",
-          "sourceId": "quasqueton-campground-access",
-          "name": "Quasqueton Campground / Wapsipinicon River access",
-          "latitude": 42.39221062886891,
-          "longitude": -91.76221841104226,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 96.89782017555736,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": null
         }
@@ -95717,6 +95634,86 @@
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 259.6232833563904,
           "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "iowa--veterans-memorial-park-campground-quasqueton",
+      "state": "Iowa",
+      "name": "Veterans Memorial Park campground, Quasqueton",
+      "aliases": [
+        "Veterans Memorial Park campground, Quasqueton"
+      ],
+      "sourceIds": [
+        "quasqueton-campground-access"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 42.39547,
+        "longitude": -91.7636
+      },
+      "accessCoordinate": {
+        "latitude": 42.39547,
+        "longitude": -91.7636
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "42.39547,-91.76360",
+          "coordinate": {
+            "latitude": 42.39547,
+            "longitude": -91.7636
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "wapsipinicon-river-independence-quasqueton"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "wapsipinicon-river-independence-quasqueton",
+          "routeName": "Wapsipinicon River",
+          "state": "Iowa",
+          "endpoint": "accessPoint",
+          "sourceId": "quasqueton-campground-access",
+          "name": "Veterans Memorial Park campground, Quasqueton",
+          "latitude": 42.39547,
+          "longitude": -91.7636,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "wapsipinicon-river-independence-quasqueton",
+          "routeName": "Wapsipinicon River",
+          "state": "Iowa",
+          "endpoint": "takeOut",
+          "sourceId": "quasqueton-campground-access",
+          "name": "Veterans Memorial Park campground, Quasqueton",
+          "latitude": 42.39547,
+          "longitude": -91.7636,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

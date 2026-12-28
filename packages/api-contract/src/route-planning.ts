@@ -122,10 +122,18 @@ const lowerSelway = 'selway-falls-wild-goose-clearwater';
 
 export function isChannelRevision(slug: string) {
   return jacksPairs.has(slug) || slug === braddock || slug === lowerSelway ||
-    sanMiguelPairs.has(slug) || reviewedChannelPairs.has(slug);
+    reviewedAccessPairs.has(slug) || reviewedChannelPairs.has(slug);
 }
 
-const sanMiguelPairs = new Map([
+// Reviewed routes with access IDs that do not follow the slug-based convention.
+const reviewedAccessPairs = new Map([
+  ['tilghman-bay-hundred-bayshore-lowes-wharf', { putin: 'tilghman-bayshore-road', takeout: 'tilghman-lowes-wharf' }],
+  ['wapsipinicon-river-independence-quasqueton', { putin: 'knotts-landing-independence', takeout: 'quasqueton-campground-access' }],
+  ['tilghman-bay-hundred-lowes-cabin-cove-loop', { putin: 'tilghman-cabin-lowes-put-in', takeout: 'tilghman-cabin-lowes-return' }],
+  ['tilghman-bay-hundred-claiborne-tilghman-creek', { putin: 'tilghman-claiborne-landing', takeout: 'tilghman-tilghman-creek-landing' }],
+  ['tilghman-bay-hundred-claiborne-wades-point-loop', { putin: 'tilghman-wades-claiborne-put-in', takeout: 'tilghman-wades-claiborne-return' }],
+  ['tilghman-bay-hundred-black-walnut-cove-loop', { putin: 'tilghman-black-walnut-cove-put-in', takeout: 'tilghman-black-walnut-cove-return' }],
+  ['tilghman-bay-hundred-balls-creek-loop', { putin: 'tilghman-balls-creek-neavitt-put-in', takeout: 'tilghman-balls-creek-neavitt-return' }],
   ['san-miguel-river-down-valley-specie-creek', { putin: 'san-miguel-down-valley-put-in', takeout: 'san-miguel-specie-creek-take-out' }],
   ['san-miguel-river-specie-beaver', { putin: 'san-miguel-specie-beaver-specie-put-in', takeout: 'san-miguel-specie-beaver-upper-beaver-take-out' }],
 ]);
@@ -178,8 +186,8 @@ const exportLaunch = launch + ':' + landing;
 
 // These exact pairs appeared in downloads before the landing correction.
 export function previousGpxPair(slug: string) {
-  const sanMiguel = sanMiguelPairs.get(slug);
-  if (sanMiguel) return sanMiguel;
+  const reviewed = reviewedAccessPairs.get(slug);
+  if (reviewed) return reviewed;
   const pair = jacksPairs.get(slug);
   if (pair) return { putin: oldJacksAccess[pair[0]], takeout: oldJacksAccess[pair[1]] };
   if (slug === braddock) return { putin: slug + '-launch', takeout: slug + '-return' };
@@ -197,6 +205,10 @@ export function previousGpxPair(slug: string) {
 export function previousGpxPairs(slug: string) {
   const pair = previousGpxPair(slug);
   if (!pair) return [];
+  if (slug === 'wapsipinicon-river-independence-quasqueton') {
+    const iron = 'iron-bridge-access';
+    return [pair, { putin: pair.putin, takeout: iron }, { putin: iron, takeout: pair.takeout }];
+  }
   if (slug !== canal) return [pair];
   const poolsbrook = canal + '-poolsbrook';
   return [pair, { putin: pair.putin, takeout: poolsbrook },

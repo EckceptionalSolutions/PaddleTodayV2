@@ -3625,28 +3625,28 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
   "wapsipinicon-river-independence-quasqueton": {
     "putIn": {
       "id": "knotts-landing-independence",
-      "name": "Knott's Landing / Three Elms launch corridor",
-      "latitude": 42.4576,
-      "longitude": -91.8948
+      "name": "Knott's Landing",
+      "latitude": 42.45869,
+      "longitude": -91.89136
     },
     "takeOut": {
       "id": "quasqueton-campground-access",
-      "name": "Quasqueton Campground / Wapsipinicon River access",
-      "latitude": 42.39221062886891,
-      "longitude": -91.76221841104226
+      "name": "Veterans Memorial Park campground, Quasqueton",
+      "latitude": 42.39547,
+      "longitude": -91.7636
     },
     "logistics": {
-      "distanceLabel": "About 9 mi",
-      "estimatedPaddleTime": "About 4 hr to 6 hr, longer with low water, sandbar stops, or wind",
-      "shuttle": "Stage the take-out in Quasqueton, then drive back to the Independence launch corridor. Knott's Landing and Three Elms are both below the Independence dam complex; use same-day signs and ramp conditions to choose the cleaner put-in.",
+      "distanceLabel": "About 12.8 mi",
+      "estimatedPaddleTime": "About 5 hr to 8 hr, longer with low water, sandbar stops, or wind",
+      "shuttle": "Stage at Veterans Memorial Park in Quasqueton. Confirm the river-right exit above the rapids, then drive to Knott's Landing just west of the Highway 150 bridge. Three Elms is a separate downstream launch.",
       "permits": "No route-specific paddling permit is known. Use the named public accesses, follow Iowa boating and PFD rules, and respect local park hours and parking signs.",
       "camping": "Quasqueton has campground/river-access support and the guide notes camping in Independence or nearby county parks, so this works as a base-camp day route. Do not imply private-bank camping; use public campgrounds or legal sandbar stops only where conditions and Iowa meandered-stream rules allow.",
       "campingClassification": "endpoint_campground",
-      "summary": "Launch below Independence and take out at Quasqueton for the most popular Buchanan County Wapsi canoeing stretch. Use the direct Independence gauge and avoid quickly rising or flood-stage water.",
+      "summary": "From Knott's Landing below the Independence dams, paddle 8 miles to Iron Bridge and another 4.8 to the campground above the Quasqueton rapids.",
       "accessCaveats": [
         "This route starts below the Independence dam complex. Do not drift through or launch above the dams as part of this card.",
-        "Iron Bridge Access is a source-backed midway split point if the group wants a shorter trip or needs a bailout.",
-        "The route uses practical map anchors for the Independence and Quasqueton launch corridors. On-site signs, current ramps, and park rules control the exact launch and landing.",
+        "Iron Bridge Access at mile 8 is a split point if the group wants a shorter trip or needs a bailout.",
+        "Replace older GPX files. Take out on river right at the Veterans Memorial Park campground after the cabins, before the Quasqueton rock arch rapids. Scout the exit before launching. The former track ran through the rapids.",
         "Powerboats and jet skis can appear near Independence, especially around the wider reservoir-style water above town."
       ],
       "watchFor": [
@@ -3659,30 +3659,30 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
     "accessPoints": [
       {
         "id": "knotts-landing-independence",
-        "name": "Knott's Landing / Three Elms launch corridor",
-        "latitude": 42.4576,
-        "longitude": -91.8948,
+        "name": "Knott's Landing",
+        "latitude": 42.45869,
+        "longitude": -91.89136,
         "mileFromStart": 0,
         "segmentKind": "creek",
-        "note": "Default put-in corridor below the Independence dams; the guide also names Three Elms as a downstream launch option."
+        "note": "Below the dams, just west of Highway 150. Three Elms is farther downstream."
       },
       {
         "id": "iron-bridge-access",
         "name": "Iron Bridge Access",
         "latitude": 42.39957049442334,
         "longitude": -91.81223155190587,
-        "mileFromStart": 4.5,
+        "mileFromStart": 8,
         "segmentKind": "creek",
         "note": "Official shorter-trip split point with parking and a concrete ramp."
       },
       {
         "id": "quasqueton-campground-access",
-        "name": "Quasqueton Campground / Wapsipinicon River access",
-        "latitude": 42.39221062886891,
-        "longitude": -91.76221841104226,
-        "mileFromStart": 9,
+        "name": "Veterans Memorial Park campground, Quasqueton",
+        "latitude": 42.39547,
+        "longitude": -91.7636,
+        "mileFromStart": 12.8,
         "segmentKind": "creek",
-        "note": "Default take-out in the Quasqueton campground and city river-access corridor."
+        "note": "Exit river right at the campground after the cabins. Stop before the rock arch rapids."
       }
     ]
   },

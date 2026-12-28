@@ -91,6 +91,16 @@ export function missingOfflineDetails(packet: Pick<OfflineTrip, 'target' | 'miss
 const canal = 'old-erie-canal-cedar-bay-chittenango-landing';
 const newLines = new Set([canal, 'north-branch-saranac-river-north-branch-road-out-and-back', 'taylor-river-five-mile-almont',
   'lynches-river-indigo-wicklow']);
+// These coastal trips retained the same landing IDs and coordinates.
+const talbotMiles = new Map([
+  ['tilghman-bay-hundred-bayshore-lowes-wharf', 2.9],
+  ['tilghman-bay-hundred-lowes-cabin-cove-loop', 1.5],
+  ['tilghman-bay-hundred-claiborne-tilghman-creek', 5.5],
+  ['tilghman-bay-hundred-claiborne-wades-point-loop', 2.6],
+  ['tilghman-bay-hundred-black-walnut-cove-loop', 2.9],
+  ['tilghman-bay-hundred-balls-creek-loop', 3.2],
+]);
+
 const requiresNewLine = (slug: string) => newLines.has(slug) || isChannelRevision(slug);
 const canalPins = new Map([
   [canal + '-put-in', [43.043634, -76.035142]],
@@ -115,6 +125,15 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
         ? 'NYS imagery and access review - ' : 'USGS NHD and access review - '))) return 'landing';
     if (routeSlug.startsWith('braddock-bay-') &&
       [packet.putIn, packet.takeOut].some(p => p.latitude !== 43.30637 || p.longitude !== -77.70809)) return 'landing';
+    if (routeSlug === 'wapsipinicon-river-independence-quasqueton' && [packet.putIn, packet.takeOut].some(p =>
+      (p.id === 'knotts-landing-independence' && (p.latitude !== 42.45869 || p.longitude !== -91.89136)) ||
+      (p.id === 'quasqueton-campground-access' && (p.latitude !== 42.39547 || p.longitude !== -91.7636)))) return 'landing';
+    const miles = talbotMiles.get(routeSlug);
+    if (miles !== undefined) {
+      const saved = packet.facts?.find(f => f.label === 'Full route distance');
+      if ((saved && publishedMiles(saved.text.split(/ (?:one way|round trip) /)[0]) !== miles) ||
+        (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';
+    }
     if (routeSlug === 'san-miguel-river-down-valley-specie-creek' &&
       (packet.putIn.latitude !== 37.9969225 || packet.putIn.longitude !== -108.0345663 ||
        packet.takeOut.latitude !== 38.0310321 || packet.takeOut.longitude !== -108.1132574)) return 'landing';

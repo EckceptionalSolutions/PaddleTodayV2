@@ -178,6 +178,17 @@ export function lineFingerprint(line: Coordinate[]) {
   return line.map((coordinate) => coordinate.map((value) => value.toFixed(6)).join(',')).join(';');
 }
 
+// Talbot County gives facility coordinates for these landings. A track
+// through the facility would cross land or a pier. Match only the reviewed
+// water approach for that exact facility, without widening snap tolerances.
+const tidalLoopLaunches = [
+  // facility lon, lat, then water lon, lat
+  [-76.3277783, 38.7657881, -76.327859, 38.76535], // Lowes Wharf
+  [-76.2803356, 38.8373897, -76.280292, 38.836728], // Claiborne
+  [-76.3381944, 38.6830567, -76.33837, 38.682931], // Black Walnut
+  [-76.2764153, 38.7202242, -76.275552, 38.720121], // Neavitt
+];
+
 export function endpointSnappedRiverLine(
   lineInput: readonly (readonly number[])[],
   routePoints: readonly GeoPoint[],
@@ -205,8 +216,11 @@ export function endpointSnappedRiverLine(
   // endpoints and an explicitly closed source trace.
   const compactedCoordinateTolerance = 0.0000005001;
   const endsAtLoopLaunch = first[0] === last[0] && first[1] === last[1]
-    && Math.abs(end.longitude - last[0]) <= compactedCoordinateTolerance
-    && Math.abs(end.latitude - last[1]) <= compactedCoordinateTolerance;
+    && ((Math.abs(end.longitude - last[0]) <= compactedCoordinateTolerance
+      && Math.abs(end.latitude - last[1]) <= compactedCoordinateTolerance)
+      || (start.latitude === end.latitude && start.longitude === end.longitude &&
+        tidalLoopLaunches.some(([lon, lat, x, y]) =>
+          end.longitude === lon && end.latitude === lat && last[0] === x && last[1] === y)));
   if (endsAtLoopLaunch && start.longitude === end.longitude && start.latitude === end.latitude) {
     return {
       coordinates: line,

@@ -926,7 +926,11 @@ const routeStructuredData = {
           )}
           {previousGpxPair(river.slug) && tripGpxHref && (
             <p data-landing-correction>
-              {river.slug.startsWith('snoqualmie-river-') ? (
+              {river.slug === 'wapsipinicon-river-independence-quasqueton' ? (
+                <strong>Replace older GPX files. The old track ran through the Quasqueton rapids. Exit on river right at Veterans Memorial Park campground before the rapids.</strong>
+              ) : river.slug.startsWith('tilghman-bay-hundred-') ? (
+                <strong>Replace older GPX files. Earlier lines crossed land or missed the intended waterway. Check the landing, tide, wind and depth before launching.</strong>
+              ) : river.slug.startsWith('snoqualmie-river-') ? (
                 <strong>Replace older Snoqualmie tracks and directions. Some left the main river or marked the wrong access at Fall City or Tolt.</strong>
               ) : river.slug === 'potomac-river-shepherdstown-dargan' ? (
                 <strong>Replace the old GPX. It crossed land and ended midriver. The corrected track ends at the Maryland ramp at Dargan Bend.</strong>

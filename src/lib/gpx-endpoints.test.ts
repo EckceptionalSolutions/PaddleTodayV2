@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
 import { acceptsRouteGeometry } from './route-geometry-review-holds.js';
-import { previousGpxPair, routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
+import { previousGpxPair, previousGpxPairs, routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
 import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segments';
@@ -9,6 +9,13 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['tilghman-bay-hundred-bayshore-lowes-wharf', true],
+  ['wapsipinicon-river-independence-quasqueton', true],
+  ['tilghman-bay-hundred-lowes-cabin-cove-loop', true],
+  ['tilghman-bay-hundred-claiborne-tilghman-creek', true],
+  ['tilghman-bay-hundred-claiborne-wades-point-loop', true],
+  ['tilghman-bay-hundred-black-walnut-cove-loop', true],
+  ['tilghman-bay-hundred-balls-creek-loop', true],
   ['tallapoosa-river-bibbys-germanys-ferry', true],
   ['tallapoosa-river-germanys-horseshoe-bend', true],
   ['tallapoosa-river-horseshoe-bend-jay-bird', true],
@@ -611,4 +618,67 @@ it.each([
   expect(acceptsRouteGeometry(slug, { properties: {} })).toBe(false);
   expect(tripGpxPath(slug, start.id, end.id)).not.toBe('/api/rivers/' + slug + '/trip.gpx?' +
     new URLSearchParams({ putin: start.id, takeout: end.id }));
+});
+
+const wapsi = 'wapsipinicon-river-independence-quasqueton';
+it('ends both Wapsi approaches at the campground upstream of the rock arches', async () => {
+  const river = getRiverBySlug(wapsi)!;
+  const points = routeAccessPoints(river);
+  const feature = await loadBuildRouteGeometry(wapsi);
+  const trace = prepareGpxTrace(wapsi, feature);
+  const pairs = previousGpxPairs(wapsi);
+  expect(pairs).toHaveLength(3);
+  expect(points.map(point => point.mileFromStart)).toEqual([0, 8, 12.8]);
+  for (const [a, b] of [[0, 1], [0, 2], [1, 2]]) {
+    const start = points[a], end = points[b];
+    const line = gpxSegment(trace, start, end)!.coordinates;
+    expect(pairs).toContainEqual({ putin: start.id, takeout: end.id });
+    expect(tripGpxPath(wapsi, start.id, end.id)).toContain('-reviewed-');
+    expect(line.length).toBeGreaterThan(500);
+    expect(line.every(([lon]) => lon < -91.7634)).toBe(true);
+    if (b === 2) expect(line.at(-1)).toEqual([-91.763562, 42.395552]);
+    if (a === 0) expect(line[0]).toEqual([-91.891372, 42.458752]);
+    expect(trackMiles(line)).toBeCloseTo(end.mileFromStart - start.mileFromStart, 1);
+  }
+});
+
+function trackMiles(line: readonly (readonly number[])[]) {
+  let meters = 0;
+  for (let i = 1; i < line.length; ++i) {
+    const [x, y] = line[i], [a, b] = line[i - 1];
+    const step = Math.hypot((x - a) * Math.cos(y * Math.PI / 180) * 111500, (y - b) * 111100);
+    expect(step).toBeLessThan(190);
+    meters += step;
+  }
+  return meters / 1609.344;
+}
+
+it.each([
+  ['tilghman-bay-hundred-bayshore-lowes-wharf', 2.9, -76.335, 38.773],
+  ['tilghman-bay-hundred-lowes-cabin-cove-loop', 1.5, -76.331, 38.758],
+  ['tilghman-bay-hundred-claiborne-tilghman-creek', 5.5, -76.254, 38.863],
+  ['tilghman-bay-hundred-claiborne-wades-point-loop', 2.6, -76.298, 38.830],
+  ['tilghman-bay-hundred-black-walnut-cove-loop', 2.9, -76.338, 38.669],
+  ['tilghman-bay-hundred-balls-creek-loop', 3.2, -76.284, 38.731],
+] as const)('preserves the full tidal planning line for %s', async (slug, miles, lon, lat) => {
+  const route = getRiverBySlug(slug)!;
+  const [a, b] = routeAccessPoints(route);
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const line = gpxSegment(prepareGpxTrace(slug, feature), a, b)!.coordinates;
+  expect(previousGpxPair(slug)).toEqual({ putin: a.id, takeout: b.id });
+  expect(tripGpxPath(slug, a.id, b.id)).toContain('-reviewed-');
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  expect(b.mileFromStart).toBe(miles);
+  expect(Math.abs(trackMiles(line) - miles)).toBeLessThan(0.06);
+  expect(line.some(([x, y]) => Math.hypot(x - lon, y - lat) < 0.002)).toBe(true);
+  expect(canonicalRiverRouteLineFromFeature(feature, [a, b])?.geometry.coordinates).toEqual(line);
+  if (slug.endsWith('-loop')) {
+    expect(line.at(-1)).toEqual(line[0]);
+    expect(route.logistics?.distanceLabel).toContain('round trip');
+    const other = { ...a, longitude: a.longitude! + 0.00001 };
+    expect(gpxSegment(prepareGpxTrace(slug, feature), other, other)).toBeNull();
+  } else {
+    expect(line.at(-1)).not.toEqual(line[0]);
+    expect(route.logistics?.distanceLabel).toContain('one way');
+  }
 });
