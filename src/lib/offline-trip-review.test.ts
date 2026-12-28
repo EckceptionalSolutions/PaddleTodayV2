@@ -9,6 +9,7 @@ import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
 it.each([
   ['milwaukee-river-thiensville-badger-meter', 'below the dam', 4.7],
+  ['bitterroot-river-bell-crossing-chief-looking-glass', 'ends inland at Chief Looking Glass', 21],
   ['st-marys-river-great-mills-st-marys-city', 'No bypass has been verified', 7],
 ] as const)('hides both retained outlines for %s while keeping the trip and other missing details', (routeSlug, notice, miles) => {
   const route = getRiverBySlug(routeSlug)!;

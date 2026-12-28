@@ -6,7 +6,7 @@
     "repeatedEntryCount": 1201,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2269,
+    "derivedWaterEntryCount": 2265,
     "authoritativeAccessCount": 1268,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
@@ -210514,11 +210514,11 @@
       ]
     },
     {
-      "id": "montana--anglers-roost-fishing-access-water-entry-edge",
+      "id": "montana--anglers-roost-fishing-access-access-area",
       "state": "Montana",
-      "name": "Anglers' Roost Fishing Access (water-entry edge)",
+      "name": "Anglers' Roost Fishing Access (access area)",
       "aliases": [
-        "Anglers' Roost Fishing Access (water-entry edge)"
+        "Anglers' Roost Fishing Access (access area)"
       ],
       "sourceIds": [
         "bitterroot-river-anglers-roost-tucker-crossing-put-in",
@@ -210539,16 +210539,13 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 46.19893,
-        "longitude": -114.16943
-      },
-      "waterEntryConsensusRouteCount": 2,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 4,
       "routeCount": 2,
@@ -210574,12 +210571,12 @@
           "state": "Montana",
           "endpoint": "accessPoint",
           "sourceId": "bitterroot-river-anglers-roost-tucker-crossing-put-in",
-          "name": "Anglers' Roost Fishing Access (water-entry edge)",
+          "name": "Anglers' Roost Fishing Access (access area)",
           "latitude": 46.19893,
           "longitude": -114.16943,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 114.41441938808997,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -210588,12 +210585,12 @@
           "state": "Montana",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Anglers' Roost Fishing Access (water-entry edge)",
+          "name": "Anglers' Roost Fishing Access (access area)",
           "latitude": 46.19893,
           "longitude": -114.16943,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 114.41441938808997,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -210602,12 +210599,12 @@
           "state": "Montana",
           "endpoint": "accessPoint",
           "sourceId": "bitterroot-river-wally-anglers-roost-take-out",
-          "name": "Anglers' Roost Fishing Access (water-entry edge)",
+          "name": "Anglers' Roost Fishing Access (access area)",
           "latitude": 46.19893,
           "longitude": -114.16943,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 114.41441938808997,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -210616,12 +210613,12 @@
           "state": "Montana",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Anglers' Roost Fishing Access (water-entry edge)",
+          "name": "Anglers' Roost Fishing Access (access area)",
           "latitude": 46.19893,
           "longitude": -114.16943,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 114.41441938808997,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -212228,11 +212225,11 @@
       ]
     },
     {
-      "id": "montana--poker-joe-fishing-access-site-water-entry-edge",
+      "id": "montana--poker-joe-fishing-access-site-access-area",
       "state": "Montana",
-      "name": "Poker Joe Fishing Access Site (water-entry edge)",
+      "name": "Poker Joe Fishing Access Site (access area)",
       "aliases": [
-        "Poker Joe Fishing Access Site (water-entry edge)"
+        "Poker Joe Fishing Access Site (access area)"
       ],
       "sourceIds": [
         "bitterroot-river-bell-crossing-poker-joe-take-out",
@@ -212253,16 +212250,13 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 46.58602,
-        "longitude": -114.06829
-      },
-      "waterEntryConsensusRouteCount": 2,
-      "waterEntryExactOnRiver": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 4,
       "routeCount": 2,
@@ -212288,12 +212282,12 @@
           "state": "Montana",
           "endpoint": "accessPoint",
           "sourceId": "bitterroot-river-bell-crossing-poker-joe-take-out",
-          "name": "Poker Joe Fishing Access Site (water-entry edge)",
+          "name": "Poker Joe Fishing Access Site (access area)",
           "latitude": 46.58602,
           "longitude": -114.06829,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 31.016583316708324,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -212302,12 +212296,12 @@
           "state": "Montana",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Poker Joe Fishing Access Site (water-entry edge)",
+          "name": "Poker Joe Fishing Access Site (access area)",
           "latitude": 46.58602,
           "longitude": -114.06829,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 31.016583316708324,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -212316,12 +212310,12 @@
           "state": "Montana",
           "endpoint": "accessPoint",
           "sourceId": "bitterroot-river-poker-joe-chief-looking-glass-put-in",
-          "name": "Poker Joe Fishing Access Site (water-entry edge)",
+          "name": "Poker Joe Fishing Access Site (access area)",
           "latitude": 46.58602,
           "longitude": -114.06829,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 31.016583316708324,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -212330,12 +212324,12 @@
           "state": "Montana",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Poker Joe Fishing Access Site (water-entry edge)",
+          "name": "Poker Joe Fishing Access Site (access area)",
           "latitude": 46.58602,
           "longitude": -114.06829,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 31.016583316708324,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -213549,11 +213543,11 @@
       ]
     },
     {
-      "id": "montana--tucker-crossing-fishing-access-site-water-entry-edge",
+      "id": "montana--tucker-crossing-fishing-access-site-access-area",
       "state": "Montana",
-      "name": "Tucker Crossing Fishing Access Site (water-entry edge)",
+      "name": "Tucker Crossing Fishing Access Site (access area)",
       "aliases": [
-        "Tucker Crossing Fishing Access Site (water-entry edge)"
+        "Tucker Crossing Fishing Access Site (access area)"
       ],
       "sourceIds": [
         "bitterroot-river-anglers-roost-tucker-crossing-take-out",
@@ -213574,16 +213568,13 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 46.36838,
-        "longitude": -114.13737
-      },
-      "waterEntryConsensusRouteCount": 2,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 4,
       "routeCount": 2,
@@ -213609,12 +213600,12 @@
           "state": "Montana",
           "endpoint": "accessPoint",
           "sourceId": "bitterroot-river-anglers-roost-tucker-crossing-take-out",
-          "name": "Tucker Crossing Fishing Access Site (water-entry edge)",
+          "name": "Tucker Crossing Fishing Access Site (access area)",
           "latitude": 46.36838,
           "longitude": -114.13737,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 177.8695680387848,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -213623,12 +213614,12 @@
           "state": "Montana",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Tucker Crossing Fishing Access Site (water-entry edge)",
+          "name": "Tucker Crossing Fishing Access Site (access area)",
           "latitude": 46.36838,
           "longitude": -114.13737,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 177.8695680387848,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -213637,12 +213628,12 @@
           "state": "Montana",
           "endpoint": "accessPoint",
           "sourceId": "bitterroot-river-tucker-crossing-bell-crossing-put-in",
-          "name": "Tucker Crossing Fishing Access Site (water-entry edge)",
+          "name": "Tucker Crossing Fishing Access Site (access area)",
           "latitude": 46.36838,
           "longitude": -114.13737,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 177.8695680387848,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -213651,22 +213642,22 @@
           "state": "Montana",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Tucker Crossing Fishing Access Site (water-entry edge)",
+          "name": "Tucker Crossing Fishing Access Site (access area)",
           "latitude": 46.36838,
           "longitude": -114.13737,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 177.8695680387848,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
     },
     {
-      "id": "montana--wally-crawford-fishing-access-site-water-entry-edge",
+      "id": "montana--wally-crawford-fishing-access-site-access-area",
       "state": "Montana",
-      "name": "Wally Crawford Fishing Access Site (water-entry edge)",
+      "name": "Wally Crawford Fishing Access Site (access area)",
       "aliases": [
-        "Wally Crawford Fishing Access Site (water-entry edge)"
+        "Wally Crawford Fishing Access Site (access area)"
       ],
       "sourceIds": [
         "bitterroot-river-hannon-wally-take-out",
@@ -213687,16 +213678,13 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 46.09178,
-        "longitude": -114.17493
-      },
-      "waterEntryConsensusRouteCount": 2,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 4,
       "routeCount": 2,
@@ -213722,12 +213710,12 @@
           "state": "Montana",
           "endpoint": "accessPoint",
           "sourceId": "bitterroot-river-hannon-wally-take-out",
-          "name": "Wally Crawford Fishing Access Site (water-entry edge)",
+          "name": "Wally Crawford Fishing Access Site (access area)",
           "latitude": 46.09178,
           "longitude": -114.17493,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 272.51060434844857,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -213736,12 +213724,12 @@
           "state": "Montana",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Wally Crawford Fishing Access Site (water-entry edge)",
+          "name": "Wally Crawford Fishing Access Site (access area)",
           "latitude": 46.09178,
           "longitude": -114.17493,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 272.51060434844857,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -213750,12 +213738,12 @@
           "state": "Montana",
           "endpoint": "accessPoint",
           "sourceId": "bitterroot-river-wally-anglers-roost-put-in",
-          "name": "Wally Crawford Fishing Access Site (water-entry edge)",
+          "name": "Wally Crawford Fishing Access Site (access area)",
           "latitude": 46.09178,
           "longitude": -114.17493,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 272.51061423934124,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -213764,12 +213752,12 @@
           "state": "Montana",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "Wally Crawford Fishing Access Site (water-entry edge)",
+          "name": "Wally Crawford Fishing Access Site (access area)",
           "latitude": 46.09178,
           "longitude": -114.17493,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 272.51061423934124,
-          "endpointOnWaterbody": false,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
