@@ -1,7 +1,9 @@
 import type { River } from '../../lib/types';
 import type { RouteHazard } from '@paddletoday/api-contract';
+import { bitterrootGeometryHolds } from './bitterroot-holds.js';
 import { buildStarterPlanningRoute } from './starter-planning';
 
+const channelGuide = { label: 'Montana FWP on shifting channels and low-head dams', url: 'https://fwp.mt.gov/binaries/content/assets/fwp/montana-outdoors/2019/lowhead-dams.pdf', provider: 'local' as const };
 const fwpAccess = { label: 'Montana FWP Fishing Access Sites', url: 'https://fwp.mt.gov/fish/fishing-access', provider: 'local' as const };
 const floatRules = { label: 'Montana FWP Bitterroot floating restrictions and permits', url: 'https://fwp.mt.gov/buyandapply/specialuseriverpermits', provider: 'local' as const };
 const accessInventory = { label: 'Montana FWP Region 2 access inventory', url: 'https://myfwp.mt.gov/fishMT/region/2', provider: 'local' as const };
@@ -19,16 +21,17 @@ const hazards: RouteHazard[] = ['low_water', 'strainers', 'fast_rise', 'cold_wat
 
 const points = {
   hannon: { name: 'Hannon Memorial Fishing Access Site (access-site anchor)', latitude: 45.97282, longitude: -114.1401 },
-  wally: { name: 'Wally Crawford Fishing Access Site (water-entry edge)', latitude: 46.09178, longitude: -114.17493 },
-  anglers: { name: "Anglers' Roost Fishing Access (water-entry edge)", latitude: 46.19893, longitude: -114.16943 },
-  tucker: { name: 'Tucker Crossing Fishing Access Site (water-entry edge)', latitude: 46.36838, longitude: -114.13737 },
+  wally: { name: 'Wally Crawford Fishing Access Site (access area)', latitude: 46.09178, longitude: -114.17493 },
+  anglers: { name: "Anglers' Roost Fishing Access (access area)", latitude: 46.19893, longitude: -114.16943 },
+  tucker: { name: 'Tucker Crossing Fishing Access Site (access area)', latitude: 46.36838, longitude: -114.13737 },
   bell: { name: 'Bell Crossing Fishing Access Site (access anchor)', latitude: 46.44434, longitude: -114.12629 },
-  poker: { name: 'Poker Joe Fishing Access Site (water-entry edge)', latitude: 46.58602, longitude: -114.06829 },
+  poker: { name: 'Poker Joe Fishing Access Site (access area)', latitude: 46.58602, longitude: -114.06829 },
   chief: { name: 'Chief Looking Glass FAS access-area anchor', latitude: 46.66165, longitude: -114.05355 },
 };
 type BitterrootPoint = typeof points[keyof typeof points];
 
-function makeRoute(spec: { id: string; start: BitterrootPoint; end: BitterrootPoint; miles: number; summary: string; note: string; sources: River['sourceLinks'] }): River {
+function makeRoute(spec: { id: keyof typeof bitterrootGeometryHolds; start: BitterrootPoint; end: BitterrootPoint; miles: number; summary: string; note: string; sources: River['sourceLinks'] }): River {
+  const warning = bitterrootGeometryHolds[spec.id];
   const namedSection = spec.id === 'bitterroot-river-hannon-wally';
   const wholeValley = spec.id === 'bitterroot-river-hannon-chief-looking-glass';
   const distanceNote = namedSection
@@ -43,6 +46,8 @@ function makeRoute(spec: { id: string; start: BitterrootPoint; end: BitterrootPo
     seasonMonths: [5, 6, 7, 8, 9], seasonNotes: 'Late spring through summer is the primary floating season. Snowmelt, rain, irrigation operations, wildfire smoke and FWP seasonal restrictions can change conditions quickly.',
     gauge, conditionsNote: `USGS ${gauge.siteId} measures the Bitterroot at Bell Crossing near Victor. It is context for this access plan, with no calibrated recreational flow cutoff or same-day score. A reading there does not establish access, depth or passage throughout the valley.`, hazards,
     safetyNotes: [
+      warning,
+      'The Bitterroot shifts after high water. A former side channel can lead to a low-head dam or a strainer. Check local reports and stay off the water if the route or a legal portage is uncertain.',
       'Wear a properly fitted PFD and carry a whistle, spare paddle, throw rope, communication and cold-water layers.',
       'Scout strainers, sweepers, braided channels and bridge features; turn around when wood or current removes a reliable rescue line.',
       'Check Montana FWP access and conservation-license rules and current closures. Apply floating-day restrictions only to their named sections; the upper-river outfitter calendar is not a blanket recreational floating ban.',
@@ -60,8 +65,9 @@ function makeRoute(spec: { id: string; start: BitterrootPoint; end: BitterrootPo
       accessCaveats: [spec.note, 'Do not substitute private shoreline or a closed FAS for a legal take-out.', 'Recheck current access, restrictions, weather, wood and flow trend before staging.'],
       watchFor: ['USGS 12350250 trend and snowmelt/rain rise', 'Strainers, braided channels, bridge features and cold water', 'FWP floating-day restrictions, closures and conservation-license rules'],
     },
-    guide: namedSection ? floatRules : fwpAccess, sources: [...new Map([accessInventory, ...spec.sources, fwpAccess, floatRules, campingGuide, hannon, wally, bell, chief].map(source => [source.url, source])).values()], coordinateNote: 'Coordinates match Montana FWP Region 2 records for the named facilities; they are not necessarily surveyed water-entry toes. These facility points do not establish a continuous navigable trip. Verify the carry, current gate, parking and landing conditions before departure.', coordinateSourceUrl: accessInventory.url, reviewDate: '2026-10-20',
+    guide: namedSection ? floatRules : fwpAccess, sources: [...new Map([accessInventory, channelGuide, ...spec.sources, fwpAccess, floatRules, campingGuide, hannon, wally, bell, chief].map(source => [source.url, source])).values()], coordinateNote: 'Coordinates match Montana FWP Region 2 records for the named facilities; they are not necessarily surveyed water-entry toes. These facility points do not establish a continuous navigable trip. Verify the carry, current gate, parking and landing conditions before departure.', coordinateSourceUrl: accessInventory.url, reviewDate: '2026-10-20',
   });
+  route.embedAccessNotice = { message: warning, source: channelGuide };
   route.logistics!.distanceLabel = namedSection ? 'About 9 river miles (FWP Section 4)' : `About ${spec.miles} river miles (unverified planning estimate)`;
   route.evidenceNotes = route.evidenceNotes.map(note => note.label === 'Route and distance'
     ? { ...note, value: namedSection ? '9 miles — FWP Section 4' : `${spec.miles} miles — unverified estimate`, note: distanceNote, sourceUrl: namedSection ? floatRules.url : accessInventory.url }
