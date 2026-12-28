@@ -95,7 +95,14 @@ const canal = 'old-erie-canal-cedar-bay-chittenango-landing';
 const newLines = new Set([canal, 'north-branch-saranac-river-north-branch-road-out-and-back', 'taylor-river-five-mile-almont',
   'lynches-river-indigo-wicklow']);
 // These coastal trips retained the same landing IDs and coordinates.
-const talbotMiles = new Map([
+const tidalMiles = new Map([
+  ['janes-island-short-trail-loop', 1.6],
+  ['janes-island-yellow-trail-loop', 2.8],
+  ['janes-island-blue-trail-loop', 3.1],
+  ['janes-island-black-trail-loop', 4.7],
+  ['janes-island-red-trail-loop', 5.1],
+  ['janes-island-green-trail-loop', 6.5],
+  ['janes-island-brown-trail-loop', 12.8],
   ['tilghman-bay-hundred-bayshore-lowes-wharf', 2.9],
   ['tilghman-bay-hundred-lowes-cabin-cove-loop', 1.5],
   ['tilghman-bay-hundred-claiborne-tilghman-creek', 5.5],
@@ -131,7 +138,7 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
     if (routeSlug === 'wapsipinicon-river-independence-quasqueton' && [packet.putIn, packet.takeOut].some(p =>
       (p.id === 'knotts-landing-independence' && (p.latitude !== 42.45869 || p.longitude !== -91.89136)) ||
       (p.id === 'quasqueton-campground-access' && (p.latitude !== 42.39547 || p.longitude !== -91.7636)))) return 'landing';
-    const miles = talbotMiles.get(routeSlug);
+    const miles = tidalMiles.get(routeSlug);
     if (miles !== undefined) {
       const saved = packet.facts?.find(f => f.label === 'Full route distance');
       if ((saved && publishedMiles(saved.text.split(/ (?:one way|round trip) /)[0]) !== miles) ||

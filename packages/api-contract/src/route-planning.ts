@@ -126,7 +126,12 @@ export function isChannelRevision(slug: string) {
 }
 
 // Reviewed routes with access IDs that do not follow the slug-based convention.
+const oldJanesReturn = 'Janes Island State Park marina soft launch (return):38.00993:-75.84822';
 const reviewedAccessPairs = new Map([
+  ...['short', 'yellow', 'blue', 'black', 'red', 'green', 'brown'].map(color => {
+    const slug = 'janes-island-' + color + '-trail-loop';
+    return [slug, { putin: slug + '-marina-put-in', takeout: oldJanesReturn }] as const;
+  }),
   ['tilghman-bay-hundred-bayshore-lowes-wharf', { putin: 'tilghman-bayshore-road', takeout: 'tilghman-lowes-wharf' }],
   ['wapsipinicon-river-independence-quasqueton', { putin: 'knotts-landing-independence', takeout: 'quasqueton-campground-access' }],
   ['tilghman-bay-hundred-lowes-cabin-cove-loop', { putin: 'tilghman-cabin-lowes-put-in', takeout: 'tilghman-cabin-lowes-return' }],
@@ -231,6 +236,7 @@ export function gpxPutInId(slug: string, id: string | null, points: readonly Riv
 export function gpxTakeOutId(slug: string, id: string) {
   // Use the verified ramp alias so an older server rejects the new link
   // instead of caching the six-point shortcut under it.
+  if (id === oldJanesReturn && reviewedAccessPairs.get(slug)?.takeout === id) return slug + '-marina-return';
   if (slug === canal && id === oldMuseum) return slug + '-take-out';
   if (slug === dargan && id === 'potomac-dargan-bend') return 'Dargan Bend Boat Ramp:39.3638716:-77.7408079';
   return slug === stones && id === previousTakeout ? 'Winneboujou Landing:' + landing : id;

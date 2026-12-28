@@ -658,6 +658,48 @@ it('matches Alloway Creek mileage to the GPX and covers all three tidal crossing
   expect(route.sourceLinks?.some(link => link.url.includes('QT00115'))).toBe(true);
 });
 
+it.each([
+  ['short', 1.6, [-75.8487483, 38.0150575]],
+  ['yellow', 2.8, [-75.8707023, 38.0161119]],
+  ['blue', 3.1, [-75.8620832, 38.0052236]],
+  ['black', 4.7, [-75.8719462, 38.0058537]],
+  ['red', 5.1, [-75.8571729, 38.020894]],
+  ['green', 6.5, [-75.8675785, 38.0211923]],
+  ['brown', 12.8, [-75.8890738, 37.9683991]],
+] as const)('keeps Janes Island %s on its own marked waterway and returns to the marina', async (color, miles, check) => {
+  const slug = 'janes-island-' + color + '-trail-loop';
+  const route = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(route);
+  expect(points).toHaveLength(2);
+  const [a, b] = points;
+  const feature = (await loadBuildRouteGeometry(slug))!;
+  const line = gpxSegment(prepareGpxTrace(slug, feature), a, b)!.coordinates;
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  expect(canonicalRiverRouteLineFromFeature(feature, points)?.geometry.coordinates).toEqual(line);
+  expect(availableGpxSegments(route, feature)).toEqual([[a.id, b.id]]);
+  expect(b.mileFromStart).toBe(miles);
+  expect(Math.abs(trackMiles(line) - miles)).toBeLessThan(0.07);
+  expect(line).toContainEqual(check);
+  expect(line[0]).toEqual([-75.84822, 38.00993]);
+  expect(line.at(-1)).toEqual(line[0]);
+  if (color === 'short' || color === 'yellow') expect(line).toEqual([...line].reverse());
+  const path = tripGpxPath(slug, a.id, b.id);
+  expect(path).toContain('-reviewed-');
+  const old = previousGpxPair(slug)!;
+  expect(old.takeout).toContain('(return):38.00993:-75.84822');
+  for (const url of [path, '/trip.gpx?' + new URLSearchParams(old), '/trip.gpx']) {
+    let body = '', status = 0;
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL(url, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(200);
+    const track = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)];
+    expect(track.map(([, lat, lon]) => [Number(lon), Number(lat)])).toEqual(line);
+  }
+});
+
 function trackMiles(line: readonly (readonly number[])[]) {
   let meters = 0;
   for (let i = 1; i < line.length; ++i) {

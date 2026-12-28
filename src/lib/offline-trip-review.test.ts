@@ -117,6 +117,13 @@ it.each([
   'jacks-fork-river-blue-spring-bay-creek',
   'san-juan-river-vereda-among-waters',
   'selway-falls-wild-goose-clearwater',
+  'janes-island-short-trail-loop',
+  'janes-island-yellow-trail-loop',
+  'janes-island-blue-trail-loop',
+  'janes-island-black-trail-loop',
+  'janes-island-red-trail-loop',
+  'janes-island-green-trail-loop',
+  'janes-island-brown-trail-loop',
   'tilghman-bay-hundred-bayshore-lowes-wharf',
   'wapsipinicon-river-independence-quasqueton',
   'tilghman-bay-hundred-lowes-cabin-cove-loop',
@@ -178,7 +185,7 @@ it.each([
       putIn: { ...putIn, longitude: -91.8948 }, takeOut: iron,
     })).toBe('landing');
   }
-  if (routeSlug.startsWith('tilghman-bay-hundred-')) {
+  if (routeSlug.startsWith('janes-island-') || routeSlug.startsWith('tilghman-bay-hundred-')) {
     expect(offlineReview(target, { putIn, takeOut,
       facts: [{ label: 'Full route distance', text: 'Approximately 3.33 miles round trip from Bayshore Road to Lowes Wharf' }],
     })).toBe('landing');
