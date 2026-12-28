@@ -242,6 +242,7 @@ export const mileageExceptions: [string, number | null][] = [
   ["cobleskill-creek-warnerville-central-bridge",13],
   ["cohansey-river-bridgeton-back-neck",7],
   ["cohocton-river-campbell-kinsella",8.5],
+  ["colorado-river-fm960-hollywood-bottom",24],
   ["colorado-river-hoover-dam-cottonwood-cove",42],
   ["colorado-river-riverbend-corn-lake",6.5],
   ["conococheague-creek-kemps-mill-williamsport",4.5],

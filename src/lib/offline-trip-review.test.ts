@@ -195,3 +195,14 @@ it('rejects the misplaced Wilcox portage marker as either end of a saved trip', 
   expect(offlineReview({ routeSlug, putInId: start.id, takeOutId: old })).toBe('landing');
   expect(offlineReview({ routeSlug, putInId: old, takeOutId: end.id })).toBe('landing');
 });
+
+it('removes saved Lane City Dam crossings and rejects the old Hollywood Bottom pin and incomplete distance', () => {
+  const routeSlug = 'colorado-river-fm960-hollywood-bottom';
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  expect(offlineOutlineNotice(routeSlug)).toContain('Lane City Dam');
+  expect(offlineReview(target, { putIn, takeOut: { ...takeOut, longitude: -96.04 } })).toBe('landing');
+  const old = { target, putIn, takeOut, missing: [], geometry: { lines: [] },
+    facts: [{ label: 'Full route distance', text: 'About 19 mi' }] } as unknown as OfflineTrip;
+  expect(reviewOfflineTrip(old)).toMatchObject({ review: 'landing', geometry: null, facts: [] });
+});

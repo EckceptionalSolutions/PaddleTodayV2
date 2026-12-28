@@ -1897,55 +1897,56 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     "putIn": {
       "id": "fm-960-bridge-colorado",
       "name": "FM 960 Bridge",
-      "latitude": 29.34,
-      "longitude": -96.20
+      "latitude": 29.335611,
+      "longitude": -96.197889
     },
     "takeOut": {
       "id": "hollywood-bottom-park-colorado",
       "name": "Hollywood Bottom Park",
-      "latitude": 29.16,
-      "longitude": -96.04
+      "latitude": 29.161611,
+      "longitude": -96.042861
     },
     "logistics": {
-      "distanceLabel": "About 19 mi",
-      "estimatedPaddleTime": "About 6 hr to 10 hr depending on flow, wind, heat, low-water shallows, stops, and group pace",
-      "shuttle": "Stage Hollywood Bottom Park first, then drive to the FM 960 Bridge access. FM 960 is a TxDOT pedestrian access down a dirt path to a steep river edge rather than a conventional boat ramp; inspect the carry and take-out before committing to the long one-way day.",
+      "distanceLabel": "About 24 river miles with a required portage at Lane City Dam",
+      "estimatedPaddleTime": "Plan travel time locally after checking the Lane City Dam carry, river level, weather and daylight.",
+      "shuttle": "Verify the portage with LCRA first. Stage at Hollywood Bottom Park at the end of County Road 444, then return to the FM 960 dirt path. Both accesses are on river right.",
       "permits": "No route-specific public paddling permit is published. Follow Texas boating and PFD rules, use the named public access points, obey posted TxDOT/LCRA/park rules, and check same-day flow, weather, and access conditions before launching.",
       "camping": "Hollywood Bottom Park permits camping and is the only documented route-camp support in this package. Do not infer legal camping on islands, sandbars, or private banks between FM 960 and Hollywood Bottom.",
       "campingClassification": "endpoint_campground",
-      "summary": "Launch at the official FM 960 Bridge access and paddle the distinct lower-Colorado reach to LCRA's Hollywood Bottom Park. Use USGS 08162000 at Wharton with a conservative 200 cfs floor, then make a same-day call on steep access, shallow lines, rising water, wind, heat, debris, and private-bank limits.",
+      "summary": "Lane City Dam interrupts this roughly 24-mile trip from FM 960 to Hollywood Bottom Park. A portage on river right is required. Confirm the signed exit, carry, re-entry and any work restrictions with LCRA before committing to the trip.",
       "accessCaveats": [
+        "Discard earlier GPX files and directions. The old track crosses Lane City Dam and ends on the wrong bank. Do not paddle over the dam. Confirm the river-right portage landing, carry and re-entry with LCRA before launching. Skip the trip if any part is uncertain.",
         "LCRA describes FM 960 as an unimproved dirt path to a steep river edge. Carry boats carefully and do not treat the shoulder or private banks as a vehicle ramp or parking entitlement.",
         "Hollywood Bottom Park is open 24 hours and camping is permitted, but confirm current park conditions and take-out logistics before launch.",
         "The 200 cfs floor is a conservative community estimate tied to the Wharton gauge, not a go/no-go authority. Below the floor expect shallow or bony lines; high or rising water can increase current and debris hazards.",
-        "This is a long reach with few public exits. Stage the shuttle, leave daylight and weather margin, and do not continue toward downstream dams or private access without a separately verified plan.",
+        "The west-bank easement at Lane City Dam permits portage only. No camping, picnicking or vehicle access is implied.",
         "Respect private banks and use only the named public endpoints or lawful hazard exits."
       ],
       "watchFor": [
         "Steep, unimproved FM 960 launch bank and difficult boat carry.",
         "Low-water shallows, gravel, and scraping near the 200 cfs floor.",
         "Fast rises after storms or releases, strainers, floating wood, strong wind, heat, and limited shade.",
-        "Private banks, unverified side landings, and any downstream dam or portage situation."
+        "Mandatory exit above Lane City Dam on river right, changing banks and potential construction restrictions."
       ]
     },
     "accessPoints": [
       {
         "id": "fm-960-bridge-colorado",
         "name": "FM 960 Bridge",
-        "latitude": 29.34,
-        "longitude": -96.20,
+        "latitude": 29.335611,
+        "longitude": -96.197889,
         "mileFromStart": 0,
         "segmentKind": "creek",
-        "note": "Default upstream access anchor from LCRA; pedestrian dirt-path access to a steep river edge, not a conventional ramp."
+        "note": "River right at FM 960. Check the steep carry and posted parking restrictions."
       },
       {
         "id": "hollywood-bottom-park-colorado",
         "name": "Hollywood Bottom Park",
-        "latitude": 29.16,
-        "longitude": -96.04,
-        "mileFromStart": 19,
+        "latitude": 29.161611,
+        "longitude": -96.042861,
+        "mileFromStart": 24,
         "segmentKind": "creek",
-        "note": "Default LCRA downstream take-out; 24-hour access with camping permitted."
+        "note": "Take out on river right at the park after the Lane City Dam portage. Confirm access and camping conditions with LCRA."
       }
     ]
   },

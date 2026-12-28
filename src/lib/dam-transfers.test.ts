@@ -83,3 +83,29 @@ it('keeps the distinct neighboring planning reaches in the catalog', () => {
     expect(getRiverBySlug(slug)?.slug).toBe(slug);
   }
 });
+
+it('keeps Lane City Dam out of the FM 960 track and uses the full LCRA span', async () => {
+  const slug = 'colorado-river-fm960-hollywood-bottom';
+  const route = getRiverBySlug(slug)!;
+  expect(route.putIn).toMatchObject({ latitude: 29.335611, longitude: -96.197889 });
+  expect(route.takeOut).toMatchObject({ latitude: 29.161611, longitude: -96.042861 });
+  expect(route.accessPoints?.map(p => p.mileFromStart)).toEqual([0, 24]);
+  expect(route.logistics?.distanceLabel).toContain('24 river miles');
+  expect(route.profile.requiredAccessCheck).toContain('river-right portage');
+  expect(route.safetyProfile?.hazards).toEqual(expect.arrayContaining(['dam', 'portage', 'mandatory_takeout']));
+  expect(routeGeometryReviewHolds.get(slug)).toContain('Lane City Dam');
+  expect(acceptsRouteGeometry(slug, { properties: { fullRouteReviewedOn: '2026-12-27' } })).toBe(false);
+  expect(await loadRouteGeometry(slug)).toBeNull();
+  const file = 'public/data/canonical-river-geometries/routes/' + slug + '.json';
+  expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+    geometry: null, properties: { geometryReviewStatus: 'withheld', geometryReviewReason: routeGeometryReviewHolds.get(slug) },
+  });
+  const texas = JSON.parse(readFileSync('public/data/canonical-river-geometries/states/texas.json', 'utf8'));
+  expect(texas.unmatchedRouteIds).toContain(slug);
+  const overview = JSON.parse(readFileSync('public/data/explore-map-overview.json', 'utf8'));
+  for (const asset of [texas, overview]) {
+    expect(asset.features).not.toContainEqual(expect.objectContaining({
+      properties: expect.objectContaining({ routeId: slug }),
+    }));
+  }
+});

@@ -4273,13 +4273,16 @@ export const texasRoutes: River[] = [
     ],
     "state": "Texas",
     "region": "Prairies and Lakes",
-    "summary": "Lower-Colorado flatwater reach from the official FM 960 Bridge access to LCRA's Hollywood Bottom Park. LCRA publishes both public access points, their coordinates, the 19-mile spacing, Hollywood camping, and the steep-bank and unimproved-access caveats; USGS 08162000 at Wharton provides a direct live condition check.",
-    "statusText": "Use the Colorado River at Wharton gauge. Treat about 200 cfs as the conservative minimum-only floor; below that the reach can become shallow and bony, while rapidly rising or very high water can make the long coastal-plain float pushy and hazardous.",
+    "summary": "Lane City Dam interrupts this roughly 24-mile trip from FM 960 to Hollywood Bottom Park. A portage on river right is required. Confirm the signed exit, carry, re-entry and any work restrictions with LCRA before committing to the trip.",
+    "statusText": "Do not launch unless LCRA confirms that the river-right portage around Lane City Dam is open and you can identify both landings. The Wharton gauge cannot establish safe passage.",
     "latitude": 29.25,
     "longitude": -96.12,
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
+        "dam",
+        "portage",
+        "mandatory_takeout",
         "fast_rise",
         "strainers",
         "private_banks",
@@ -4287,8 +4290,9 @@ export const texasRoutes: River[] = [
         "low_water"
       ],
       "safetyNotes": [
+        "Discard earlier GPX files and directions. The old track crosses Lane City Dam and ends on the wrong bank. Do not paddle over the dam. Confirm the river-right portage landing, carry and re-entry with LCRA before launching. Skip the trip if any part is uncertain.",
         "FM 960 is an unimproved pedestrian access down a dirt path to a steep river edge; inspect the bank and carry boats carefully rather than treating it as a vehicle-access ramp.",
-        "This is a roughly 19-mile one-way lower-Colorado day with limited public exits; stage the Hollywood Bottom take-out, confirm daylight and weather, and do not launch without a shuttle plan.",
+        "The portage easement on the west bank is for carrying boats around the dam only. No camping or picnicking there. Allow extra daylight for the carry and shuttle.",
         "LCRA identifies Hollywood Bottom Park as open 24 hours with camping permitted, but do not infer camping or casual stopping rights on private banks, islands, or sandbars between the named endpoints.",
         "The lower Colorado can rise quickly after rainfall or releases. Use the live gauge as one input, scout conditions, wear a PFD, and stop well before any unsafe bank, obstruction, or rising-water condition."
       ],
@@ -4306,6 +4310,7 @@ export const texasRoutes: River[] = [
     },
     "profile": {
       "thresholdModel": "minimum-only",
+      "requiredAccessCheck": "Do not launch unless LCRA confirms that the river-right portage around Lane City Dam is open and you can identify both landings. The Wharton gauge cannot establish safe passage.",
       "tooLow": 200,
       "thresholdSource": {
         "label": "CanWePaddle Colorado River Wharton conservative runnable range",
@@ -4318,20 +4323,26 @@ export const texasRoutes: River[] = [
       "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "The Wharton-area lower Colorado can be paddled year-round when flow, weather, access, and shuttle conditions cooperate. Dry periods can push the reach below the conservative floor; storms and releases can raise current, debris, and bank hazards quickly.",
       "difficulty": "moderate",
-      "difficultyNotes": "The river is generally flatwater, but the 19-mile commitment, steep/unimproved FM 960 access, limited public exits, heat, wind, and private-bank limits make this a moderate logistical day.",
-      "confidenceNotes": "Confidence is sufficient for a conservative add: LCRA publishes the FM 960 Bridge and Hollywood Bottom Park as consecutive public lower-Colorado access points 19 river miles apart, including coordinates, management, access direction, and camping; USGS 08162000 is a direct product-live Wharton gauge; and CanWePaddle publishes an informational 200–7,000 cfs runnable estimate tied to that exact gauge. Paddle Today adopts only the conservative 200 cfs floor and explicitly preserves the source's non-authoritative warning. Existing scored routes cover upstream Smithville/Plum and downstream Columbus/Bay City reaches, so this FM 960-to-Hollywood segment is a distinct corridor rather than a duplicate."
+      "difficultyNotes": "A long trip with a steep launch, few exits and a mandatory dam portage. Wind, heat, river level and carry conditions can substantially change the time required.",
+      "confidenceNotes": "LCRA locates the public facilities and the portage easement. The precise carry and re-entry are unverified. The 200 cfs community estimate at Wharton is a low-water reference only."
     },
     "evidenceNotes": [
       {
         "label": "Official public endpoint pair",
-        "value": "FM 960 Bridge to Hollywood Bottom Park, 19 river miles",
-        "note": "LCRA's lower-Colorado access sequence identifies FM 960 Bridge and Hollywood Bottom Park as consecutive public access points with 19 miles between them.",
+        "value": "FM 960 Bridge to Hollywood Bottom Park, about 24 river miles",
+        "note": "LCRA places FM 960 at mile 214 and Hollywood Bottom at mile 238. Subtract the cumulative markers for this full span. The distance to the next point alone stops short.",
         "sourceUrl": "https://lcraparks.com/paddle-the-colorado"
       },
       {
-        "label": "Defensible access coordinates",
-        "value": "29.34, -96.20 to 29.16, -96.04",
-        "note": "LCRA publishes rounded GPS coordinates for both public access anchors. They are stored as access anchors, not survey-grade wetted-edge launch points.",
+        "label": "Public facility locations",
+        "value": "29.335611, -96.197889 to 29.161611, -96.042861",
+        "note": "Converted the coordinates on the LCRA access map to decimal degrees. Both facilities are on river right. Confirm the actual water entries on site.",
+        "sourceUrl": "https://maps.lcra.org/getPDF.aspx?ID=191&MapPath=one_map_4_panel_access.pdf"
+      },
+      {
+        "label": "Required portage",
+        "value": "Lane City Dam, west bank on river right",
+        "note": "The mapped easement identifies the side for carrying boats. It does not establish a current landing or re-entry path.",
         "sourceUrl": "https://maps.lcra.org/getPDF.aspx?ID=191&MapPath=one_map_4_panel_access.pdf"
       },
       {

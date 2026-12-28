@@ -2,6 +2,41 @@
   "schemaVersion": 1,
   "providers": [
     {
+      "id": "tx_lcra_lower_colorado_access",
+      "name": "Lower Colorado River Authority - Colorado River Public Access Sites",
+      "state": "Texas",
+      "sourceUrl": "https://maps.lcra.org/getPDF.aspx?ID=191&MapPath=one_map_4_panel_access.pdf",
+      "sourceType": "official-agency-access-map",
+      "sourceDocumentDate": null,
+      "sourceSha256": "02f9dba57e4b6695c1bfbdcff1311a7fc1e7c4a6eee3d79efcc1442afebb0fea",
+      "coordinateRole": "authoritative-access-anchor",
+      "method": "Converted the published access map coordinates to decimal degrees. Both public facilities are on river right. The Lane City Dam easement is for portage only.",
+      "controls": [
+        {
+          "featureId": "fm-960-bridge-colorado",
+          "name": "FM 960 Bridge",
+          "routeIds": [
+            "colorado-river-fm960-hollywood-bottom"
+          ],
+          "waterbody": "Colorado River",
+          "latitude": 29.335611,
+          "longitude": -96.197889,
+          "coordinateText": "29 20 08.2 N, 96 11 52.4 W"
+        },
+        {
+          "featureId": "hollywood-bottom-park-colorado",
+          "name": "Hollywood Bottom Park",
+          "routeIds": [
+            "colorado-river-fm960-hollywood-bottom"
+          ],
+          "waterbody": "Colorado River",
+          "latitude": 29.161611,
+          "longitude": -96.042861,
+          "coordinateText": "29 09 41.8 N, 96 02 34.3 W"
+        }
+      ]
+    },
+    {
       "id": "nh_merrimack_public_access",
       "name": "New Hampshire Fish and Game public access directory (2015 archive)",
       "state": "New Hampshire",
