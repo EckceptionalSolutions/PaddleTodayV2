@@ -84,6 +84,7 @@ it.each([
   ['truckee-river-crissie-caughlin-wingfield', true],
   ['truckee-river-idlewild-wingfield', true],
   ['truckee-river-lockwood-usa-parkway', true],
+  ['st-marys-river-great-mills-st-marys-city', false],
   ['colorado-river-fm960-hollywood-bottom', false],
   ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],

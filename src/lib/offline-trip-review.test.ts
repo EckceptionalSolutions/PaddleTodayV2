@@ -7,22 +7,24 @@ import { allowsUnverifiedTrace } from './gpx-segments';
 import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
-it('hides both retained Thiensville outlines while keeping the trip and other missing details', () => {
-  const routeSlug = 'milwaukee-river-thiensville-badger-meter';
+it.each([
+  ['milwaukee-river-thiensville-badger-meter', 'below the dam', 4.7],
+  ['st-marys-river-great-mills-st-marys-city', 'No bypass has been verified', 7],
+] as const)('hides both retained outlines for %s while keeping the trip and other missing details', (routeSlug, notice, miles) => {
   const route = getRiverBySlug(routeSlug)!;
   const [putIn, takeOut] = routeAccessPoints(route);
-  const geometry = { type: 'LineString', coordinates: [[-87.97892, 43.23073], [-87.982837, 43.229974]] };
+  const geometry = { type: 'LineString', coordinates: [putIn, takeOut].map(p => [p.longitude, p.latitude]) };
   const packet = {
     target: { routeSlug, putInId: putIn.id, takeOutId: takeOut.id },
     putIn, takeOut, geometry, facts: [], missing: ['Route geometry', 'Weather'],
-    segment: { geometry, distanceMiles: 4.7, missing: ['Selected segment geometry'] },
+    segment: { geometry, distanceMiles: miles, missing: ['Selected segment geometry'] },
   } as unknown as OfflineTrip;
-  expect(offlineOutlineNotice(routeSlug)).toContain('below the dam');
+  expect(offlineOutlineNotice(routeSlug)).toContain(notice);
   const restored = reviewOfflineTrip(packet);
   expect(restored.review).toBeUndefined();
   expect(restored.geometry).toBeNull();
   expect(restored.segment?.geometry).toBeNull();
-  expect(restored.segment?.distanceMiles).toBe(4.7);
+  expect(restored.segment?.distanceMiles).toBe(miles);
   expect(restored.missing).toEqual(['Weather']);
   expect(restored.segment?.missing).toEqual([]);
   expect(packet.geometry).toBe(geometry);
