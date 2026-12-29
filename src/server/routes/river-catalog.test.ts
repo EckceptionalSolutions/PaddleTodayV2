@@ -128,6 +128,31 @@ it.each(['rio-grande-ute-mountain', 'colorado-river-hoover-dam-cottonwood-cove']
   });
 
 it.each([
+  ['north-fork-payette-cabarton-smiths-ferry', 'live', 0],
+  ['north-fork-payette-kellys-whitewater-park', 'live', 0],
+  ['north-fork-payette-cabarton-smiths-ferry', 'unavailable', 1],
+  ['north-fork-payette-kellys-whitewater-park', 'stale', 1],
+] as const)('handles missing Cascade discharge on %s with %s weather', async (slug, weather, retries) => {
+  const river = listScoredRivers().find(r => r.slug === slug)!;
+  const result = serializeDetailResult(scoreRiverCondition({ river, gauge: null, weather: null }));
+  result.liveData.weather.state = weather;
+  try {
+    vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockResolvedValue({
+      result, generatedAt: result.generatedAt, snapshotStatus: 'fresh', snapshotAgeSeconds: 30,
+    });
+    const live = vi.spyOn(rivers, 'getRiverScore').mockResolvedValue(scoreRiverCondition({ river, gauge: null, weather: null }));
+    const response = { writeHead: vi.fn(), end: vi.fn() };
+    await handleRiverDetail(response as unknown as ServerResponse, 'cascade-gap', true, slug);
+    expect(live).toHaveBeenCalledTimes(retries);
+    expect(JSON.parse(response.end.mock.calls[0][0].toString()).result).toMatchObject({
+      readiness: { status: 'withheld' }, liveData: { gauge: { state: 'unavailable' }, weather: { state: weather } },
+    });
+  } finally {
+    vi.restoreAllMocks();
+  }
+});
+
+it.each([
   ['reported', 'live', 0],
   ['recent-freeze', 'live', 1],
   [undefined, 'live', 1],

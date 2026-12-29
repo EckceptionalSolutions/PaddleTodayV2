@@ -214,12 +214,15 @@ export async function handleRiverDetail(
   // that refresh only with a gauge report and live weather. A forecast or
   // recent freeze alone should not suppress the live retry.
   const source = publicRiver.gaugeSource;
-  const reportedIce = source.kind === 'direct' && snapshot?.result.winter?.iceContext === 'reported' &&
-    snapshot.result.liveData.weather.state === 'live';
+  const reportedIce = source.kind === 'direct' && snapshot?.result.winter?.iceContext === 'reported';
+  // USGS 13245000 at Cascade last published continuous discharge in April 2001.
+  // Keep retrying for weather gaps and let the worker detect any resumed flow feed.
+  const waitWithLiveWeather = snapshot?.result.liveData.weather.state === 'live' &&
+    (source.siteId === '13245000' || reportedIce);
   const waitForGaugeRefresh = snapshot?.result.liveData.gauge.state === 'unavailable' &&
     (source.provider === 'co_dwr' ||
       (source.provider === 'usgs' && source.metric === 'discharge_cfs' &&
-        (source.siteId === '09421500' || reportedIce)));
+        (source.siteId === '09421500' || waitWithLiveWeather)));
   if (snapshot && (snapshotOnly || snapshot.snapshotStatus === 'stale' || waitForGaugeRefresh ||
       snapshot.result.liveData.overall !== 'offline')) {
     return sendJson(response, 200, {
