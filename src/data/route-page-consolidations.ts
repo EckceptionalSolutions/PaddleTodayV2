@@ -924,7 +924,6 @@ const greenRiverConsolidatedRouteSlugs = [
   'green-river-russell-ford-american-legion',
   'green-river-russell-ford-greensburg-city-ramp',
   'green-river-russell-ford-glenview-road',
-  'green-river-greensburg-city-ramp-glenview-road',
   'green-river-american-legion-greensburg',
   'green-river-greensburg-city-ramp-lynn-camp-creek',
   'green-river-american-legion-glenview-road',

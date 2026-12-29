@@ -177,10 +177,10 @@ export const guides: Partial<Record<string, RiverGuide>> = {
   },
   'green-river-kentucky': {
     title: 'Green River, Kentucky | Paddling Sections & Access',
-    description: 'Compare Kentucky Green River paddles from the lake tailwater to Woodbury, with public ramps and local water levels for each reach.',
-    whereToPaddle: 'Choose a short Hart County outing, a Mammoth Cave trip or a longer day downstream from Brownsville or Honakers Ferry.',
-    checkingLevels: 'Check the station for your trip. The Upper Green guide uses dam releases, while Kentucky lists separate readings for Greensburg and Munfordville. Mammoth Cave has its own park closure rule. Below the park, use Brownsville for the trip to Lock and Dam 5 and Woodbury for the trip from Honakers Ferry.',
-    routeOptions: 'Compare ten Green River trips across the Upper Green, Hart County, Mammoth Cave, Brownsville and Woodbury. Each has its own access, mileage and gauge guidance.',
+    description: 'Compare Kentucky Green River paddles from the lake tailwater to Reed’s Ferry, with public access points, shuttle directions and local water levels.',
+    whereToPaddle: 'Choose a short paddle from Cromwell to Highview Hill, a Mammoth Cave trip or a longer day from Greensburg, Brownsville or Honakers Ferry.',
+    checkingLevels: 'The Upper Green guide uses dam releases. Kentucky lists separate readings for Greensburg and Munfordville. Mammoth Cave has its own park closure rule. Use Brownsville for the trip to Lock and Dam 5 and Woodbury for Honakers Ferry. Below Morgantown, gauges provide context only.',
+    routeOptions: 'Compare 14 Green River trips. Eleven have daily scores. The three trips from Morgantown to Reed’s Ferry have maps and shuttle details for planning only.',
   },
   'housatonic-river-massachusetts': {
     title: 'Housatonic River, Massachusetts | Berkshire Sections & Access',
