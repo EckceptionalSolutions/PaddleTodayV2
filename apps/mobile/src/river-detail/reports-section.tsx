@@ -29,8 +29,8 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
   const communityReports = community?.reports ?? [];
   const communityPhotos = community?.photos ?? [];
   return (
-    <View style={styles.reportSectionStack}>
-      <View style={styles.reportCta}>
+    <View style={styles.sectionStack}>
+      <View style={styles.sectionIntro}>
         {reportSubmitting || hasReportChanges ? (
           <Text accessibilityRole="header" style={styles.reportCtaTitle}>{reportSubmitting ? 'Report sending' : 'Your unsent report'}</Text>
         ) : null}

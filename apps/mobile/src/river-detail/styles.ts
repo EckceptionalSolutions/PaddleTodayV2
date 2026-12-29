@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 
 export const routeTabHeight = 48;
 const routeGreen = '#164F42';
@@ -55,9 +55,10 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.xs, paddingHorizontal: spacing.sm,
   },
   routeBarLabel: { color: routeInk, fontSize: 15, fontWeight: '700' },
-  compactTitle: { flex: 1, color: routeInk, fontSize: 17, fontWeight: '700' },
+  compareAction: { justifyContent: 'center', marginLeft: 'auto' },
+  compactName: { flex: 1, minWidth: 0 },
+  compactTitle: { color: routeInk, fontSize: 17, fontWeight: '700' },
   routeIdentity: { backgroundColor: routeGreen, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.xs },
-  routeTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm },
   routeName: { fontSize: 28, lineHeight: 35, fontWeight: '800', letterSpacing: -0.6, color: routeInk, maxWidth: '100%' },
   endpoint: { paddingLeft: 22 },
   endpointLine: { position: 'absolute', left: 5, width: 2, top: 12, bottom: -12, backgroundColor: routeTint },
@@ -135,8 +136,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   decisionInfo: { flexGrow: 1, flexShrink: 1, flexBasis: 116, gap: 2 },
   verdictRow: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center' },
   readings: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
-  todayStack: { gap: spacing.lg },
-  planningStatusCard: {
+  sectionStack: { gap: spacing.lg },
+  sectionIntro: {
     padding: spacing.lg, marginHorizontal: -spacing.md, backgroundColor: colors.surfaceStrong, gap: spacing.md,
   },
   planningStatusText: {
@@ -353,7 +354,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     flexDirection: 'row', paddingHorizontal: spacing.xs, borderBottomWidth: 1, borderColor: colors.border,
   },
   sectionContent: { paddingHorizontal: spacing.md },
-  outlookSectionStack: { gap: spacing.lg },
   sectionTab: { flex: 1, minHeight: routeTabHeight, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm },
   sectionTabSelected: {
     position: 'absolute', left: '10%', right: '10%', bottom: 0, height: 3,
@@ -539,24 +539,23 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   safetyChipRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    columnGap: spacing.xs,
-    rowGap: spacing.xs,
+    gap: 6,
     paddingVertical: 2,
   },
   safetyChip: {
     maxWidth: '100%',
     flexShrink: 0,
     alignSelf: 'flex-start',
-    borderRadius: 999,
+    borderRadius: radius.pill,
     backgroundColor: colors.surface,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
+    paddingHorizontal: spacing.sm,
+    paddingVertical: spacing.xs,
   },
   safetyChipText: {
     color: colors.text,
-    fontSize: 11,
-    lineHeight: 15,
-    fontWeight: '700',
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: '600',
   },
   safetyChipTextCaution: {
     color: colors.fair,
@@ -818,7 +817,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
   },
   communityReportList: { gap: spacing.lg },
-  reportSectionStack: { paddingTop: spacing.lg, gap: spacing.lg },
   sourceList: {
     gap: spacing.sm,
   },
@@ -868,25 +866,12 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  reportCta: { gap: spacing.sm },
-  reportCtaTitle: {
-    color: colors.accentDeep,
-    fontSize: 15,
-    fontWeight: '700',
-  },
+  reportCtaTitle: { ...typography.section, color: colors.text },
   reportCtaText: {
     color: colors.text,
     fontSize: 12,
     lineHeight: 17,
   },
-  riverHubLink: {
-    minHeight: 44, marginLeft: 'auto', maxWidth: '100%',
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: spacing.xs,
-  },
-  riverHubLinkTitle: { color: routeTint, fontSize: 14, fontWeight: '700', flexShrink: 1 },
   gaugeChartWrap: {
     gap: spacing.md,
   },

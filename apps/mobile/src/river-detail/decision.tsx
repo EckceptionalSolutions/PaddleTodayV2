@@ -46,7 +46,7 @@ function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, 
     else if (call === 'paddle') reason = weather?.detail ?? liveData.summary;
   }
   const conditionItem = {
-    label: call === 'unavailable' ? 'Why no call' : call === 'skip' ? 'Why skip' : caution ? 'Main concern' : 'Weather check',
+    label: call === 'unavailable' ? 'Why no call' : call === 'skip' ? 'Why skip' : caution ? '' : 'Weather check',
     text: normalizeApiText(reason),
     tone: conditionToneForStatus(call === 'skip' ? 'skip' : caution ? 'watch' : 'go', styles),
   };
@@ -128,7 +128,7 @@ export function DecisionSummary(props: DecisionSummaryProps) {
           <View key={item.label + item.text} style={styles.decisionBullet}>
             <View style={[styles.decisionRule, item.tone]} />
             <View style={styles.decisionBulletCopy}>
-              <Text style={styles.decisionBulletLabel}>{item.label}</Text>
+              {item.label ? <Text style={styles.decisionBulletLabel}>{item.label}</Text> : null}
               <Text style={styles.decisionBulletText}>{item.text}</Text>
             </View>
           </View>
@@ -335,7 +335,7 @@ export function PlanningStatusCard({ detail, referenceWeather }: { detail: River
     : 'Check the local forecast before launching.';
 
   return (
-    <View style={styles.planningStatusCard}>
+    <View style={styles.sectionIntro}>
       <View style={styles.planningWeatherBox}>
         <Text accessibilityRole="header" style={styles.planningWeatherLabel}>
           {referenceWeather ? 'Reference weather' : 'Local weather'}

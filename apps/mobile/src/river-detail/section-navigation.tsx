@@ -36,7 +36,10 @@ export function useSectionNavigation() {
   function handleDetailScroll(event: { nativeEvent: { contentOffset: { y: number } } }) {
     cameraViewportCheck.current?.();
     gaugeContextViewportCheck.current?.();
-    setCompact(titleHeight.current > 0 && event.nativeEvent.contentOffset.y >= titleHeight.current);
+    // A small dead band avoids replaying the transition on every tiny scroll reversal.
+    const y = event.nativeEvent.contentOffset.y;
+    const height = titleHeight.current;
+    setCompact(previous => height > 0 && y >= height - (previous ? 8 : 0));
   }
 
   function showSection(section: DetailSection) {

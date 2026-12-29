@@ -3,17 +3,14 @@ import { compactPaddleTime } from '../lib/route-facts';
 import type { RoutePreview } from './route-preview';
 import { type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { Stack, useRouter } from 'expo-router';
-import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { MotionReveal } from '../components/motion-reveal';
+import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { foregroundRipple, spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
-import { createStyles, routeInk, routeTint } from './styles';
+import { createStyles, routeInk } from './styles';
 import { capitalize } from './detail-format';
-
-export function routePhotoHeight(width: number) {
-  // Use the content width for a 16:9 photo on phones and cap the height on wider displays.
-  return Math.min(320, Math.round((width - 2 * spacing.md) * 9 / 16));
-}
 
 export function RouteDetailLoadingState({ river, bottomInset }: {
   river?: RoutePreview;
@@ -64,6 +61,7 @@ function compactRouteDistanceLabel(value: string) {
 
   return value
     .replace(/;.*$/i, '')
+    .replace(/\briver miles?\b/gi, 'mi')
     .replace(/\s+for the full corridor/i, ' full corridor')
     .trim();
 }
@@ -74,25 +72,30 @@ function compactHeroPaddleTime(value: string) {
     return null;
   }
 
-  if (compact.length <= 70) {
-    return compact;
-  }
-
-  const firstSentence = compact.split(/[.!?]/)[0]?.trim() ?? compact;
-  if (/^Full corridor is /i.test(firstSentence)) {
+  // Keep the complete logistics in About. Only shorten recognized itineraries.
+  const itinerary = compact.match(/^Plan (\d+ days? \/ \d+ nights?)\s+with confirmed camps\b/i);
+  if (itinerary) return itinerary[1];
+  if (/^Full corridor is /i.test(compact) && compact.length > 70) {
+    const firstSentence = compact.split(/[.!?]\s/)[0];
     return `${firstSentence.replace(/^Full corridor is /i, '')}; shorter segments in Access`;
   }
-
-  return `${compact.slice(0, 67).trimEnd()}…`;
+  return compact;
 }
 
-export function RouteBar({ name, compact, onAccess }: {
-  name: string;
+export function RouteBar({ river, siblingRouteCount, compact, onAccess }: {
+  river: RiverDetailApiResult['river'];
+  siblingRouteCount: number;
   compact: boolean;
   onAccess: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const { name, riverId, slug } = river;
+  const { width, fontScale } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
+  const availableWidth = width / Math.max(1, fontScale);
+  const showCompare = riverId && siblingRouteCount > 1;
+  const showBackLabel = !compact && (!showCompare || availableWidth >= 370);
   return (
     <SafeAreaView edges={['top']} style={styles.routeBackground}>
       <View style={styles.routeBar} testID="route-bar">
@@ -100,9 +103,25 @@ export function RouteBar({ name, compact, onAccess }: {
           style={styles.routeBarAction} android_ripple={foregroundRipple}
           onPress={() => router.canGoBack() ? router.back() : router.replace('/explore')}>
           <MaterialCommunityIcons name="arrow-left" size={23} color={routeInk} />
-          {!compact ? <Text style={styles.routeBarLabel}>Back</Text> : null}
+          {showBackLabel ? <Text style={styles.routeBarLabel}>Back</Text> : null}
         </Pressable>
-        {compact ? <Text numberOfLines={1} style={styles.compactTitle}>{name}</Text> : null}
+        {compact ? (
+          <MotionReveal reducedMotion={reducedMotion} style={styles.compactName}>
+            <Text numberOfLines={1} style={styles.compactTitle}>{name}</Text>
+          </MotionReveal>
+        ) : null}
+        {showCompare ? (
+          <Pressable style={[styles.routeBarAction, styles.compareAction]} accessibilityRole="button" android_ripple={foregroundRipple}
+            accessibilityLabel={`Compare ${siblingRouteCount} routes on ${name}`}
+            onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId, reach: slug, compare: '1' } })}>
+            <MaterialCommunityIcons name="sign-direction" color={routeInk} size={19} />
+            {!compact && availableWidth >= 225 ? (
+              <MotionReveal reducedMotion={reducedMotion}>
+                <Text style={styles.routeBarLabel}>{availableWidth >= 310 ? `Compare ${siblingRouteCount} routes` : 'Compare'}</Text>
+              </MotionReveal>
+            ) : null}
+          </Pressable>
+        ) : null}
         <Pressable accessibilityRole="button" accessibilityLabel="Jump to route access"
           style={styles.routeBarAction} android_ripple={foregroundRipple} onPress={onAccess}>
           <MaterialCommunityIcons name="map-marker-outline" size={19} color={routeInk} />
@@ -113,30 +132,19 @@ export function RouteBar({ name, compact, onAccess }: {
   );
 }
 
-export function RouteIdentity({ detail, siblingRouteCount, hasSelection, onTitleLayout }: {
+export function RouteIdentity({ detail, hasSelection, onTitleLayout }: {
   detail: RiverDetailApiResult;
-  siblingRouteCount: number;
   hasSelection: boolean;
   onTitleLayout: (height: number) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const router = useRouter();
-  const { name, reach, riverId, slug } = detail.river;
+  const { name, reach } = detail.river;
   // Use the published reach, including qualifiers. Loop routes and ambiguous names stay intact.
   const points = reach.split(' to ');
   return (
     <View style={styles.routeIdentity} testID="route-identity">
-      <View style={styles.routeTitleRow} onLayout={event => onTitleLayout(event.nativeEvent.layout.height)}>
-        <Text accessibilityRole="header" style={styles.routeName}>{name}</Text>
-        {riverId && siblingRouteCount > 1 ? (
-          <Pressable style={styles.riverHubLink} accessibilityRole="button" android_ripple={foregroundRipple}
-            accessibilityLabel={`Compare ${siblingRouteCount} routes on ${name}`}
-            onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId, reach: slug, compare: '1' } })}>
-            <MaterialCommunityIcons name="sign-direction" color={routeTint} size={18} />
-            <Text style={styles.riverHubLinkTitle}>Compare {siblingRouteCount} routes</Text>
-          </Pressable>
-        ) : null}
-      </View>
+      <Text accessibilityRole="header" style={styles.routeName}
+        onLayout={event => onTitleLayout(event.nativeEvent.layout.height)}>{name}</Text>
       {points.length === 2 && points.every(point => point.trim()) ? (
         <View accessible accessibilityRole="header" accessibilityLabel={reach} testID="route-detail-title">
           <View style={styles.endpoint}>
@@ -150,7 +158,7 @@ export function RouteIdentity({ detail, siblingRouteCount, hasSelection, onTitle
           </View>
         </View>
       ) : <Text accessibilityRole="header" testID="route-detail-title" style={styles.endpointLabel}>{reach}</Text>}
-      <Text style={styles.routeFacts}>{hasSelection ? 'Full route · ' : ''}{routeHeroLine(detail)}</Text>
+      <Text style={styles.routeFacts}>{hasSelection ? 'Full route · ' : ''}{routeHeroLine(detail).replace(/ difficulty$/, '\u00a0difficulty')}</Text>
     </View>
   );
 }

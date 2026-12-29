@@ -15,6 +15,7 @@ interface RoutePhotoCardProps {
   };
   height?: number;
   compact?: boolean;
+  cover?: boolean;
   showCaption?: boolean;
   onContributePhotos?: () => void;
 }
@@ -23,6 +24,7 @@ export function RoutePhotoCard({
   river,
   height = 170,
   compact = false,
+  cover = false,
   showCaption = true,
   onContributePhotos,
 }: RoutePhotoCardProps) {
@@ -31,6 +33,7 @@ export function RoutePhotoCard({
   const { width: windowWidth } = useWindowDimensions();
   const narrowLayout = windowWidth < 360;
   const { photo, unavailable, onError } = useRoutePhoto(river, compact ? 'card' : 'hero');
+  const size = cover ? styles.cover : unavailable ? { minHeight: height } : { height };
   const showFallback = unavailable;
   if (unavailable && !onContributePhotos) return null;
 
@@ -38,8 +41,8 @@ export function RoutePhotoCard({
     <MotionPhotoBackground
       uri={showFallback ? undefined : photo.uri}
       onError={onError}
-      style={[styles.photo, showFallback ? { minHeight: height } : { height }, compact ? styles.photoCompact : null, showFallback ? styles.photoFallback : null]}
-      imageStyle={styles.photoImage}
+      style={[styles.photo, size, compact ? styles.photoCompact : null, showFallback ? styles.photoFallback : null]}
+      imageStyle={cover ? styles.coverCorners : styles.photoImage}
     >
       {showFallback ? <RoutePhotoFallback compact={compact} label={unavailable ? 'Photo unavailable' : 'No photo yet'} /> : <View style={showCaption && !compact ? styles.captionScrim : styles.scrim} />}
       {!showFallback && photo.sourceKind !== 'route' ? (
@@ -84,6 +87,14 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.canvasMuted,
     justifyContent: 'space-between',
   },
+  cover: {
+    width: '100%',
+    aspectRatio: 16 / 9,
+    maxHeight: 320,
+    borderBottomLeftRadius: 0,
+    borderBottomRightRadius: 0,
+  },
+  coverCorners: { borderTopLeftRadius: radius.lg, borderTopRightRadius: radius.lg },
   photoCompact: {
     borderRadius: radius.md,
   },
