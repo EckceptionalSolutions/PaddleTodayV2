@@ -1,4 +1,4 @@
-import { normalizeSearchText, type MobileSearchEntry } from '@paddletoday/api-contract';
+import { createRouteSearch, routeSearchText, normalizeSearchText, type MobileSearchEntry } from '@paddletoday/api-contract';
 import { stateAbbreviation } from './state-labels';
 
 // Reuse the default locale comparator across the many comparisons within one search.
@@ -23,7 +23,7 @@ function normalizeIndexField(value: string) {
 function buildSearchIndex(entries: MobileSearchEntry[]) {
   const abbreviations = new Map<string, string>();
   return entries.map(entry => {
-    const name = normalizeIndexField(entry.name);
+    const name = routeSearchText(entry.name);
     const reach = normalizeIndexField(entry.reach);
     const region = normalizeIndexField(entry.region);
     const state = normalizeIndexField(entry.state);
@@ -33,24 +33,15 @@ function buildSearchIndex(entries: MobileSearchEntry[]) {
       abbreviations.set(entry.state, abbreviation);
     }
     const access = normalizeIndexField(entry.access);
-    const text = [name, reach, region, state, abbreviation, normalizeIndexField(entry.terms)].join(' ');
+    const text = routeSearchText([name, reach, region, state, access, entry.terms].join(' '));
     return { entry, name, reach, region, state, abbreviation, access, text };
   });
 }
 
 type SearchIndex = ReturnType<typeof prepareHomeSearch>;
 type RankedEntry = { entry: MobileSearchEntry; rank: number };
-const previousSearch = new WeakMap<SearchIndex, { query: string; rows: SearchIndex }>();
-
-function matchingRows(index: SearchIndex, query: string) {
-  const previous = previousSearch.get(index);
-  if (query === previous?.query) return previous.rows;
-  const candidates = previous && query.startsWith(previous.query) ? previous.rows : index;
-  const rows = candidates.filter(row => row.text.includes(query));
-  previousSearch.set(index, { query, rows });
-  return rows;
-}
-
+// A new character can change a partial word into a state qualifier, or vice versa.
+// Recheck the prepared rows instead of narrowing a previous query's results.
 function homeRank(row: SearchIndex[number], query: string) {
   if (row.name === query) return 0;
   if (row.name.startsWith(query)) return 1;
@@ -68,11 +59,13 @@ function compareTrip(a: RankedEntry, b: RankedEntry) {
 }
 
 export function rankRouteSearch(index: SearchIndex, input: string, mode: 'home' | 'trips') {
-  const query = normalizeSearchText(input);
-  if (!query) return [];
+  const search = createRouteSearch(input);
+  if (!search.normalized) return [];
+  const query = search.phrase || search.normalized;
   const top: RankedEntry[] = [];
   const order = mode === 'home' ? compareHome : compareTrip;
-  for (const row of matchingRows(index, query)) {
+  for (const row of index) {
+    if (!search.matches(row.text, row.entry.state)) continue;
     const rank = mode === 'home' ? homeRank(row, query)
       : row.name === query ? 0 : row.name.startsWith(query) ? 1 : row.reach.startsWith(query) ? 2 : 3;
     const candidate = { entry: row.entry, rank };

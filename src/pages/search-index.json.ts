@@ -9,6 +9,7 @@ export function GET() {
       kind: 'route',
       kindLabel: river.scoreEligibility === 'planning' ? 'Planning route' : 'Scored route',
       title: river.name,
+      states: [river.state],
       subtitle: river.scoreEligibility === 'planning' ? `${river.reach} · Planning route` : river.reach,
       meta: [river.region, river.state].filter(Boolean).join(' / '),
       href: routePageHref(river.slug),
@@ -29,6 +30,7 @@ export function GET() {
         kind: 'river',
         kindLabel: 'River',
         title: group.name,
+        states: group.states,
         subtitle: `${routeLabel} · ${coverageLabel}`,
         meta: group.states.join(' / '),
         href:

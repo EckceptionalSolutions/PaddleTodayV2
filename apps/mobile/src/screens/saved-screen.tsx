@@ -1,5 +1,4 @@
 import { savedTabSummarySlugs } from '../lib/saved-summary-scope';
-import { stateAbbreviation } from '../lib/state-labels';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { ComparisonChoice, useComparisonActions, type ComparisonActions } from '../components/comparison-choice';
@@ -19,7 +18,7 @@ import { selectedSegmentLine } from '../river-detail/detail-format';
 import { useSavedRouteChanges } from '../hooks/use-saved-route-changes';
 import {
   formatRouteSegmentLabel,
-  normalizeSearchText,
+  createRouteSearch, routeSearchText,
   routeAccessPoints,
   routeSelectionFacts,
   routeSegmentSummary,
@@ -134,15 +133,15 @@ export default function SavedScreen() {
   const savedGroups = useMemo(() => groupSavedRoutes(savedSummaries), [savedSummaries]);
   const searchIndex = useMemo(() => savedRivers.map(record => {
     const details = riverLookup.get(record.slug)?.river;
-    const text = normalizeSearchText([record.name, record.reach, record.notes, details?.state,
-      details?.state && stateAbbreviation(details.state), details?.region].filter(Boolean).join(' '));
-    return { record, text };
+    const text = routeSearchText([record.name, record.reach, record.notes, details?.state,
+      details?.region].filter(Boolean).join(' '));
+    return { record, text, state: details?.state };
   }), [savedRivers, riverLookup]);
-  const searchTerms = useMemo(() => normalizeSearchText(savedSearch).split(' ').filter(Boolean), [savedSearch]);
-  const filtering = activeTab === 'routes' && searchTerms.length > 0;
+  const search = useMemo(() => createRouteSearch(savedSearch), [savedSearch]);
+  const filtering = activeTab === 'routes' && Boolean(search.normalized);
   const visibleSavedRivers = useMemo(() => !filtering ? savedRivers : searchIndex
-    .filter(({ text }) => searchTerms.every(term => text.includes(term)))
-    .map(({ record }) => record), [filtering, savedRivers, searchIndex, searchTerms]);
+    .filter(({ text, state }) => search.matches(text, state))
+    .map(({ record }) => record), [filtering, savedRivers, searchIndex, search]);
   const visibleGroups = useMemo(() => {
     if (!filtering) return savedGroups;
     return groupSavedRoutes(visibleSavedRivers.flatMap(record => riverLookup.get(record.slug) ?? []));

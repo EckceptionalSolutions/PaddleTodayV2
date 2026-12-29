@@ -7,7 +7,7 @@ import { deviceFixDescription, locationDescription, type StoredLocation } from '
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from '../explore/styles';
 import {
-  buildRoutePlannerParams, normalizeSearchText,
+  buildRoutePlannerParams, createRouteSearch,
   type MobileRouteScope,
   type ExploreCatalogResponse,
 } from '@paddletoday/api-contract';
@@ -157,15 +157,16 @@ export default function ExploreScreen() {
   );
   // Pull aliases only for an applied search. Local catalog fields and
   // landings still work offline or if the search service is unavailable.
-  const query = normalizeSearchText(filters.query);
+  const query = filters.query.trim();
   const searching = isFocused && Boolean(query);
   const indexReady = useRouteCatalogReady(searching, 'search');
   const searchIndex = useSearchIndex(searching, indexReady);
   const indexedMatches = useMemo(() => {
     if (!query || !searchIndex.data) return undefined;
     const matches = new Set<string>();
+    const search = createRouteSearch(query);
     for (const row of prepareHomeSearch(searchIndex.data.entries)) {
-      if (row.text.includes(query)) matches.add(row.entry.slug);
+      if (search.matches(row.text, row.entry.state)) matches.add(row.entry.slug);
     }
     return matches;
   }, [query, searchIndex.data]);

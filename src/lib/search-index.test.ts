@@ -1,5 +1,9 @@
 import { expect, it } from 'vitest';
 import { GET } from '../pages/search-index.json';
+import { usStateAbbreviations, type MobileSearchEntry } from '@paddletoday/api-contract';
+import { prepareHomeSearch, rankRouteSearch } from '../../apps/mobile/src/lib/home-search';
+import { findSearchMatches, prepareSearchIndex } from '../scripts/site-search.js';
+import { matchesBoardRouteFilters } from '../scripts/board-domain.js';
 import { listRivers } from './rivers';
 import { routePageHref } from '../data/route-page-consolidations';
 
@@ -10,4 +14,45 @@ it('indexes every public route, including individual Erie Canal planning trips',
     .toEqual(new Set(listRivers().map(route => routePageHref(route.slug))));
   expect(routes.find((item: { href: string }) => item.href === '/rivers/erie-canal-fairport-bushnells-basin/'))
     .toMatchObject({ kindLabel: 'Planning route', title: 'Erie Canal' });
+});
+
+it('finds every public river by name and state on the website and app', async () => {
+  const rivers = listRivers();
+  const site = prepareSearchIndex(await GET().json());
+  const entries: MobileSearchEntry[] = rivers.map(r => ({
+    slug: r.slug, name: r.name, state: r.state, reach: r.reach, region: r.region,
+    group: r.riverId || r.slug, terms: [r.slug, ...(r.aliases ?? [])].join(' '), access: '', score: 0,
+  }));
+  const mobile = prepareHomeSearch(entries);
+  const checked = new Set<string>();
+  const misses: string[] = [];
+  for (const river of rivers) {
+    const code = usStateAbbreviations[river.state];
+    if (!code) throw new Error('Missing postal code for ' + river.state);
+    for (const search of [river.name + ' ' + code, river.name + ', ' + river.state]) {
+      if (!matchesBoardRouteFilters({ river }, { search }, {})) misses.push('Explore: ' + river.slug + ' ' + search);
+      if (checked.has(search)) continue;
+      checked.add(search);
+      const siteHits = findSearchMatches(site, search);
+      if (!siteHits.some((hit: { title: string; states: string[] }) => hit.title === river.name && hit.states.includes(river.state))) {
+        misses.push('Site: ' + search);
+      }
+      for (const mode of ['home', 'trips'] as const) {
+        const hits = rankRouteSearch(mobile, search, mode);
+        if (!hits.some(hit => hit.name === river.name && hit.state === river.state)) misses.push(mode + ': ' + search);
+      }
+    }
+  }
+  expect(misses).toEqual([]);
+}, 30_000);
+
+it('puts the Kentucky guide first and keeps all ten Green River routes discoverable', async () => {
+  const site = prepareSearchIndex(await GET().json());
+  const rivers = listRivers();
+  for (const search of ['Green River KY', 'Green River, KY', 'Green River Kentucky', 'Green River in KY']) {
+    expect(findSearchMatches(site, search)[0].href).toBe('/rivers/by-river/green-river-kentucky/');
+    const hits = rivers.filter(river => matchesBoardRouteFilters({ river }, { search }, {}));
+    expect(hits.filter(river => river.name === 'Green River')).toHaveLength(10);
+    expect(hits.every(river => river.state === 'Kentucky')).toBe(true);
+  }
 });

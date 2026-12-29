@@ -1,5 +1,5 @@
 /// <reference types="astro/client" />
-import { isTripRoute, isTripToken, routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
+import { createTripSearch, createRouteSearch, routeSearchText, isTripRoute, isTripToken, routeWindowRestriction, tripWinterMessage } from '@paddletoday/api-contract';
 import { getWebAuth } from '../lib/web-account-session';
 import { getAuth, onAuthStateChanged, GoogleAuthProvider, EmailAuthProvider, signInWithPopup, linkWithPopup, linkWithCredential, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, signOut, type User } from 'firebase/auth';
 import { createTripsClient, createPaddleTodayApiClient, TripApiError, TripRepository, tripJoinFailure, nextDatedTrip, tripLocalToday, type PendingTripWork } from '@paddletoday/api-client';
@@ -128,6 +128,7 @@ let editing: TripPlan | null = null, editingId = '', logEdit: PaddleLogInput | n
 let editingBaseline: TripPlan | undefined;
 let logRevision = 0;
 let vehicleEdit: { vehicle: ShuttleVehicle; revision: number } | null = null;
+let catalogStatus: 'loading' | 'ready' | 'failed' = 'loading';
 let access: RiverAccessPoint[] = [], catalog: RiverCatalogItem[] = [], search = '';
 const incomingPlan = planFromRouteLink(params);
 const details = new Map<string, RiverDetailApiResult | null>();
@@ -145,7 +146,7 @@ const message = (text: string, failed = false) => { notice = text; error = faile
 function routeLabel(c: RiverCatalogItem) { return `${c.river.name} · ${c.river.region || c.river.state} · ${c.river.slug.replaceAll('-', ' ')}`; }
 function routeFields(route: TripPlan['route']) {
   const options = (value: string) => `<option value="">Choose an access point</option>${value && !access.some(a => a.id === value) ? `<option value="${esc(value)}" selected>${esc(value)} · unavailable in current route</option>` : ''}${access.map(a => `<option value="${esc(a.id)}" ${a.id === value ? 'selected' : ''}>${esc(a.name)}</option>`).join('')}`;
-  return `${route.slug ? `<input type="hidden" name="routeName" value="${esc(route.name)}">` : field('routeName', 'River or location', route.name, 'text', false, true)}<label>Choose a route (optional)<input name="routeChoice" list="trip-route-catalog" value="${esc(catalog.find(c => c.river.slug === route.slug) ? routeLabel(catalog.find(c => c.river.slug === route.slug)!) : route.name)}" placeholder="Search available routes"><input type="hidden" name="slug" value="${esc(route.slug)}"><datalist id="trip-route-catalog">${catalog.map(c => `<option value="${esc(routeLabel(c))}"></option>`).join('')}</datalist></label>
+  return `${route.slug ? `<input type="hidden" name="routeName" value="${esc(route.name)}">` : field('routeName', 'River or location', route.name, 'text', false, true)}<label>Choose a route (optional)<input name="routeChoice" autocomplete="off" aria-controls="trip-route-catalog" value="${esc(catalog.find(c => c.river.slug === route.slug) ? routeLabel(catalog.find(c => c.river.slug === route.slug)!) : route.name)}" placeholder="Search available routes"><input type="hidden" name="slug" value="${esc(route.slug)}"></label><select hidden id="trip-route-catalog" aria-label="Matching routes"></select>
     ${route.slug ? `<div class="trip-wide">${requests.has(route.slug) ? '<p role="status">Loading access points…</p>' : details.get(route.slug) === null ? `<p>Route details are unavailable. Your selections are kept.</p>${button('load-route', 'Retry route details')}` : ''}</div>` : ''}
 
     ${access.length ? `<label>Put-in<select name="putInId">${options(route.putInId)}</select></label><label>Take-out<select name="takeOutId">${options(route.takeOutId)}</select></label>` : `${field('putInName', 'Put-in', route.putInName)}${field('takeOutName', 'Take-out', route.takeOutName)}`}`;
@@ -238,16 +239,16 @@ function accessMarkup(route: TripRoute) { return `<div class="trip-access-facts"
 function listMarkup() {
   const state = clientState();
   const query = search.trim().toLocaleLowerCase();
-  const includesQuery = (values: Array<string | undefined>) => !query || values.some(value => value?.toLocaleLowerCase().includes(query));
+  const matchesTrip = query && createTripSearch(query, catalog.map(c => c.river));
   const allTrips = Object.values(state?.trips ?? {});
   const allLogs = Object.values(state?.logs ?? {});
   const sortUpcoming = (a: Trip, b: Trip) => (a.date || '9999').localeCompare(b.date || '9999');
   const sortPast = (a: Trip, b: Trip) => (b.date || '').localeCompare(a.date || '');
   const planned = allTrips.filter(t => t.status === 'planned').sort(sortUpcoming);
   const completed = allTrips.filter(t => t.status !== 'planned' && !allLogs.some(l => l.sourceTripId === t.id)).sort(sortPast);
-  const upcoming = planned.filter(t => includesQuery([t.title, t.route.name, t.route.putInName, t.route.takeOutName]));
-  const pastPlans = completed.filter(t => includesQuery([t.title, t.route.name, t.route.putInName, t.route.takeOutName]));
-  const logs = allLogs.filter(l => includesQuery([l.route.name, l.route.putInName, l.route.takeOutName, l.notes])).sort((a, b) => b.date.localeCompare(a.date));
+  const upcoming = planned.filter(t => !matchesTrip || matchesTrip(t.route, t.title));
+  const pastPlans = completed.filter(t => !matchesTrip || matchesTrip(t.route, t.title));
+  const logs = allLogs.filter(l => !matchesTrip || matchesTrip(l.route, l.notes)).sort((a, b) => b.date.localeCompare(a.date));
   const pastCount = completed.length + allLogs.length;
   const featured = nextDatedTrip(upcoming);
   const planCard = (t: Trip, past = false) => `<article class="trip-card trip-list-card"><div class="trip-list-card__meta"><span class="trip-badge">${past ? esc(t.status) : t.date ? `<time datetime="${esc(t.date)}">${esc(readableDate(t.date))}</time>` : 'Date to be decided'}</span><span class="trip-muted">${t.members.length > 1 ? `${t.members.length} paddlers` : 'Your trip'}</span></div><h3>${esc(t.title)}</h3>${t.route.name !== t.title ? `<p class="trip-list-card__route">${esc(t.route.name)}</p>` : ''}${accessMarkup(t.route)}${!past && (state?.viewed[t.id] ?? 0) < t.revision ? '<p class="trip-list-card__update">New update</p>' : ''}<div class="trip-actions">${button('open', past ? 'Open plan' : 'Open trip', t.id, true)}${past ? button('log-trip', 'Log this paddle', t.id) : ''}</div></article>`;
@@ -665,8 +666,20 @@ function restoreEditor(draft: ReturnType<typeof JSON.parse>) {
   logEdit = draft.logEdit || null; logId = draft.logId || ''; logRevision = draft.logRevision ?? 0;
   selected = draft.selected ?? editingId ?? ''; access = [];
 }
+// Native datalists re-filter suggestions using the literal input, hiding multi-field matches.
+function updateRouteChoices(input: HTMLInputElement) {
+  const select = root.querySelector<HTMLSelectElement>('#trip-route-catalog')!;
+  const query = createRouteSearch(input.value);
+  select.hidden = !query.normalized || catalog.some(c => routeLabel(c) === input.value);
+  if (select.hidden) return;
+  const rows = catalog.filter(c => query.matches(routeSearchText(routeLabel(c) + ' ' + c.river.state), c.river.state));
+  const prompt = catalogStatus === 'loading' ? 'Loading routes…' : catalogStatus === 'failed'
+    ? 'Routes unavailable. Refresh to retry.' : rows.length ? 'Select a matching route' : 'No matching routes';
+  select.replaceChildren(new Option(prompt, ''), ...rows.map(c => new Option(routeLabel(c), routeLabel(c))));
+}
 root.addEventListener('input', event => {
   const target = event.target;
+  if (target instanceof HTMLInputElement && target.name === 'routeChoice') updateRouteChoices(target);
   if (target instanceof HTMLInputElement && target.name === 'search') {
     const selectionStart = target.selectionStart, selectionEnd = target.selectionEnd, selectionDirection = target.selectionDirection;
     search = target.value;
@@ -692,7 +705,14 @@ root.addEventListener('input', event => {
 });
 root.addEventListener('change', event => {
   const input = event.target as HTMLInputElement;
-  if (input.name === 'routeChoice') { capturePlan(); captureLog(); access = []; const route = editing?.route || logEdit?.route; const detail = route && details.get(route.slug); if (detail && editing) editing = hydrateTripRoute(editing, detail.river); render(); }
+  if (input.id === 'trip-route-catalog' && input.value) {
+    const choice = root.querySelector<HTMLInputElement>('[name="routeChoice"]')!;
+    choice.value = input.value;
+    choice.dispatchEvent(new Event('input', { bubbles: true }));
+    choice.dispatchEvent(new Event('change', { bubbles: true }));
+    return;
+  }
+  if (input.name === 'routeChoice' && catalog.some(c => routeLabel(c) === input.value)) { capturePlan(); captureLog(); access = []; const route = editing?.route || logEdit?.route; const detail = route && details.get(route.slug); if (detail && editing) editing = hydrateTripRoute(editing, detail.river); render(); }
   if (input.name === 'search') { search = input.value; render(); }
   if (input.matches('[data-photos]') && input.files && repo && !busy) {
     captureLog();
@@ -816,7 +836,14 @@ async function start() {
   if (incomingPlan && !editing && !selected) editing = structuredClone(incomingPlan);
   if (!settingsPage && !authPage) await restoreGuestEditor();
   render();
-  void publicApi.getCatalog().then(r => { catalog = r.rivers; if (editing) render(); }).catch(() => {});
+  void publicApi.getCatalog().then(r => {
+    catalog = r.rivers;
+    catalogStatus = 'ready';
+  }, () => { catalogStatus = 'failed'; }).then(() => {
+    const choice = root.querySelector<HTMLInputElement>('[name="routeChoice"]');
+    if (choice && choice.value && choice.value !== (editing?.route || logEdit?.route)?.name) updateRouteChoices(choice);
+    else if (editing || logEdit || search) render();
+  });
   auth = configuredAuth;
   if (auth && isSignInWithEmailLink(auth, location.href)) { emailCallbackDetected = true; emailShown = true; }
   if (!auth) { loading = false; render(); return; }

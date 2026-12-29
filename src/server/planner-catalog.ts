@@ -1,5 +1,5 @@
 import { createPaddleTodayApiClient } from '@paddletoday/api-client';
-import { flowCheckExpired, routeRestrictionNow, routeWindowRestriction, winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
+import { createRouteSearch, routeSearchText, usStateAbbreviations, flowCheckExpired, routeRestrictionNow, routeWindowRestriction, winterSuggestionAllowed, callStateForDecision, dayTripEndpoints, distanceMiles, fitsPaddleTimeLimit, hasDocumentedShuttleFreeReturn, plannerSlug, type PlannerExploration } from '@paddletoday/api-contract';
 import { winterEnabled, winterEvidenceExpired } from '../lib/winter-rating';
 import { listRivers, getRiverBySlug } from '../lib/rivers';
 import type { River } from '../lib/types';
@@ -122,9 +122,10 @@ export async function catalogSearch(args: Record<string, unknown>, seen: Map<str
     || typeof offset !== 'number' || !Number.isSafeInteger(offset) || offset < 0) throw new Error('Invalid catalog search');
   const normalize = (s: string) => s.trim().toLowerCase();
   const [stateName, region, term] = [String(state), String(area), String(text)].map(normalize);
-  let matches = listRivers().filter(r => (!stateName || normalize(r.state) === stateName)
+  const search = createRouteSearch(term);
+  let matches = listRivers().filter(r => (!stateName || normalize(r.state) === stateName || usStateAbbreviations[r.state]?.toLowerCase() === stateName)
     && (!region || normalize(r.region).includes(region))
-    && (!term || normalize([r.name, r.reach, r.slug, r.region, r.putIn?.name, r.takeOut?.name, ...(r.aliases ?? [])].join(' ')).includes(term))
+    && (!term || search.matches(routeSearchText([r.name, r.reach, r.slug, r.state, r.region, r.putIn?.name, r.takeOut?.name, ...(r.aliases ?? [])].join(' ')), r.state))
     && (difficulty === 'any' || r.profile.difficulty === difficulty)
     && (!maxHours || fitsPaddleTimeLimit(r.logistics?.estimatedPaddleTime ?? '', maxHours))
     && (!shuttleFree || hasDocumentedShuttleFreeReturn(r.logistics?.shuttle)));
