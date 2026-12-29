@@ -21,7 +21,7 @@ import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { StatusBar } from 'expo-status-bar';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import {
   riverQueryKeys,
   EXPLORE_STALE_TIME,
@@ -379,7 +379,8 @@ export default function RiverDetailScreen() {
   return (
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
       <Stack.Screen options={{ title: detail.river.name, headerShown: false }} />
-      {focused ? <StatusBar style="light" /> : null}
+      {/* Android paints the themed canvas behind its status icons in the root layout. */}
+      {focused && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
       <RouteBar name={detail.river.name} compact={compact} onAccess={() => selectSection('Access')} />
       <FormExitGuard title="Leave this unsent report?" hasChanges={hasReportChanges} busy={reportSubmitting}
         message="Your route report has not been sent. Leaving this route will discard its entries and photos."
