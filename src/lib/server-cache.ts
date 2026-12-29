@@ -6,7 +6,7 @@ type CacheEntry<T> = {
 
 type CacheOptions<T> = {
   key: string;
-  ttlMs: number;
+  ttlMs: number | (() => number);
   staleWhileErrorMs?: number;
   load: () => Promise<T>;
   maxEntries?: number;
@@ -41,7 +41,6 @@ export async function remember<T>(options: CacheOptions<T>): Promise<T> {
   }
   const { cache, inflight } = bucket;
   const now = Date.now();
-  const staleWhileErrorMs = options.staleWhileErrorMs ?? options.ttlMs * 3;
   const cached = cache.get(options.key) as CacheEntry<T> | undefined;
 
   if (cached && cached.expiresAt > now) {
@@ -64,11 +63,13 @@ export async function remember<T>(options: CacheOptions<T>): Promise<T> {
     .then((value) => {
       if (bucket.generation !== generation) return value;
       const loadedAt = Date.now();
+      const ttlMs = typeof options.ttlMs === 'function' ? options.ttlMs() : options.ttlMs;
+      const staleWhileErrorMs = options.staleWhileErrorMs ?? ttlMs * 3;
       cache.delete(options.key);
       cache.set(options.key, {
         value,
-        expiresAt: loadedAt + options.ttlMs,
-        staleUntil: loadedAt + options.ttlMs + staleWhileErrorMs,
+        expiresAt: loadedAt + ttlMs,
+        staleUntil: loadedAt + ttlMs + staleWhileErrorMs,
       });
       pruneCache(cache, options.maxEntries ?? 256, loadedAt);
       return value;
