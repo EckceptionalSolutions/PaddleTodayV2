@@ -41,3 +41,16 @@ test('a saved route snapshot does not advertise a fresh call', async ({ page }) 
   await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
   await expect(page.getByText(/^(Watch closely|Paddle today|Live readings)$/)).toHaveCount(0);
 });
+
+test('a narrow screen offers direct access without losing the reach or the selected section', async ({ page }) => {
+  const { river } = fixture.result;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: fixture }));
+  await page.goto('/river/' + river.slug);
+  const jump = page.getByRole('button', { name: 'Jump to route access' });
+  await expect(jump).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('route-detail-title')).toHaveText(river.reach);
+  await jump.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
+});

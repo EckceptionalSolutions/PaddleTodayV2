@@ -309,7 +309,6 @@ export function PlanningStatusCard({ detail, referenceWeather }: { detail: River
 
   return (
     <View style={styles.planningStatusCard}>
-      <Text style={styles.planningStatusEyebrow}>Planning route</Text>
       <Text style={styles.planningStatusTitle}>No same-day score</Text>
       <Text style={styles.planningStatusText}>
         Use this route for access, safety, and logistics details. Its nearest gauge is a proxy for this route, so Paddle Today does not issue a score or alert here.

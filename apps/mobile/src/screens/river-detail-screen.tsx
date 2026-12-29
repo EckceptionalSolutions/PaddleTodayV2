@@ -297,6 +297,8 @@ export default function RiverDetailScreen() {
   const decisionPresentation = routeDecisionPresentation({ ...detail, readiness: { ...detail.readiness, status: decisionReadiness } });
   const currentScoreUnavailable = isStaleSnapshot || decisionPresentation.score === null;
   const effectiveLiveData = readiness.effectiveLiveData;
+  const verdictColor = isPlanningRoute || isStaleSnapshot ? colors.textMuted
+    : decisionColors(detail.rating, decisionReadiness, colors).textColor;
   const canRecommend = !currentScoreUnavailable && decisionPresentation.call === 'paddle'
     && effectiveLiveData.overall === 'live' && winterSuggestionAllowed(detail.winter);
   const recommendationSourceLabel = canRecommend && routeSource === 'today'
@@ -374,7 +376,16 @@ export default function RiverDetailScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
-      <Stack.Screen options={{ title: detail.river.name }} />
+      <Stack.Screen options={{
+        title: detail.river.name,
+        headerRight: () => (
+          <Pressable accessibilityRole="button" accessibilityLabel="Jump to route access"
+            style={styles.accessShortcut} onPress={() => selectSection('Access')}>
+            <MaterialCommunityIcons name="map-marker-outline" size={18} color={colors.accentDeep} />
+            <Text style={styles.accessShortcutLabel}>Access</Text>
+          </Pressable>
+        ),
+      }} />
       <FormExitGuard title="Leave this unsent report?" hasChanges={hasReportChanges} busy={reportSubmitting}
         message="Your route report has not been sent. Leaving this route will discard its entries and photos."
         stayLabel={reportSubmitting ? 'Stay on this route' : 'Keep report'} />
@@ -415,45 +426,35 @@ export default function RiverDetailScreen() {
           onRetry={() => void refreshRouteConditions()}
         />
         <View style={styles.hero} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
-          <View style={styles.heroHeader}>
-            {isPlanningRoute || isStaleSnapshot ? (
-              <View style={[styles.heroScore, styles.heroScorePlanning]}>
-                <MaterialCommunityIcons name={isPlanningRoute ? 'map-outline' : 'history'} size={28} color={colors.textMuted} />
-              </View>
-            ) : (
-              <View style={[styles.heroScore, { backgroundColor: decisionColors(detail.rating, decisionReadiness, colors).backgroundColor }]}>
-                <MaterialCommunityIcons
-                  name={verdictIconForDecision(detail.rating, decisionReadiness)}
-                  color={decisionColors(detail.rating, decisionReadiness, colors).textColor}
-                  size={28}
-                />
-              </View>
-            )}
-            <View style={styles.heroCopy}>
-              <Text style={styles.kicker}>{detail.river.name}</Text>
-              <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
-              {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
-              <Text style={styles.heroVerdictTitle}>{isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Update needed' : readiness.verdictLabel}</Text>
-              {isPlanningRoute ? <Text style={styles.planningLabel}>Proxy gauge · verify local conditions</Text> : null}
-            </View>
-          </View>
+          <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
+          <Text style={styles.routeMetaLine}>
+            {hasSelection ? 'Full route · ' : ''}{segmentLine ? routeDifficulty(detail) : routeHeroLine(detail)}
+          </Text>
           {segmentLine ? (
             <View>
               <Text style={styles.subtitle}>{segmentLine}</Text>
               <Text style={styles.routeMetaLine}>{selectedPutIn?.name} to {selectedTakeOut?.name}</Text>
             </View>
           ) : null}
-          {isPlanningRoute ? (
-            <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />
-          ) : (
-            <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
-              call={decisionPresentation.call} liveData={effectiveLiveData} />
-          )}
-          <RouteSafetyPanel detail={detail} />
+          {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
           <View style={styles.heroMeta}>
-            <Text style={styles.subtitle}>{isPlanningRoute ? 'Not scored today' : currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
-            {!isPlanningRoute && !currentScoreUnavailable && effectiveLiveData.overall === 'live'
-              ? <Text style={styles.routeMetaLine}>Live readings</Text> : null}
+            <View style={styles.decisionInfo}>
+              <View style={styles.verdictRow}>
+                <MaterialCommunityIcons
+                  name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
+                  color={verdictColor}
+                  size={21}
+                />
+                <Text style={[styles.heroVerdictTitle, { color: verdictColor }]}>
+                  {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Update needed' : readiness.verdictLabel}
+                </Text>
+              </View>
+              {!isPlanningRoute ? <View style={styles.readings}>
+                <Text style={styles.subtitle}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
+                {!currentScoreUnavailable && effectiveLiveData.overall === 'live'
+                  ? <Text style={styles.subtitle}>Live readings</Text> : null}
+              </View> : null}
+            </View>
             <View style={styles.heroActions}>
               {!isPlanningRoute ? (
                 <HeroIconButton
@@ -482,9 +483,13 @@ export default function RiverDetailScreen() {
               />
             </View>
           </View>
-          <Text style={styles.routeMetaLine}>
-            {hasSelection ? 'Full route · ' : ''}{segmentLine ? routeDifficulty(detail) : routeHeroLine(detail)}
-          </Text>
+          {isPlanningRoute ? (
+            <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />
+          ) : (
+            <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
+              call={decisionPresentation.call} liveData={effectiveLiveData} />
+          )}
+          <RouteSafetyPanel detail={detail} />
           {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
           {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
           {!isPlanningRoute && effectiveLiveData.overall !== 'live' ? (
@@ -519,17 +524,8 @@ export default function RiverDetailScreen() {
             accessibilityLabel={`Compare ${siblingRouteCount} routes on ${detail.river.name}`}
             onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId: detail.river.riverId ?? '', reach: riverSlug, compare: '1' } })}
           >
-            <View style={styles.riverHubLinkIcon}>
-              <MaterialCommunityIcons name="routes" color={colors.accent} size={20} />
-            </View>
-            <View style={styles.riverHubLinkCopy}>
-              <Text style={styles.riverHubLinkTitle}>
-                Compare {siblingRouteCount} routes on {detail.river.name}
-              </Text>
-              <Text style={styles.riverHubLinkText}>
-                Compare paddle time, difficulty, and access.
-              </Text>
-            </View>
+            <MaterialCommunityIcons name="routes" color={colors.accentDeep} size={18} />
+            <Text style={styles.riverHubLinkTitle}>Compare {siblingRouteCount} routes</Text>
             <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={22} />
           </Pressable>
         ) : null}

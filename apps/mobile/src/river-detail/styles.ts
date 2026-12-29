@@ -18,7 +18,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   content: {
     padding: spacing.md,
     paddingBottom: spacing.xl,
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   hero: {
     backgroundColor: colors.surfaceStrong,
@@ -40,9 +40,14 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroScorePlanning: {
-    backgroundColor: colors.canvasMuted,
+  accessShortcut: {
+    flexDirection: 'row',
+    minHeight: 44,
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: spacing.sm,
   },
+  accessShortcutLabel: { fontWeight: '800', fontSize: 14, color: colors.accentDeep },
   heroCopy: {
     flex: 1,
     gap: 4,
@@ -100,16 +105,15 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '600',
   },
   heroVerdictTitle: {
-    color: colors.text,
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: 17,
     lineHeight: 21,
     fontWeight: '900',
   },
-  planningLabel: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '800',
-  },
+  decisionInfo: { flexGrow: 1, flexShrink: 1, flexBasis: 116, gap: 2 },
+  verdictRow: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center' },
+  readings: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
   planningStatusCard: {
     marginTop: spacing.sm,
     padding: spacing.sm,
@@ -118,13 +122,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     gap: spacing.sm,
-  },
-  planningStatusEyebrow: {
-    color: colors.accentDeep,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
   },
   planningStatusTitle: {
     color: colors.text,
@@ -436,7 +433,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   sectionTab: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 44,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -447,7 +444,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   sectionTabText: {
     color: colors.textMuted,
-    fontSize: 11,
+    textAlign: 'center',
+    fontSize: 12,
     fontWeight: '900',
   },
   sectionTabTextSelected: {
@@ -700,7 +698,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   safetyPanelCollapsed: {
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     gap: spacing.xs,
   },
   safetyPanelCaution: {
@@ -755,8 +753,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
   },
   safetyChipCaution: {
     borderColor: colors.warningBorder,
@@ -1261,36 +1259,13 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '900',
   },
   riverHubLink: {
-    minHeight: 54,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    padding: spacing.sm,
+    minHeight: 44,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  riverHubLinkIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
-  riverHubLinkCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  riverHubLinkTitle: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  riverHubLinkText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    lineHeight: 15,
-  },
+  riverHubLinkTitle: { color: colors.accentDeep, fontSize: 14, fontWeight: '800', flexShrink: 1 },
   gaugeChartWrap: {
     gap: spacing.md,
   },
