@@ -28,6 +28,16 @@ const greenRiverSections = [
       'green-river-houchins-ferry-brownsville-city-park',
     ],
   },
+  {
+    title: 'Brownsville to Lock and Dam 5',
+    description: 'Start at Brownsville City Park for a 12-mile day. Check for an exposed ramp edge at the start and look for the restored landing opposite Bear Creek. Kentucky rates 18–19.5 ft at Brownsville as good for boating and fishing.',
+    slugs: ['green-river-brownsville-lock-dam-5'],
+  },
+  {
+    title: 'Honakers Ferry to Woodbury',
+    description: 'Allow a full day for 17.75 miles. Scout Butler County North Park Ramp #1 in the mouth of the Barren before setting out. Finish above the breached lock and dam. Kentucky rates 4–6 ft at Woodbury as good for boating and fishing.',
+    slugs: ['green-river-honakers-ferry-woodbury'],
+  },
 ].map((section) => ({
   ...section,
   routes: section.slugs
@@ -40,7 +50,7 @@ const greenRiverSections = [
   titleId="green-river-sections-title"
   eyebrow="KDFWR and Mammoth Cave National Park trip guides"
   heading="Choose a Green River zone first"
-  note="Compare eight named trips with their own access, distance and water-level guidance."
+  note="Compare ten named trips with their own access, distance and water-level guidance."
 >
   <div class="river-hub-context__grid">
     {greenRiverSections.map((section) => (
@@ -64,5 +74,8 @@ const greenRiverSections = [
   </p>
   <p>
     For Mammoth Cave, check the NPS <a href="https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm" target="_blank" rel="noopener noreferrer">trip and access guide</a> and <a href="https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm" target="_blank" rel="noopener noreferrer">river safety rules</a> before launch. NPS warns that the river can rise quickly, current can be swift, and submerged wood, debris, ferry operations, muddy access, and downstream Class II rapids require route-specific planning. Confirm the live <a href="https://waterdata.usgs.gov/monitoring-location/USGS-03309000/" target="_blank" rel="noopener noreferrer">USGS Mammoth Cave gauge</a> and weather immediately before going.
+  </p>
+  <p>
+    Below Mammoth Cave, use Kentucky’s <a href="https://fw.ky.gov/Fish/Pages/Pool-5---Green-River.aspx">Old Pool 5 guide</a> for Brownsville and the <a href="https://fw.ky.gov/Fish/Pages/Green-River-Pool-4.aspx">Pool 4 guide</a> for Woodbury. Gauge heights are local to each station. Check both ramps before committing to a shuttle.
   </p>
 </GuidePanel>

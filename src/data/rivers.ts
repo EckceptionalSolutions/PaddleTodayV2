@@ -1271,6 +1271,8 @@ const routeOrder = [
   "green-river-lynn-camp-creek-rio-carrydown",
   "green-river-hh-wilson-park-green-river-ferry",
   "green-river-houchins-ferry-brownsville-city-park",
+  "green-river-brownsville-lock-dam-5",
+  "green-river-honakers-ferry-woodbury",
   "yellow-breeches-creek-simpson-park-liberty-forge",
   "yellow-breeches-creek-simpson-park-yellow-breeches-park",
   "yellow-breeches-creek-mccormick-park-yellow-breeches-park",
