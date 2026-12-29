@@ -1,5 +1,5 @@
 import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { foregroundRipple } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
@@ -18,18 +18,14 @@ export function useSectionNavigation() {
   const [compact, setCompact] = useState(false);
   const pendingSectionScrollRef = useRef<DetailSection | null>(null);
   const [activeSection, setActiveSection] = useState<DetailSection>('Today');
-  useEffect(() => {
-    if (pendingSectionScrollRef.current !== activeSection) {
-      return;
-    }
 
-    const timeout = setTimeout(() => {
-      scrollToSectionTop();
-      pendingSectionScrollRef.current = null;
-    }, 80);
-
-    return () => clearTimeout(timeout);
-  }, [activeSection]);
+  // Align once when the new section commits. A delayed scroll can undo the
+  // reader's next gesture, especially when moving to a short Reports section.
+  useLayoutEffect(() => {
+    if (pendingSectionScrollRef.current !== activeSection) return;
+    pendingSectionScrollRef.current = null;
+    scrollRef.current?.scrollTo({ y: overviewHeight.current, animated: !reducedMotion });
+  }, [activeSection, reducedMotion]);
 
   function handleDetailScroll(event: { nativeEvent: { contentOffset: { y: number } } }) {
     cameraViewportCheck.current?.();
@@ -37,19 +33,13 @@ export function useSectionNavigation() {
     setCompact(titleHeight.current > 0 && event.nativeEvent.contentOffset.y >= titleHeight.current);
   }
 
-  function scrollToSectionTop() {
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({ y: overviewHeight.current, animated: !reducedMotion });
-    });
-  }
-
   function showSection(section: DetailSection) {
+    if (section === activeSection) {
+      scrollRef.current?.scrollTo({ y: overviewHeight.current, animated: !reducedMotion });
+      return;
+    }
     pendingSectionScrollRef.current = section;
     setActiveSection(section);
-    if (section === activeSection) {
-      scrollToSectionTop();
-      pendingSectionScrollRef.current = null;
-    }
   }
 
   return {
