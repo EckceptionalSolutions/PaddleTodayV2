@@ -4,9 +4,8 @@ import {
   type buildRiverReadinessViewModel,
   type RiverDetailApiResult,
 } from '@paddletoday/api-contract';
-import { useWindowDimensions, View } from 'react-native';
+import { View } from 'react-native';
 import { type useRiverDetailQuery } from '../api/queries';
-import { RoutePhotoCard } from '../components/route-photo-card';
 import { SectionCard } from '../components/section-card';
 import { formatGaugeValue, normalizeApiText } from '../lib/format';
 import { useThemedStyles } from '../theme/theme-provider';
@@ -14,7 +13,6 @@ import { createStyles } from './styles';
 import { trendValue, GaugeBandCard, GaugeSourceActions, trendSubvalue } from './gauges';
 import { checklistStatusForLabel, conditionToneForStatus, ConditionRow, PlanningStatusCard } from './decision';
 import { AboutRouteCard } from './route-facts';
-import { routePhotoHeight } from './detail-header';
 
 export function TodaySection({
   detail, detailQuery, isStaleSnapshot, weatherView,
@@ -28,14 +26,18 @@ export function TodaySection({
   refreshRouteConditions: () => Promise<void>;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { width } = useWindowDimensions();
   const isPlanningRoute = detail.river.scoreEligibility === 'planning';
   const effectiveLiveData = readiness.effectiveLiveData;
   const checklist = detail.checklist;
+  // Suppress only the routine all-current sentence. Preserve source and freshness caveats.
+  const routineSummary = !isStaleSnapshot && effectiveLiveData.overall === 'live'
+    && effectiveLiveData.gauge.state === 'live' && effectiveLiveData.weather.state === 'live'
+    && effectiveLiveData.summary === 'Gauge and weather reads are current enough for a solid trip-day read.';
   return (
-    <View style={styles.todayStack}>
+    <View style={styles.sectionStack}>
       {!isPlanningRoute ? (
-        <SectionCard spacious flush title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'} subtitle={normalizeApiText(effectiveLiveData.summary)}>
+        <SectionCard spacious flush title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'}
+          subtitle={routineSummary ? undefined : normalizeApiText(effectiveLiveData.summary)}>
           <View style={styles.conditionList}>
             <ConditionRow
               icon="waves"
@@ -68,7 +70,6 @@ export function TodaySection({
         </SectionCard>
       ) : <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />}
 
-      <RoutePhotoCard river={detail.river} height={routePhotoHeight(width)} showCaption={false} />
       <AboutRouteCard detail={detail} />
     </View>
   );

@@ -381,7 +381,7 @@ export default function RiverDetailScreen() {
       <Stack.Screen options={{ title: detail.river.name, headerShown: false }} />
       {/* Android paints the themed canvas behind its status icons in the root layout. */}
       {focused && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
-      <RouteBar name={detail.river.name} compact={compact} onAccess={() => selectSection('Access')} />
+      <RouteBar river={detail.river} siblingRouteCount={siblingRouteCount} compact={compact} onAccess={() => selectSection('Access')} />
       <FormExitGuard title="Leave this unsent report?" hasChanges={hasReportChanges} busy={reportSubmitting}
         message="Your route report has not been sent. Leaving this route will discard its entries and photos."
         stayLabel={reportSubmitting ? 'Stay on this route' : 'Keep report'} />
@@ -409,7 +409,7 @@ export default function RiverDetailScreen() {
         }
       >
         <View ref={overviewRef} collapsable={false}>
-          <RouteIdentity detail={detail} siblingRouteCount={siblingRouteCount} hasSelection={hasSelection}
+          <RouteIdentity detail={detail} hasSelection={hasSelection}
             onTitleLayout={height => { titleHeight.current = height; }} />
           <View style={styles.overview} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
             <AlertPreferencesNotice />

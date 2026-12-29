@@ -19,21 +19,20 @@ for (const missing of [false, true]) {
     await expect.poll(() => page.locator('img').evaluateAll(images => images.some(image =>
       image.src.includes('/gallery/rice-creek-') || image.src.includes('/gallery/variants/hero/rice-creek-')
         ? image.complete && image.naturalWidth > 0 : false))).toBe(true);
-    // The route image belongs between the conditions and the route description.
+    const about = page.getByRole('heading', { name: 'About this route' });
     const photo = page.locator('img[src*="/gallery/"]').first();
-    const { ratio, before, after } = await photo.evaluate(img => {
-      const frame = img.getBoundingClientRect();
-      let card = img.parentElement!;
-      while (!card.previousElementSibling || !card.nextElementSibling) card = card.parentElement!;
-      return {
-        ratio: frame.width / frame.height,
-        before: frame.top - card.previousElementSibling.getBoundingClientRect().bottom,
-        after: card.nextElementSibling.getBoundingClientRect().top - frame.bottom,
-      };
+    const frame = (await photo.boundingBox())!;
+    const card = await about.evaluate(heading => {
+      let container = heading.parentElement!;
+      while (!container.querySelector('img[src*="/gallery/"]')) container = container.parentElement!;
+      const { top, left, width } = container.getBoundingClientRect();
+      return { top, left, width };
     });
-    expect(ratio).toBeCloseTo(16 / 9, 1);
-    expect(before).toBeGreaterThanOrEqual(16);
-    expect(after).toBeGreaterThanOrEqual(16);
+    expect(frame.width / frame.height).toBeCloseTo(16 / 9, 1);
+    expect(frame.y - card.top).toBeCloseTo(1, 0);
+    expect(frame.x - card.left).toBeCloseTo(1, 0);
+    expect(card.width - frame.width).toBeCloseTo(2, 0);
+    expect((await about.boundingBox())!.y - frame.y - frame.height).toBeCloseTo(16, 0);
     expect(paths[0]).toMatch(/^\/gallery\/variants\/hero\/rice-creek-.+\.jpg\.webp$/);
     const original = paths[0].replace('/variants/hero', '').slice(0, -5);
     expect([...new Set(paths)]).toEqual(missing ? [paths[0], original] : [paths[0]]);

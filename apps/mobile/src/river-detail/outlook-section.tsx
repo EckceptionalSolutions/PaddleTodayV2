@@ -38,7 +38,7 @@ export function OutlookSection({
   const isPlanningRoute = detail.river.scoreEligibility === 'planning';
   const history = historyQuery.data?.result ?? null;
   return (
-    <View style={styles.outlookSectionStack}>
+    <View style={styles.sectionStack}>
       {!isPlanningRoute ? <SectionCard spacious flush
         title={isStaleSnapshot ? "Saved outlook" : "Upcoming outlook"}
         subtitle={isStaleSnapshot ? "Forecasts from the saved update. Refresh before using them to plan." : "Weekend forecasts are more cautious."}

@@ -29,6 +29,22 @@ test('route pages retain every published note and agree on camping and hazard la
   await expect(page.getByText('Camp nearby', { exact: true })).toHaveCount(0);
 });
 
+test('multiday facts keep the full itinerary in About and preserve special source notices', async ({ page }) => {
+  const { river, liveData } = fixture.result;
+  const estimatedPaddleTime = 'Plan 3 days / 2 nights with confirmed camps, shuttles and daylight margin';
+  const summary = 'Verify local conditions because the gauge is downstream.';
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, liveData: { ...liveData, summary },
+      river: { ...river, distanceLabel: 'About 30 river miles', estimatedPaddleTime } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  const identity = page.getByTestId('route-identity');
+  await expect(identity).toContainText('About 30 mi · 3 days / 2 nights ·');
+  await expect(identity).not.toContainText('confirmed camps');
+  await expect(page.getByText('Paddle time: ' + estimatedPaddleTime)).toBeVisible();
+  await expect(page.getByText(summary, { exact: true }).first()).toBeVisible();
+});
+
 test('a saved route snapshot does not advertise a fresh call', async ({ page }) => {
   const { river } = fixture.result;
   await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
@@ -49,12 +65,16 @@ test('a narrow screen offers direct access without losing the reach or the selec
   await page.emulateMedia({ colorScheme: 'dark' });
   const name = 'South Fork American River';
   await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
-    ...fixture, result: { ...fixture.result, river: { ...river, name } },
+    ...fixture, groupCounts: { [river.riverId]: 2 }, result: { ...fixture.result, river: { ...river, name } },
   } }));
   await page.goto('/river/' + river.slug);
   const jump = page.getByRole('button', { name: 'Jump to route access' });
   await expect(jump).toBeInViewport({ ratio: 1 });
   const identity = page.getByTestId('route-identity');
+  const compare = page.getByTestId('route-bar').getByRole('button', { name: 'Compare 2 routes on ' + name });
+  await expect(compare).toBeInViewport({ ratio: 1 });
+  expect((await compare.boundingBox())!.y).toEqual((await jump.boundingBox())!.y);
+  expect((await compare.boundingBox())!.height).toEqual(44);
   const title = identity.getByTestId('route-detail-title');
   await expect(title).toHaveAccessibleName(river.reach);
   for (const point of river.reach.split(' to ')) {
@@ -103,11 +123,15 @@ test('the header collapses and a single tab row stays pinned across long and sho
   await page.goto('/river/' + river.slug);
   const identity = page.getByTestId('route-identity');
   const bar = page.getByTestId('route-bar');
-  await expect(identity.getByRole('button', { name: 'Compare 2 routes on ' + river.name })).toBeVisible();
+  const compare = bar.getByRole('button', { name: 'Compare 2 routes on ' + river.name });
+  await expect(compare).toHaveText(/Compare 2 routes/);
+  await expect(page.getByText(fixture.result.liveData.summary, { exact: true })).toHaveCount(0);
+  await expect(bar.getByText('Back', { exact: true })).toBeVisible();
   const access = page.getByRole('button', { name: 'Show Access section' });
   await expect(access).toBeInViewport({ ratio: 1 });
   const expectPinned = async () => {
     await expect(bar.getByText(river.name, { exact: true })).toBeVisible();
+    await expect(compare).toBeInViewport({ ratio: 1 });
     await expect(access).toHaveCount(1);
     await expect.poll(async () => Math.abs((await access.boundingBox())!.y - (await bar.boundingBox())!.height)).toBeLessThan(2);
   };
