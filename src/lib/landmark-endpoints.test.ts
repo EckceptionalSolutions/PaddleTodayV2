@@ -2,6 +2,7 @@ import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
 import { buildRouteSegments, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 import { listRivers } from './rivers';
+import { isRouteGeometryHeld } from './route-geometry-review-holds.js';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { routeAccessPoints as tripChoices } from './trip-planning';
 
@@ -73,7 +74,14 @@ it('keeps verified end-to-end trips and their intermediate navigation notes', as
   for (const pair of controls) {
     expect((await send(pair, 'ics', true)).status).toBe(200);
     const track = await send(pair, 'gpx');
-    expect(track.status).toBe(200);
+    // A valid pair of landings does not verify the track through a portage.
+    if (isRouteGeometryHeld(pair.route.slug)) {
+      expect(track.status, pair.route.slug).toBe(409);
+      expect(JSON.parse(track.data).error).toBe('geometry_not_found');
+      expect(await send(pair, 'gpx', true, false)).toEqual({ status: 409, data: '' });
+      continue;
+    }
+    expect(track.status, pair.route.slug).toBe(200);
     const mark = pair.points.slice(pair.points.indexOf(pair.from) + 1, pair.points.indexOf(pair.to))
       .find(p => p.accessPointRole === 'navigation-waypoint');
     if (mark) expect(track.data).toContain('Navigation landmark');
