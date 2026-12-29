@@ -1,7 +1,35 @@
+import { readFileSync } from 'node:fs';
+import { acceptsRouteGeometry, routeGeometryReviewHolds } from '../../lib/route-geometry-review-holds.js';
 import { describe, expect, it } from 'vitest';
 import { southCarolinaBroadRoutes } from './south-carolina-broad';
 
 describe('South Carolina Broad River starter routes', () => {
+  it('keeps unverified Neal Shoals lines out of current maps and retired assets', () => {
+    const held = southCarolinaBroadRoutes.filter(r => /^broad-river-(lockhart|broad-river-landing|neal-shoals)-(neal-shoals|sandy|shelton|strother)$/.test(r.slug));
+    expect(held).toHaveLength(11);
+    const slugs = new Set(held.map(r => r.slug));
+    for (const route of held) {
+      const notice = routeGeometryReviewHolds.get(route.slug);
+      expect(notice).toContain('Neal Shoals Dam');
+      expect(route.embedAccessNotice?.message).toBe(notice);
+      expect(route.safetyProfile?.safetyNotes).toContain(notice);
+      expect(acceptsRouteGeometry(route.slug, { properties: { fullRouteReviewedOn: '2026-12-29' } })).toBe(false);
+    }
+    for (const end of ['neal-shoals', 'sandy', 'shelton', 'strother']) slugs.add('broad-river-daltons-' + end);
+    for (const slug of slugs) {
+      const file = 'public/data/canonical-river-geometries/routes/' + slug + '.json';
+      expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
+        geometry: null, properties: { routeId: slug, geometryReviewStatus: 'withheld' },
+      });
+    }
+    for (const file of ['canonical-river-geometries/states/south-carolina.json', 'explore-map-overview.json']) {
+      const map = JSON.parse(readFileSync('public/data/' + file, 'utf8'));
+      const mapped = new Set(map.features.map((f: { properties: { routeId: string } }) => f.properties.routeId));
+      for (const slug of slugs) expect(mapped.has(slug), slug).toBe(false);
+      expect(mapped.has('broad-river-sandy-shelton')).toBe(true);
+    }
+  });
+
   it('scores source-published reaches and keeps derived combinations planning-only', () => {
     expect(southCarolinaBroadRoutes).toHaveLength(25);
     for (const route of southCarolinaBroadRoutes) {
