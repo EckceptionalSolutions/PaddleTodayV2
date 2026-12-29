@@ -380,6 +380,9 @@ export default function RiverDetailScreen() {
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
       <Stack.Screen options={{
         title: detail.river.name,
+        // A distinct surface makes the stack repaint the static header on a dark web deep link.
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.accentDeep,
         headerTitle: () => (
           <Text accessibilityRole="header" numberOfLines={2} style={[styles.riverTitle,
             { maxWidth: Math.max(88, width - 124 - 64 * Math.max(1, fontScale)) }]}>

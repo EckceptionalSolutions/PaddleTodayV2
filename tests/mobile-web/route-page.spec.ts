@@ -46,6 +46,7 @@ test('a saved route snapshot does not advertise a fresh call', async ({ page }) 
 test('a narrow screen offers direct access without losing the reach or the selected section', async ({ page }) => {
   const { river } = fixture.result;
   await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ colorScheme: 'dark' });
   const name = 'South Fork American River';
   await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
     ...fixture, result: { ...fixture.result, river: { ...river, name } },
@@ -56,6 +57,14 @@ test('a narrow screen offers direct access without losing the reach or the selec
   await expect(page.getByTestId('route-detail-title')).toHaveText(river.reach);
   const header = await page.getByRole('heading', { name, exact: true }).boundingBox();
   expect(header!.x + header!.width).toBeLessThanOrEqual((await jump.boundingBox())!.x);
+  // A direct web visit can retain the light static header behind dark-mode text.
+  await expect.poll(() => jump.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const layers = document.elementsFromPoint(rect.left + 2, rect.top + 2);
+    const backdrop = layers.map(layer => getComputedStyle(layer).backgroundColor)
+      .find(color => color !== 'rgba(0, 0, 0, 0)');
+    return backdrop;
+  })).toBe('rgb(23, 35, 29)');
   await jump.press('Enter');
   await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
