@@ -70,6 +70,38 @@ it('delivers planning details before the mobile timeout and uses late weather on
   expect(response.writeHead.mock.calls[1][1]['cache-control']).toContain('s-maxage=');
 });
 
+it.each([new DOMException('aborted', 'AbortError'), new Error('HTTP 503')])(
+  'retries planning weather on demand one minute after %s and shares the result', async error => {
+    vi.useFakeTimers();
+    vi.stubGlobal('fetch', async () => Response.json({ samples: [{ value: '25.4' }] }));
+    const { slug } = listRivers().find(route => route.scoreEligibility === 'planning')!;
+    const forecast = vi.mocked(fetchNwsWeatherSnapshot).mockClear().mockRejectedValueOnce(error);
+    const read = () => getRiverWeather(slug);
+    expect(await read()).toBeNull();
+    await vi.advanceTimersByTimeAsync(59_999);
+    expect(await read()).toBeNull();
+    expect(forecast).toHaveBeenCalledOnce();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(forecast).toHaveBeenCalledOnce();
+    const recovered = await Promise.all([read(), read()]);
+    expect(recovered).toMatchObject([{ temperatureF: 55 }, { temperatureF: 55 }]);
+    await vi.advanceTimersByTimeAsync(599_999);
+    expect(await read()).toBe(recovered[0]);
+    expect(forecast).toHaveBeenCalledTimes(2);
+  },
+);
+
+it.each(['HTTP 403', 'HTTP 429', 'HTTP 404'])('keeps the normal cache interval after %s', async message => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', async () => Response.json({ samples: [{ value: '25.4' }] }));
+  const { slug } = listRivers().find(route => route.scoreEligibility === 'planning')!;
+  const forecast = vi.mocked(fetchNwsWeatherSnapshot).mockClear().mockRejectedValueOnce(new Error(message));
+  expect(await getRiverWeather(slug)).toBeNull();
+  await vi.advanceTimersByTimeAsync(599_999);
+  expect(await getRiverWeather(slug)).toBeNull();
+  expect(forecast).toHaveBeenCalledOnce();
+});
+
 it('keeps both ten-second attempts for scored weather even at a shared planning coordinate', async () => {
   const routes = listRivers();
   const river = listScoredRivers().find(scored => routes.some(route =>

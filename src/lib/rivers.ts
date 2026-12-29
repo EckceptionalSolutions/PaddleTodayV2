@@ -22,6 +22,7 @@ import { riverGroupName } from './river-group-name';
 
 const GAUGE_CACHE_TTL_MS = 5 * 60 * 1000;
 const WEATHER_CACHE_TTL_MS = 10 * 60 * 1000;
+const PLANNING_WEATHER_RETRY_MS = 60_000;
 // Both rain attempts plus backoff must fit inside the planning weather deadline.
 const PLANNING_RAIN_ATTEMPT_MS = 3_000;
 const STALE_WHILE_ERROR_MS = 30 * 60 * 1000;
@@ -350,15 +351,21 @@ function weatherCacheKey(river: River) {
 
 async function getCachedWeatherSnapshot(river: River, recovery?: WeatherRecovery) {
   const key = weatherCacheKey(river);
+  const planning = river.scoreEligibility === 'planning';
+  let ttlMs = WEATHER_CACHE_TTL_MS;
+  function onTransientFailure(retry: WeatherRetry) {
+    // A later planning request can retry without scheduling background work.
+    if (planning) ttlMs = PLANNING_WEATHER_RETRY_MS;
+    else recovery?.set(key, { retry, failedAt: Date.now(), routes: [] });
+  }
   return remember({
     key,
     namespace: 'weather',
     maxEntries: getUpstreamCacheLimits().weather,
-    ttlMs: WEATHER_CACHE_TTL_MS,
+    ttlMs: () => ttlMs,
     staleWhileErrorMs: STALE_WHILE_ERROR_MS,
     load: () => fetchWeatherSnapshot(river.latitude, river.longitude, winterEnabled(river.slug),
-      river.scoreEligibility === 'planning' ? PLANNING_RAIN_ATTEMPT_MS : undefined,
-      recovery ? retry => recovery.set(key, { retry, failedAt: Date.now(), routes: [] }) : undefined),
+      planning ? PLANNING_RAIN_ATTEMPT_MS : undefined, onTransientFailure),
   });
 }
 
