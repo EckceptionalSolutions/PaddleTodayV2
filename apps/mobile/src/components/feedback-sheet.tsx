@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import Constants from 'expo-constants';
-import { useEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
   KeyboardAvoidingView,
   Modal,
@@ -47,7 +47,7 @@ export function FeedbackSheet({
   const insets = useSafeAreaInsets();
   const reducedMotion = useReducedMotion();
   const mutation = useCreateAppFeedbackMutation();
-  const [view, setView] = useState<FeedbackView>('choice');
+  const [view, setView] = useState<FeedbackView>(automatic ? 'choice' : 'form');
   const [message, setMessage] = useState('');
   const [replyEmail, setReplyEmail] = useState('');
   const [status, setStatus] = useState('');
@@ -60,19 +60,31 @@ export function FeedbackSheet({
   const submitting = useRef(false);
   const presentation = useRef(0);
 
-  useEffect(() => {
+  const opened = useRef(false);
+  const started = useRef(false);
+
+  useLayoutEffect(() => {
     presentation.current += 1;
     if (!visible) {
+      opened.current = false;
+      started.current = false;
       return;
     }
 
-    setView('choice');
+    if (!automatic) recordFormOpen();
+    setView(automatic ? 'choice' : 'form');
     setConfirmDiscard(false);
     setMessage('');
     setReplyEmail('');
     setStatus('');
     setStoreChooserVisible(false);
-  }, [visible]);
+  }, [visible, automatic, source]);
+
+  function recordFormOpen() {
+    if (opened.current) return;
+    opened.current = true;
+    trackAppEvent('app_feedback_opened', { source, automatic });
+  }
 
   async function submitFeedback() {
     if (submitting.current) return;
@@ -133,9 +145,9 @@ export function FeedbackSheet({
 
   function finishDismiss() {
     presentation.current += 1;
-    if (automatic && view !== 'success') {
-      void snoozeFeedbackPrompt();
-      trackAppEvent('app_feedback_dismissed', { source });
+    if (view !== 'success') {
+      if (automatic) void snoozeFeedbackPrompt();
+      trackAppEvent('app_feedback_dismissed', { source, automatic });
     }
     onClose();
   }
@@ -199,7 +211,7 @@ export function FeedbackSheet({
         <ScrollView style={styles.sheetScroll} contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]} keyboardShouldPersistTaps="handled">
           <View style={styles.handle} />
           <View style={styles.header}>
-            {view === 'form' && !confirmDiscard ? (
+            {automatic && view === 'form' && !confirmDiscard ? (
               <Pressable
                 style={styles.headerButton}
                 onPress={returnToChoices}
@@ -246,7 +258,7 @@ export function FeedbackSheet({
               <Pressable
                 style={[styles.choiceCard, styles.feedbackChoiceCard]}
                 onPress={() => {
-                  trackAppEvent('app_feedback_form_started', { source, automatic });
+                  recordFormOpen();
                   presentation.current += 1;
                   setStatus('');
                   setView('form');
@@ -341,7 +353,13 @@ export function FeedbackSheet({
                   editable={!mutation.isPending}
                   style={[styles.input, styles.textarea]}
                   value={message}
-                  onChangeText={setMessage}
+                  onChangeText={text => {
+                    if (!started.current && text.trim()) {
+                      started.current = true;
+                      trackAppEvent('app_feedback_form_started', { source, automatic });
+                    }
+                    setMessage(text);
+                  }}
                   placeholder="What worked, what was confusing, or what would you change?"
                   placeholderTextColor={colors.textMuted}
                   multiline
@@ -388,8 +406,8 @@ export function FeedbackSheet({
                     {mutation.isPending ? 'Sending...' : 'Send feedback'}
                   </Text>
                 </Pressable>
-                <Pressable style={styles.secondaryButton} onPress={returnToChoices} disabled={mutation.isPending} accessibilityState={{ disabled: mutation.isPending }} accessibilityRole="button">
-                  <Text style={styles.secondaryButtonText}>Back</Text>
+                <Pressable style={styles.secondaryButton} onPress={automatic ? returnToChoices : dismiss} disabled={mutation.isPending} accessibilityState={{ disabled: mutation.isPending }} accessibilityRole="button">
+                  <Text style={styles.secondaryButtonText}>{automatic ? 'Back' : 'Cancel'}</Text>
                 </Pressable>
               </View>
             </View>

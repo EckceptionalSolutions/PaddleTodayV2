@@ -141,6 +141,21 @@ Use Firebase for app opens, route opens, saves, directions, reports, alerts, sup
 
 The weekly report treats Firebase/GA4 `first_open` as the install proxy. It is available from the same Analytics Data API as the other mobile metrics and avoids separate App Store Connect and Google Play reporting credentials. It measures first app opens observed by analytics, not store-page downloads.
 
+#### Native feedback
+
+Compare Firebase users at each stage for the same app version and date range. Filter to production builds. Use the event-scoped parameter `feedback_entry` to distinguish `today`, `more`, `automatic_today` and `automatic_more`. Register that parameter as an event-scoped custom dimension for breakdowns in GA4 Explorations.
+
+| Event | When counted |
+|---|---|
+| `app_feedback_entry_shown` | At least half of a manual entry is visible, once per focused visit. Activating the control also counts if the scroll event has yet to arrive. |
+| `app_feedback_prompt_shown` | The automatic choice prompt appears. Use this as the first stage for automatic entries. |
+| `app_feedback_opened` | The private form opens, once per presentation. |
+| `app_feedback_form_started` | The user enters the first nonblank message text in that presentation. |
+| `app_feedback_submitted` | The API confirms storage. |
+| `app_feedback_dismissed` | The sheet closes without a confirmed submission, including dismissing the automatic choice prompt. |
+
+Use users for conversion rates because a person can open the form several times per visit. Earlier versions counted manual taps as opens and feedback choice taps as starts. Keep those versions separate. The only feedback event parameter sent by the app is the fixed entry label. Message text and optional contact information go to the feedback API alone.
+
 ## Web Event Registry
 
 All web analytics properties must avoid private user-entered text, email addresses, exact location coordinates, photo filenames, photo metadata, report contents, and notes.

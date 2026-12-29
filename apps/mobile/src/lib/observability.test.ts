@@ -29,6 +29,26 @@ beforeEach(() => {
 });
 afterEach(() => { vi.unstubAllGlobals(); vi.unstubAllEnvs(); });
 
+it('counts feedback stages with fixed entry labels and never forwards drafts or raw paths', async () => {
+  const { trackAppEvent } = await import('./observability');
+  const draft = { message: 'private', replyEmail: 'qa@example.com', duration_ms: 123 };
+  trackAppEvent('app_feedback_entry_shown', { ...draft, source: '/', automatic: false });
+  trackAppEvent('app_feedback_prompt_shown', { ...draft, source: '/more', automatic: true });
+  trackAppEvent('app_feedback_opened', { ...draft, source: '/more', automatic: false });
+  trackAppEvent('app_feedback_form_started', { ...draft, source: '/', automatic: true });
+  trackAppEvent('app_feedback_submitted', { ...draft, source: '/', automatic: false });
+  trackAppEvent('app_feedback_dismissed', { ...draft, source: '/?secret', automatic: false });
+  await vi.waitFor(() => expect(mocks.logEvent).toHaveBeenCalledTimes(6));
+  expect(mocks.logEvent.mock.calls.map(([, name, args]) => [name, args])).toEqual([
+    ['app_feedback_entry_shown', { feedback_entry: 'today' }],
+    ['app_feedback_prompt_shown', { feedback_entry: 'automatic_more' }],
+    ['app_feedback_opened', { feedback_entry: 'more' }],
+    ['app_feedback_form_started', { feedback_entry: 'automatic_today' }],
+    ['app_feedback_submitted', { feedback_entry: 'today' }],
+    ['app_feedback_dismissed', {}],
+  ]);
+});
+
 describe('optional diagnostics failure isolation', () => {
   it.each(['attributes', 'crashEnabled'] as const)('counts decisions when %s rejects during startup', async key => {
     mocks[key].mockRejectedValueOnce(new Error('Crash diagnostics unavailable'));

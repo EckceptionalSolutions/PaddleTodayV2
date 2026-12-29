@@ -153,7 +153,7 @@ async function logAppEvent(name: string, properties?: EventProperties): Promise<
   if (!client) return false;
   const eventName = firebaseEventName(name);
   try {
-    await client.sdk.logEvent(client.instance, eventName, firebaseProperties(fields));
+    await client.sdk.logEvent(client.instance, eventName, firebaseProperties(name, fields));
   } catch {
     return false;
   }
@@ -239,7 +239,14 @@ function firebaseEventName(name: string) {
   return /^[A-Za-z]/.test(normalized) ? normalized : `event_${normalized}`.slice(0, 40);
 }
 
-function firebaseProperties(properties: EventProperties) {
+function firebaseProperties(name: string, properties: EventProperties) {
+  if (name.startsWith('app_feedback_')) {
+    // Never forward raw paths, drafts or contact details to Firebase.
+    const screen = properties.source === '/' ? 'today' : properties.source === '/more' ? 'more' : undefined;
+    if (!screen || typeof properties.automatic !== 'boolean') return {};
+    return { feedback_entry: properties.automatic ? 'automatic_' + screen : screen };
+  }
+
   const params: Record<string, number | string> = {};
 
   for (const key of ['saved', 'created', 'active', 'has_location']) {
