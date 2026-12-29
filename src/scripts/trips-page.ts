@@ -128,6 +128,7 @@ let editing: TripPlan | null = null, editingId = '', logEdit: PaddleLogInput | n
 let editingBaseline: TripPlan | undefined;
 let logRevision = 0;
 let vehicleEdit: { vehicle: ShuttleVehicle; revision: number } | null = null;
+let catalogStatus: 'loading' | 'ready' | 'failed' = 'loading';
 let access: RiverAccessPoint[] = [], catalog: RiverCatalogItem[] = [], search = '';
 const incomingPlan = planFromRouteLink(params);
 const details = new Map<string, RiverDetailApiResult | null>();
@@ -665,17 +666,20 @@ function restoreEditor(draft: ReturnType<typeof JSON.parse>) {
   logEdit = draft.logEdit || null; logId = draft.logId || ''; logRevision = draft.logRevision ?? 0;
   selected = draft.selected ?? editingId ?? ''; access = [];
 }
+// Native datalists re-filter suggestions using the literal input, hiding multi-field matches.
+function updateRouteChoices(input: HTMLInputElement) {
+  const select = root.querySelector<HTMLSelectElement>('#trip-route-catalog')!;
+  const query = createRouteSearch(input.value);
+  select.hidden = !query.normalized || catalog.some(c => routeLabel(c) === input.value);
+  if (select.hidden) return;
+  const rows = catalog.filter(c => query.matches(routeSearchText(routeLabel(c) + ' ' + c.river.state), c.river.state));
+  const prompt = catalogStatus === 'loading' ? 'Loading routes…' : catalogStatus === 'failed'
+    ? 'Routes unavailable. Refresh to retry.' : rows.length ? 'Select a matching route' : 'No matching routes';
+  select.replaceChildren(new Option(prompt, ''), ...rows.map(c => new Option(routeLabel(c), routeLabel(c))));
+}
 root.addEventListener('input', event => {
   const target = event.target;
-  if (target instanceof HTMLInputElement && target.name === 'routeChoice') {
-    // Native datalists re-filter suggestions using the literal input, hiding multi-field matches.
-    const select = root.querySelector<HTMLSelectElement>('#trip-route-catalog')!;
-    const query = createRouteSearch(target.value);
-    const rows = catalog.filter(c => query.matches(routeSearchText(routeLabel(c) + ' ' + c.river.state), c.river.state));
-    select.hidden = !query.normalized || rows.some(c => routeLabel(c) === target.value);
-    select.replaceChildren(new Option(rows.length ? 'Select a matching route' : 'No matching routes', ''),
-      ...rows.map(c => new Option(routeLabel(c), routeLabel(c))));
-  }
+  if (target instanceof HTMLInputElement && target.name === 'routeChoice') updateRouteChoices(target);
   if (target instanceof HTMLInputElement && target.name === 'search') {
     const selectionStart = target.selectionStart, selectionEnd = target.selectionEnd, selectionDirection = target.selectionDirection;
     search = target.value;
@@ -832,7 +836,14 @@ async function start() {
   if (incomingPlan && !editing && !selected) editing = structuredClone(incomingPlan);
   if (!settingsPage && !authPage) await restoreGuestEditor();
   render();
-  void publicApi.getCatalog().then(r => { catalog = r.rivers; if (editing || logEdit || search) render(); }).catch(() => {});
+  void publicApi.getCatalog().then(r => {
+    catalog = r.rivers;
+    catalogStatus = 'ready';
+  }, () => { catalogStatus = 'failed'; }).then(() => {
+    const choice = root.querySelector<HTMLInputElement>('[name="routeChoice"]');
+    if (choice && choice.value && choice.value !== (editing?.route || logEdit?.route)?.name) updateRouteChoices(choice);
+    else if (editing || logEdit || search) render();
+  });
   auth = configuredAuth;
   if (auth && isSignInWithEmailLink(auth, location.href)) { emailCallbackDetected = true; emailShown = true; }
   if (!auth) { loading = false; render(); return; }
