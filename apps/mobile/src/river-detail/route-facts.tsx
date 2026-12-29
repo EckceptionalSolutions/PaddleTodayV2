@@ -3,7 +3,6 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { MotionReveal } from '../components/motion-reveal';
 import { MotionChevron } from '../components/motion-chevron';
 import {
-  buildRiverDetailLogisticsViewModel,
   buildRouteSafetyViewModel,
   type RiverDetailApiResult,
 } from '@paddletoday/api-contract';
@@ -160,32 +159,6 @@ function LogisticsIcon({ title, warning = false }: { title: string; warning?: bo
       color={warning ? colors.noGo : colors.accent}
       size={18}
     />
-  );
-}
-
-export function TripPlanningCard({ detail }: { detail: RiverDetailApiResult }) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  const logistics = buildRiverDetailLogisticsViewModel(detail.river.logistics);
-  const rows = [
-    { label: 'Shuttle', value: logistics.compactShuttle, icon: 'car' },
-    { label: 'Permits', value: logistics.compactPermits, icon: 'ticket-confirmation-outline' },
-    { label: 'Camping', value: routeCampingLabel(detail.river.logistics), icon: 'tent' },
-  ];
-
-  return (
-    <View style={styles.tripPlanningCard}>
-      <Text accessibilityRole="header" style={styles.tripPlanningTitle}>Route planning</Text>
-      <View style={styles.tripPlanningRows}>
-        {rows.map((row) => (
-          <View key={row.label} style={styles.tripPlanningRow}>
-            <MaterialCommunityIcons name={row.icon as never} color={colors.accent} size={18} />
-            <Text style={styles.tripPlanningLabel}>{row.label}</Text>
-            <Text style={styles.tripPlanningValue} numberOfLines={2}>{row.value}</Text>
-          </View>
-        ))}
-      </View>
-    </View>
   );
 }
 

@@ -89,8 +89,8 @@ export function MetricPill({ label, value }: { label: string; value: string }) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.metricPill}>
-      <Text style={styles.metricPillLabel} numberOfLines={1}>{label}</Text>
-      <Text style={styles.metricPillValue} numberOfLines={2}>{value}</Text>
+      <Text style={styles.metricPillLabel}>{label}</Text>
+      <Text style={styles.metricPillValue}>{value}</Text>
     </View>
   );
 }

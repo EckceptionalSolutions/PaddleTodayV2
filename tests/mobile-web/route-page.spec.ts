@@ -74,3 +74,43 @@ test('planning pages keep proxy limits above actions and weather and sources in 
   await expect(page.getByRole('button', { name: 'Why proxy routes are not scored' })).toBeVisible();
   await expect(page.getByText('Paddle time: ' + estimatedPaddleTime, { exact: true })).toBeVisible();
 });
+
+test('changing a landing keeps its note, map coordinates and shuttle direction together', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = ((url: string | URL) => {
+      localStorage.setItem('qa:opened', String(url));
+      return null;
+    }) as typeof window.open;
+  });
+  const { river } = fixture.result;
+  const accessPoints = river.accessPoints.map(point => ({ ...point, note: 'Note for ' + point.id }));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, river: { ...river, accessPoints } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Jump to route access').click();
+  await expect(page.getByText('15.2 mi', { exact: true })).toBeVisible();
+  const putIn = accessPoints.find(point => point.id === 'baldwin-lake')!;
+  const takeOut = accessPoints.at(-1)!;
+  await button('Select Put-in, currently ' + accessPoints[0].name).click();
+  await button('Put-in: ' + putIn.name).click();
+  await expect(page.getByText(putIn.note, { exact: true })).toBeVisible();
+  await expect(page.getByText(takeOut.note, { exact: true })).toBeVisible();
+  await expect(button('Open ' + accessPoints[0].name + ' in maps')).toHaveCount(0);
+  const coords = (point: typeof putIn) => point.latitude + ',' + point.longitude;
+  for (const point of [putIn, takeOut]) {
+    await button('Open ' + point.name + ' in maps').click();
+    await expect.poll(() => page.evaluate(() => new URL(localStorage.getItem('qa:opened')!).searchParams.get('query')))
+      .toBe(coords(point));
+  }
+  await button('Reverse shuttle direction').click();
+  await button('Open shuttle directions in Google Maps').click();
+  await expect.poll(() => page.evaluate(() => {
+    const params = new URL(localStorage.getItem('qa:opened')!).searchParams;
+    return [params.get('origin'), params.get('destination')];
+  })).toEqual([coords(takeOut), coords(putIn)]);
+  await button('Plan this route from Access').click();
+  await expect(page.getByRole('dialog')).toContainText(putIn.name);
+  await expect(page.getByRole('dialog')).toContainText(takeOut.name);
+});
