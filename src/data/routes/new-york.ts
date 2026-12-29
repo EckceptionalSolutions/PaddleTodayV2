@@ -1,4 +1,4 @@
-import { baxtervilleNotice, piercefieldNotice } from './raquette-holds.js';
+import { baxtervilleNotice, buttermilkNotice, piercefieldNotice } from './raquette-holds.js';
 import { forestportNotice, glenParkNotice } from './black-river-holds.js';
 import { middlevilleNotice } from './middleville-hold.js';
 import type { River, RouteSafetyProfile, SourceProvider } from '../../lib/types';
@@ -14999,7 +14999,7 @@ export const newYorkRoutes: River[] = [
     aliases: ['Raquette River Forked Lake Campground to Deerland', 'Forked Lake to Deerland', 'Raquette River Buttermilk Falls section'],
     region: 'Hamilton County / Sargent Ponds Wild Forest',
     summary: 'A planning-only approximately 4.5-mile Raquette River whitewater reach from the current NYSDEC Forked Lake Campground and Day Use Area hand launch to the Deerland lean-to / Long Lake boundary. American Whitewater documents the Class II–III rock gardens, mandatory Buttermilk Falls portage, exact reach geometry, and the small Deerland access area; NYSDEC independently lists the Forked Lake launch, the Raquette River hand-launch corridor, North Point Road access to Buttermilk Falls, and the surrounding public wild-forest/camping setting. The Piercefield USGS station is a downstream same-river proxy, so local water, recent rain, wood, and a visual scout control the decision.',
-    statusText: 'Advanced planning-only whitewater. Launch from the DEC Forked Lake campground only when the campground is open and the current day-use/parking rules allow it. Portage Buttermilk Falls on the marked river-right trail, scout the rock gardens and strainers, and take out at the Deerland lean-to before Long Lake; do not run the falls or continue onto the lake without a separate plan.',
+    statusText: buttermilkNotice + ' ' + 'Advanced planning-only whitewater. Launch from the DEC Forked Lake campground only when the campground is open and the current day-use/parking rules allow it. Portage Buttermilk Falls on the marked river-right trail, scout the rock gardens and strainers, and take out at the Deerland lean-to before Long Lake; do not run the falls or continue onto the lake without a separate plan.',
     latitude: 43.9259,
     longitude: -74.4764,
     putIn: { name: 'NYSDEC Forked Lake Campground and Day Use Area hand launch', latitude: 43.904926, longitude: -74.527843 },
@@ -15015,6 +15015,7 @@ export const newYorkRoutes: River[] = [
     confidenceNotes: 'High corridor and water-entry confidence with guarded take-out precision: American Whitewater publishes the distinct reach, features, geometry, gauge correlation, and Deerland access description; NYSDEC currently publishes the Forked Lake campground hand launch, a Raquette River hand launch, public North Point Road/Buttermilk Falls access, and the state-land/camping context. The AW header and feature list differ on 3.6 versus 4.5 miles, so the card uses the longer endpoint-to-endpoint planning distance and keeps the discrepancy visible. The Piercefield gauge is approximately 50 miles downstream and remains proxy context only.',
     gaugeStatusNote: 'USGS 04266500 at Piercefield is a live same-river station but is far downstream of this Forked Lake reach. American Whitewater correlates approximately 4.5–10 feet at Piercefield, while trip reports note that snowpack and recent rain may matter more than the distant gauge. Use the reading and trend only with local visual water, wood, and weather checks; no value certifies Buttermilk Falls or the rock gardens.',
     safetyNotes: [
+      buttermilkNotice,
       'Use a fitted PFD, helmet, cold-water protection, throwline, spare paddle, communication plan, and an experienced moving-water group. Do not run this remote Adirondack reach alone.',
       'Portage Buttermilk Falls on the marked river-right trail. Confirm the actual landing and re-entry, carry boats and gear around the falls, and never treat a high-water line or a favorable gauge reading as permission to run it.',
       'Scout the rapid immediately below the Forked Lake dam, both rock gardens, blind bends, and all wood. Local conditions can change independently of the Piercefield proxy; turn around or withdraw when the line, carry, or rescue margin is unclear.',

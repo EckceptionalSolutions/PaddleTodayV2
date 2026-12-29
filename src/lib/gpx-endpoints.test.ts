@@ -8,7 +8,11 @@ import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segment
 import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
-it.each(['raquette-river-raymondville-massena-springs', 'raquette-river-piercefield-parmenter'])('rejects retained geometry and every landing pair on %s', async slug => {
+it.each([
+  'raquette-river-forked-lake-deerland',
+  'raquette-river-raymondville-massena-springs',
+  'raquette-river-piercefield-parmenter',
+])('rejects retained geometry and every landing pair on %s', async slug => {
   const route = getRiverBySlug(slug)!;
   expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
   expect(availableGpxSegments(route, await loadBuildRouteGeometry(slug))).toEqual([]);
@@ -126,6 +130,7 @@ it.each([
   ['broad-river-us281-us172', true],
   ['ausable-east-branch-keene-upper-jay', true],
   ['ausable-west-branch-wilmington-ausable-forks', true],
+  ['raquette-river-forked-lake-deerland', false],
   ['raquette-river-raymondville-massena-springs', false],
   ['raquette-river-piercefield-parmenter', false],
   ['ausable-east-branch-hulls-falls-keene', false],
