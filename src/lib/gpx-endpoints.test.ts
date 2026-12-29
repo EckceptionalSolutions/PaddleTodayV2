@@ -9,6 +9,17 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  'raquette-river-forked-lake-deerland',
+  'raquette-river-raymondville-massena-springs',
+  'raquette-river-piercefield-parmenter',
+])('rejects retained geometry and every landing pair on %s', async slug => {
+  const route = getRiverBySlug(slug)!;
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  expect(availableGpxSegments(route, await loadBuildRouteGeometry(slug))).toEqual([]);
+  expect(route.safetyProfile?.safetyNotes?.[0]).toContain('Discard any saved GPX');
+});
+
+it.each([
   ['broad-river-us281-us172', 'GA 281 to GA 172', 5.6],
   ['ausable-east-branch-keene-upper-jay', 'Keene to Upper Jay', 4.8],
   ['ausable-west-branch-wilmington-ausable-forks', 'Wilmington to Au Sable Forks', 11],
@@ -119,6 +130,9 @@ it.each([
   ['broad-river-us281-us172', true],
   ['ausable-east-branch-keene-upper-jay', true],
   ['ausable-west-branch-wilmington-ausable-forks', true],
+  ['raquette-river-forked-lake-deerland', false],
+  ['raquette-river-raymondville-massena-springs', false],
+  ['raquette-river-piercefield-parmenter', false],
   ['ausable-east-branch-hulls-falls-keene', false],
   ['willimantic-river-river-park-eagleville-lake', true],
   ['willimantic-river-eagleville-route-66', true],

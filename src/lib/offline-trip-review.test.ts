@@ -8,6 +8,9 @@ import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
 it.each([
+  ['raquette-river-forked-lake-deerland', 'Buttermilk Falls', 4.5],
+  ['raquette-river-raymondville-massena-springs', 'Baxterville', 7.8],
+  ['raquette-river-piercefield-parmenter', 'Moody Falls', 17.6],
   ['broad-river-neal-shoals-strother', 'Neal Shoals Dam', 20.8],
   ['black-river-watertown-dexter-canyon', 'Glen Park Dam', 7.4],
   ['willimantic-river-commuter-route-66', 'Eagleville Dam', 21.4],

@@ -1,3 +1,4 @@
+import { raquetteGeometryHolds } from '../data/routes/raquette-holds.js';
 import { nealShoalsGeometryHolds } from '../data/routes/neal-shoals-holds.js';
 import { hullsFallsRoute, hullsFallsNotice } from '../data/routes/hulls-falls-hold.js';
 import { eaglevilleThroughRoute, eaglevilleNotice } from '../data/routes/eagleville-dam.js';
@@ -27,6 +28,7 @@ export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 export const routeGeometryReviewHolds = new Map([
   [hullsFallsRoute, hullsFallsNotice],
   [eaglevilleThroughRoute, eaglevilleNotice],
+  ...Object.entries(raquetteGeometryHolds),
   ...Object.entries(nealShoalsGeometryHolds),
   ...Object.entries(bitterrootGeometryHolds),
   [brushyRoute, brushyNotice],
