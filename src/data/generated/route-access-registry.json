@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-29T10:10:49.586Z",
+  "generatedAt": "2026-12-29T19:05:11.450Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4129,
+    "entryCount": 4132,
     "repeatedEntryCount": 1201,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2260,
-    "authoritativeAccessCount": 1266,
-    "authoritativeWaterEntryCount": 494,
+    "derivedWaterEntryCount": 2263,
+    "authoritativeAccessCount": 1269,
+    "authoritativeWaterEntryCount": 497,
     "areaAnchorOnlyCount": 5,
     "authoritativeAccessMismatchCount": 0
   },
@@ -99522,11 +99522,11 @@
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": true,
       "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
+      "coordinateStatus": "nearby-variants",
       "verificationStatus": "derived-consensus",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 3,
-      "routeCount": 2,
+      "maximumSeparationFeet": 49,
+      "occurrenceCount": 5,
+      "routeCount": 3,
       "coordinateVariants": [
         {
           "key": "37.19640,-86.27570",
@@ -99540,9 +99540,49 @@
             "green-river-green-river-ferry-brownsville-city-park",
             "green-river-houchins-ferry-brownsville-city-park"
           ]
+        },
+        {
+          "key": "37.19644,-86.27586",
+          "coordinate": {
+            "latitude": 37.196439,
+            "longitude": -86.275862
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "green-river-brownsville-lock-dam-5"
+          ]
         }
       ],
       "occurrences": [
+        {
+          "routeId": "green-river-brownsville-lock-dam-5",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "brownsville-city-park",
+          "name": "Brownsville City Park",
+          "latitude": 37.196439,
+          "longitude": -86.275862,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-brownsville-lock-dam-5",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "putIn",
+          "sourceId": "brownsville-city-park",
+          "name": "Brownsville City Park",
+          "latitude": 37.196439,
+          "longitude": -86.275862,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
         {
           "routeId": "green-river-green-river-ferry-brownsville-city-park",
           "routeName": "Green River",
@@ -103007,6 +103047,103 @@
       ]
     },
     {
+      "id": "kentucky--honakers-ferry-ramp",
+      "state": "Kentucky",
+      "name": "Honakers Ferry Ramp",
+      "aliases": [
+        "Honakers Ferry Ramp"
+      ],
+      "sourceIds": [
+        "honakers-ferry-ramp"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.154563,
+        "longitude": -86.40851
+      },
+      "accessCoordinate": {
+        "latitude": 37.154563,
+        "longitude": -86.40851
+      },
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-622",
+        "name": "Honakers Ferry Ramp",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 3 aerial imagery",
+        "aliases": [],
+        "latitude": 37.154563,
+        "longitude": -86.40851,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Green River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 30,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.154563,
+        "longitude": -86.40851
+      },
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.15456,-86.40851",
+          "coordinate": {
+            "latitude": 37.154563,
+            "longitude": -86.40851
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "green-river-honakers-ferry-woodbury"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "green-river-honakers-ferry-woodbury",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "honakers-ferry-ramp",
+          "name": "Honakers Ferry Ramp",
+          "latitude": 37.154563,
+          "longitude": -86.40851,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-honakers-ferry-woodbury",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "putIn",
+          "sourceId": "honakers-ferry-ramp",
+          "name": "Honakers Ferry Ramp",
+          "latitude": 37.154563,
+          "longitude": -86.40851,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "kentucky--houchins-ferry",
       "state": "Kentucky",
       "name": "Houchins Ferry",
@@ -104266,6 +104403,103 @@
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 178.0930162681636,
           "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "kentucky--lock-and-dam-5-ramp",
+      "state": "Kentucky",
+      "name": "Lock and Dam 5 Ramp",
+      "aliases": [
+        "Lock and Dam 5 Ramp"
+      ],
+      "sourceIds": [
+        "lock-dam-5-ramp"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.169449,
+        "longitude": -86.399457
+      },
+      "accessCoordinate": {
+        "latitude": 37.169449,
+        "longitude": -86.399457
+      },
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-623",
+        "name": "Lock and Dam 5 Ramp",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 3 aerial imagery",
+        "aliases": [],
+        "latitude": 37.169449,
+        "longitude": -86.399457,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Green River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 30,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.169449,
+        "longitude": -86.399457
+      },
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.16945,-86.39946",
+          "coordinate": {
+            "latitude": 37.169449,
+            "longitude": -86.399457
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "green-river-brownsville-lock-dam-5"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "green-river-brownsville-lock-dam-5",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "lock-dam-5-ramp",
+          "name": "Lock and Dam 5 Ramp",
+          "latitude": 37.169449,
+          "longitude": -86.399457,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-brownsville-lock-dam-5",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "takeOut",
+          "sourceId": "lock-dam-5-ramp",
+          "name": "Lock and Dam 5 Ramp",
+          "latitude": 37.169449,
+          "longitude": -86.399457,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -109116,6 +109350,109 @@
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": null,
           "endpointOnWaterbody": false,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "kentucky--woodbury-ramp-butler-county-north-park-1",
+      "state": "Kentucky",
+      "name": "Woodbury Ramp (Butler County North Park #1)",
+      "aliases": [
+        "Woodbury Ramp (Butler County North Park #1)"
+      ],
+      "sourceIds": [
+        "woodbury-north-park-ramp-1"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.18053,
+        "longitude": -86.623519
+      },
+      "accessCoordinate": {
+        "latitude": 37.18053,
+        "longitude": -86.623519
+      },
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-81",
+        "name": "Woodbury Ramp (Butler County North Park #1)",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 3 aerial imagery",
+        "aliases": [],
+        "latitude": 37.18053,
+        "longitude": -86.623519,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Barren River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 30,
+        "parkingToAccessFeet": null,
+        "terminalAlternateWaterbody": {
+          "routeWaterbody": "Green River",
+          "relationship": "connected-water-trail-waterbody",
+          "sourceUrl": "https://fw.ky.gov/Fish/Pages/Green-River-Pool-4.aspx",
+          "sourceLabel": "Kentucky lists Woodbury at the Barren confluence as the landing for the Green River trip from Honakers Ferry."
+        },
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.18053,
+        "longitude": -86.623519
+      },
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.18053,-86.62352",
+          "coordinate": {
+            "latitude": 37.18053,
+            "longitude": -86.623519
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "green-river-honakers-ferry-woodbury"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "green-river-honakers-ferry-woodbury",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "woodbury-north-park-ramp-1",
+          "name": "Woodbury Ramp (Butler County North Park #1)",
+          "latitude": 37.18053,
+          "longitude": -86.623519,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-honakers-ferry-woodbury",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "takeOut",
+          "sourceId": "woodbury-north-park-ramp-1",
+          "name": "Woodbury Ramp (Butler County North Park #1)",
+          "latitude": 37.18053,
+          "longitude": -86.623519,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

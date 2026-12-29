@@ -177,10 +177,10 @@ export const guides: Partial<Record<string, RiverGuide>> = {
   },
   'green-river-kentucky': {
     title: 'Green River, Kentucky | Paddling Sections & Access',
-    description: 'Plan Kentucky’s Green River by its Upper Green, Hart County, and Mammoth Cave stretches. Compare official trips, public access, and the distinct flow and stage guidance for each zone.',
-    whereToPaddle: 'Choose among eight named Green River trips across the Upper Green, Hart County, and Mammoth Cave. Each zone has different access and condition guidance, and the hub keeps those documented trips distinct.',
-    checkingLevels: 'Use the source for your exact zone and do not compare the numbers directly: the Upper Green guide uses Green River Lake dam release in cfs, KDFWR lists a separate Greensburg stage gauge in feet and a Munfordville discharge gauge in cfs, and NPS gives Mammoth Cave stage ranges and a park closure threshold. Multi-zone combinations are planning-only because one reading cannot represent all of those conditions.',
-    routeOptions: 'Compare eight documented Green River trips across the Upper Green, Hart County, and Mammoth Cave. Each trip keeps its own endpoints, mileage, access, hazards, and local flow guidance.',
+    description: 'Compare Kentucky Green River paddles from the lake tailwater to Woodbury, with public ramps and local water levels for each reach.',
+    whereToPaddle: 'Choose a short Hart County outing, a Mammoth Cave trip or a longer day downstream from Brownsville or Honakers Ferry.',
+    checkingLevels: 'Check the station for your trip. The Upper Green guide uses dam releases, while Kentucky lists separate readings for Greensburg and Munfordville. Mammoth Cave has its own park closure rule. Below the park, use Brownsville for the trip to Lock and Dam 5 and Woodbury for the trip from Honakers Ferry.',
+    routeOptions: 'Compare ten Green River trips across the Upper Green, Hart County, Mammoth Cave, Brownsville and Woodbury. Each has its own access, mileage and gauge guidance.',
   },
   'housatonic-river-massachusetts': {
     title: 'Housatonic River, Massachusetts | Berkshire Sections & Access',

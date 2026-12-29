@@ -1,6 +1,7 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { greenRiverDownstream } from './green-river-kentucky';
 import { monthsInRange } from '../route-season';
 
 const routeGauges = {
@@ -11483,6 +11484,7 @@ const kentuckyRouteRecords: River[] = [
       { ...routeSources["USGS 03309000 Water Services current values"] }
     ]
   },
+  ...greenRiverDownstream,
   {
     "id": "green-river-stovall-park-green-river-ferry",
     "slug": "green-river-stovall-park-green-river-ferry",

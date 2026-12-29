@@ -27,7 +27,42 @@ const contoocookGuide = {
   url: 'https://www.forestsociety.org/document/contoocook-river-paddleedited2023pdf.pdf',
 };
 
-export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] = [
+// The browser needs redirects, but a reach with only standalone guides has none.
+// Keep those editorial records out of the client import used by Home and Weekend.
+type StandaloneReview = RouteGuidePublicationReview & { hubOptions: readonly []; underReview?: never };
+const standaloneReviews: readonly RouteGuidePublicationReview[] = [
+  {
+    riverId: 'green-river-kentucky', mode: 'reach-guides', reviewedOn: '2026-12-29',
+    rationale: 'Keep the eight named Upper Green, Hart County and Mammoth Cave guides. Brownsville and Honakers Ferry each serve new water with a separate shuttle, local gauge and landing decision. Neither duplicates a park trip or joins existing legs.',
+    retainedGuides: [
+      'green-river-tailwater-roachville-ford',
+      'green-river-tailwater-greensburg-city-ramp',
+      'green-river-lynn-camp-creek-rio-carrydown',
+      'green-river-rio-carrydown-hh-wilson-park',
+      'green-river-hh-wilson-stovall',
+      'green-river-dennison-green-river-ferry',
+      'green-river-green-river-ferry-houchins',
+      'green-river-houchins-ferry-brownsville-city-park',
+      'green-river-brownsville-lock-dam-5',
+      'green-river-honakers-ferry-woodbury',
+    ],
+    hubOptions: [],
+    guide: {
+      title: 'Setting up a shuttle below Mammoth Cave',
+      introduction: 'These two trips start at different ramps. Choose the landing first and drive there before unloading boats at the launch.',
+      decisions: [{
+        heading: 'Look across from Bear Creek for the restored ramp',
+        text: 'For the trip from Brownsville, take KY 1749 off KY 185 and turn left onto the gravel road. Leave room for trailers at the landing. Plan to cover the whole reach because steep rock makes the intermediate carry at Alexander Creek difficult.',
+        source: { label: 'Kentucky Fish and Wildlife ramp reopening', url: 'https://fw.ky.gov/News/Pages/Kentucky-Fish-and-Wildlife-reopens-boat-ramp-on-Green-River-in-Warren-County.aspx' },
+        route: { label: 'Brownsville to Lock and Dam 5', slug: 'green-river-brownsville-lock-dam-5' },
+      }, {
+        heading: 'Choose the Woodbury side of the Barren',
+        text: 'Take Lock 4 Road to Butler County North Park Ramp #1. From the ramp, look back toward the Green to see where you will turn into the Barren. The ramp across the water uses a different road. Leave the downstream lock site out of this shuttle.',
+        source: { label: 'Kentucky Fish and Wildlife directions to Ramp #1', url: 'https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=81' },
+        route: { label: 'Honakers Ferry to Woodbury', slug: 'green-river-honakers-ferry-woodbury' },
+      }],
+    },
+  },
   {
     riverId: 'south-fork-eel-river-california', mode: 'reach-guides', reviewedOn: '2026-12-22',
     rationale: 'The two canoe trips share Williams Grove. The longer combined itinerary would repeat both shuttles.',
@@ -416,6 +451,9 @@ export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[
       ],
     },
   },
+] satisfies readonly StandaloneReview[];
+
+const reviewsForRedirects: readonly RouteGuidePublicationReview[] = [
   {
     riverId: 'suwannee-river-florida', mode: 'reach-guides', reviewedOn: '2026-12-20',
     rationale: 'The Outpost identifies Wayside as the White Springs launch and Woods Ferry as the reserved overnight stop. Starting at Wayside adds 2.7 river miles upstream of the Stephen Foster launch and requires a different parking and shuttle plan. Day two starts at the same river-only landing. Preserve the existing publication choices for the other trail sections.',
@@ -812,15 +850,22 @@ export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[
   },
 ];
 
-export const routeGuideReviewByRiverId = new Map(routeGuidePublicationReviews.map(review => [review.riverId, review]));
-export const routeGuideReviewBySlug = new Map(routeGuidePublicationReviews.flatMap(review =>
-  [...review.retainedGuides, ...review.hubOptions].map(slug => [slug, review] as const),
-));
+export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] =
+  /* @__PURE__ */ standaloneReviews.concat(reviewsForRedirects);
 
-export const reviewedHubOptionTargets = routeGuidePublicationReviews.flatMap(review => review.hubOptions.map(slug =>
+export const routeGuideReviewByRiverId = /* @__PURE__ */ new Map(
+  /* @__PURE__ */ routeGuidePublicationReviews.map(review => [review.riverId, review] as const),
+);
+export const routeGuideReviewBySlug = /* @__PURE__ */ new Map(
+  /* @__PURE__ */ routeGuidePublicationReviews.flatMap(review =>
+    [...review.retainedGuides, ...review.hubOptions].map(slug => [slug, review] as const),
+  ),
+);
+
+export const reviewedHubOptionTargets = reviewsForRedirects.flatMap(review => review.hubOptions.map(slug =>
   [slug, `/rivers/by-river/${review.riverId}/#trip-${slug}`] as const,
 ));
 
-export const reviewedResearchTargets = routeGuidePublicationReviews.flatMap(review => (review.underReview ?? []).map(notice =>
+export const reviewedResearchTargets = reviewsForRedirects.flatMap(review => (review.underReview ?? []).map(notice =>
   [notice.slug, `/rivers/by-river/${review.riverId}/#review-${notice.slug}`] as const,
 ));

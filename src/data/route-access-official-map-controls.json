@@ -29778,6 +29778,73 @@
           }
         }
       ]
+    },
+    {
+      "id": "ky_green_kdfwr_kyfromabove_20261229",
+      "name": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 3 aerial imagery",
+      "state": "Kentucky",
+      "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+      "sourceType": "official-identity-aerial-derived",
+      "sourceDocumentDate": null,
+      "sourceSha256": null,
+      "coordinateRole": "authoritative-water-entry",
+      "method": "Identified each public ramp using the Kentucky fishing access inventory and its road directions. Estimated the waterside end on leaf-off imagery. Actual water edges vary with stage. See docs/audits/green-river-kentucky-2026-12-29.md for the imagery bounds and the Woodbury bank check.",
+      "controls": [
+        {
+          "featureId": "kdfwr-153",
+          "name": "Brownsville City Park",
+          "routeIds": [
+            "green-river-brownsville-lock-dam-5"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.196439,
+          "longitude": -86.275862,
+          "uncertaintyFeet": 30,
+          "coordinateText": "Webb Road ramp below KY 259"
+        },
+        {
+          "featureId": "kdfwr-623",
+          "name": "Lock and Dam 5 Ramp",
+          "routeIds": [
+            "green-river-brownsville-lock-dam-5"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.169449,
+          "longitude": -86.399457,
+          "uncertaintyFeet": 30,
+          "coordinateText": "Ramp opposite Bear Creek off KY 1749"
+        },
+        {
+          "featureId": "kdfwr-622",
+          "name": "Honakers Ferry Ramp",
+          "routeIds": [
+            "green-river-honakers-ferry-woodbury"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.154563,
+          "longitude": -86.40851,
+          "uncertaintyFeet": 30,
+          "coordinateText": "Ramp at the end of the KY 1749 approach"
+        },
+        {
+          "featureId": "kdfwr-81",
+          "name": "Woodbury Ramp (Butler County North Park #1)",
+          "routeIds": [
+            "green-river-honakers-ferry-woodbury"
+          ],
+          "waterbody": "Barren River",
+          "latitude": 37.18053,
+          "longitude": -86.623519,
+          "uncertaintyFeet": 30,
+          "coordinateText": "Butler County ramp inside the Barren mouth off Lock 4 Road",
+          "terminalAlternateWaterbody": {
+            "routeWaterbody": "Green River",
+            "relationship": "connected-water-trail-waterbody",
+            "sourceUrl": "https://fw.ky.gov/Fish/Pages/Green-River-Pool-4.aspx",
+            "sourceLabel": "Kentucky lists Woodbury at the Barren confluence as the landing for the Green River trip from Honakers Ferry."
+          }
+        }
+      ]
     }
   ]
 }
