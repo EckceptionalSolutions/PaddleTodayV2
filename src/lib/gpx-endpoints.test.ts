@@ -9,6 +9,26 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['broad-river-us281-us172', 'GA 281 to GA 172', 5.6],
+  ['ausable-east-branch-keene-upper-jay', 'Keene to Upper Jay', 4.8],
+  ['ausable-west-branch-wilmington-ausable-forks', 'Wilmington to Au Sable Forks', 11],
+] as const)('publishes corrected bridge references and a fresh download URL on %s', async (slug, reach, miles) => {
+  const route = getRiverBySlug(slug)!;
+  const [start, end] = routeAccessPoints(route);
+  expect(route.reach).toBe(reach);
+  expect(end.mileFromStart).toBe(miles);
+  expect(tripGpxPath(slug, start.id, end.id)).toContain('-reviewed-20261229');
+  if (slug === 'broad-river-us281-us172') {
+    const trace = prepareGpxTrace(slug, await loadBuildRouteGeometry(slug));
+    const line = gpxSegment(trace, start, end)!.coordinates;
+    // Stop at GA 172, before the shoals and the separate outfitter landing.
+    expect(line.at(-1)![0]).toBeCloseTo(-83.0834, 3);
+    expect(line.at(-1)![1]).toBeCloseTo(34.1569, 3);
+    expect(Math.max(...line.map(([lon]) => lon))).toBeLessThan(-83.083);
+  }
+});
+
+it.each([
   ['tilghman-bay-hundred-bayshore-lowes-wharf', true],
   ['wapsipinicon-river-independence-quasqueton', true],
   ['tilghman-bay-hundred-lowes-cabin-cove-loop', true],
@@ -84,6 +104,10 @@ it.each([
   ['truckee-river-crissie-caughlin-wingfield', true],
   ['truckee-river-idlewild-wingfield', true],
   ['truckee-river-lockwood-usa-parkway', true],
+  ['broad-river-us281-us172', true],
+  ['ausable-east-branch-keene-upper-jay', true],
+  ['ausable-west-branch-wilmington-ausable-forks', true],
+  ['ausable-east-branch-hulls-falls-keene', false],
   ['willimantic-river-river-park-eagleville-lake', true],
   ['willimantic-river-eagleville-route-66', true],
   ['willimantic-river-commuter-route-66', false],

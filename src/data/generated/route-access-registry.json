@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-12-28T09:07:30.823Z",
+  "generatedAt": "2026-12-29T06:09:03.390Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
     "entryCount": 4129,
     "repeatedEntryCount": 1201,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2265,
+    "derivedWaterEntryCount": 2263,
     "authoritativeAccessCount": 1268,
     "authoritativeWaterEntryCount": 496,
     "areaAnchorOnlyCount": 5,
@@ -41498,22 +41498,22 @@
       ]
     },
     {
-      "id": "georgia--u-s-route-172-broad-river-access",
+      "id": "georgia--ga-172-bridge-area-on-the-broad-river",
       "state": "Georgia",
-      "name": "U.S. Route 172 Broad River access",
+      "name": "GA 172 bridge area on the Broad River",
       "aliases": [
-        "U.S. Route 172 Broad River access"
+        "GA 172 bridge area on the Broad River"
       ],
       "sourceIds": [
         "broad-river-us281-us172-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 34.155695707056005,
-        "longitude": -83.08026939618452
+        "latitude": 34.1569,
+        "longitude": -83.0834
       },
       "accessCoordinate": {
-        "latitude": 34.155695707056005,
-        "longitude": -83.08026939618452
+        "latitude": 34.1569,
+        "longitude": -83.0834
       },
       "accessCoordinateSource": "stored-route-consensus",
       "authoritativeAccess": null,
@@ -41522,25 +41522,22 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 34.155695707056005,
-        "longitude": -83.08026939618452
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "34.15570,-83.08027",
+          "key": "34.15690,-83.08340",
           "coordinate": {
-            "latitude": 34.155695707056005,
-            "longitude": -83.08026939618452
+            "latitude": 34.1569,
+            "longitude": -83.0834
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -41556,12 +41553,12 @@
           "state": "Georgia",
           "endpoint": "accessPoint",
           "sourceId": "broad-river-us281-us172-take-out",
-          "name": "U.S. Route 172 Broad River access",
-          "latitude": 34.155695707056005,
-          "longitude": -83.08026939618452,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 2.180117900587927,
-          "endpointOnWaterbody": true,
+          "name": "GA 172 bridge area on the Broad River",
+          "latitude": 34.1569,
+          "longitude": -83.0834,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -41570,22 +41567,22 @@
           "state": "Georgia",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "U.S. Route 172 Broad River access",
-          "latitude": 34.155695707056005,
-          "longitude": -83.08026939618452,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 2.180117900587927,
-          "endpointOnWaterbody": true,
+          "name": "GA 172 bridge area on the Broad River",
+          "latitude": 34.1569,
+          "longitude": -83.0834,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
     },
     {
-      "id": "georgia--u-s-route-281-broad-river-access",
+      "id": "georgia--ga-281-bridge-area-on-the-broad-river",
       "state": "Georgia",
-      "name": "U.S. Route 281 Broad River access",
+      "name": "GA 281 bridge area on the Broad River",
       "aliases": [
-        "U.S. Route 281 Broad River access"
+        "GA 281 bridge area on the Broad River"
       ],
       "sourceIds": [
         "broad-river-us281-us172-put-in"
@@ -41605,16 +41602,13 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 34.181834421871585,
-        "longitude": -83.14652526139137
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
@@ -41639,12 +41633,12 @@
           "state": "Georgia",
           "endpoint": "accessPoint",
           "sourceId": "broad-river-us281-us172-put-in",
-          "name": "U.S. Route 281 Broad River access",
+          "name": "GA 281 bridge area on the Broad River",
           "latitude": 34.181834421871585,
           "longitude": -83.14652526139137,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 1.5561759831833726,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -41653,12 +41647,12 @@
           "state": "Georgia",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "U.S. Route 281 Broad River access",
+          "name": "GA 281 bridge area on the Broad River",
           "latitude": 34.181834421871585,
           "longitude": -83.14652526139137,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 1.5561759831833726,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -262084,11 +262078,11 @@
       ]
     },
     {
-      "id": "new-york--lake-placid-published-au-sable-forks-route-86-access-pin",
+      "id": "new-york--lake-placid-published-au-sable-forks-west-branch-access-pin",
       "state": "New York",
-      "name": "Lake Placid-published Au Sable Forks Route 86 access pin",
+      "name": "Lake Placid-published Au Sable Forks West Branch access pin",
       "aliases": [
-        "Lake Placid-published Au Sable Forks Route 86 access pin"
+        "Lake Placid-published Au Sable Forks West Branch access pin"
       ],
       "sourceIds": [
         "ausable-west-branch-wilmington-ausable-forks-take-out"
@@ -262109,9 +262103,9 @@
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 1,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
       "verificationStatus": "unverified",
@@ -262139,13 +262133,13 @@
           "state": "New York",
           "endpoint": "accessPoint",
           "sourceId": "ausable-west-branch-wilmington-ausable-forks-take-out",
-          "name": "Lake Placid-published Au Sable Forks Route 86 access pin",
+          "name": "Lake Placid-published Au Sable Forks West Branch access pin",
           "latitude": 44.44137,
           "longitude": -73.67545,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 109.74999501165098,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "ausable-west-branch-wilmington-ausable-forks",
@@ -262153,13 +262147,13 @@
           "state": "New York",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Lake Placid-published Au Sable Forks Route 86 access pin",
+          "name": "Lake Placid-published Au Sable Forks West Branch access pin",
           "latitude": 44.44137,
           "longitude": -73.67545,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 109.74999501165098,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },

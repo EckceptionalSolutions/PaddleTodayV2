@@ -5756,8 +5756,7 @@
           "name": "Lake Placid-published Keene East Branch Ausable access",
           "aliases": [
             "Keene East Branch Ausable put-in",
-            "Ausable East Branch Keene access",
-            "Keene Route 86 Ausable access"
+            "Ausable East Branch Keene access"
           ],
           "waterbody": "East Branch Ausable River",
           "latitude": 44.27899,
@@ -5770,8 +5769,7 @@
           "name": "Lake Placid-published Upper Jay East Branch Ausable access",
           "aliases": [
             "Upper Jay Ausable take-out",
-            "East Branch Ausable Upper Jay access",
-            "Upper Jay Route 86 Ausable access"
+            "East Branch Ausable Upper Jay access"
           ],
           "waterbody": "East Branch Ausable River",
           "latitude": 44.33499,
@@ -5808,10 +5806,10 @@
         },
         {
           "featureId": "au-sable-forks-west-branch-ausable-route-pin",
-          "name": "Lake Placid-published Au Sable Forks Route 86 access",
+          "name": "Lake Placid-published Au Sable Forks West Branch access",
           "aliases": [
             "Au Sable Forks Ausable take-out",
-            "West Branch Ausable Route 86 take-out",
+            "West Branch Ausable take-out",
             "Ausable Forks public paddling access"
           ],
           "waterbody": "West Branch Ausable River",

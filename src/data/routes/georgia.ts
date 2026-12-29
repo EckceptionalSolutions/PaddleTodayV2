@@ -576,11 +576,11 @@ export const georgiaRoutes: River[] = [
     watchFor: ['release schedule and rising USGS 02341460', 'feature changes, strainers, and commercial or event traffic', 'heat/cold exposure and urban water-quality notices'], evidence: 'American Whitewater documents the 1.9-mile Columbus course, direct gauge, public whitewater park context, and changing feature character by release.'
   }),
   buildGeorgiaRoute({
-    id: 'broad-river-us281-us172', name: 'Broad River', riverId: 'broad-river-georgia', reach: 'U.S. Route 281 to U.S. Route 172', region: 'Northeast Georgia / Broad River', distance: 5.8, time: 'About 3–5 hours', difficulty: 'moderate', risk: 'caution',
+    id: 'broad-river-us281-us172', name: 'Broad River', riverId: 'broad-river-georgia', reach: 'GA 281 to GA 172', region: 'Northeast Georgia / Broad River', distance: 5.6, time: 'About 3–5 hours', difficulty: 'moderate', risk: 'caution',
     gauge: '02191300', metric: 'gage_height_ft', siteName: 'Broad River above Carlton, GA',
-    putIn: { name: 'U.S. Route 281 Broad River access', latitude: 34.181834421871585, longitude: -83.14652526139137 }, takeOut: { name: 'U.S. Route 172 Broad River access', latitude: 34.155695707056005, longitude: -83.08026939618452 },
+    putIn: { name: 'GA 281 bridge area on the Broad River', latitude: 34.181834421871585, longitude: -83.14652526139137 }, takeOut: { name: 'GA 172 bridge area on the Broad River', latitude: 34.15690, longitude: -83.08340 },
     tooLow: 2, idealMin: 3, idealMax: 4, tooHigh: 6,
-    thresholdLabel: 'American Whitewater: 2 ft minimum; 3–4 ft optimal for beginners; above 6 ft changes river character', thresholdUrl: `${aw}/469/main`, thresholdStrength: 'community', routeUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/469/main',
+    thresholdLabel: 'American Whitewater: 2 ft minimum; 3–4 ft optimal for beginners; above 6 ft changes river character', thresholdUrl: `${aw}/469/main`, thresholdStrength: 'community', routeUrl: 'https://gariverguidebook.com/BroadRAccessPts.htm', routeSourceLabel: 'Georgia River Guidebook Broad River access points', routeSourceProvider: 'local',
     summary: 'A short Broad River shoal run with a clean stage-based planning model and a scenic northeast Georgia fall setting.',
     status: 'Use the Broad River above Carlton gauge. Two feet is the conservative minimum; 3–4 feet is the beginner-friendly target. Above 6 feet, the river becomes materially stronger and should not be treated as a standard recommendation.',
     seasonNotes: 'Spring through fall is the practical window. Autumn foliage and moderate temperatures make this a strong October–November option, subject to rain and stage trend.',
@@ -588,9 +588,9 @@ export const georgiaRoutes: River[] = [
     hazards: ['low_water', 'fast_rise', 'strainers', 'whitewater', 'private_banks', 'cold_water'],
     safety: ['Use the stage band as a planning aid, not a guarantee; rising water, debris, and local scouting override it.', 'Wear PFDs, scout shoals, and stay clear of any bridge, low-head, or obstruction hazard.', 'Confirm that both bridge-area endpoint approaches permit parking and carry; do not assume an unmarked roadside bank is public.'],
     camping: 'Use nearby Athens or northeast Georgia lodging/campgrounds; no on-route camping is assumed.', campingClassification: 'nearby_basecamp',
-    shuttle: 'Stage the downstream U.S. 172 vehicle first. The corridor is short, but bridge approaches and muddy access can complicate the carry.', permits: 'Confirm county/landowner access, parking, and any seasonal restrictions before launch.',
-    accessCaveats: ['American Whitewater names the route endpoints, but verify current public-use status and parking at both bridge areas.', 'Private banks line portions of the Broad; use only confirmed public access.'],
-    watchFor: ['USGS stage below 2 ft, above 6 ft, or rising quickly', 'bridge hazards, strainers, exposed rocks, and muddy carries', 'private-bank and parking restrictions'], evidence: 'American Whitewater names the exact 5.8-mile reach, Broad River above Carlton gauge, and numeric stage bands.'
+    shuttle: 'Scout the GA 172 bridge and confirm a legal exit and parking before heading to GA 281. The pins mark bridge areas. Arrange any private access in advance.', permits: 'Confirm county/landowner access, parking, and any seasonal restrictions before launch.',
+    accessCaveats: ['This route stops at GA 172. Broad River Outpost uses a separate private landing about half a mile farther downstream. Confirm the shuttle and landing with the operator if using that service.', 'Private banks line portions of the Broad; use only confirmed public access.'],
+    watchFor: ['USGS stage below 2 ft, above 6 ft, or rising quickly', 'bridge hazards, strainers, exposed rocks, and muddy carries', 'private-bank and parking restrictions'], evidence: 'The Georgia River Guidebook lists GA 281 and GA 172 separately from the outfitter landing downstream. The mapped bridge reach is about 5.6 miles. American Whitewater lists 5.8 miles and supplies stage guidance.'
   }),
   buildGeorgiaRoute({
     id: 'etowah-river-highway136-kelly-bridge', name: 'Etowah River', riverId: 'etowah-river', reach: 'Highway 136 to Kelly Bridge Road', region: 'North Georgia / Dawson Forest', distance: 18.2, time: 'About 6–9 hours; plan a full day', difficulty: 'easy', risk: 'caution',
