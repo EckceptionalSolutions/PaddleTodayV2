@@ -129,7 +129,12 @@ export function isChannelRevision(slug: string) {
 const oldJanesReturn = 'Janes Island State Park marina soft launch (return):38.00993:-75.84822';
 const hudson = 'hudson-river-thurman-station-hadley';
 const hudsonStops = ['thurman', 'buttermilk', 'darlings-ford', 'pikes-beach', 'hadley'].map(stop => hudson + '-' + stop);
+const morton = 'minnesota-river-morton-highway-4';
+const mortonStops = ['morton', 'franklin', 'mack-lake', 'kettner', 'highway-4'].map(stop => 'minnesota-river-' + stop);
 const reviewedAccessPairs = new Map([
+  [morton, { putin: mortonStops[0], takeout: mortonStops[4] }],
+  ['minnesota-river-highway-4-harkin-store', { putin: 'highway-4-minnesota-river', takeout: 'harkin-store' }],
+  ['minnesota-river-harkin-store-buessman', { putin: 'harkin-store', takeout: 'buessman-bridge' }],
   [hudson, { putin: hudsonStops[0], takeout: hudsonStops[4] }],
   ...['short', 'yellow', 'blue', 'black', 'red', 'green', 'brown'].map(color => {
     const slug = 'janes-island-' + color + '-trail-loop';
@@ -182,7 +187,8 @@ const correctedTracks = new Set([
   'snoqualmie-river-plum-tolt',
   'snoqualmie-river-neal-tolt',
 ]);
-const reviewedLaunch = (id: string) => id + '-reviewed-20261226';
+const reviewedLaunch = (slug: string, id: string) =>
+  id + (slug.startsWith('minnesota-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
 
 const dargan = 'potomac-river-shepherdstown-dargan';
 const stones = 'bois-brule-river-stones-winneboujou';
@@ -213,8 +219,9 @@ export function previousGpxPair(slug: string) {
 export function previousGpxPairs(slug: string) {
   const pair = previousGpxPair(slug);
   if (!pair) return [];
-  if (slug === hudson) {
-    return hudsonStops.flatMap((putin, i) => hudsonStops.slice(i + 1).map(takeout => ({ putin, takeout })));
+  if (slug === hudson || slug === morton) {
+    const stops = slug === morton ? mortonStops : hudsonStops;
+    return stops.flatMap((putin, i) => stops.slice(i + 1).map(takeout => ({ putin, takeout })));
   }
   if (slug === 'wapsipinicon-river-independence-quasqueton') {
     const iron = 'iron-bridge-access';
@@ -232,7 +239,7 @@ export function previousGpxPairs(slug: string) {
 // this GPX alias when the selected point actually has the reviewed location.
 export function gpxPutInId(slug: string, id: string | null, points: readonly RiverRouteAccessPoint[]) {
   if (correctedTracks.has(slug) || isChannelRevision(slug) || slug === canal || slug === saranac) {
-    return points.find(p => reviewedLaunch(p.id) === id)?.id ?? id;
+    return points.find(p => reviewedLaunch(slug, p.id) === id)?.id ?? id;
   }
   if (slug !== connector || id !== exportLaunch) return id;
   const point = points.find(p => p.id === launch);
@@ -250,7 +257,7 @@ export function gpxTakeOutId(slug: string, id: string) {
 
 export function tripGpxPath(slug: string, putin: string, takeout: string) {
   const params = new URLSearchParams({ putin, takeout: gpxTakeOutId(slug, takeout) });
-  if (correctedTracks.has(slug) || isChannelRevision(slug) || slug === canal || slug === saranac) params.set('putin', reviewedLaunch(putin));
+  if (correctedTracks.has(slug) || isChannelRevision(slug) || slug === canal || slug === saranac) params.set('putin', reviewedLaunch(slug, putin));
   if (slug === connector && putin === launch) params.set('putin', exportLaunch);
   return `/api/rivers/${encodeURIComponent(slug)}/trip.gpx?${params}`;
 }

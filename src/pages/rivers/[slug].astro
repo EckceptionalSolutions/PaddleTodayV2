@@ -926,7 +926,9 @@ const routeStructuredData = {
           )}
           {previousGpxPair(river.slug) && tripGpxHref && (
             <p data-landing-correction>
-              {river.slug === 'wapsipinicon-river-independence-quasqueton' ? (
+              {river.slug.startsWith('minnesota-river-') ? (
+                <strong>Replace older GPX files. The old tracks followed former river bends. The new lines follow the Minnesota DNR water trail. Check current channels, logjams and landings before launching.</strong>
+              ) : river.slug === 'wapsipinicon-river-independence-quasqueton' ? (
                 <strong>Replace older GPX files. The old track ran through the Quasqueton rapids. Exit on river right at Veterans Memorial Park campground before the rapids.</strong>
               ) : river.slug === 'hudson-river-thurman-station-hadley' ? (
                 <strong>Replace older GPX files. The old track crossed land. Scout the Hadley takeout before launching. Exit on river right above Rockwell Falls. Do not continue to the Sacandaga confluence.</strong>

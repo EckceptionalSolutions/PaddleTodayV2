@@ -711,6 +711,49 @@ it.each([
   }
 });
 
+it.each([
+  ['minnesota-river-morton-highway-4', 26.42, [-94.9733846, 44.5407006], [-94.888953, 44.5145065]],
+  ['minnesota-river-highway-4-harkin-store', 11.36, [-94.6988352, 44.4092955], [-94.65648, 44.3964001], [-94.6360085, 44.3939516]],
+  ['minnesota-river-harkin-store-buessman', 8.97, [-94.5190974, 44.3703962]],
+] as const)('keeps new and bookmarked %s exports on the DNR trail', async (slug, miles, ...bends) => {
+  const route = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(route);
+  const feature = await loadBuildRouteGeometry(slug);
+  const trace = prepareGpxTrace(slug, feature);
+  const old = previousGpxPairs(slug);
+  const count = slug === 'minnesota-river-morton-highway-4' ? 10 : 1;
+  expect(old).toHaveLength(count);
+  expect(availableGpxSegments(route, feature)).toHaveLength(count);
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  const full = gpxSegment(trace, points[0], points.at(-1)!)!.coordinates;
+  expect(canonicalRiverRouteLineFromFeature(feature, points)?.geometry.coordinates).toEqual(full);
+  // The DNR line includes one 208 m straight section on the way to Buessman.
+  expect(Math.abs(trackMiles(full, 210) - miles)).toBeLessThan(0.06);
+  for (const bend of bends) expect(full).toContainEqual(bend);
+  for (const [i, a] of points.entries()) {
+    for (const b of points.slice(i + 1)) {
+      const pair = { putin: a.id, takeout: b.id };
+      expect(old).toContainEqual(pair);
+      const path = tripGpxPath(slug, a.id, b.id);
+      expect(path).toContain('-reviewed-20261229');
+      const expected = gpxSegment(trace, a, b)!.coordinates;
+      const urls = [path, '/trip.gpx?' + new URLSearchParams(pair)];
+      if (i === 0 && b === points.at(-1)) urls.push('/trip.gpx');
+      for (const url of urls) {
+        let status = 0, body = '';
+        const response = {
+          writeHead(code: number) { status = code; },
+          end(value: Buffer) { body = String(value); },
+        } as unknown as ServerResponse;
+        await handleRiverTripPack(new URL(url, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+        expect(status).toBe(200);
+        const track = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)];
+        expect(track.map(([, lat, lon]) => [Number(lon), Number(lat)])).toEqual(expected);
+      }
+    }
+  }
+});
+
 it('keeps all ten Upper Hudson segments on the reviewed river line above Rockwell Falls', async () => {
   const slug = 'hudson-river-thurman-station-hadley';
   const route = getRiverBySlug(slug)!;
@@ -752,12 +795,12 @@ it('rejects the reversed downstream trip from Hadley, including saved selections
   }
 });
 
-function trackMiles(line: readonly (readonly number[])[]) {
+function trackMiles(line: readonly (readonly number[])[], maxStepMeters = 190) {
   let meters = 0;
   for (let i = 1; i < line.length; ++i) {
     const [x, y] = line[i], [a, b] = line[i - 1];
     const step = Math.hypot((x - a) * Math.cos(y * Math.PI / 180) * 111500, (y - b) * 111100);
-    expect(step).toBeLessThan(190);
+    expect(step).toBeLessThan(maxStepMeters);
     meters += step;
   }
   return meters / 1609.344;
