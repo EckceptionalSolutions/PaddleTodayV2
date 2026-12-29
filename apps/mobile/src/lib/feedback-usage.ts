@@ -3,7 +3,7 @@ import { isRecord, parseJson } from './storage';
 
 const STORAGE_KEY = 'paddletoday:feedback-usage:v1';
 const DAY_MS = 24 * 60 * 60 * 1000;
-const FEEDBACK_MIN_AGE_MS = 7 * DAY_MS;
+const FEEDBACK_MIN_AGE_MS = 3 * DAY_MS;
 const FEEDBACK_SNOOZE_MS = 30 * DAY_MS;
 const FEEDBACK_SUBMITTED_SNOOZE_MS = 120 * DAY_MS;
 const REVIEW_MIN_AGE_MS = 10 * DAY_MS;
@@ -59,7 +59,7 @@ export async function feedbackExperienceDecision(appVersion: string, now = Date.
   const state = await readState(now);
   const debug = process.env.EXPO_PUBLIC_FEEDBACK_PROMPT_DEBUG === '1';
   const oldEnoughForFeedback = debug || now - state.firstOpenedAt >= FEEDBACK_MIN_AGE_MS;
-  const enoughUsageForFeedback = debug || (state.openCount >= 5 && state.meaningfulActionCount >= 3);
+  const enoughUsageForFeedback = debug || (state.openCount >= 3 && state.meaningfulActionCount >= 3);
   const feedbackDue = !state.nextFeedbackPromptAt || state.nextFeedbackPromptAt <= now;
   const showFeedback = oldEnoughForFeedback && enoughUsageForFeedback && feedbackDue;
 

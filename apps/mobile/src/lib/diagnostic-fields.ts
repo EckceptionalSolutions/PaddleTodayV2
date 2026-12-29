@@ -37,6 +37,7 @@ export const appEvents = new Set([
   'api_diagnostic_started',
   'api_diagnostic_succeeded',
   'app_feedback_dismissed',
+  'app_feedback_entry_shown',
   'app_feedback_form_started',
   'app_feedback_opened',
   'app_feedback_prompt_shown',

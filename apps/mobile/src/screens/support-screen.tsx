@@ -13,7 +13,7 @@ import { SupportedStatePicker } from '../components/supported-state-picker';
 import { appDiagnosticRows } from '../lib/app-diagnostics';
 import { resolveApiBaseUrl, resolveApiUrl } from '../lib/api-base-url';
 import { captureAppException, observabilityStatus, trackAppEvent } from '../lib/observability';
-import { openFeedbackForm } from '../lib/feedback-controller';
+import { useFeedbackEntry } from '../hooks/use-feedback-entry';
 import { openExternalUrl } from '../lib/external-links';
 import { buildRouteGroupMeta, routeGroupMetaForRoute, uniqueRoutesByRiver } from '../lib/route-groups';
 import { androidBottomInset } from '../lib/safe-area';
@@ -41,6 +41,7 @@ function SupportContent() {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const account = useAccountStatus();
+  const feedback = useFeedbackEntry('/more');
   const insets = useSafeAreaInsets();
   const bottomContentInset = androidBottomInset(insets.bottom);
   const [panel, setPanel] = useState<'safety' | 'help' | 'rivers' | 'diagnostics' | null>(null);
@@ -140,6 +141,7 @@ function SupportContent() {
 
   return (
     <ScrollView
+      {...feedback.scrollProps}
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
@@ -150,6 +152,9 @@ function SupportContent() {
       ]}
     >
       <Text accessibilityRole="header" style={styles.title}>Settings and help</Text>
+      <View onLayout={feedback.onEntryLayout}>
+        <ActionRow icon="message-text-outline" title="Send feedback" body="Have an idea or spotted a problem? Tell Jeff directly." onPress={feedback.open} />
+      </View>
       <AppearanceSettings />
       <ActionRow icon="account-circle-outline" title="Account & backup" body={accountSupportSubtitle(account)} onPress={() => router.push('/account' as never)} />
       <ActionRow icon="bell-outline" title="Notification settings" body="Choose nearby Today and Weekend alerts." onPress={() => router.push('/notifications' as never)} />
@@ -258,13 +263,12 @@ function SupportContent() {
         </SectionCard>
       </> : null}
 
-      <ActionRow icon="help-circle-outline" title="Help and feedback" body="App tour, support, route requests and policies"
+      <ActionRow icon="help-circle-outline" title="Help and support" body="App tour, email, route requests and policies"
         expanded={panel === 'help'} onPress={() => setPanel(panel === 'help' ? null : 'help')} />
       {panel === 'help' ? <>
         <SectionCard title="Support">
           <View style={styles.actionList}>
             <ActionRow icon="information-outline" title="Take the app tour" body="Review scores, conditions, and route details whenever you like." onPress={() => router.push('/tour' as never)} />
-            <ActionRow icon="message-text-outline" title="Send feedback" body="Share an idea, issue, or missing feature." onPress={openManualFeedback} />
             <ActionRow icon="email-outline" title="Email support" body="hello@paddletoday.com" onPress={() => openUrl('mailto:hello@paddletoday.com')} />
             {showReleaseDiagnostics ? (
               <ActionRow icon="bug-outline" title="Email app diagnostics" body="Send build, connection, and environment details." onPress={() => openUrl(buildDiagnosticsEmailUrl())} />
@@ -416,13 +420,6 @@ function openUrl(url: string) {
     target: url.startsWith('mailto:') ? 'email' : url,
   });
   void openExternalUrl(url, url.startsWith('mailto:') ? 'Email' : 'Link');
-}
-
-function openManualFeedback() {
-  trackAppEvent('app_feedback_opened', {
-    source: 'more',
-  });
-  openFeedbackForm('/more');
 }
 
 function buildDiagnosticsEmailUrl() {

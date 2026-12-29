@@ -27,6 +27,7 @@ import { AppLoadingState } from '../components/app-state';
 import { boardPlaceholder, BoardRefreshNotice, refreshBoard } from '../components/board-state';
 import { ManualLocationModal } from '../components/manual-location-modal';
 import { AppButton } from '../components/app-button';
+import { useFeedbackEntry } from '../hooks/use-feedback-entry';
 import { useStoredLocation } from '../hooks/use-stored-location';
 import { trackAppEvent } from '../lib/observability';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
@@ -78,6 +79,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   const [locationSearchOpen, setLocationSearchOpen] = useState<boolean>();
   const rivers = summaryQuery.data?.rivers ?? [];
   const focused = useIsFocused();
+  const feedback = useFeedbackEntry('/');
   const nearbyPicks = useMemo(
     () => (location ? nearbyBoardRoutes(rivers, location) : []),
     [rivers, location]
@@ -137,6 +139,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
 
   return (
     <ScrollView
+      {...feedback.scrollProps}
       onScrollBeginDrag={nativeTiming?.scroll}
       style={[styles.screen, { marginTop: Math.max(insets.top, 0) }]}
       contentContainerStyle={[
@@ -218,6 +221,11 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
           />
         </>}
       </View>
+      <Pressable accessibilityRole="button" accessibilityLabel="How can we improve PaddleToday?"
+        onLayout={feedback.onEntryLayout} onPress={feedback.open} style={styles.feedbackLink}>
+        <MaterialCommunityIcons name="message-text-outline" color={colors.accentDeep} size={17} />
+        <Text style={styles.feedbackText}>How can we improve PaddleToday?</Text>
+      </Pressable>
       {searchOpen !== undefined && <HomeRouteSearch visible={searchOpen} focused={focused}
         states={summaryQuery.data?.states} topInset={Math.max(insets.top, 0)}
         bottomInset={bottomContentInset} onClose={() => setSearchOpen(false)} />}
@@ -488,6 +496,20 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
     paddingBottom: spacing.xl,
+  },
+  feedbackLink: {
+    minHeight: 44,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.xs,
+  },
+  feedbackText: {
+    color: colors.accentDeep,
+    fontSize: 14,
+    fontWeight: '600',
+    flexShrink: 1,
+    textAlign: 'center',
   },
   headerStack: {
     gap: spacing.sm,

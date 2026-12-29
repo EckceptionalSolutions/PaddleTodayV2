@@ -11,7 +11,7 @@ export async function evaluateFeedbackPrompt(pathname: string, isCurrent: () => 
   if (decision.showFeedback) {
     await markFeedbackPromptShown();
     if (!isCurrent()) return;
-    trackAppEvent('app_feedback_prompt_shown', { source: pathname });
+    trackAppEvent('app_feedback_prompt_shown', { source: pathname, automatic: true });
     openFeedbackForm(pathname, { automatic: true });
     return;
   }

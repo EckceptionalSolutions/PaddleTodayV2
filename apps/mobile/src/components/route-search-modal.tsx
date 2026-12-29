@@ -180,11 +180,16 @@ export function RouteSearchModal({
               <View style={styles.knownSearchEmpty}>
                 <Text style={styles.knownSearchEmptyTitle}>No route found</Text>
                 <Text style={styles.searchModalEmptyText}>{onCreateCustom ? 'Try another name or create a custom route for this paddle.' : 'Open Explore to browse all rivers.'}</Text>
-                {onCreateCustom ? null : <><AppButton label="Open Explore map" variant="secondary" onPress={onExplore} /><AppButton label="Request a Route" onPress={onRequestRoute} /></>}
+                {!onCreateCustom && <AppButton label="Open Explore map" variant="secondary" onPress={onExplore} />}
               </View>
             )}
           </ScrollView>
-          {onCreateCustom ? <AppButton label="Create a custom route" icon="pencil-outline" variant="secondary" onPress={onCreateCustom} /> : null}
+          {onCreateCustom ? (
+            <AppButton label="Create a custom route" icon="pencil-outline" variant="secondary" onPress={onCreateCustom} />
+          ) : (
+            <AppButton label="Request a Route" icon="plus-circle-outline" onPress={onRequestRoute}
+              variant={active && !loading && !results.length ? 'primary' : 'secondary'} />
+          )}
         </View>
       </KeyboardAvoidingView>
     </Modal>
