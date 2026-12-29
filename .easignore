@@ -87,6 +87,7 @@ apps/mobile/*.tsbuildinfo
 !/src/data/routes/black-river-holds.js
 !/src/data/routes/neal-shoals-holds.js
 !/src/data/routes/raquette-holds.js
+!/src/data/routes/gila-box-review.js
 !/src/data/routes/cave-falls-review.js
 !/src/data/routes/north-branch-potomac-review.js
 !/src/data/routes/hulls-falls-hold.js

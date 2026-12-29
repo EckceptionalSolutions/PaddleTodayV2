@@ -1,3 +1,4 @@
+import { dryCanyon, gilaBoxRoute } from '../../../../src/data/routes/gila-box-review.js';
 import { brushyRoute, redBudBridge } from '../../../../src/data/routes/brushy-creek-hold.js';
 import { burnettLanding, paragonRoute } from '../../../../src/data/routes/white-river-hold.js';
 import { bibbys, germanys, horseshoe, petersIsland, jayBird } from '../../../../src/data/tallapoosa-access';
@@ -143,7 +144,7 @@ const canalPins = new Map([
   [canal + '-take-out', [43.059839, -75.871720]],
 ]);
 
-export const needsLandingCheck = (slug: string) => corrected.has(slug) || winneboujou.has(slug) || requiresNewLine(slug);
+export const needsLandingCheck = (slug: string) => slug === gilaBoxRoute || corrected.has(slug) || winneboujou.has(slug) || requiresNewLine(slug);
 
 export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts']; geometry?: OfflineTrip['geometry'] }): OfflineReview | undefined {
   const { routeSlug, putInId, takeOutId } = target;
@@ -198,6 +199,9 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
     if (point?.latitude !== 46.51654 || point.longitude !== -91.60344) return 'landing';
   }
   if (routeSlug === 'merrimack-river-sewalls-falls-everett-arena' && packet?.putIn.latitude !== sewall.latitude) return 'landing';
+  // This trip retained its landing IDs and mileage when the inland pin moved.
+  if (routeSlug === gilaBoxRoute && (packet?.takeOut.latitude !== dryCanyon.latitude ||
+    packet.takeOut.longitude !== dryCanyon.longitude)) return 'landing';
   const current = corrected.get(routeSlug);
   if (current) {
     const { pins, start, end, miles } = current;

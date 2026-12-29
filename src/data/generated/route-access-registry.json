@@ -7,7 +7,7 @@
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
     "derivedWaterEntryCount": 2267,
-    "authoritativeAccessCount": 1275,
+    "authoritativeAccessCount": 1274,
     "authoritativeWaterEntryCount": 503,
     "areaAnchorOnlyCount": 5,
     "authoritativeAccessMismatchCount": 0
@@ -6885,74 +6885,30 @@
       ]
     },
     {
-      "id": "arizona--dry-canyon-boater-take-out-access-area-blm",
+      "id": "arizona--dry-canyon-boater-take-out-approximate-bank-access",
       "state": "Arizona",
-      "name": "Dry Canyon boater take-out access area (BLM)",
+      "name": "Dry Canyon boater take-out (approximate bank access)",
       "aliases": [
-        "Dry Canyon boater take-out access area (BLM)"
+        "Dry Canyon boater take-out (approximate bank access)"
       ],
       "sourceIds": [
         "gila-river-old-safford-dry-canyon-take-out"
       ],
       "storedAccessCoordinate": {
-        "latitude": 32.8922,
-        "longitude": -109.4921
+        "latitude": 32.8854,
+        "longitude": -109.4997
       },
       "accessCoordinate": {
-        "latitude": 32.8922,
-        "longitude": -109.4921
+        "latitude": 32.8854,
+        "longitude": -109.4997
       },
-      "accessCoordinateSource": "blm_gila_box_dry_canyon_takeout",
-      "authoritativeAccess": {
-        "provider": "blm_gila_box_dry_canyon_takeout",
-        "featureId": "gila-box-dry-canyon-boat-takeout",
-        "name": "Dry Canyon Boat Take-Out and Picnic Area",
-        "officialName": "Dry Canyon boater take-out access area (BLM)",
-        "aliases": [
-          "Dry Canyon Boat Take-Out and Picnic Area",
-          "Dry Canyon boat take-out"
-        ],
-        "latitude": 32.8922,
-        "longitude": -109.4921,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 459.8137917575366,
-        "sourceUrl": "https://www.blm.gov/visit/dry-canyon-boat-take-out-and-picnic-area",
-        "coordinateRole": "authoritative-access-anchor",
-        "sourceType": "official-coordinate-table",
-        "extractionMethod": "BLM identifies Dry Canyon as the public boat take-out used by Gila River floaters and publishes 32.8922, -109.4921. BLM says the take-out and picnic area are close together, so retain this as the named take-out/access anchor rather than asserting an exact wet-edge point.",
-        "waterbody": "Gila River",
-        "uncertaintyFeet": 300,
-        "onNhdWaterbody": false,
-        "coordinateText": "BLM-published site coordinate for the public boat take-out; parking and picnic area are described as nearby.",
-        "distanceFromStoredFeet": 0
-      },
-      "authoritativeFacilityAnchor": {
-        "provider": "blm_gila_box_dry_canyon_takeout",
-        "featureId": "gila-box-dry-canyon-boat-takeout",
-        "name": "Dry Canyon Boat Take-Out and Picnic Area",
-        "officialName": "Dry Canyon boater take-out access area (BLM)",
-        "aliases": [
-          "Dry Canyon Boat Take-Out and Picnic Area",
-          "Dry Canyon boat take-out"
-        ],
-        "latitude": 32.8922,
-        "longitude": -109.4921,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 459.8137917575366,
-        "sourceUrl": "https://www.blm.gov/visit/dry-canyon-boat-take-out-and-picnic-area",
-        "coordinateRole": "authoritative-access-anchor",
-        "sourceType": "official-coordinate-table",
-        "extractionMethod": "BLM identifies Dry Canyon as the public boat take-out used by Gila River floaters and publishes 32.8922, -109.4921. BLM says the take-out and picnic area are close together, so retain this as the named take-out/access anchor rather than asserting an exact wet-edge point.",
-        "waterbody": "Gila River",
-        "uncertaintyFeet": 300,
-        "onNhdWaterbody": false,
-        "coordinateText": "BLM-published site coordinate for the public boat take-out; parking and picnic area are described as nearby.",
-        "distanceFromStoredFeet": 0
-      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": 0,
+      "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": null,
       "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
@@ -6965,10 +6921,10 @@
       "routeCount": 1,
       "coordinateVariants": [
         {
-          "key": "32.89220,-109.49210",
+          "key": "32.88540,-109.49970",
           "coordinate": {
-            "latitude": 32.8922,
-            "longitude": -109.4921
+            "latitude": 32.8854,
+            "longitude": -109.4997
           },
           "occurrenceCount": 2,
           "routeCount": 1,
@@ -6984,13 +6940,13 @@
           "state": "Arizona",
           "endpoint": "accessPoint",
           "sourceId": "gila-river-old-safford-dry-canyon-take-out",
-          "name": "Dry Canyon boater take-out access area (BLM)",
-          "latitude": 32.8922,
-          "longitude": -109.4921,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 459.8137917575366,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Dry Canyon boater take-out (approximate bank access)",
+          "latitude": 32.8854,
+          "longitude": -109.4997,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "gila-river-old-safford-dry-canyon",
@@ -6998,13 +6954,13 @@
           "state": "Arizona",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Dry Canyon boater take-out access area (BLM)",
-          "latitude": 32.8922,
-          "longitude": -109.4921,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 459.8137917575366,
-          "endpointOnWaterbody": false,
-          "coordinateEvidenceRole": "authoritative-access-anchor"
+          "name": "Dry Canyon boater take-out (approximate bank access)",
+          "latitude": 32.8854,
+          "longitude": -109.4997,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
