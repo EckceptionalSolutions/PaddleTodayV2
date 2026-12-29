@@ -8,6 +8,9 @@ import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
 it.each([
+  ['fall-river-cave-falls-concrete', 'Concrete CCC Bridge', 14.7],
+  ['north-branch-potomac-black-oak-fairgrounds', 'Black Oak', 16.4],
+  ['north-branch-potomac-mason-spring-gap', 'Spring Gap', 10.8],
   ['raquette-river-forked-lake-deerland', 'Buttermilk Falls', 4.5],
   ['raquette-river-raymondville-massena-springs', 'Baxterville', 7.8],
   ['raquette-river-piercefield-parmenter', 'Moody Falls', 17.6],
@@ -188,6 +191,8 @@ it.each([
   'minnesota-river-morton-highway-4',
   'minnesota-river-highway-4-harkin-store',
   'minnesota-river-harkin-store-buessman',
+  'north-branch-potomac-westernport-mccoole',
+  'north-branch-potomac-mccoole-black-oak',
   'hudson-river-thurman-station-hadley',
   'tilghman-bay-hundred-bayshore-lowes-wharf',
   'wapsipinicon-river-independence-quasqueton',

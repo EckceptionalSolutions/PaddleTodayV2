@@ -132,6 +132,8 @@ const hudsonStops = ['thurman', 'buttermilk', 'darlings-ford', 'pikes-beach', 'h
 const morton = 'minnesota-river-morton-highway-4';
 const mortonStops = ['morton', 'franklin', 'mack-lake', 'kettner', 'highway-4'].map(stop => 'minnesota-river-' + stop);
 const reviewedAccessPairs = new Map([
+  ['north-branch-potomac-westernport-mccoole', { putin: 'north-branch-westernport-soft-access', takeout: 'north-branch-mccoole-boat-access' }],
+  ['north-branch-potomac-mccoole-black-oak', { putin: 'north-branch-mccoole-boat-access', takeout: 'north-branch-black-oak-gary-yoder' }],
   [morton, { putin: mortonStops[0], takeout: mortonStops[4] }],
   ['minnesota-river-highway-4-harkin-store', { putin: 'highway-4-minnesota-river', takeout: 'harkin-store' }],
   ['minnesota-river-harkin-store-buessman', { putin: 'harkin-store', takeout: 'buessman-bridge' }],
@@ -196,7 +198,7 @@ const correctedTracks = new Set([
   'snoqualmie-river-neal-tolt',
 ]);
 const reviewedLaunch = (slug: string, id: string) =>
-  id + (accessCorrections.has(slug) || slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
+  id + (accessCorrections.has(slug) || slug.startsWith('north-branch-potomac-') || slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
 
 const dargan = 'potomac-river-shepherdstown-dargan';
 const stones = 'bois-brule-river-stones-winneboujou';
