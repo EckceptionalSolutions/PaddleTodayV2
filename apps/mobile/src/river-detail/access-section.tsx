@@ -1,7 +1,6 @@
 import { compactPaddleTime } from '../lib/route-facts';
 import { AccessPointSelector } from '../components/access-point-selector';
 import {
-  buildRiverDetailLogisticsViewModel,
   routeAccessPoints,
   routeSelectionFacts,
   type RiverAccessPoint,
@@ -21,6 +20,7 @@ import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { LogisticsPanel, LogisticsBulletList, TripPlanningCard } from './route-facts';
 import { MetricPill } from './detail-header';
+import { routeCampingLabel } from './route-camping';
 import { capitalize, selectionLabels } from './detail-format';
 import { DetailAccessMap } from './access-map';
 import { type useDetailAccess } from './use-detail-access';
@@ -255,7 +255,7 @@ function AccessMetrics({
       <MetricPill label="Difficulty" value={capitalize(detail.river.profile.difficulty)} />
       <MetricPill
         label="Camping"
-        value={buildRiverDetailLogisticsViewModel(detail.river.logistics).compactCamping}
+        value={routeCampingLabel(detail.river.logistics)}
       />
     </View>
     {paddleTime ? <Text style={styles.accessPlannerRoute}>Selected paddle time: {normalizeApiText(paddleTime)}</Text> : null}

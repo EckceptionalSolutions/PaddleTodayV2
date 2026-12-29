@@ -6,7 +6,6 @@ import { MotionChevron } from '../components/motion-chevron';
 import {
   buildRiverDetailLogisticsViewModel,
   buildRouteSafetyViewModel,
-  campingClassificationLabel,
   type RiverDetailApiResult,
 } from '@paddletoday/api-contract';
 import { useState } from 'react';
@@ -15,6 +14,7 @@ import { SectionCard } from '../components/section-card';
 import { normalizeApiText } from '../lib/format';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
+import { routeCampingLabel } from './route-camping';
 import { capitalize } from './detail-format';
 
 export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
@@ -48,7 +48,7 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
         />
         <View style={styles.safetyHeaderText}>
           <Text style={styles.safetyKicker}>Safety</Text>
-          <Text style={styles.safetyTitle}>{safetyModel.title}</Text>
+          <Text style={styles.safetyTitle}>{advanced ? 'Advanced hazards' : safetyModel.title}</Text>
         </View>
         <MotionChevron
           expanded={expanded}
@@ -81,7 +81,7 @@ export function RouteBasicsCard({ detail }: { detail: RiverDetailApiResult }) {
   const basics = [
     { label: 'Paddle time', value: compactPaddleTime(detail.river.estimatedPaddleTime) || 'Not tracked', icon: 'clock-outline' },
     { label: 'Difficulty', value: capitalize(detail.river.profile.difficulty), icon: 'waves' },
-    { label: 'Camping', value: campingClassificationLabel(detail.river.logistics?.campingClassification), icon: 'tent' },
+    { label: 'Camping', value: routeCampingLabel(detail.river.logistics), icon: 'tent' },
   ];
 
   return (
@@ -114,7 +114,7 @@ export function AboutRouteCard({ detail }: { detail: RiverDetailApiResult }) {
       <LogisticsBulletList
         title="Watch for"
         items={logistics?.watchFor ?? []}
-        empty="No hazards noted yet."
+        empty="No hazard notes available. Check local conditions."
         tone="warning"
       />
       <LogisticsPanel
@@ -160,8 +160,8 @@ export function LogisticsBulletList({
       </View>
       {visibleItems.length > 0 ? (
         <View style={styles.logisticsBulletList}>
-          {visibleItems.slice(0, 4).map((item) => (
-            <View key={item} style={styles.logisticsBullet}>
+          {visibleItems.map((item, index) => (
+            <View key={index} style={styles.logisticsBullet}>
               <View style={[styles.logisticsBulletDot, tone === 'warning' ? styles.logisticsBulletDotWarning : null]} />
               <Text style={styles.logisticsBulletText}>{item}</Text>
             </View>
@@ -192,7 +192,7 @@ export function TripPlanningCard({ detail }: { detail: RiverDetailApiResult }) {
   const rows = [
     { label: 'Shuttle', value: logistics.compactShuttle, icon: 'car' },
     { label: 'Permits', value: logistics.compactPermits, icon: 'ticket-confirmation-outline' },
-    { label: 'Camping', value: logistics.compactCamping, icon: 'tent' },
+    { label: 'Camping', value: routeCampingLabel(detail.river.logistics), icon: 'tent' },
   ];
 
   return (

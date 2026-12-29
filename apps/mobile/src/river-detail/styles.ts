@@ -43,11 +43,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   heroScorePlanning: {
     backgroundColor: colors.canvasMuted,
   },
-  planningHeroMark: {
-    color: colors.textMuted,
-    fontSize: 24,
-    fontWeight: '800',
-  },
   heroCopy: {
     flex: 1,
     gap: 4,

@@ -36,7 +36,6 @@ import { AppErrorState, AppRefreshNotice } from '../components/app-state';
 import { decisionColors } from '../components/rating-pill';
 import { PrepareTripSheet } from '../components/prepare-trip-sheet';
 import { SaveToggleButton } from '../components/save-toggle-button';
-import { StatusPill } from '../components/status-pill';
 import { alertMutationMessage, alertThresholdLabel } from '../lib/alerts';
 import { resolveApiUrl } from '../lib/api-base-url';
 import { normalizeApiText } from '../lib/format';
@@ -417,9 +416,9 @@ export default function RiverDetailScreen() {
         />
         <View style={styles.hero} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
           <View style={styles.heroHeader}>
-            {isPlanningRoute ? (
+            {isPlanningRoute || isStaleSnapshot ? (
               <View style={[styles.heroScore, styles.heroScorePlanning]}>
-                <Text style={styles.planningHeroMark}>—</Text>
+                <MaterialCommunityIcons name={isPlanningRoute ? 'map-outline' : 'history'} size={28} color={colors.textMuted} />
               </View>
             ) : (
               <View style={[styles.heroScore, { backgroundColor: decisionColors(detail.rating, decisionReadiness, colors).backgroundColor }]}>
@@ -434,7 +433,7 @@ export default function RiverDetailScreen() {
               <Text style={styles.kicker}>{detail.river.name}</Text>
               <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
               {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
-              <Text style={styles.heroVerdictTitle}>{isPlanningRoute ? 'Planning route' : readiness.verdictLabel}</Text>
+              <Text style={styles.heroVerdictTitle}>{isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Update needed' : readiness.verdictLabel}</Text>
               {isPlanningRoute ? <Text style={styles.planningLabel}>Proxy gauge · verify local conditions</Text> : null}
             </View>
           </View>
@@ -453,7 +452,8 @@ export default function RiverDetailScreen() {
           <RouteSafetyPanel detail={detail} />
           <View style={styles.heroMeta}>
             <Text style={styles.subtitle}>{isPlanningRoute ? 'Not scored today' : currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
-            {!isPlanningRoute ? <StatusPill status={effectiveLiveData.overall} /> : null}
+            {!isPlanningRoute && !currentScoreUnavailable && effectiveLiveData.overall === 'live'
+              ? <Text style={styles.routeMetaLine}>Live readings</Text> : null}
             <View style={styles.heroActions}>
               {!isPlanningRoute ? (
                 <HeroIconButton
