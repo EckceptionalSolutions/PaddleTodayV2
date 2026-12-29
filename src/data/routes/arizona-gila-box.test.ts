@@ -10,8 +10,8 @@ describe('Arizona Gila Box routes', () => {
     expect(route.profile).toMatchObject({ thresholdModel: 'two-sided', tooLow: 60, idealMin: 200 });
     expect(route.accessPoints).toHaveLength(2);
     expect(route.putIn?.name).toContain('water-entry edge');
-    expect(route.takeOut).toMatchObject({ name: 'Dry Canyon boater take-out access area (BLM)', latitude: 32.8922, longitude: -109.4921 });
-    expect(route.accessPoints?.[1]?.note).toContain('not a surveyed river edge');
+    expect(route.takeOut).toMatchObject({ name: 'Dry Canyon boater take-out (approximate bank access)', latitude: 32.8854, longitude: -109.4997 });
+    expect(route.accessPoints?.[1]?.note).toContain('approximate');
     expect(route.logistics?.campingClassification).toBe('sandbar_or_gravel_bar');
     expect(route.safetyProfile?.hazards).toContain('strainers');
   });

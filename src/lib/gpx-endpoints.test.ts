@@ -25,6 +25,7 @@ it.each([
 });
 
 it.each([
+  'gila-river-old-safford-dry-canyon',
   'raquette-river-forked-lake-deerland',
   'raquette-river-raymondville-massena-springs',
   'raquette-river-piercefield-parmenter',
@@ -151,6 +152,7 @@ it.each([
   ['north-branch-potomac-mccoole-black-oak', true],
   ['north-branch-potomac-black-oak-fairgrounds', false],
   ['north-branch-potomac-mason-spring-gap', false],
+  ['gila-river-old-safford-dry-canyon', false],
   ['fall-river-cave-falls-concrete', false],
   ['raquette-river-raymondville-massena-springs', false],
   ['raquette-river-piercefield-parmenter', false],

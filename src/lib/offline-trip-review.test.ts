@@ -7,6 +7,21 @@ import { allowsUnverifiedTrace } from './gpx-segments';
 import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
+it('rejects the inland Dry Canyon pin and hides any saved Gila Box line', () => {
+  const routeSlug = 'gila-river-old-safford-dry-canyon';
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const oldPin = { ...takeOut, latitude: 32.8922, longitude: -109.4921 };
+  expect(offlineReview(target, { putIn, takeOut: oldPin })).toBe('landing');
+  const packet = { target, putIn, takeOut, missing: [], facts: [],
+    geometry: { type: 'LineString' }, segment: { distanceMiles: 22, missing: [], geometry: { type: 'LineString' } } } as unknown as OfflineTrip;
+  const restored = reviewOfflineTrip(packet);
+  expect(restored.review).toBeUndefined();
+  expect(restored.geometry).toBeNull();
+  expect(restored.segment?.geometry).toBeNull();
+  expect(offlineOutlineNotice(routeSlug)).toContain('Dry Canyon');
+});
+
 it.each([
   ['fall-river-cave-falls-concrete', 'Concrete CCC Bridge', 14.7],
   ['north-branch-potomac-black-oak-fairgrounds', 'Black Oak', 16.4],
