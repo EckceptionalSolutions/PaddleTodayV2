@@ -151,6 +151,7 @@ it.each([
   ['north-branch-potomac-mccoole-black-oak', true],
   ['north-branch-potomac-black-oak-fairgrounds', false],
   ['north-branch-potomac-mason-spring-gap', false],
+  ['fall-river-cave-falls-concrete', false],
   ['raquette-river-raymondville-massena-springs', false],
   ['raquette-river-piercefield-parmenter', false],
   ['ausable-east-branch-hulls-falls-keene', false],

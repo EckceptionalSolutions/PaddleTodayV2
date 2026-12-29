@@ -8,6 +8,7 @@ import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
 it.each([
+  ['fall-river-cave-falls-concrete', 'Concrete CCC Bridge', 14.7],
   ['north-branch-potomac-black-oak-fairgrounds', 'Black Oak', 16.4],
   ['north-branch-potomac-mason-spring-gap', 'Spring Gap', 10.8],
   ['raquette-river-forked-lake-deerland', 'Buttermilk Falls', 4.5],

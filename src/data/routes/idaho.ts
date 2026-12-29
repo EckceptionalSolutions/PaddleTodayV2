@@ -1,3 +1,4 @@
+import { caveFallsNotice } from "./cave-falls-review.js";
 import { roughCreekHolds } from "./rough-creek-holds.js";
 import { bruneauHolds } from "./bruneau-holds.js";
 import type {
@@ -3758,14 +3759,15 @@ export const idahoRoutes: River[] = [
     routeType: "whitewater",
     summary:
       "A 14.7-mile Class III-IV(V) adventure run from Cave Falls Campground to the Concrete CCC Bridge, with named portage/scout features and a direct Squirrel gauge.",
-    statusText:
-      "Gauge-scored expert route. American Whitewater identifies the named Cave Falls-to-Concrete reach and reports that most locals wait for more than 1,500 cfs at the Squirrel gauge. Sheep Falls is a Class V+ main line with a Class IV+ side channel; grizzly country, wood, diversion dams, and the Yellowstone boundary make scouting and portage decisions mandatory.",
+    statusText: caveFallsNotice +
+      " Gauge-scored expert route. American Whitewater identifies the named Cave Falls-to-Concrete reach and reports that most locals wait for more than 1,500 cfs at the Squirrel gauge. Sheep Falls is a Class V+ main line with a Class IV+ side channel; grizzly country, wood, diversion dams, and the Yellowstone boundary make scouting and portage decisions mandatory.",
     distance: "About 14.7 river miles",
     time: "About 5-8 hours plus shuttle, scouting, and portages",
     difficulty: "hard",
     risk: "advanced",
     hazards: ["whitewater", "waterfall", "portage", "strainers", "cold_water", "wildlife", "access_uncertain"],
     safety: [
+      caveFallsNotice,
       "American Whitewater rates the reach Class III-IV with a standout Class V feature at Sheep Falls. The main Sheep Falls line is Class V+; use the right-side Class IV+ channel only after a careful scout, or portage on the established right-bank trail.",
       "Most locals reportedly wait for more than 1,500 cfs on the direct Fall River near Squirrel gauge. Treat that as a community flow floor, not a guarantee: higher water increases the consequences at the bedrock ledge, Sheep Falls, diversion dams, and wood.",
       "Cave Falls itself is upstream in Yellowstone National Park and is not a paddling objective. Launch only at the named campground, obey current Forest Service/NPS boundary rules, and carry bear-safe food storage in grizzly habitat.",
