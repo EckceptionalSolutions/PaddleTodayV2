@@ -33,14 +33,17 @@ const corrected = new Map<string, {
   ['ausable-east-branch-keene-upper-jay', {
     start: 'Lake Placid-published Keene East Branch access pin', end: 'Lake Placid-published Upper Jay East Branch access pin',
     pins: [44.27899, -73.79001, 44.33499, -73.77491], miles: 4.8,
+    distanceLabel: 'About 4.8 mapped river miles between pins',
   }],
   ['ausable-west-branch-wilmington-ausable-forks', {
     start: 'Lake Placid-published Wilmington West Branch access pin', end: 'Lake Placid-published Au Sable Forks West Branch access pin',
     pins: [44.3885, -73.8176, 44.44137, -73.67545], miles: 11,
+    distanceLabel: '11 river miles, point-to-point',
   }],
   ['ausable-east-branch-hulls-falls-keene', {
     start: 'Lake Placid-published Hulls Falls Road East Branch Ausable access pin', end: 'Lake Placid-published Keene East Branch Ausable access pin',
     pins: [44.2346, -73.794, 44.27899, -73.79001], miles: 3.7,
+    distanceLabel: 'About 3.7 river miles from the bridge area to Keene',
   }],
   ['tallapoosa-river-bibbys-germanys-ferry', reviewedReach(bibbys, germanys, 8.3)],
   ['tallapoosa-river-germanys-horseshoe-bend', reviewedReach(germanys, horseshoe, 9.5)],
