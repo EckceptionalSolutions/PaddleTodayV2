@@ -29781,14 +29781,14 @@
     },
     {
       "id": "ky_green_kdfwr_kyfromabove_20261229",
-      "name": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 3 aerial imagery",
+      "name": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 2 and 3 aerial imagery",
       "state": "Kentucky",
       "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
       "sourceType": "official-identity-aerial-derived",
       "sourceDocumentDate": null,
       "sourceSha256": null,
       "coordinateRole": "authoritative-water-entry",
-      "method": "Identified each public ramp using the Kentucky fishing access inventory and its road directions. Estimated the waterside end on leaf-off imagery. Actual water edges vary with stage. See docs/audits/green-river-kentucky-2026-12-29.md for the imagery bounds and the Woodbury bank check.",
+      "method": "Identified each public ramp using the Kentucky fishing access inventory and its road directions. Estimated the waterside end on leaf-off imagery using Phase 2 to resolve the Highview Hill ramp under tree cover. Actual water edges vary with stage. See docs/audits/green-river-kentucky-2026-12-29.md for the imagery bounds and the Woodbury bank check.",
       "controls": [
         {
           "featureId": "kdfwr-153",
@@ -29843,6 +29843,84 @@
             "sourceUrl": "https://fw.ky.gov/Fish/Pages/Green-River-Pool-4.aspx",
             "sourceLabel": "Kentucky lists Woodbury at the Barren confluence as the landing for the Green River trip from Honakers Ferry."
           }
+        },
+        {
+          "featureId": "kdfwr-220",
+          "name": "Greensburg City Ramp",
+          "routeIds": [
+            "green-river-greensburg-city-ramp-glenview-road"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.258134,
+          "longitude": -85.505886,
+          "uncertaintyFeet": 30,
+          "coordinateText": "Paved ramp at Greensburg City Park"
+        },
+        {
+          "featureId": "kdfwr-1080",
+          "name": "Glenview Ford (Glenview Road Carrydown)",
+          "aliases": [
+            "Glenview Road Carrydown",
+            "Glenview Ford"
+          ],
+          "routeIds": [
+            "green-river-greensburg-city-ramp-glenview-road"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.291124,
+          "longitude": -85.591311,
+          "uncertaintyFeet": 45,
+          "coordinateText": "Road end below the grassy parking area on Glenview Road"
+        },
+        {
+          "featureId": "kdfwr-77",
+          "name": "Morgantown Ramp",
+          "routeIds": [
+            "green-river-morgantown-cromwell"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.243017,
+          "longitude": -86.688097,
+          "uncertaintyFeet": 30,
+          "coordinateText": "Multi-lane ramp just upstream of the KY 79 bridge"
+        },
+        {
+          "featureId": "kdfwr-474",
+          "name": "Cromwell Old Ferry",
+          "routeIds": [
+            "green-river-morgantown-cromwell",
+            "green-river-cromwell-highview-hill"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.323254,
+          "longitude": -86.773063,
+          "uncertaintyFeet": 45,
+          "coordinateText": "Old KY 403 ferry approach on the Cromwell bank"
+        },
+        {
+          "featureId": "kdfwr-808",
+          "name": "Highview Hill Ramp",
+          "routeIds": [
+            "green-river-cromwell-highview-hill",
+            "green-river-highview-hill-reeds-ferry"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.326638,
+          "longitude": -86.818287,
+          "uncertaintyFeet": 30,
+          "coordinateText": "Barnes Road ramp off the north end of the lot"
+        },
+        {
+          "featureId": "kdfwr-78",
+          "name": "Reed’s Ferry",
+          "routeIds": [
+            "green-river-highview-hill-reeds-ferry"
+          ],
+          "waterbody": "Green River",
+          "latitude": 37.260265,
+          "longitude": -86.775208,
+          "uncertaintyFeet": 30,
+          "coordinateText": "KY 269 ferry landing on the Logansport side"
         }
       ]
     }

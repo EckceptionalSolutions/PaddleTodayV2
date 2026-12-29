@@ -33,10 +33,11 @@ type StandaloneReview = RouteGuidePublicationReview & { hubOptions: readonly [];
 const standaloneReviews: readonly RouteGuidePublicationReview[] = [
   {
     riverId: 'green-river-kentucky', mode: 'reach-guides', reviewedOn: '2026-12-29',
-    rationale: 'Keep the eight named Upper Green, Hart County and Mammoth Cave guides. Brownsville and Honakers Ferry each serve new water with a separate shuttle, local gauge and landing decision. Neither duplicates a park trip or joins existing legs.',
+    rationale: 'Greensburg to Glenview covers the next reach beyond the tailwater trips. Each of the three paddles below Morgantown has a separate documented shuttle and no local score. Keep the longer overlapping combinations consolidated.',
     retainedGuides: [
       'green-river-tailwater-roachville-ford',
       'green-river-tailwater-greensburg-city-ramp',
+      'green-river-greensburg-city-ramp-glenview-road',
       'green-river-lynn-camp-creek-rio-carrydown',
       'green-river-rio-carrydown-hh-wilson-park',
       'green-river-hh-wilson-stovall',
@@ -45,12 +46,20 @@ const standaloneReviews: readonly RouteGuidePublicationReview[] = [
       'green-river-houchins-ferry-brownsville-city-park',
       'green-river-brownsville-lock-dam-5',
       'green-river-honakers-ferry-woodbury',
+      'green-river-morgantown-cromwell',
+      'green-river-cromwell-highview-hill',
+      'green-river-highview-hill-reeds-ferry',
     ],
     hubOptions: [],
     guide: {
-      title: 'Setting up a shuttle below Mammoth Cave',
-      introduction: 'These two trips start at different ramps. Choose the landing first and drive there before unloading boats at the launch.',
+      title: 'Setting up a Green River shuttle',
+      introduction: 'Choose the landing first and drive there before unloading boats at the launch. Check the bank, the road approach and whether you can recognize the exit from the river.',
       decisions: [{
+        heading: 'Walk the carry at Glenview Ford',
+        text: 'The city ramp in Greensburg has concrete and a paved lot. At the other end, look for a road running down to the left bank. Stay on that road while carrying boats past the private land.',
+        source: { label: 'Kentucky Fish and Wildlife at Glenview Road', url: 'https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=1080' },
+        route: { label: 'Greensburg to Glenview Ford', slug: 'green-river-greensburg-city-ramp-glenview-road' },
+      }, {
         heading: 'Look across from Bear Creek for the restored ramp',
         text: 'For the trip from Brownsville, take KY 1749 off KY 185 and turn left onto the gravel road. Leave room for trailers at the landing. Plan to cover the whole reach because steep rock makes the intermediate carry at Alexander Creek difficult.',
         source: { label: 'Kentucky Fish and Wildlife ramp reopening', url: 'https://fw.ky.gov/News/Pages/Kentucky-Fish-and-Wildlife-reopens-boat-ramp-on-Green-River-in-Warren-County.aspx' },
@@ -60,6 +69,21 @@ const standaloneReviews: readonly RouteGuidePublicationReview[] = [
         text: 'Take Lock 4 Road to Butler County North Park Ramp #1. From the ramp, look back toward the Green to see where you will turn into the Barren. The ramp across the water uses a different road. Leave the downstream lock site out of this shuttle.',
         source: { label: 'Kentucky Fish and Wildlife directions to Ramp #1', url: 'https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=81' },
         route: { label: 'Honakers Ferry to Woodbury', slug: 'green-river-honakers-ferry-woodbury' },
+      }, {
+        heading: 'Allow extra time to find the old ferry road',
+        text: 'Old River Road is the launch at Morgantown. At the far end, trees hide the narrow approach on river right. Walk down KY 403 to identify the opening before you paddle and allow for nearly ten miles on the water.',
+        source: { label: 'Cave Country Trails from Old River Road to Cromwell', url: 'https://cavecountrytrails.com/trails/old-river-road-cromwell/' },
+        route: { label: 'Morgantown to Cromwell Old Ferry', slug: 'green-river-morgantown-cromwell' },
+      }, {
+        heading: 'Keep the short shuttle on the Ohio County side',
+        text: 'Both ramps are on river right. Take Barnes Road to Highview Hill and find the ramp at the upstream end of the parking area before returning to Cromwell. The three-mile paddle gives you little time to spot the exit.',
+        source: { label: 'Cave Country Trails from Cromwell to Highview Hill', url: 'https://cavecountrytrails.com/trails/cromwell-highview-hill-ramp/' },
+        route: { label: 'Cromwell Old Ferry to Highview Hill', slug: 'green-river-cromwell-highview-hill' },
+      }, {
+        heading: 'Plan for the ferry at the end of the Highview Hill trip',
+        text: 'Arrange pickup on the Logansport side of KY 269. Check with the ferry operator before launching. If the landing is busy, stay upstream and wait for permission to approach.',
+        source: { label: 'Kentucky ferry contacts', url: 'https://transportation.ky.gov/MultimodalFreight/Pages/FERRYBOATS.aspx' },
+        route: { label: 'Highview Hill to Reed’s Ferry', slug: 'green-river-highview-hill-reeds-ferry' },
       }],
     },
   },

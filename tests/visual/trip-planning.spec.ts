@@ -41,3 +41,28 @@ test('phone landing offers native app and browser fallback without sharing permi
   await expect(page.getByRole('link', { name: 'Continue in this browser' })).toHaveAttribute('href', /\/trips\/\?id=trip-test-0000000001$/);
   await expect(page.locator('[data-trip-app-handoff]')).toContainText('does not invite');
 });
+
+test('choose a route by river name and state abbreviation', async ({ page }) => {
+  const routes = ['Kentucky', 'Utah'].map((state, i) => ({
+    river: { ...river, slug: i ? 'green-river-rocky' : 'green-river-dennison', name: 'Green River', region: i ? 'Rocky' : 'Mammoth Cave', state },
+  }));
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/rivers/catalog.json', async r => {
+    await pending;
+    await r.fulfill({ json: { rivers: routes } });
+  });
+  await page.route('**/api/rivers/green-river-dennison.json', r => r.fulfill({ json: { result: routes[0] } }));
+  await page.goto('/trips/');
+  await page.getByRole('button', { name: 'Plan a trip', exact: true }).first().click();
+  await page.getByPlaceholder('Search available routes').fill('Green River KY');
+  const choices = page.getByRole('combobox', { name: 'Matching routes' });
+  await expect(choices).toContainText('Loading routes');
+  release();
+  await expect(choices.locator('option')).toHaveCount(2);
+  await expect(page.getByPlaceholder('Search available routes')).toHaveValue('Green River KY');
+  await expect(choices.locator('option').last()).toContainText('Mammoth Cave');
+  await choices.selectOption({ index: 1 });
+  await expect(page.locator('.trip-route-summary')).toContainText('Green River');
+  await expect(page.locator('.trip-route-summary a')).toHaveAttribute('href', /green-river-dennison/);
+});

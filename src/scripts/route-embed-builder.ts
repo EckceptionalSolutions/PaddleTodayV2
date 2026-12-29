@@ -1,3 +1,4 @@
+import { createRouteSearch, routeSearchText } from '@paddletoday/api-contract';
 import { embedOptions, embedRouteSearch, routeEmbedSnippet, routeEmbedUrl } from '../lib/route-embed';
 
 const select = document.querySelector<HTMLSelectElement>('#route-select')!;
@@ -82,8 +83,9 @@ function toggleSearch(open: boolean, restoreFocus = false) {
 
 function renderResults() {
   const query = embedRouteSearch(search.value);
+  const matcher = createRouteSearch(search.value);
   const matches = allOptions.filter(option => query.slug ? option.value === query.slug
-    : query.tokens.every(token => `${option.dataset.search} ${option.value}`.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase().includes(token)));
+    : matcher.matches(routeSearchText([option.dataset.search, option.value].join(' ')), option.dataset.state));
   if (!search.value.trim()) matches.sort((a, b) => Number(b.value === selectedSlug) - Number(a.value === selectedSlug));
   const shown = matches.slice(0, 12);
   results.replaceChildren();

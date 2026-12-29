@@ -1,7 +1,6 @@
 import { exploreSegmentMatch } from '../lib/explore-segments';
-import { stateAbbreviation } from '../lib/state-labels';
 import {
-  normalizeSearchText,
+  createRouteSearch, routeSearchText,
   callStateForDecision,
   type RouteSegment,
   type RiverSummaryApiItem,
@@ -55,7 +54,7 @@ export function visitExploreMatches(
   onMatch?: (river: RiverSummaryApiItem, miles: number | null, segment: RouteSegment | null) => void,
   indexedMatches?: ReadonlySet<string>,
 ) {
-  const query = normalizeSearchText(filters.query);
+  const query = filters.query && createRouteSearch(filters.query);
   const distanceLimit = !location || filters.distance === 'any' ? null : Number(filters.distance);
   const segmentFilters = {
     paddleLength: filters.paddleLength === 'any' ? '' : filters.paddleLength,
@@ -72,7 +71,7 @@ export function visitExploreMatches(
     if (!campingMatches(river.river.logistics?.campingClassification, filters.camping)) continue;
     if (filters.paddleTime === 'full-day'
       && !paddleTimeMatches(river.river.estimatedPaddleTime, filters.paddleTime, river.river.logistics?.campingClassification)) continue;
-    if (query && !indexedMatches?.has(river.river.slug) && !searchBlob(river).includes(query)) continue;
+    if (query && !indexedMatches?.has(river.river.slug) && !query.matches(searchBlob(river), river.river.state)) continue;
 
     const miles = location && (onMatch || distanceLimit !== null)
       ? distanceMiles(location.latitude, location.longitude, river.river.latitude, river.river.longitude)
@@ -140,11 +139,10 @@ const searchTextByRoute = new WeakMap<RiverSummaryApiItem, string>();
 function searchBlob(river: RiverSummaryApiItem) {
   const existing = searchTextByRoute.get(river);
   if (existing !== undefined) return existing;
-  const text = normalizeSearchText([
+  const text = routeSearchText([
     river.river.name,
     river.river.reach,
     river.river.state,
-    stateAbbreviation(river.river.state),
     river.river.region,
     river.river.putIn?.name,
     river.river.takeOut?.name,

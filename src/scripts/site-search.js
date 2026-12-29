@@ -1,27 +1,25 @@
-import { normalizeSearchText } from '@paddletoday/api-contract';
-
-function normalizeText(value) {
-  return normalizeSearchText(String(value || '')).replace(/[^a-z0-9\s]+/g, ' ').replace(/\s+/g, ' ').trim();
-}
+import { createRouteSearch, routeSearchText } from '@paddletoday/api-contract';
 
 export function prepareSearchIndex(items) {
   return items.map(item => ({
     item,
-    haystack: normalizeText(item.searchText || `${item.title} ${item.subtitle} ${item.meta}`),
-    title: normalizeText(item.title),
-    subtitle: normalizeText(item.subtitle || ''),
+    states: item.states ?? (item.kind === 'river' ? item.meta?.split(' / ') : item.meta?.split(' / ').at(-1)),
+    haystack: routeSearchText(item.searchText || `${item.title} ${item.subtitle} ${item.meta}`),
+    title: routeSearchText(item.title),
+    subtitle: routeSearchText(item.subtitle || ''),
   }));
 }
 
 export function findSearchMatches(index, query) {
-  const terms = normalizeText(query).split(' ').filter(Boolean);
-  if (!terms.length) {
+  const search = createRouteSearch(query);
+  if (!search.normalized) {
     return [...index.filter(row => row.item.kind === 'river').slice(0, 6),
       ...index.filter(row => row.item.kind === 'route').slice(0, 4)].map(row => row.item);
   }
-  return index.map(({ item, haystack, title, subtitle }) => {
-    let score = 0;
-    for (const term of terms) {
+  return index.map(({ item, states, haystack, title, subtitle }) => {
+    if (search.state && !search.matches(haystack, states)) return null;
+    let score = search.state && title === search.phrase ? (item.kind === 'river' ? 20 : 10) : 0;
+    for (const term of search.terms) {
       if (!haystack.includes(term)) return null;
       score += 2;
       if (title.startsWith(term)) score += 4;

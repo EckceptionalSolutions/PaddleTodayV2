@@ -11,6 +11,11 @@ const greenRiverSections = [
     slugs: ['green-river-tailwater-roachville-ford', 'green-river-tailwater-greensburg-city-ramp'],
   },
   {
+    title: 'Greensburg to Glenview Ford',
+    description: 'Continue downstream for 13.7 miles to a left-bank carry at the end of Glenview Road. Kentucky rates 1–1.75 ft at Greensburg as good for boating and fishing. Rain on Russell Creek can change the current below the gauge.',
+    slugs: ['green-river-greensburg-city-ramp-glenview-road'],
+  },
+  {
     title: 'Hart County: Lynn Camp to Stovall Park',
     description: 'KDFWR’s Hart County guide names Rio Carrydown–H.H. Wilson (8 miles) and H.H. Wilson–Stovall Park (4 miles). Big Buffalo Crossing also offers a Lynn Camp Creek–Rio shuttle and float past Three Hundred Springs, which can dwindle to a trickle in dry periods. KDFWR’s Munfordville gauge guidance is in cfs; confirm the Lynn Camp access rules and current Stovall ramp conditions.',
     slugs: [
@@ -38,6 +43,15 @@ const greenRiverSections = [
     description: 'Allow a full day for 17.75 miles. Scout Butler County North Park Ramp #1 in the mouth of the Barren before setting out. Finish above the breached lock and dam. Kentucky rates 4–6 ft at Woodbury as good for boating and fishing.',
     slugs: ['green-river-honakers-ferry-woodbury'],
   },
+  {
+    title: 'Morgantown to Reed’s Ferry',
+    description: 'Three planning-only trips link four ramps. Cromwell to Highview Hill is the shortest at about three miles. The last trip ends at a working vehicle ferry. Woodbury and Rochester readings provide context only.',
+    slugs: [
+      'green-river-morgantown-cromwell',
+      'green-river-cromwell-highview-hill',
+      'green-river-highview-hill-reeds-ferry',
+    ],
+  },
 ].map((section) => ({
   ...section,
   routes: section.slugs
@@ -48,9 +62,9 @@ const greenRiverSections = [
 <GuidePanel
   placement="context"
   titleId="green-river-sections-title"
-  eyebrow="KDFWR and Mammoth Cave National Park trip guides"
+  eyebrow="Kentucky Fish and Wildlife, Mammoth Cave and Cave Country Trails"
   heading="Choose a Green River zone first"
-  note="Compare ten named trips with their own access, distance and water-level guidance."
+  note="Compare 11 trips with daily scores and three planning-only trips below Morgantown."
 >
   <div class="river-hub-context__grid">
     {greenRiverSections.map((section) => (
@@ -73,7 +87,7 @@ const greenRiverSections = [
     KDFWR’s <a href="https://fw.ky.gov/Education/Pages/Upper-Green-River.aspx" target="_blank" rel="noopener noreferrer">Upper Green guide</a> bases its casual-paddling guidance on Green River Lake dam releases. Its <a href="https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx" target="_blank" rel="noopener noreferrer">Pool 6 page</a> separately lists the Greensburg stage gauge and Munfordville discharge gauge; those readings use different locations and units. KDFWR’s <a href="https://fw.ky.gov/Education/Pages/Green-River---Hart-County.aspx" target="_blank" rel="noopener noreferrer">Hart County guide</a> documents the named floats and access details. These boating recommendations are planning cues, not safety limits.
   </p>
   <p>
-    For Mammoth Cave, check the NPS <a href="https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm" target="_blank" rel="noopener noreferrer">trip and access guide</a> and <a href="https://www.nps.gov/maca/planyourvisit/river-safety-and-regulations.htm" target="_blank" rel="noopener noreferrer">river safety rules</a> before launch. NPS warns that the river can rise quickly, current can be swift, and submerged wood, debris, ferry operations, muddy access, and downstream Class II rapids require route-specific planning. Confirm the live <a href="https://waterdata.usgs.gov/monitoring-location/USGS-03309000/" target="_blank" rel="noopener noreferrer">USGS Mammoth Cave gauge</a> and weather immediately before going.
+    For Mammoth Cave, check the NPS <a href="https://www.nps.gov/maca/planyourvisit/canoeing-kayaking-and-boating.htm" target="_blank" rel="noopener noreferrer">trip and access guide</a> and <a href="https://www.nps.gov/thingstodo/river-safety-and-regulations.htm" target="_blank" rel="noopener noreferrer">river safety rules</a> before launch. NPS warns that the river can rise quickly, current can be swift, and submerged wood, debris, ferry operations, muddy access, and downstream Class II rapids require route-specific planning. Confirm the live <a href="https://waterdata.usgs.gov/monitoring-location/USGS-03309000/" target="_blank" rel="noopener noreferrer">USGS Mammoth Cave gauge</a> and weather immediately before going.
   </p>
   <p>
     Below Mammoth Cave, use Kentucky’s <a href="https://fw.ky.gov/Fish/Pages/Pool-5---Green-River.aspx">Old Pool 5 guide</a> for Brownsville and the <a href="https://fw.ky.gov/Fish/Pages/Green-River-Pool-4.aspx">Pool 4 guide</a> for Woodbury. Gauge heights are local to each station. Check both ramps before committing to a shuttle.

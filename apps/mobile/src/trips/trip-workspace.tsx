@@ -10,7 +10,7 @@ import * as Crypto from 'expo-crypto';
 import * as ImagePicker from 'expo-image-picker';
 import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { createTripsClient, TripApiError, tripJoinFailure, type PendingTripWork } from '@paddletoday/api-client';
-import { newTripPlan, tripPlan, historicalWaterSuggestion, normalizeSearchText, type Trip, type TripPlan, type PaddleLogInput, type TripCommand, type RiverSummaryApiItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
+import { newTripPlan, tripPlan, historicalWaterSuggestion, normalizeSearchText, createTripSearch, type Trip, type TripPlan, type PaddleLogInput, type TripCommand, type RiverSummaryApiItem, type ShuttleVehicle, type TripRoute } from '@paddletoday/api-contract';
 import { saveEditorPlan } from '../lib/trip-editor-save';
 import { captureTripSession, tripSession, syncTrips, subscribeTripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
 import { resolveApiBaseUrl, resolveWebUrl } from '../lib/api-base-url';
@@ -21,6 +21,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { apiClient } from '../api/client';
 import { tripDeviceStorage } from '../lib/trip-device-storage';
 import { useRouteSearch } from '../api/route-search';
+import { useRiverCatalogQuery } from '../api/queries';
 import { RouteSearchModal } from '../components/route-search-modal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { androidBottomInset } from '../lib/safe-area';
@@ -460,11 +461,15 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   const pastTrips = useMemo(() => trips.filter(t => t.status !== 'planned' && !latestByTrip.has(t.id)), [trips, latestByTrip]);
   const recentRoutes = useMemo(() => [...new Map([...trips, ...paddleLogs].filter(item => item.route.name.trim()).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .map(item => [JSON.stringify(item.route), item.route] as const)).values()].slice(0, 3), [trips, paddleLogs]);
-  const searchTerm = search.trim().toLocaleLowerCase();
+  const searchTerm = search.trim();
+  const searchingTrips = isFocused && overview && Boolean(searchTerm);
+  const catalog = useRiverCatalogQuery(searchingTrips);
+  const matchesTrip = useMemo(() => searchTerm ? createTripSearch(searchTerm, catalog.data?.rivers.map(c => c.river) ?? []) : null,
+    [searchTerm, catalog.data]);
   const featuredTrip = overview && tab === 'upcoming' && !searchTerm ? nextDatedTrip(upcomingTrips, new Date(calendarNow)) : undefined;
-  const filteredUpcoming = useMemo(() => !searchTerm ? upcomingTrips : upcomingTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm)), [upcomingTrips, searchTerm]);
-  const filteredPastTrips = useMemo(() => !searchTerm ? pastTrips : pastTrips.filter(t => `${t.title} ${t.route.name}`.toLocaleLowerCase().includes(searchTerm)), [pastTrips, searchTerm]);
-  const filteredPaddleLogs = useMemo(() => !searchTerm ? paddleLogs : paddleLogs.filter(l => l.route.name.toLocaleLowerCase().includes(searchTerm)), [paddleLogs, searchTerm]);
+  const filteredUpcoming = useMemo(() => !matchesTrip ? upcomingTrips : upcomingTrips.filter(t => matchesTrip(t.route, t.title)), [upcomingTrips, matchesTrip]);
+  const filteredPastTrips = useMemo(() => !matchesTrip ? pastTrips : pastTrips.filter(t => matchesTrip(t.route, t.title)), [pastTrips, matchesTrip]);
+  const filteredPaddleLogs = useMemo(() => !matchesTrip ? paddleLogs : paddleLogs.filter(l => matchesTrip(l.route, l.notes)), [paddleLogs, matchesTrip]);
   const pastCount = pastTrips.length + paddleLogs.length;
   const visiblePastCount = filteredPastTrips.length + filteredPaddleLogs.length;
   const hasRecords = trips.length > 0 || paddleLogs.length > 0;
