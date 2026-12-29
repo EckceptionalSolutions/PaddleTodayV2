@@ -19,6 +19,7 @@ test('route pages retain every published note and agree on camping and hazard la
   } }));
   await page.goto('/river/' + river.slug);
   await expect(page.getByText('Advanced hazards', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Expand safety details, Advanced hazards', exact: true })).toBeVisible();
   await expect(page.getByText('Check nearby sites', { exact: true }).first()).toBeVisible();
   await expect(page.getByText(logistics.camping, { exact: true })).toBeVisible();
   for (const note of watchFor) await expect(page.getByText(note, { exact: true }).first()).toBeVisible();

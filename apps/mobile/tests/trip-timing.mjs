@@ -12,9 +12,13 @@ try {
     const page = await context.newPage();
     await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
+    await page.route('**/trip.ics?*', route => {
+      expect(route.request().method()).toBe('HEAD');
+      return route.fulfill({ status: 200, body: '' });
+    });
     await page.goto(new URL('/river/rice-creek-peltier-to-long-lake', process.argv[2] ?? 'http://127.0.0.1:4391').href);
-    await page.getByText('Access', { exact: true }).click();
-    await page.getByRole('button', { name: 'Prepare this trip', exact: true }).click();
+    await page.getByRole('button', { name: 'Jump to route access', exact: true }).click();
+    await page.getByRole('button', { name: 'Plan this route from Access', exact: true }).click();
     const dialog = page.getByRole('dialog');
     const launch = dialog.getByLabel('Launch date and time', { exact: true });
     const expected = dialog.getByLabel('Expected take-out date and time', { exact: true });
@@ -27,6 +31,7 @@ try {
     expect(box.x + box.width).toBeLessThanOrEqual(width);
     await page.screenshot({ path: `apps/mobile/.expo/mobile-trip-timing-${width}.png` });
     await dialog.getByRole('button', { name: 'Add to calendar', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => window.calendarUrl)).toBeTruthy();
     const calendar = new URL(await page.evaluate(() => window.calendarUrl));
     expect(calendar.searchParams.get('start')).toBe('2030-06-16T04:00:00.000Z');
     expect(calendar.searchParams.get('end')).toBe('2030-06-16T07:00:00.000Z');

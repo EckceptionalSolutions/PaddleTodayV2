@@ -25,6 +25,7 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
   });
   const riskLevel = safetyModel.riskLevel;
   const advanced = riskLevel === 'advanced';
+  const safetyTitle = advanced ? 'Advanced hazards' : safetyModel.title;
   const caution = riskLevel === 'caution';
   const [expanded, setExpanded] = useState(false);
 
@@ -36,7 +37,7 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
         accessibilityRole="button"
         accessibilityState={{ expanded }}
         aria-expanded={expanded}
-        accessibilityLabel={expanded ? 'Collapse safety details' : 'Expand safety details'}
+        accessibilityLabel={`${expanded ? 'Collapse' : 'Expand'} safety details, ${safetyTitle}`}
       >
         <MaterialCommunityIcons
           name={advanced ? 'alert-octagon-outline' : caution ? 'alert-outline' : 'shield-check-outline'}
@@ -45,7 +46,7 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
         />
         <View style={styles.safetyHeaderText}>
           <Text style={styles.safetyKicker}>Safety</Text>
-          <Text style={styles.safetyTitle}>{advanced ? 'Advanced hazards' : safetyModel.title}</Text>
+          <Text style={styles.safetyTitle}>{safetyTitle}</Text>
         </View>
         <MotionChevron
           expanded={expanded}
