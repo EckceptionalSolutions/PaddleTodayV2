@@ -7,15 +7,17 @@ export function SectionCard({
   title,
   subtitle,
   accessory,
+  spacious = false,
   children,
 }: PropsWithChildren<{
   title: string;
   subtitle?: string;
   accessory?: ReactNode;
+  spacious?: boolean;
 }>) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.card}>
+    <View style={[styles.card, spacious && styles.spacious]}>
       <View style={styles.header}>
         <View style={styles.headerCopy}>
           <Text accessibilityRole="header" style={styles.title}>{title}</Text>
@@ -38,6 +40,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
     ...shadowForColors(colors),
   },
+  spacious: { padding: spacing.lg, gap: spacing.lg },
   header: {
     flexDirection: 'row',
     flexWrap: 'wrap',

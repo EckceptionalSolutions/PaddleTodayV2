@@ -138,9 +138,8 @@ test('Today explains a winter Watch before opt-in and keeps its warning after op
     await expect(page.getByText('Watch closely', { exact: true }).filter({ visible: true })).toBeVisible();
     await expect(warning).toBeInViewport({ ratio: 1 });
     await expect(heading).toBeInViewport({ ratio: 1 });
-    await expect(gauge).toBeInViewport({ ratio: 1 });
+    await expect(gauge).toHaveCount(0);
     await expect(details).toHaveAttribute('aria-expanded', 'false');
-    expect((await warning.boundingBox())!.y).toBeLessThan((await gauge.boundingBox())!.y);
     if (!enabled) await page.screenshot({ path: 'tmp/watch-detail-390.png' });
     await page.setViewportSize({ width: 320, height: 568 });
     await expect(warning).toBeInViewport({ ratio: 1 });
@@ -148,12 +147,15 @@ test('Today explains a winter Watch before opt-in and keeps its warning after op
     await expect(page.getByText('Strainers', { exact: true }).first()).toBeInViewport({ ratio: 1 });
     await page.screenshot({ path: 'tmp/watch-detail-' + (enabled ? 'on' : 'off') + '.png' });
     await expect(heading).toBeInViewport({ ratio: 1 });
-    await expect(gauge).toBeInViewport({ ratio: 1 });
+    await expect(gauge).toHaveCount(0);
     await details.press('Enter');
+    await expect(gauge).toBeVisible();
+    expect((await warning.boundingBox())!.y).toBeLessThan((await gauge.boundingBox())!.y);
     await expect(summary.getByText(fixture.result.explanation, { exact: true })).toBeVisible();
     await summary.getByRole('button', { name: 'Hide call details' }).click();
     await expect(details).toHaveAttribute('aria-expanded', 'false');
-    await expect(gauge).toBeVisible();
+    await expect(gauge).toHaveCount(0);
+    await expect(warning).toBeVisible();
   }
   await page.clock.setFixedTime(new Date(Date.parse(now) + 61_000));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
@@ -179,6 +181,8 @@ test('a current Paddle recommendation disappears as soon as the open detail expi
   const recommendation = page.getByText('Recommended from Today', { exact: true });
   await expect(recommendation).toBeVisible();
   const gauge = page.getByTestId('route-decision-summary').getByText(fixture.result.checklist[0].detail, { exact: true });
+  await expect(gauge).toHaveCount(0);
+  await page.getByRole('button', { name: 'Show call details' }).click();
   await expect(gauge).toBeVisible();
   await page.screenshot({ path: 'tmp/paddle-detail.png' });
   await page.clock.setFixedTime(new Date(now + 61_000));

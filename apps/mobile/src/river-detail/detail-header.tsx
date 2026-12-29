@@ -10,8 +10,9 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { capitalize } from './detail-format';
 
-export function routePhotoHeight(height: number) {
-  return height < 650 ? 80 : 108;
+export function routePhotoHeight(width: number) {
+  // Use the content width for a 16:9 photo on phones and cap the height on wider displays.
+  return Math.min(320, Math.round((width - 2 * spacing.md) * 9 / 16));
 }
 
 export function RouteDetailLoadingState({ river, bottomInset }: {

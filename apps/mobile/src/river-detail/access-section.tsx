@@ -61,7 +61,7 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
         if (Platform.OS === 'android') nativeTiming?.finish('access', riverSlug);
       }}
     >
-      <SectionCard
+      <SectionCard spacious
         title="Route logistics"
       >
         {needsReview ? reviewAccess : (
