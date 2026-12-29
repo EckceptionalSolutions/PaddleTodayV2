@@ -109,25 +109,30 @@ export async function getRiverWeather(slug: string) {
   return getCachedWeatherSnapshot(river);
 }
 
+type ScoreInputs = Parameters<typeof scoreRiverCondition>[0];
+
 type WeatherRecovery = Map<string, {
   retry: WeatherRetry;
   failedAt: number;
-  routes: { index: number; inputs: Parameters<typeof scoreRiverCondition>[0] }[];
+  routes: ScoreInputs[];
 }>;
 
 export async function getAllRiverScores(options?: { concurrency?: number; failOnGaugeDeferral?: boolean; recoverWeather?: boolean }): Promise<RiverScoreResult[]> {
   const routes = listScoredRivers();
   const recovery: WeatherRecovery | undefined = options?.recoverWeather ? new Map() : undefined;
-  const results = await mapWithConcurrency(
+  const inputs = await mapWithConcurrency(
     routes,
     options?.concurrency ?? ALL_RIVER_SCORE_CONCURRENCY,
-    (river, index) => scoreRiver(river, options?.failOnGaugeDeferral, recovery, index),
+    river => collectRiverInputs(river, options?.failOnGaugeDeferral, recovery),
   );
-  if (recovery?.size) await recoverSnapshotWeather(recovery, results);
-  return results;
+  if (recovery?.size) await recoverSnapshotWeather(recovery);
+  // A catalog sweep takes several minutes. Evaluate every freshness and safety
+  // rule at the same instant after the last read, using original observation times.
+  const now = new Date();
+  return inputs.map(input => scoreRiverCondition({ ...input, now }));
 }
 
-async function recoverSnapshotWeather(recovery: WeatherRecovery, results: RiverScoreResult[]) {
+async function recoverSnapshotWeather(recovery: WeatherRecovery) {
   // A single short outage can cover many routes sharing the same put-in.
   // Give NWS a minute to recover. Stop starting work after a minute or four
   // misses. Requests still use the normal pacing, cooldown and timeouts.
@@ -139,12 +144,12 @@ async function recoverSnapshotWeather(recovery: WeatherRecovery, results: RiverS
     attempted++;
     const weather = await job.retry().catch(() => null);
     if (!weather) { failed++; return; }
-    for (const { index, inputs } of job.routes) {
+    for (const inputs of job.routes) {
       // Re-evaluate the original evidence at the current time without
       // repeating gauge, history or rainfall requests.
       const score = scoreRiverCondition({ ...inputs, weather });
       if (score.liveData.weather.state === 'live') {
-        results[index] = score;
+        inputs.weather = weather;
         restored++;
       }
     }
@@ -260,7 +265,11 @@ export async function getRiverGroupScores(riverId: string): Promise<RiverScoreRe
   return results.sort((left, right) => right.score - left.score);
 }
 
-async function scoreRiver(river: River, failOnGaugeDeferral = false, recovery?: WeatherRecovery, index = 0): Promise<RiverScoreResult> {
+async function scoreRiver(river: River): Promise<RiverScoreResult> {
+  return scoreRiverCondition(await collectRiverInputs(river));
+}
+
+async function collectRiverInputs(river: River, failOnGaugeDeferral = false, recovery?: WeatherRecovery): Promise<ScoreInputs> {
   const source = river.gaugeSource;
   const winterSource = winterEnabled(river.slug) && source.provider === 'usgs' && source.kind === 'direct';
   const policy = flowPolicy(river.slug);
@@ -306,8 +315,8 @@ async function scoreRiver(river: River, failOnGaugeDeferral = false, recovery?: 
     independentWater: isReviewedWaterStation(river, source.id) ? stationEvidence?.water : undefined,
     independentIce: stationEvidence?.iceObservedAt,
   };
-  if (!weather) recovery?.get(weatherCacheKey(river))?.routes.push({ index, inputs });
-  return scoreRiverCondition(inputs);
+  if (!weather) recovery?.get(weatherCacheKey(river))?.routes.push(inputs);
+  return inputs;
 }
 
 async function getCachedGaugeReading(river: River) {

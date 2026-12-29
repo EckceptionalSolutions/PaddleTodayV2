@@ -19,7 +19,7 @@ async function main() {
   const remaining = usgsQuotaRemainingEstimate();
   if (remaining !== undefined) console.log(`[snapshots] USGS quota remaining estimate=${remaining} after scoring`);
   assertUpstreamHealth();
-  const captured = await captureRiverSnapshots({ results, writeConcurrency, publication });
+  const captured = await captureRiverSnapshots({ results, generatedAt: results[0].generatedAt, writeConcurrency, publication });
   const probeSlug = results[0].river.slug;
 
   if (process.env.RIVER_SNAPSHOT_CONTAINER_SAS_URL?.trim() && captured.storage !== 'blob') {
