@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-29T19:05:11.450Z",
+  "generatedAt": "2026-12-29T20:47:38.852Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
-    "entryCount": 4132,
-    "repeatedEntryCount": 1201,
+    "entryCount": 4136,
+    "repeatedEntryCount": 1203,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2263,
-    "authoritativeAccessCount": 1269,
-    "authoritativeWaterEntryCount": 497,
+    "derivedWaterEntryCount": 2267,
+    "authoritativeAccessCount": 1275,
+    "authoritativeWaterEntryCount": 503,
     "areaAnchorOnlyCount": 5,
     "authoritativeAccessMismatchCount": 0
   },
@@ -100327,6 +100327,132 @@
       ]
     },
     {
+      "id": "kentucky--cromwell-old-ferry",
+      "state": "Kentucky",
+      "name": "Cromwell Old Ferry",
+      "aliases": [
+        "Cromwell Old Ferry"
+      ],
+      "sourceIds": [
+        "cromwell-old-ferry"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.323254,
+        "longitude": -86.773063
+      },
+      "accessCoordinate": {
+        "latitude": 37.323254,
+        "longitude": -86.773063
+      },
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-474",
+        "name": "Cromwell Old Ferry",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 2 and 3 aerial imagery",
+        "aliases": [],
+        "latitude": 37.323254,
+        "longitude": -86.773063,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Green River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 45,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.323254,
+        "longitude": -86.773063
+      },
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "37.32325,-86.77306",
+          "coordinate": {
+            "latitude": 37.323254,
+            "longitude": -86.773063
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "green-river-cromwell-highview-hill",
+            "green-river-morgantown-cromwell"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "green-river-cromwell-highview-hill",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "cromwell-old-ferry",
+          "name": "Cromwell Old Ferry",
+          "latitude": 37.323254,
+          "longitude": -86.773063,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-cromwell-highview-hill",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "putIn",
+          "sourceId": "cromwell-old-ferry",
+          "name": "Cromwell Old Ferry",
+          "latitude": 37.323254,
+          "longitude": -86.773063,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-morgantown-cromwell",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "cromwell-old-ferry",
+          "name": "Cromwell Old Ferry",
+          "latitude": 37.323254,
+          "longitude": -86.773063,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-morgantown-cromwell",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "takeOut",
+          "sourceId": "cromwell-old-ferry",
+          "name": "Cromwell Old Ferry",
+          "latitude": 37.323254,
+          "longitude": -86.773063,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "kentucky--cumberland-falls-carrydown",
       "state": "Kentucky",
       "name": "Cumberland Falls Carrydown",
@@ -101635,6 +101761,7 @@
       "state": "Kentucky",
       "name": "Glenview Road Carrydown",
       "aliases": [
+        "Glenview Ford (Glenview Road Carrydown)",
         "Glenview Road Carrydown"
       ],
       "sourceIds": [
@@ -101645,27 +101772,44 @@
         "longitude": -85.59130000000002
       },
       "accessCoordinate": {
-        "latitude": 37.291,
-        "longitude": -85.59130000000002
+        "latitude": 37.291124,
+        "longitude": -85.591311
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-1080",
+        "name": "Glenview Ford (Glenview Road Carrydown)",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 2 and 3 aerial imagery",
+        "aliases": [
+          "Glenview Road Carrydown",
+          "Glenview Ford"
+        ],
+        "latitude": 37.291124,
+        "longitude": -85.591311,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Green River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 45,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 45.349803863763455
+      },
       "authoritativeFacilityAnchor": null,
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": {
-        "latitude": 37.291,
-        "longitude": -85.59130000000002
+        "latitude": 37.291124,
+        "longitude": -85.591311
       },
-      "waterEntryConsensusRouteCount": 7,
+      "waterEntryConsensusRouteCount": 6,
       "waterEntryExactOnRiver": false,
       "waterEntryWaterbodyConfirmed": true,
       "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
-      "maximumSeparationFeet": 0,
+      "coordinateStatus": "nearby-variants",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 45,
       "occurrenceCount": 10,
       "routeCount": 7,
       "coordinateVariants": [
@@ -101675,16 +101819,27 @@
             "latitude": 37.291,
             "longitude": -85.59130000000002
           },
-          "occurrenceCount": 10,
-          "routeCount": 7,
+          "occurrenceCount": 8,
+          "routeCount": 6,
           "routes": [
             "green-river-american-legion-glenview-road",
             "green-river-american-legion-lynn-camp-creek",
             "green-river-glenview-road-lynn-camp-creek",
-            "green-river-greensburg-city-ramp-glenview-road",
             "green-river-greensburg-city-ramp-lynn-camp-creek",
             "green-river-roachville-glenview-road",
             "green-river-russell-ford-glenview-road"
+          ]
+        },
+        {
+          "key": "37.29112,-85.59131",
+          "coordinate": {
+            "latitude": 37.291124,
+            "longitude": -85.591311
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "green-river-greensburg-city-ramp-glenview-road"
           ]
         }
       ],
@@ -101751,12 +101906,12 @@
           "state": "Kentucky",
           "endpoint": "accessPoint",
           "sourceId": "glenview-road-carrydown",
-          "name": "Glenview Road Carrydown",
-          "latitude": 37.291,
-          "longitude": -85.5913,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 106.45263857002519,
-          "endpointOnWaterbody": true,
+          "name": "Glenview Ford (Glenview Road Carrydown)",
+          "latitude": 37.291124,
+          "longitude": -85.591311,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -101765,12 +101920,12 @@
           "state": "Kentucky",
           "endpoint": "takeOut",
           "sourceId": "glenview-road-carrydown",
-          "name": "Glenview Road Carrydown",
-          "latitude": 37.291,
-          "longitude": -85.5913,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 106.45263857002519,
-          "endpointOnWaterbody": true,
+          "name": "Glenview Ford (Glenview Road Carrydown)",
+          "latitude": 37.291124,
+          "longitude": -85.591311,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -102350,30 +102505,44 @@
       ],
       "storedAccessCoordinate": {
         "latitude": 37.258100000000006,
-        "longitude": -85.50570000000002
+        "longitude": -85.50570000000003
       },
       "accessCoordinate": {
-        "latitude": 37.258100000000006,
-        "longitude": -85.50570000000002
+        "latitude": 37.258134,
+        "longitude": -85.505886
       },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-220",
+        "name": "Greensburg City Ramp",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 2 and 3 aerial imagery",
+        "aliases": [],
+        "latitude": 37.258134,
+        "longitude": -85.505886,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Green River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 30,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 55.41370091402394
+      },
       "authoritativeFacilityAnchor": null,
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
       "waterEntryCoordinate": {
-        "latitude": 37.258100000000006,
-        "longitude": -85.50570000000002
+        "latitude": 37.258134,
+        "longitude": -85.505886
       },
-      "waterEntryConsensusRouteCount": 9,
+      "waterEntryConsensusRouteCount": 8,
       "waterEntryExactOnRiver": true,
       "waterEntryWaterbodyConfirmed": true,
       "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
-      "maximumSeparationFeet": 0,
+      "coordinateStatus": "nearby-variants",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 55,
       "occurrenceCount": 14,
       "routeCount": 9,
       "coordinateVariants": [
@@ -102381,20 +102550,31 @@
           "key": "37.25810,-85.50570",
           "coordinate": {
             "latitude": 37.258100000000006,
-            "longitude": -85.50570000000002
+            "longitude": -85.50570000000003
           },
-          "occurrenceCount": 14,
-          "routeCount": 9,
+          "occurrenceCount": 12,
+          "routeCount": 8,
           "routes": [
             "green-river-american-legion-glenview-road",
             "green-river-american-legion-greensburg",
             "green-river-american-legion-lynn-camp-creek",
-            "green-river-greensburg-city-ramp-glenview-road",
             "green-river-greensburg-city-ramp-lynn-camp-creek",
             "green-river-roachville-glenview-road",
             "green-river-roachville-greensburg-city-ramp",
             "green-river-russell-ford-greensburg-city-ramp",
             "green-river-tailwater-greensburg-city-ramp"
+          ]
+        },
+        {
+          "key": "37.25813,-85.50589",
+          "coordinate": {
+            "latitude": 37.258134,
+            "longitude": -85.505886
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "green-river-greensburg-city-ramp-glenview-road"
           ]
         }
       ],
@@ -102448,11 +102628,11 @@
           "endpoint": "accessPoint",
           "sourceId": "greensburg-city-ramp",
           "name": "Greensburg City Ramp",
-          "latitude": 37.2581,
-          "longitude": -85.5057,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 63.68724963569712,
-          "endpointOnWaterbody": true,
+          "latitude": 37.258134,
+          "longitude": -85.505886,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -102462,11 +102642,11 @@
           "endpoint": "putIn",
           "sourceId": "greensburg-city-ramp",
           "name": "Greensburg City Ramp",
-          "latitude": 37.2581,
-          "longitude": -85.5057,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 63.68724963569712,
-          "endpointOnWaterbody": true,
+          "latitude": 37.258134,
+          "longitude": -85.505886,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         },
         {
@@ -103042,6 +103222,132 @@
           "auditSeverity": "ok",
           "distanceFeetToMatchedRiver": 95.26088013814227,
           "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "kentucky--highview-hill-ramp",
+      "state": "Kentucky",
+      "name": "Highview Hill Ramp",
+      "aliases": [
+        "Highview Hill Ramp"
+      ],
+      "sourceIds": [
+        "highview-hill-ramp"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.326638,
+        "longitude": -86.818287
+      },
+      "accessCoordinate": {
+        "latitude": 37.326638,
+        "longitude": -86.818287
+      },
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-808",
+        "name": "Highview Hill Ramp",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 2 and 3 aerial imagery",
+        "aliases": [],
+        "latitude": 37.326638,
+        "longitude": -86.818287,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Green River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 30,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.326638,
+        "longitude": -86.818287
+      },
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 4,
+      "routeCount": 2,
+      "coordinateVariants": [
+        {
+          "key": "37.32664,-86.81829",
+          "coordinate": {
+            "latitude": 37.326638,
+            "longitude": -86.818287
+          },
+          "occurrenceCount": 4,
+          "routeCount": 2,
+          "routes": [
+            "green-river-cromwell-highview-hill",
+            "green-river-highview-hill-reeds-ferry"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "green-river-cromwell-highview-hill",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "highview-hill-ramp",
+          "name": "Highview Hill Ramp",
+          "latitude": 37.326638,
+          "longitude": -86.818287,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-cromwell-highview-hill",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "takeOut",
+          "sourceId": "highview-hill-ramp",
+          "name": "Highview Hill Ramp",
+          "latitude": 37.326638,
+          "longitude": -86.818287,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-highview-hill-reeds-ferry",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "highview-hill-ramp",
+          "name": "Highview Hill Ramp",
+          "latitude": 37.326638,
+          "longitude": -86.818287,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-highview-hill-reeds-ferry",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "putIn",
+          "sourceId": "highview-hill-ramp",
+          "name": "Highview Hill Ramp",
+          "latitude": 37.326638,
+          "longitude": -86.818287,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -105620,6 +105926,103 @@
       ]
     },
     {
+      "id": "kentucky--morgantown-ramp",
+      "state": "Kentucky",
+      "name": "Morgantown Ramp",
+      "aliases": [
+        "Morgantown Ramp"
+      ],
+      "sourceIds": [
+        "morgantown-ramp"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.243017,
+        "longitude": -86.688097
+      },
+      "accessCoordinate": {
+        "latitude": 37.243017,
+        "longitude": -86.688097
+      },
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-77",
+        "name": "Morgantown Ramp",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 2 and 3 aerial imagery",
+        "aliases": [],
+        "latitude": 37.243017,
+        "longitude": -86.688097,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Green River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 30,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.243017,
+        "longitude": -86.688097
+      },
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.24302,-86.68810",
+          "coordinate": {
+            "latitude": 37.243017,
+            "longitude": -86.688097
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "green-river-morgantown-cromwell"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "green-river-morgantown-cromwell",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "morgantown-ramp",
+          "name": "Morgantown Ramp",
+          "latitude": 37.243017,
+          "longitude": -86.688097,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-morgantown-cromwell",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "putIn",
+          "sourceId": "morgantown-ramp",
+          "name": "Morgantown Ramp",
+          "latitude": 37.243017,
+          "longitude": -86.688097,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "kentucky--munfordville-stovall-park-ramp",
       "state": "Kentucky",
       "name": "Munfordville-Stovall Park Ramp",
@@ -106857,6 +107260,103 @@
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": null,
           "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "kentucky--reed-s-ferry",
+      "state": "Kentucky",
+      "name": "Reed’s Ferry",
+      "aliases": [
+        "Reed’s Ferry"
+      ],
+      "sourceIds": [
+        "reeds-ferry"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 37.260265,
+        "longitude": -86.775208
+      },
+      "accessCoordinate": {
+        "latitude": 37.260265,
+        "longitude": -86.775208
+      },
+      "accessCoordinateSource": "ky_green_kdfwr_kyfromabove_20261229",
+      "authoritativeAccess": {
+        "provider": "ky_green_kdfwr_kyfromabove_20261229",
+        "featureId": "kdfwr-78",
+        "name": "Reed’s Ferry",
+        "officialName": "Kentucky Fish and Wildlife public ramps and KyFromAbove Phase 2 and 3 aerial imagery",
+        "aliases": [],
+        "latitude": 37.260265,
+        "longitude": -86.775208,
+        "sourceUrl": "https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase3_3IN_WGS84WM/ImageServer",
+        "waterbody": "Green River",
+        "coordinateRole": "authoritative-water-entry",
+        "uncertaintyFeet": 30,
+        "parkingToAccessFeet": null,
+        "distanceFromStoredFeet": 0
+      },
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": {
+        "latitude": 37.260265,
+        "longitude": -86.775208
+      },
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "authoritative-water-entry",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "37.26026,-86.77521",
+          "coordinate": {
+            "latitude": 37.260265,
+            "longitude": -86.775208
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "green-river-highview-hill-reeds-ferry"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "green-river-highview-hill-reeds-ferry",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "accessPoint",
+          "sourceId": "reeds-ferry",
+          "name": "Reed’s Ferry",
+          "latitude": 37.260265,
+          "longitude": -86.775208,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "green-river-highview-hill-reeds-ferry",
+          "routeName": "Green River",
+          "state": "Kentucky",
+          "endpoint": "takeOut",
+          "sourceId": "reeds-ferry",
+          "name": "Reed’s Ferry",
+          "latitude": 37.260265,
+          "longitude": -86.775208,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

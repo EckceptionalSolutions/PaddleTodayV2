@@ -3819,59 +3819,6 @@ export const kentuckyRiverTripDetails: Record<string, RiverTripDetails> = {
       ]
     }
   },
-  "green-river-greensburg-city-ramp-glenview-road": {
-    "putIn": {
-      "id": "greensburg-city-ramp",
-      "name": "Greensburg City Ramp",
-      "latitude": 37.2581,
-      "longitude": -85.5057
-    },
-    "takeOut": {
-      "id": "glenview-road-carrydown",
-      "name": "Glenview Road Carrydown",
-      "latitude": 37.291,
-      "longitude": -85.5913
-    },
-    "logistics": {
-      "distanceLabel": "About 13.7 mi",
-      "estimatedPaddleTime": "About 4 hr to 6.5 hr, longer with low-water dragging, fishing stops, or upstream wind",
-      "shuttle": "Leave the downstream vehicle at Glenview Road Carrydown, then drive back to Greensburg City Park. The shuttle is short, but the Glenview landing has no amenities, so inspect it before committing.",
-      "permits": "No route-specific paddling permit is known. Use only the KDFWR-listed public accesses, follow Kentucky boating and PFD rules, and obey any posted landowner signage at Glenview.",
-      "camping": "Treat this as a day route with nearby Greensburg lodging support rather than route camping. KDFWR lists no camping at either endpoint, and private banks between them should not be treated as legal campsites.",
-      "campingClassification": "nearby_basecamp",
-      "summary": "Launch at Greensburg City Ramp and finish at Glenview Road Carrydown for the exact 13.7-mile upper Green segment that extends beyond the city ramp. Use the Greensburg gauge and expect a lower, scrape-prone day whenever the stage stays below KDFWR's 1.0 to 1.75 ft good band.",
-      "accessCaveats": [
-        "Greensburg City Ramp is the cleanest serviced launch in this upper Green cluster, with paved parking and restrooms before you leave town.",
-        "Glenview Road ends in the water and is surrounded by private land. Use only the obvious public road-end carrydown and obey posted signs.",
-        "There are no amenities at Glenview and no general-use public banks between the endpoints, so keep rests and the take-out inside the access footprint."
-      ],
-      "watchFor": [
-        "Low water below about 1.0 ft, when shoals and broad pools can slow the route more than the mileage suggests.",
-        "High water above about 1.75 ft, when current at bends and the private-bank Glenview finish become less forgiving.",
-        "Broad-river wind, bridge-adjacent current leaving town, and fresh wood after rain."
-      ]
-    },
-    "accessPoints": [
-      {
-        "id": "greensburg-city-ramp",
-        "name": "Greensburg City Ramp",
-        "latitude": 37.2581,
-        "longitude": -85.5057,
-        "mileFromStart": 0,
-        "segmentKind": "creek",
-        "note": "Default city-park put-in with the best services on this upper Green segment."
-      },
-      {
-        "id": "glenview-road-carrydown",
-        "name": "Glenview Road Carrydown",
-        "latitude": 37.291,
-        "longitude": -85.5913,
-        "mileFromStart": 13.7,
-        "segmentKind": "creek",
-        "note": "Default downstream finish at the no-amenity private-bank road-end carrydown."
-      }
-    ]
-  },
   "green-river-stovall-park-dennison-ferry": {
     "putIn": {
       "id": "munfordville-stovall-park-ramp",

@@ -27,3 +27,33 @@ Used [KyFromAbove Phase 3](https://kyraster.ky.gov/arcgis/rest/services/ImageSer
 | Woodbury | 37.1805, -86.6235 | 293, 286 | 0 |
 
 Joined the directed Green River flowlines in [USGS NHD HU4 0511](https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/HU4/GDB/NHD_H_0511_HU4_GDB.zip), clipped to ramp projections in UTM 16N and connected each ramp. Each track is one continuous, non-self-intersecting line. The only portion outside NHDArea on either the full tracks or the more detailed Explore previews is the final 5.83 meters at the restored ramp. The overlap audit found only the shared Brownsville endpoint with the Houchins Ferry trip. Retained existing access records outside the four reviewed facilities.
+
+## Follow-up review of four additional trips
+
+This review restores only the 13.7-mile Greensburg trip from the October consolidation. It adds three individual Cave Country Trails itineraries below Morgantown. The Green River hub now lists 11 scored and three planning trips. The overlap check found only the three expected shared endpoints at Greensburg, Cromwell and Highview Hill.
+
+| Reach | Guide miles | Traced miles including ramp connections | Published miles | Gauge use |
+| --- | ---: | ---: | ---: | --- |
+| [Greensburg City Ramp to Glenview Ford](https://fw.ky.gov/Fish/Pages/Pool-6-%E2%80%93-Green-River.aspx) | 13.7 | 13.705 | 13.7 | [Greensburg 03306500](https://waterdata.usgs.gov/monitoring-location/USGS-03306500/), direct stage |
+| [Morgantown to Cromwell Old Ferry](https://cavecountrytrails.com/trails/old-river-road-cromwell/) | 9 | 9.648 | 9.6 | [Woodbury 03315500](https://waterdata.usgs.gov/monitoring-location/USGS-03315500/), upstream proxy |
+| [Cromwell to Highview Hill](https://cavecountrytrails.com/trails/cromwell-highview-hill-ramp/) | 3 | 2.960 | 3 | [Rochester 03315850](https://waterdata.usgs.gov/monitoring-location/USGS-03315850/), downstream proxy |
+| [Highview Hill to Reed’s Ferry](https://cavecountrytrails.com/trails/highview-hill-ramp-reeds-ferry/) | 6 | 6.311 | 6.3 | Rochester, downstream proxy |
+
+Kentucky identifies the Greensburg range of 1–1.75 ft for boating and fishing. The station is about a third of a river mile above the launch. [Russell Creek joins below Greensburg](https://fw.ky.gov/Fish/Pages/Russell_Creek.aspx) and can carry runoff the station misses. The public road at Glenview ends between steep private banks. Retain the original season, rain sensitivity and stage band. Require a landing and runoff check. The existing access rule caps favorable scores at 74. Compared with the archived trip, 13 of 25 synthetic scenarios scored lower, including 12 that changed from ready to verify. The gauge bands and all other routes’ baseline records are unchanged. USGS returned 673 quarter-hour timestamps for stage from December 22 at 20:00 UTC through December 29 at 20:00 UTC for both Greensburg and Rochester. Greensburg ended at 4.56 ft, above the local range.
+
+[Lower Green ramp records](https://app.fw.ky.gov/fisheries/waterbodydetail.aspx?wid=341) and trailhead coordinates identify Old River Road as the Morgantown ramp. Woodbury is about eight river miles upstream of it, below the Barren confluence. Rochester is about 14–20 miles downstream of the two shorter trips, above the Rochester dam. These proxies give a same-river trend only. Neither Pool 4 levels nor a Rochester stage can establish a paddling band for these trips. At the [working KY 269 ferry](https://transportation.ky.gov/MultimodalFreight/Pages/FERRYBOATS.aspx), use the Logansport bank identified by Kentucky access site 78. Check with the operator before launching. Do not depend on crossing the river by ferry for the shuttle.
+
+### Shoreline controls
+
+The same 600-pixel method and NHD dataset described above apply. [Phase 2 imagery](https://kyraster.ky.gov/arcgis/rest/services/ImageServices/Ky_KYAPED_Phase2_6IN_WGS84WM/ImageServer) resolves the Highview Hill ramp behind the trees in Phase 3 and confirms the ferry approach. Pins mark estimated water entries at the ramps. The online coordinate audit timed out on some hydrography requests and returned review flags on the lower trips. Cross-checked those manually against the downloaded NHD water polygons and the state imagery. No field verification was performed.
+
+| Access | Agency latitude, longitude | Pixel x, y | Feet from mapped water |
+| --- | --- | --- | ---: |
+| [Greensburg](https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=220) | 37.2581, -85.5057 | 231, 284 | 3 |
+| [Glenview](https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=1080) | 37.2910, -85.5913 | 296, 242 | 1 |
+| [Morgantown](https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=77) | 37.2430, -86.6880 | 264, 292 | 46 |
+| [Cromwell](https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=474) | 37.3232, -86.7725 | 91, 275 | 0 |
+| [Highview Hill](https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=808) | 37.3264, -86.8184 | 342, 189 (Phase 2) | 30 |
+| [Reed’s Ferry](https://app.fw.ky.gov/fisheries/AccessSiteDetail.aspx?asid=78) | 37.2604, -86.7751 | 260, 363 | 8 |
+
+All four full tracks are continuous and have no self-intersections. The dry portions of the mapped connections reflect differences between the generalized bank polygon and the visible ramp edge. No interior cut across land was found. The Explore previews stayed within 0.3 meters of the full tracks’ total off-water distances. The built GPX files contained all 376, 148, 63 and 85 track points respectively.

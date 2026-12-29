@@ -196637,60 +196637,60 @@
         "weekendScore": 48
       },
       "too-low": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "low-shoulder": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "ideal-min": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "ideal-center": {
-        "score": 100,
-        "rating": "Strong",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 100,
-        "weekendScore": 94
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "ideal-max": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "high-shoulder": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "too-high": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "above-too-high": {
         "score": 49,
@@ -196701,12 +196701,12 @@
         "weekendScore": 48
       },
       "reference": {
-        "score": 100,
-        "rating": "Strong",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 100,
-        "weekendScore": 94
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "missing-gauge": {
         "score": 38,
@@ -196745,79 +196745,79 @@
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "ideal",
-        "tomorrowScore": 100,
-        "weekendScore": 94
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "boundary-0-left": {
         "score": 49,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "boundary-0-right": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "boundary-1-left": {
         "score": 49,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-low",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "boundary-1-right": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "boundary-2-left": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "boundary-2-right": {
         "score": 49,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "boundary-3-left": {
-        "score": 88,
-        "rating": "Good",
-        "readiness": "ready",
+        "score": 74,
+        "rating": "Fair",
+        "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 90,
-        "weekendScore": 82
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "boundary-3-right": {
         "score": 49,
         "rating": "No-go",
         "readiness": "skip",
         "gaugeBand": "too-high",
-        "tomorrowScore": 88,
-        "weekendScore": 80
+        "tomorrowScore": 74,
+        "weekendScore": 74
       },
       "adverse-trend-mild": {
-        "score": 84,
-        "rating": "Good",
+        "score": 74,
+        "rating": "Fair",
         "readiness": "verify",
         "gaugeBand": "ideal",
-        "tomorrowScore": 82,
+        "tomorrowScore": 74,
         "weekendScore": 73
       },
       "adverse-trend-rapid": {
