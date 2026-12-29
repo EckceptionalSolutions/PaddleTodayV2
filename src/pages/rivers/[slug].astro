@@ -916,6 +916,9 @@ const routeStructuredData = {
             <p data-gpx-hold data-held-landings={hasAccessPlanner ? JSON.stringify(defaultAccessPoints.map(p => p.id)) : undefined}>
               <strong>Discard earlier GPX files for this trip.</strong>
               {' '}{geometryReviewReason}
+              {river.slug === 'willimantic-river-commuter-route-66' && (
+                <span> See the separate <a href={routePageHref('willimantic-river-eagleville-route-66')}>trip below the dam to Route 66</a>.</span>
+              )}
               {river.slug.startsWith('san-juan-river-vereda-') && (
                 <span> See the shorter trip from <a href={routePageHref('san-juan-river-vereda-among-waters')}>Vereda to Among the Waters</a>.</span>
               )}
@@ -926,7 +929,11 @@ const routeStructuredData = {
           )}
           {previousGpxPair(river.slug) && tripGpxHref && (
             <p data-landing-correction>
-              {river.slug.startsWith('minnesota-river-') ? (
+              {river.slug === 'willimantic-river-river-park-eagleville-lake' ? (
+                <strong>Replace older GPX files. The old track doubled back on the way to Eagleville Lake. Stop at the Coventry take-out on river right above the dam. This trip does not include a portage.</strong>
+              ) : river.slug === 'willimantic-river-eagleville-route-66' ? (
+                <strong>Replace older GPX files. The old line doubled back and followed a former bend. Start below Eagleville Dam at the Preserve Trail after the carry. Check the rough bank and confirm the Route 66 exit before launch.</strong>
+              ) : river.slug.startsWith('minnesota-river-') ? (
                 <strong>Replace older GPX files. The old tracks followed former river bends. The new lines follow the Minnesota DNR water trail. Check current channels, logjams and landings before launching.</strong>
               ) : river.slug === 'wapsipinicon-river-independence-quasqueton' ? (
                 <strong>Replace older GPX files. The old track ran through the Quasqueton rapids. Exit on river right at Veterans Memorial Park campground before the rapids.</strong>

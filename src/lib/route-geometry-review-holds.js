@@ -1,3 +1,4 @@
+import { eaglevilleThroughRoute, eaglevilleNotice } from '../data/routes/eagleville-dam.js';
 import { bitterrootGeometryHolds } from '../data/routes/bitterroot-holds.js';
 import { brushyNotice, brushyRoute } from '../data/routes/brushy-creek-hold.js';
 import { paragonNotice, paragonRoute } from '../data/routes/white-river-hold.js';
@@ -21,6 +22,7 @@ import { garvinsFallsHolds } from '../data/routes/garvins-falls-holds.js';
 export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 
 export const routeGeometryReviewHolds = new Map([
+  [eaglevilleThroughRoute, eaglevilleNotice],
   ...Object.entries(bitterrootGeometryHolds),
   [brushyRoute, brushyNotice],
   [paragonRoute, paragonNotice],
@@ -68,6 +70,8 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'willimantic-river-river-park-eagleville-lake',
+  'willimantic-river-eagleville-route-66',
   'minnesota-river-morton-highway-4',
   'minnesota-river-highway-4-harkin-store',
   'minnesota-river-harkin-store-buessman',
