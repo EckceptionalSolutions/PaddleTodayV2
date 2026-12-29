@@ -1,6 +1,11 @@
 import { StyleSheet } from 'react-native';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 
+export const routeTabHeight = 48;
+const routeGreen = '#164F42';
+export const routeInk = '#FFFFFF';
+export const routeTint = '#C5EDDB';
+
 export const createStyles = (colors: AppColors) => StyleSheet.create({
   decisionDisclosure: { minHeight: 44, justifyContent: 'center' },
   loadingPlaceholder: {
@@ -40,15 +45,30 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  riverTitle: { color: colors.text, fontWeight: '800', fontSize: 17, lineHeight: 20 },
-  accessShortcut: {
-    flexDirection: 'row',
-    minHeight: 44,
-    alignItems: 'center',
-    gap: 3,
-    paddingHorizontal: spacing.sm,
+  routeBackground: { backgroundColor: routeGreen },
+  routeBar: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    paddingHorizontal: spacing.sm, minHeight: 48, gap: spacing.xs,
   },
-  accessShortcutLabel: { fontWeight: '800', fontSize: 14, color: colors.accentDeep },
+  routeBarAction: {
+    flexDirection: 'row', alignItems: 'center', minHeight: 44, minWidth: 44,
+    gap: spacing.xs, paddingHorizontal: spacing.sm,
+  },
+  routeBarLabel: { color: routeInk, fontSize: 15, fontWeight: '700' },
+  compactTitle: { flex: 1, color: routeInk, fontSize: 17, fontWeight: '700' },
+  routeIdentity: { backgroundColor: routeGreen, paddingHorizontal: spacing.lg, paddingBottom: spacing.lg, gap: spacing.xs },
+  routeTitleRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: spacing.sm },
+  routeName: { fontSize: 28, lineHeight: 35, fontWeight: '800', letterSpacing: -0.6, color: routeInk, maxWidth: '100%' },
+  endpoint: { paddingLeft: 22 },
+  endpointLine: { position: 'absolute', left: 5, width: 2, top: 12, bottom: -12, backgroundColor: routeTint },
+  endpointDot: {
+    position: 'absolute', left: 0, top: 6, width: 12, height: 12,
+    borderRadius: 6, borderWidth: 2, borderColor: routeTint, backgroundColor: routeGreen,
+  },
+  endpointFinish: { backgroundColor: routeTint },
+  endpointLabel: { color: routeInk, fontSize: 16, lineHeight: 23, fontWeight: '600' },
+  routeFacts: { color: routeTint, fontSize: 13, lineHeight: 18, fontWeight: '600', marginTop: spacing.xs },
+  overview: { backgroundColor: colors.surfaceStrong, padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.sm },
   heroCopy: {
     flex: 1,
     gap: 4,
@@ -108,8 +128,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   heroVerdictTitle: {
     flexShrink: 1,
     minWidth: 0,
-    fontSize: 17,
-    lineHeight: 21,
+    fontSize: 19,
+    lineHeight: 24,
     fontWeight: '800',
   },
   decisionInfo: { flexGrow: 1, flexShrink: 1, flexBasis: 116, gap: 2 },
@@ -117,12 +137,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   readings: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
   todayStack: { gap: spacing.lg },
   planningStatusCard: {
-    padding: spacing.lg,
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceStrong,
-    borderWidth: 1,
-    borderColor: colors.border,
-    gap: spacing.md,
+    padding: spacing.lg, marginHorizontal: -spacing.md, backgroundColor: colors.surfaceStrong, gap: spacing.md,
   },
   planningStatusText: {
     color: colors.textMuted,
@@ -176,7 +191,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: spacing.xs,
-    marginTop: spacing.xs,
   },
   shareStatus: {
     color: colors.accentDeep,
@@ -305,12 +319,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     flexDirection: 'row',
     gap: spacing.sm,
   },
-  decisionBulletDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginTop: 5,
-  },
+  decisionRule: { width: 3, borderRadius: 2 },
   decisionBulletCopy: {
     flex: 1,
     gap: 2,
@@ -322,8 +331,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   decisionBulletText: {
     color: colors.text,
-    fontSize: 13,
-    lineHeight: 19,
+    fontSize: 14,
+    lineHeight: 20,
   },
   heroFooter: {
     flexDirection: 'row',
@@ -339,62 +348,19 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 18,
     fontWeight: '800',
   },
-  sectionTabsSticky: {
-    position: 'relative',
-    backgroundColor: colors.canvas,
-    paddingVertical: spacing.xs,
-    overflow: 'visible',
-  },
-  floatingSectionTabs: {
-    position: 'absolute',
-    top: 0,
-    left: 0,
-    right: 0,
-    backgroundColor: colors.canvas,
-    paddingVertical: spacing.xs,
-    paddingHorizontal: spacing.md,
-    zIndex: 100,
-    elevation: 4,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.07,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 6 },
-  },
+  sectionTabsSticky: { backgroundColor: colors.surfaceStrong, zIndex: 2 },
   sectionTabs: {
-    flexDirection: 'row',
-    backgroundColor: colors.surface,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: 3,
-    gap: 3,
-    shadowColor: '#0F172A',
-    shadowOpacity: 0.07,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 4,
+    flexDirection: 'row', paddingHorizontal: spacing.xs, borderBottomWidth: 1, borderColor: colors.border,
   },
+  sectionContent: { paddingHorizontal: spacing.md },
   outlookSectionStack: { gap: spacing.lg },
-  sectionTab: {
-    flex: 1,
-    minHeight: 44,
-    borderRadius: radius.pill,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 6,
-  },
+  sectionTab: { flex: 1, minHeight: routeTabHeight, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm },
   sectionTabSelected: {
-    backgroundColor: colors.accent,
+    position: 'absolute', left: '10%', right: '10%', bottom: 0, height: 3,
+    backgroundColor: colors.accent, borderRadius: radius.pill,
   },
-  sectionTabText: {
-    color: colors.textMuted,
-    textAlign: 'center',
-    fontSize: 12,
-    fontWeight: '700',
-  },
-  sectionTabTextSelected: {
-    color: colors.onAccent,
-  },
+  sectionTabText: { color: colors.textMuted, textAlign: 'center', fontSize: 14, fontWeight: '600' },
+  sectionTabTextSelected: { color: colors.accentDeep, fontWeight: '800' },
   conditionList: { gap: spacing.lg },
   conditionFreshness: {
     color: colors.textMuted,
@@ -700,6 +666,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '600',
   },
   accessBlock: { gap: spacing.lg },
+  overviewActions: { marginTop: spacing.sm },
   tripActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tripAction: {
     flexGrow: 1, flexBasis: 130, minHeight: 48, borderRadius: radius.pill, borderWidth: 1,
@@ -851,7 +818,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
   },
   communityReportList: { gap: spacing.lg },
-  reportSectionStack: { gap: spacing.lg },
+  reportSectionStack: { paddingTop: spacing.lg, gap: spacing.lg },
   sourceList: {
     gap: spacing.sm,
   },
@@ -913,13 +880,13 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 17,
   },
   riverHubLink: {
-    minHeight: 44,
+    minHeight: 44, marginLeft: 'auto', maxWidth: '100%',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
     gap: spacing.xs,
   },
-  riverHubLinkTitle: { color: colors.accentDeep, fontSize: 14, fontWeight: '800', flexShrink: 1 },
+  riverHubLinkTitle: { color: routeTint, fontSize: 14, fontWeight: '700', flexShrink: 1 },
   gaugeChartWrap: {
     gap: spacing.md,
   },

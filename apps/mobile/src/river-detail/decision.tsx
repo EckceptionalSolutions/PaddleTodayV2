@@ -126,7 +126,7 @@ export function DecisionSummary(props: DecisionSummaryProps) {
       <View style={styles.decisionBulletList}>
         {items.map((item) => (
           <View key={item.label + item.text} style={styles.decisionBullet}>
-            <View style={[styles.decisionBulletDot, item.tone]} />
+            <View style={[styles.decisionRule, item.tone]} />
             <View style={styles.decisionBulletCopy}>
               <Text style={styles.decisionBulletLabel}>{item.label}</Text>
               <Text style={styles.decisionBulletText}>{item.text}</Text>

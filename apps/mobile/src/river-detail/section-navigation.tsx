@@ -1,7 +1,7 @@
 import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { foregroundRipple, spacing } from '../theme/tokens';
+import { foregroundRipple } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 
@@ -13,68 +13,44 @@ export function useSectionNavigation() {
   const scrollRef = useRef<ScrollView | null>(null);
   const cameraViewportCheck = useRef<(() => void) | null>(null);
   const gaugeContextViewportCheck = useRef<(() => void) | null>(null);
-  const sectionTabsYRef = useRef(0);
-  const sectionTabsHeightRef = useRef(0);
-  const sectionContentYRef = useRef(0);
+  const overviewRef = useRef<View>(null);
+  const titleHeight = useRef(0);
+  const [compact, setCompact] = useState(false);
   const pendingSectionScrollRef = useRef<DetailSection | null>(null);
   const [activeSection, setActiveSection] = useState<DetailSection>('Today');
-  const [sectionTabsFloating, setSectionTabsFloating] = useState(false);
-  useEffect(() => {
-    if (pendingSectionScrollRef.current !== activeSection) {
-      return;
-    }
 
-    const timeout = setTimeout(() => {
-      scrollToSectionTop();
-      pendingSectionScrollRef.current = null;
-    }, 80);
-
-    return () => clearTimeout(timeout);
-  }, [activeSection]);
-
-  function scrollToY(y: number) {
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({
-        y: Math.max(y - spacing.sm, 0),
-        animated: !reducedMotion,
-      });
+  // A keyboard shortcut can fire before the first onLayout. Measure the
+  // committed overview, including any changed access warnings, when needed.
+  const scrollToTabs = useCallback(() => {
+    overviewRef.current?.measure((_x, _y, _width, height) => {
+      scrollRef.current?.scrollTo({ y: height, animated: !reducedMotion });
     });
-  }
+  }, [reducedMotion]);
+
+  useLayoutEffect(() => {
+    if (pendingSectionScrollRef.current !== activeSection) return;
+    pendingSectionScrollRef.current = null;
+    scrollToTabs();
+  }, [activeSection, scrollToTabs]);
 
   function handleDetailScroll(event: { nativeEvent: { contentOffset: { y: number } } }) {
     cameraViewportCheck.current?.();
     gaugeContextViewportCheck.current?.();
-    const tabsTop = sectionTabsYRef.current;
-    if (tabsTop <= 0) {
-      return;
-    }
-
-    const nextFloating = event.nativeEvent.contentOffset.y >= tabsTop;
-    setSectionTabsFloating((current) => (current === nextFloating ? current : nextFloating));
-  }
-
-  function scrollToSectionTop() {
-    const sectionTop = sectionContentYRef.current || sectionTabsYRef.current;
-    const stickyOffset = sectionTabsHeightRef.current + spacing.sm;
-    scrollToY(Math.max(sectionTop - stickyOffset, 0));
+    setCompact(titleHeight.current > 0 && event.nativeEvent.contentOffset.y >= titleHeight.current);
   }
 
   function showSection(section: DetailSection) {
-    pendingSectionScrollRef.current = section;
-    if (section !== activeSection) {
-      sectionContentYRef.current = 0;
-    }
-    setActiveSection(section);
     if (section === activeSection) {
-      scrollToSectionTop();
-      pendingSectionScrollRef.current = null;
+      scrollToTabs();
+      return;
     }
+    pendingSectionScrollRef.current = section;
+    setActiveSection(section);
   }
 
   return {
-    activeSection, setActiveSection, sectionTabsFloating, showSection, scrollRef,
-    cameraViewportCheck, gaugeContextViewportCheck, sectionTabsYRef, sectionTabsHeightRef,
-    sectionContentYRef, handleDetailScroll,
+    activeSection, setActiveSection, compact, showSection, scrollRef,
+    cameraViewportCheck, gaugeContextViewportCheck, overviewRef, titleHeight, handleDetailScroll,
   };
 }
 
@@ -93,8 +69,7 @@ export function DetailSectionTabs({
         return (
           <Pressable
             key={section}
-            style={[styles.sectionTab, selected ? styles.sectionTabSelected : null]}
-            hitSlop={4}
+            style={styles.sectionTab}
             pressRetentionOffset={8}
             android_ripple={foregroundRipple}
             accessibilityRole="button"
@@ -104,6 +79,7 @@ export function DetailSectionTabs({
             onPress={() => onSelect(section)}
           >
             <Text style={[styles.sectionTabText, selected ? styles.sectionTabTextSelected : null]}>{section}</Text>
+            {selected ? <View style={styles.sectionTabSelected} /> : null}
           </Pressable>
         );
       })}

@@ -18,7 +18,7 @@ import { routePhotoHeight } from './detail-header';
 
 export function TodaySection({
   detail, detailQuery, isStaleSnapshot, weatherView,
-  readiness, refreshRouteConditions, sectionContentYRef,
+  readiness, refreshRouteConditions,
 }: {
   detail: RiverDetailApiResult;
   detailQuery: ReturnType<typeof useRiverDetailQuery>;
@@ -26,7 +26,6 @@ export function TodaySection({
   weatherView: ReturnType<typeof currentWeatherView>;
   readiness: ReturnType<typeof buildRiverReadinessViewModel>;
   refreshRouteConditions: () => Promise<void>;
-  sectionContentYRef: { current: number };
 }) {
   const styles = useThemedStyles(createStyles);
   const { width } = useWindowDimensions();
@@ -34,13 +33,9 @@ export function TodaySection({
   const effectiveLiveData = readiness.effectiveLiveData;
   const checklist = detail.checklist;
   return (
-    <View style={styles.todayStack}
-      onLayout={(event) => {
-        sectionContentYRef.current = event.nativeEvent.layout.y;
-      }}
-    >
+    <View style={styles.todayStack}>
       {!isPlanningRoute ? (
-        <SectionCard spacious title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'} subtitle={normalizeApiText(effectiveLiveData.summary)}>
+        <SectionCard spacious flush title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'} subtitle={normalizeApiText(effectiveLiveData.summary)}>
           <View style={styles.conditionList}>
             <ConditionRow
               icon="waves"
