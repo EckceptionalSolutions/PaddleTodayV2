@@ -18,7 +18,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   content: {
     padding: spacing.md,
     paddingBottom: spacing.xl,
-    gap: spacing.md,
+    gap: spacing.sm,
   },
   hero: {
     backgroundColor: colors.surfaceStrong,
@@ -40,14 +40,15 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  heroScorePlanning: {
-    backgroundColor: colors.canvasMuted,
+  riverTitle: { color: colors.text, fontWeight: '800', fontSize: 17, lineHeight: 20 },
+  accessShortcut: {
+    flexDirection: 'row',
+    minHeight: 44,
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: spacing.sm,
   },
-  planningHeroMark: {
-    color: colors.textMuted,
-    fontSize: 24,
-    fontWeight: '800',
-  },
+  accessShortcutLabel: { fontWeight: '800', fontSize: 14, color: colors.accentDeep },
   heroCopy: {
     flex: 1,
     gap: 4,
@@ -105,18 +106,17 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '600',
   },
   heroVerdictTitle: {
-    color: colors.text,
+    flexShrink: 1,
+    minWidth: 0,
     fontSize: 17,
     lineHeight: 21,
     fontWeight: '900',
   },
-  planningLabel: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '800',
-  },
+  decisionInfo: { flexGrow: 1, flexShrink: 1, flexBasis: 116, gap: 2 },
+  verdictRow: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center' },
+  readings: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
+  todayStack: { gap: spacing.md },
   planningStatusCard: {
-    marginTop: spacing.sm,
     padding: spacing.sm,
     borderRadius: radius.lg,
     backgroundColor: colors.accentSoft,
@@ -124,45 +124,10 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     borderColor: colors.border,
     gap: spacing.sm,
   },
-  planningStatusEyebrow: {
-    color: colors.accentDeep,
-    fontSize: 10,
-    fontWeight: '900',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  planningStatusTitle: {
-    color: colors.text,
-    fontSize: 20,
-    lineHeight: 23,
-    fontWeight: '900',
-  },
   planningStatusText: {
     color: colors.textMuted,
     fontSize: 13,
     lineHeight: 18,
-  },
-  planningStatusFacts: {
-    gap: 6,
-  },
-  planningStatusFact: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-    paddingTop: 6,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
-  planningStatusFactLabel: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-  },
-  planningStatusFactValue: {
-    color: colors.text,
-    fontSize: 11,
-    fontWeight: '800',
-    textAlign: 'right',
   },
   planningWeatherBox: {
     padding: spacing.sm,
@@ -172,24 +137,12 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     borderColor: colors.border,
     gap: 4,
   },
-  planningWeatherHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-    alignItems: 'center',
-  },
   planningWeatherLabel: {
     color: colors.accentDeep,
-    fontSize: 10,
+    fontSize: 13,
     fontWeight: '900',
     letterSpacing: 0.7,
     textTransform: 'uppercase',
-  },
-  planningWeatherNote: {
-    color: colors.textMuted,
-    fontSize: 10,
-    fontWeight: '700',
-    textAlign: 'right',
   },
   planningWeatherCondition: {
     color: colors.text,
@@ -202,7 +155,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 17,
   },
   planningPrimaryAction: {
-    minHeight: 42,
+    minHeight: 48,
     borderRadius: 21,
     backgroundColor: colors.accentDeep,
     alignItems: 'center',
@@ -214,6 +167,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '900',
   },
   planningMethodologyAction: {
+    minHeight: 44,
+    justifyContent: 'center',
     alignItems: 'center',
     paddingVertical: 2,
   },
@@ -436,12 +391,12 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
-  moreSectionStack: {
+  outlookSectionStack: {
     gap: spacing.md,
   },
   sectionTab: {
     flex: 1,
-    minHeight: 38,
+    minHeight: 44,
     borderRadius: radius.pill,
     alignItems: 'center',
     justifyContent: 'center',
@@ -452,7 +407,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   sectionTabText: {
     color: colors.textMuted,
-    fontSize: 11,
+    textAlign: 'center',
+    fontSize: 12,
     fontWeight: '900',
   },
   sectionTabTextSelected: {
@@ -527,23 +483,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     padding: spacing.md,
     gap: spacing.md,
   },
-  gaugeBandHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  gaugeBandTitleWrap: {
-    flex: 1,
-    minWidth: 0,
-    gap: 2,
-  },
-  gaugeBandKicker: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-  },
   gaugeBandStatus: {
     color: colors.text,
     fontSize: 16,
@@ -555,18 +494,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 11,
     lineHeight: 15,
     fontWeight: '800',
-  },
-  gaugeBandCurrentPill: {
-    minWidth: 78,
-    borderRadius: radius.pill,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
-    alignItems: 'center',
-  },
-  gaugeBandCurrentText: {
-    color: colors.onAccent,
-    fontSize: 12,
-    fontWeight: '900',
   },
   gaugeBandMeter: {
     gap: spacing.sm,
@@ -661,41 +588,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '900',
   },
-  routeBasicsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.sm,
-  },
-  routeBasicCell: {
-    width: '48%',
-    minHeight: 70,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    justifyContent: 'center',
-    gap: 4,
-  },
-  routeBasicLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    minWidth: 0,
-  },
-  routeBasicLabel: {
-    flexShrink: 1,
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  routeBasicValue: {
-    color: colors.text,
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: '900',
-    flexShrink: 1,
-  },
   safetyPanel: {
     borderRadius: radius.md,
     borderWidth: 1,
@@ -705,7 +597,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   safetyPanelCollapsed: {
-    paddingVertical: spacing.sm,
+    paddingVertical: spacing.xs,
     gap: spacing.xs,
   },
   safetyPanelCaution: {
@@ -760,8 +652,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: 5,
+    paddingHorizontal: 6,
+    paddingVertical: 4,
   },
   safetyChipCaution: {
     borderColor: colors.warningBorder,
@@ -837,44 +729,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 13,
     lineHeight: 19,
   },
-  tripPlanningCard: {
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    gap: spacing.sm,
-  },
-  tripPlanningTitle: {
-    color: colors.text,
-    fontSize: 14,
-    fontWeight: '900',
-  },
-  tripPlanningRows: {
-    gap: spacing.xs,
-  },
-  tripPlanningRow: {
-    minHeight: 38,
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-  },
-  tripPlanningLabel: {
-    width: 68,
-    paddingTop: 2,
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  tripPlanningValue: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: '800',
-    textAlign: 'right',
-  },
   outlookList: {
     gap: spacing.sm,
   },
@@ -906,6 +760,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   outlookScore: {
     minWidth: 58,
+    maxWidth: '50%',
     borderRadius: radius.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
@@ -921,7 +776,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   outlookScoreLabel: {
     color: colors.textMuted,
-    fontSize: 10,
+    textAlign: 'center',
+    fontSize: 12,
     fontWeight: '800',
   },
   outlookText: {
@@ -983,48 +839,11 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     padding: spacing.md,
     gap: spacing.sm,
   },
-  accessPlannerHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  accessPlannerTitleWrap: {
-    flex: 1,
-    gap: 2,
-  },
-  accessPlannerKicker: {
-    color: colors.accentDeep,
-    fontSize: 11,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
   accessPlannerTitle: {
     color: colors.text,
     fontSize: 16,
     lineHeight: 20,
     fontWeight: '900',
-  },
-  accessPlannerDistance: {
-    minWidth: 72,
-    borderRadius: radius.md,
-    backgroundColor: colors.accentSoft,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.xs,
-    alignItems: 'center',
-  },
-  accessPlannerDistanceValue: {
-    color: colors.accentDeep,
-    fontSize: 17,
-    fontWeight: '900',
-  },
-  accessPlannerDistanceLabel: {
-    color: colors.textMuted,
-    fontSize: 9,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
   },
   accessPlannerText: {
     color: colors.textMuted,
@@ -1070,9 +889,15 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
   },
+  landingActions: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    columnGap: spacing.sm,
+  },
   accessMapButton: {
     minHeight: 48,
-    alignSelf: 'stretch',
     justifyContent: 'center',
   },
   accessMeta: {
@@ -1082,7 +907,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   metricPill: {
     backgroundColor: colors.canvasMuted,
-    borderRadius: radius.pill,
+    borderRadius: radius.md,
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 2,
@@ -1230,20 +1055,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  reportCta: {
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
-    padding: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  reportCtaCopy: {
-    flex: 1,
-    gap: 3,
-  },
+  reportCta: { gap: spacing.sm },
   reportCtaTitle: {
     color: colors.accentDeep,
     fontSize: 15,
@@ -1254,48 +1066,14 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     lineHeight: 17,
   },
-  reportCtaButton: {
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-  },
-  reportCtaButtonText: {
-    color: colors.onAccent,
-    fontSize: 13,
-    fontWeight: '900',
-  },
   riverHubLink: {
-    minHeight: 54,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    padding: spacing.sm,
+    minHeight: 44,
     flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  riverHubLinkIcon: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
     justifyContent: 'center',
+    alignItems: 'center',
+    gap: spacing.xs,
   },
-  riverHubLinkCopy: {
-    flex: 1,
-    gap: 2,
-  },
-  riverHubLinkTitle: {
-    color: colors.text,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  riverHubLinkText: {
-    color: colors.textMuted,
-    fontSize: 11,
-    lineHeight: 15,
-  },
+  riverHubLinkTitle: { color: colors.accentDeep, fontSize: 14, fontWeight: '800', flexShrink: 1 },
   gaugeChartWrap: {
     gap: spacing.md,
   },

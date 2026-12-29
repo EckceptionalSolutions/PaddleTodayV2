@@ -20,7 +20,7 @@ import {
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Pressable, RefreshControl, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   riverQueryKeys,
   EXPLORE_STALE_TIME,
@@ -36,7 +36,6 @@ import { AppErrorState, AppRefreshNotice } from '../components/app-state';
 import { decisionColors } from '../components/rating-pill';
 import { PrepareTripSheet } from '../components/prepare-trip-sheet';
 import { SaveToggleButton } from '../components/save-toggle-button';
-import { StatusPill } from '../components/status-pill';
 import { alertMutationMessage, alertThresholdLabel } from '../lib/alerts';
 import { resolveApiUrl } from '../lib/api-base-url';
 import { normalizeApiText } from '../lib/format';
@@ -49,16 +48,16 @@ import { useRecentRoute } from '../hooks/use-recent-route';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from '../river-detail/styles';
-import { verdictIconForDecision, DecisionSummary, PlanningStatusCard } from '../river-detail/decision';
+import { verdictIconForDecision, DecisionSummary } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
-import { RouteDetailLoadingState, routeDifficulty, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
+import { RouteDetailLoadingState, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
 import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
 import { useRouteSharing } from '../river-detail/use-route-sharing';
 import { useRouteReport } from '../river-detail/use-route-report';
 import { ReportsSection } from '../river-detail/reports-section';
-import { MoreSection } from '../river-detail/more-section';
+import { OutlookSection } from '../river-detail/outlook-section';
 import { useDetailAccess } from '../river-detail/use-detail-access';
 import { AccessSection } from '../river-detail/access-section';
 import { useSectionRetry } from '../river-detail/use-section-retry';
@@ -78,6 +77,7 @@ export default function RiverDetailScreen() {
   }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug ?? '';
   const prepareRequest = firstParamValue(params.prepare);
@@ -145,7 +145,8 @@ export default function RiverDetailScreen() {
   const [alertSheetVisible, setAlertSheetVisible] = useState(false);
   const [prepareTripVisible, setPrepareTripVisible] = useState(false);
   const [offlineFirst, setOfflineFirst] = useState(false);
-  const historyQuery = useRiverHistoryQuery(slug, 7, activeSection === 'More');
+  const showHistory = activeSection === 'Outlook' && detailQuery.data?.result.river.scoreEligibility !== 'planning';
+  const historyQuery = useRiverHistoryQuery(slug, 7, showHistory);
   const communityQuery = useRouteCommunityQuery(slug, activeSection === 'Reports' || reportSheetVisible);
   const communityRetry = useSectionRetry(communityQuery.refetch);
   const historyRetry = useSectionRetry(historyQuery.refetch);
@@ -298,6 +299,8 @@ export default function RiverDetailScreen() {
   const decisionPresentation = routeDecisionPresentation({ ...detail, readiness: { ...detail.readiness, status: decisionReadiness } });
   const currentScoreUnavailable = isStaleSnapshot || decisionPresentation.score === null;
   const effectiveLiveData = readiness.effectiveLiveData;
+  const verdictColor = isPlanningRoute || isStaleSnapshot ? colors.textMuted
+    : decisionColors(detail.rating, decisionReadiness, colors).textColor;
   const canRecommend = !currentScoreUnavailable && decisionPresentation.call === 'paddle'
     && effectiveLiveData.overall === 'live' && winterSuggestionAllowed(detail.winter);
   const recommendationSourceLabel = canRecommend && routeSource === 'today'
@@ -375,7 +378,25 @@ export default function RiverDetailScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
-      <Stack.Screen options={{ title: detail.river.name }} />
+      <Stack.Screen options={{
+        title: detail.river.name,
+        // A distinct surface makes the stack repaint the static header on a dark web deep link.
+        headerStyle: { backgroundColor: colors.surface },
+        headerTintColor: colors.accentDeep,
+        headerTitle: () => (
+          <Text accessibilityRole="header" numberOfLines={2} style={[styles.riverTitle,
+            { maxWidth: Math.max(88, width - 124 - 64 * Math.max(1, fontScale)) }]}>
+            {detail.river.name}
+          </Text>
+        ),
+        headerRight: () => (
+          <Pressable accessibilityRole="button" accessibilityLabel="Jump to route access"
+            style={styles.accessShortcut} onPress={() => selectSection('Access')}>
+            <MaterialCommunityIcons name="map-marker-outline" size={18} color={colors.accentDeep} />
+            <Text style={styles.accessShortcutLabel}>Access</Text>
+          </Pressable>
+        ),
+      }} />
       <FormExitGuard title="Leave this unsent report?" hasChanges={hasReportChanges} busy={reportSubmitting}
         message="Your route report has not been sent. Leaving this route will discard its entries and photos."
         stayLabel={reportSubmitting ? 'Stay on this route' : 'Keep report'} />
@@ -398,7 +419,7 @@ export default function RiverDetailScreen() {
             refreshing={detailQuery.isRefetching || historyQuery.isRefetching || communityQuery.isRefetching}
             onRefresh={() => Promise.all([
               refreshRouteConditions(),
-              ...(activeSection === 'More' ? [historyQuery.refetch()] : []),
+              ...(showHistory ? [historyQuery.refetch()] : []),
               ...(activeSection === 'Reports' ? [communityQuery.refetch()] : []),
             ])}
           />
@@ -416,44 +437,36 @@ export default function RiverDetailScreen() {
           onRetry={() => void refreshRouteConditions()}
         />
         <View style={styles.hero} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
-          <View style={styles.heroHeader}>
-            {isPlanningRoute ? (
-              <View style={[styles.heroScore, styles.heroScorePlanning]}>
-                <Text style={styles.planningHeroMark}>—</Text>
-              </View>
-            ) : (
-              <View style={[styles.heroScore, { backgroundColor: decisionColors(detail.rating, decisionReadiness, colors).backgroundColor }]}>
-                <MaterialCommunityIcons
-                  name={verdictIconForDecision(detail.rating, decisionReadiness)}
-                  color={decisionColors(detail.rating, decisionReadiness, colors).textColor}
-                  size={28}
-                />
-              </View>
-            )}
-            <View style={styles.heroCopy}>
-              <Text style={styles.kicker}>{detail.river.name}</Text>
-              <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
-              {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
-              <Text style={styles.heroVerdictTitle}>{isPlanningRoute ? 'Planning route' : readiness.verdictLabel}</Text>
-              {isPlanningRoute ? <Text style={styles.planningLabel}>Proxy gauge · verify local conditions</Text> : null}
-            </View>
-          </View>
+          {fontScale > 1.25 || detail.river.name.length > 32 ? <Text style={styles.kicker}>{detail.river.name}</Text> : null}
+          <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
+          <Text style={styles.routeMetaLine}>
+            {hasSelection ? 'Full route · ' : ''}{routeHeroLine(detail)}
+          </Text>
           {segmentLine ? (
             <View>
               <Text style={styles.subtitle}>{segmentLine}</Text>
               <Text style={styles.routeMetaLine}>{selectedPutIn?.name} to {selectedTakeOut?.name}</Text>
             </View>
           ) : null}
-          {isPlanningRoute ? (
-            <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />
-          ) : (
-            <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
-              call={decisionPresentation.call} liveData={effectiveLiveData} />
-          )}
-          <RouteSafetyPanel detail={detail} />
+          {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
           <View style={styles.heroMeta}>
-            <Text style={styles.subtitle}>{isPlanningRoute ? 'Not scored today' : currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
-            {!isPlanningRoute ? <StatusPill status={effectiveLiveData.overall} /> : null}
+            <View style={styles.decisionInfo}>
+              <View style={styles.verdictRow}>
+                <MaterialCommunityIcons
+                  name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
+                  color={verdictColor}
+                  size={21}
+                />
+                <Text style={[styles.heroVerdictTitle, { color: verdictColor }]}>
+                  {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
+                </Text>
+              </View>
+              {!isPlanningRoute ? <View style={styles.readings}>
+                <Text style={styles.subtitle}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
+                {!currentScoreUnavailable && effectiveLiveData.overall === 'live'
+                  ? <Text style={styles.subtitle}>Live readings</Text> : null}
+              </View> : null}
+            </View>
             <View style={styles.heroActions}>
               {!isPlanningRoute ? (
                 <HeroIconButton
@@ -482,9 +495,15 @@ export default function RiverDetailScreen() {
               />
             </View>
           </View>
-          <Text style={styles.routeMetaLine}>
-            {hasSelection ? 'Full route · ' : ''}{segmentLine ? routeDifficulty(detail) : routeHeroLine(detail)}
-          </Text>
+          {isPlanningRoute ? (
+            <Text style={styles.planningStatusText}>
+              Proxy gauge only. No same-day score or alerts. Verify conditions locally before launching.
+            </Text>
+          ) : (
+            <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
+              call={decisionPresentation.call} liveData={effectiveLiveData} />
+          )}
+          <RouteSafetyPanel detail={detail} />
           {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
           {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
           {!isPlanningRoute && effectiveLiveData.overall !== 'live' ? (
@@ -519,17 +538,8 @@ export default function RiverDetailScreen() {
             accessibilityLabel={`Compare ${siblingRouteCount} routes on ${detail.river.name}`}
             onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId: detail.river.riverId ?? '', reach: riverSlug, compare: '1' } })}
           >
-            <View style={styles.riverHubLinkIcon}>
-              <MaterialCommunityIcons name="routes" color={colors.accent} size={20} />
-            </View>
-            <View style={styles.riverHubLinkCopy}>
-              <Text style={styles.riverHubLinkTitle}>
-                Compare {siblingRouteCount} routes on {detail.river.name}
-              </Text>
-              <Text style={styles.riverHubLinkText}>
-                Compare paddle time, difficulty, and access.
-              </Text>
-            </View>
+            <MaterialCommunityIcons name="routes" color={colors.accentDeep} size={18} />
+            <Text style={styles.riverHubLinkTitle}>Compare {siblingRouteCount} routes</Text>
             <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={22} />
           </Pressable>
         ) : null}
@@ -556,8 +566,8 @@ export default function RiverDetailScreen() {
             hasReportChanges={hasReportChanges} setReportSheetVisible={setReportSheetVisible} sectionContentYRef={sectionContentYRef} />
         ) : null}
 
-        {activeSection === 'More' ? (
-          <MoreSection retry={historyRetry} detail={detail} historyQuery={historyQuery} isStaleSnapshot={isStaleSnapshot}
+        {activeSection === 'Outlook' ? (
+          <OutlookSection retry={historyRetry} detail={detail} historyQuery={historyQuery} isStaleSnapshot={isStaleSnapshot}
             currentScoreUnavailable={currentScoreUnavailable} weatherView={weatherView} alertStatus={alertStatus}
             setAlertSheetVisible={setAlertSheetVisible} sectionContentYRef={sectionContentYRef}
             cameraViewportCheck={cameraViewportCheck} gaugeContextViewportCheck={gaugeContextViewportCheck} />

@@ -9,7 +9,7 @@ test('route reports preserve drafts and show confirmation after retry', async ({
   await page.route('**/api/route-contributions', (route) => { pending = route; requests++; });
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByText('Reports', { exact: true }).click();
-  await page.getByText('Report', { exact: true }).click();
+  await page.getByRole('button', { name: 'Add report', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const name = dialog.getByRole('textbox', { name: 'Contributor name or paddling handle' });
   const email = dialog.getByRole('textbox', { name: 'Email address', exact: true });
@@ -61,7 +61,7 @@ test('route reports preserve drafts and show confirmation after retry', async ({
   await expect(dialog.getByText('Thank you. Your report was sent for review.', { exact: true })).toBeVisible();
   await expect(report).toHaveValue('');
   await dialog.getByRole('button', { name: 'Close route report', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Send route report', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Add report', exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Go back', exact: true }).click();
   await expect(page).not.toHaveURL(/\/river\//);
   await expect(page.getByRole('dialog')).toHaveCount(0);

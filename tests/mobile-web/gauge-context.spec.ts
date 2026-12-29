@@ -13,7 +13,7 @@ for (const available of [true, false]) {
       return route.fulfill(available ? { json: context } : { status: 503, json: { error: 'unavailable' } });
     });
     await page.goto('/river/rice-creek-peltier-to-long-lake');
-    const more = page.getByRole('button', { name: 'Show More section', exact: true }).first();
+    const more = page.getByRole('button', { name: 'Show Outlook section', exact: true }).first();
     await expect(more).toBeVisible();
     expect(requests).toBe(0);
     await more.click();

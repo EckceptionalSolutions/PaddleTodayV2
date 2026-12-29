@@ -5,7 +5,7 @@ import { foregroundRipple, spacing } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 
-const DETAIL_SECTIONS = ['Today', 'Access', 'Reports', 'More'] as const;
+const DETAIL_SECTIONS = ['Today', 'Access', 'Reports', 'Outlook'] as const;
 export type DetailSection = (typeof DETAIL_SECTIONS)[number];
 
 export function useSectionNavigation() {

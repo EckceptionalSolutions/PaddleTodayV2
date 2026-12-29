@@ -18,8 +18,8 @@ try {
     await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'Test offline' } }));
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
     const open = async () => {
-      await page.getByText('Access', { exact: true }).click();
-      await page.getByRole('button', { name: 'Prepare this trip', exact: true }).click();
+      await page.getByRole('button', { name: 'Jump to route access', exact: true }).click();
+      await page.getByRole('button', { name: 'Plan this route from Access', exact: true }).click();
     };
     await page.goto(new URL('/river/rice-creek-peltier-to-long-lake', process.argv[2] ?? 'http://127.0.0.1:4391').href);
     await open();
@@ -59,7 +59,7 @@ try {
       const key = Object.keys(localStorage).find(key => key.startsWith('paddletoday:trip-draft:'));
       localStorage.setItem(key, '{unreadable');
     });
-    await page.getByRole('button', { name: 'Prepare this trip', exact: true }).click();
+    await page.getByRole('button', { name: 'Plan this route from Access', exact: true }).click();
     await expect(dialog.getByText('Your saved draft could not be read. It has not been replaced.', { exact: true })).toBeVisible();
     await expect(note).not.toBeEditable();
     await dialog.getByRole('button', { name: 'Replace with a new draft', exact: true }).click();

@@ -58,11 +58,11 @@ test('cached route details stay usable during a failed refresh and explicit retr
   await expect(retry).toBeDisabled();
   await expect(retry).toHaveAttribute('aria-busy', 'true');
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  await expect(page.getByRole('button', { name: 'Prepare this trip', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Plan this route from Access', exact: true })).toBeVisible();
   await expect.poll(() => retries).toBe(1);
   await pending!.fulfill({ json: fixture });
   await expect(retry).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Prepare this trip', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Plan this route from Access', exact: true })).toBeVisible();
 });
 
 for (const hasCount of [true, false]) {

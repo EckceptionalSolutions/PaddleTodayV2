@@ -84,6 +84,10 @@ apps/mobile/*.tsbuildinfo
 !/src/data/routes
 /src/data/routes/*
 !/src/data/routes/san-juan-geometry-holds.js
+!/src/data/routes/black-river-holds.js
+!/src/data/routes/hulls-falls-hold.js
+!/src/data/routes/eagleville-dam.js
+!/src/data/routes/bitterroot-holds.js
 !/src/data/routes/brushy-creek-hold.js
 !/src/data/routes/white-river-hold.js
 !/src/data/routes/great-mills-hold.js

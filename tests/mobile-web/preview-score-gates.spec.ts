@@ -87,7 +87,7 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
     if (scenario === 'ready') expect(shared).toContain('Score 95');
     else { expect(shared).toContain('Current score unavailable'); expect(shared).not.toContain('Score 95'); }
     if (scenario === 'expired') {
-      await page.getByRole('button', { name: 'Show More section', exact: true }).click();
+      await page.getByRole('button', { name: 'Show Outlook section', exact: true }).click();
       await expect(page.getByRole('heading', { name: 'Saved outlook', exact: true })).toBeVisible();
       await expect(page.getByText('Saved score calculation', { exact: true })).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Weather in the saved update', exact: true })).toBeVisible();

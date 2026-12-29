@@ -29,7 +29,7 @@ test('route report limits match the exact text submitted to the server', async (
   });
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByText('Reports', { exact: true }).click();
-  await page.getByText('Report', { exact: true }).click();
+  await page.getByRole('button', { name: 'Add report', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Contributor name or paddling handle', exact: true }).fill('QA Paddler');
   await dialog.getByRole('textbox', { name: 'Email address', exact: true }).fill('qa@example.test');

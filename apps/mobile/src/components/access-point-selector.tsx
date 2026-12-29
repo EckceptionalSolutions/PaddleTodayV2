@@ -37,7 +37,7 @@ export function AccessPointSelector({
         aria-expanded={open}
       >
         <View style={styles.accessDropdownCopy}>
-          <Text style={styles.accessDropdownValue} numberOfLines={2}>
+          <Text style={styles.accessDropdownValue}>
             {selectedPoint?.name ?? 'Select access'}
           </Text>
           <Text style={styles.accessDropdownMeta}>

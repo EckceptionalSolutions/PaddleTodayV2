@@ -63,7 +63,7 @@ test('save confirmation waits for persistence and stops when reduced motion is e
 
 test('disclosures keep keyboard focus during motion and settle immediately when motion is reduced', async ({ page }) => {
   await page.goto(`/river/${slug}`);
-  const safety = page.getByRole('button', { name: /^(Expand|Collapse) safety details$/ });
+  const safety = page.getByRole('button', { name: /^(Expand|Collapse) safety details, .+$/ });
   await safety.press('Enter');
   await expect(safety).toHaveAttribute('aria-expanded', 'true');
   await page.emulateMedia({ reducedMotion: 'reduce' });

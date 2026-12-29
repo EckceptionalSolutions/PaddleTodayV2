@@ -10,10 +10,10 @@ test.beforeEach(async ({ page }) => {
 test('route disclosure controls expose their expanded state', async ({ page }) => {
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', (route) => route.fulfill({ json: fixture }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
-  const safety = page.getByRole('button', { name: 'Expand safety details', exact: true });
+  const safety = page.getByRole('button', { name: /^Expand safety details, .+/ });
   await expect(safety).toHaveAttribute('aria-expanded', 'false');
   await safety.press('Enter');
-  const expanded = page.getByRole('button', { name: 'Collapse safety details', exact: true });
+  const expanded = page.getByRole('button', { name: /^Collapse safety details, .+/ });
   await expect(expanded).toHaveAttribute('aria-expanded', 'true');
   await expanded.press('Enter');
   await expect(safety).toHaveAttribute('aria-expanded', 'false');

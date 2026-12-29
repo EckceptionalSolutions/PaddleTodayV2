@@ -9,7 +9,7 @@ for (const form of ['photos', 'report']) {
     await page.goto(`/${form === 'photos' ? 'contribute-photo' : 'river'}/rice-creek-peltier-to-long-lake`);
     if (form === 'report') {
       await page.getByRole('button', { name: 'Show Reports section', exact: true }).first().click();
-      await page.getByRole('button', { name: 'Send route report', exact: true }).click();
+      await page.getByRole('button', { name: 'Add report', exact: true }).click();
     }
     const scope = form === 'report' ? page.getByRole('dialog') : page;
     await page.evaluate(() => {

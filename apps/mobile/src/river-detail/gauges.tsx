@@ -13,7 +13,6 @@ type GaugeBandVisualModel = {
   currentPercent: number;
   idealLeftPercent: number;
   idealWidthPercent: number;
-  currentLabel: string;
   statusLabel: string;
   targetRangeLabel: string;
   lowLabel: string;
@@ -45,18 +44,8 @@ export function GaugeBandCard({ detail }: { detail: RiverDetailApiResult }) {
 
   return (
     <View style={styles.gaugeBandPanel}>
-      <View style={styles.gaugeBandHeader}>
-        <View style={styles.gaugeBandTitleWrap}>
-          <Text style={styles.gaugeBandKicker}>Gauge band</Text>
-          <Text style={styles.gaugeBandStatus}>{model.statusLabel}</Text>
-          <Text style={styles.gaugeBandRange} numberOfLines={1}>
-            Target {model.targetRangeLabel}
-          </Text>
-        </View>
-        <View style={[styles.gaugeBandCurrentPill, model.markerTone]}>
-          <Text style={styles.gaugeBandCurrentText}>{model.currentLabel}</Text>
-        </View>
-      </View>
+      <Text style={styles.gaugeBandStatus}>{model.statusLabel}</Text>
+      <Text style={styles.gaugeBandRange}>Target {model.targetRangeLabel}</Text>
       <View style={styles.gaugeBandMeter}>
         <View style={styles.gaugeBandTrack}>
           <View
@@ -281,7 +270,6 @@ function gaugeBandVisualModel(detail: RiverDetailApiResult, styles: ReturnType<t
     currentPercent: percent(gauge.current),
     idealLeftPercent: percent(idealMin),
     idealWidthPercent: Math.max(percent(idealMax) - percent(idealMin), 8),
-    currentLabel: formatGaugeValue(gauge.current, gauge.unit),
     statusLabel: gaugeBandStatusLabel(detail, idealMin, idealMax),
     targetRangeLabel: `${formatGaugeValue(idealMin, unit)} to ${formatGaugeValue(idealMax, unit)}`,
     lowLabel: formatGaugeValue(lowEdge, unit),

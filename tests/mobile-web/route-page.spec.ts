@@ -1,0 +1,143 @@
+import { test, expect } from '@playwright/test';
+import fixture from './fixtures/route-detail.json' with { type: 'json' };
+
+test.beforeEach(async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+});
+
+test('route pages retain every published note and agree on camping and hazard labels', async ({ page }) => {
+  const { river } = fixture.result;
+  const watchFor = ['Dam', 'Low water', 'Debris', 'Construction', 'Private banks and a low-water crossing.', 'Final hazard.'];
+  const accessCaveats = ['Parking', 'Bridge', 'Launch', 'Traffic', 'Check water-quality advisories.', 'Last landing note.'];
+  const logistics = { ...river.logistics, watchFor, accessCaveats, campingClassification: 'nearby_basecamp',
+    camping: 'No on-route camping is documented. Verify nearby campgrounds separately.' };
+  const safetyProfile = { ...river.safetyProfile, riskLevel: 'advanced' };
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, river: { ...river, logistics, safetyProfile } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await expect(page.getByText('Advanced hazards', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Expand safety details, Advanced hazards', exact: true })).toBeVisible();
+  await expect(page.getByText('Check nearby sites', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(logistics.camping, { exact: true })).toBeVisible();
+  for (const note of watchFor) await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
+  for (const note of accessCaveats) await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Check nearby sites', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Camp nearby', { exact: true })).toHaveCount(0);
+});
+
+test('a saved route snapshot does not advertise a fresh call', async ({ page }) => {
+  const { river } = fixture.result;
+  await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, snapshotStatus: 'stale', result: { ...fixture.result, readiness: {
+      status: 'verify', label: 'Verify', reason: 'Last recorded warning.',
+    } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await expect(page.getByText('Last recorded caution: Last recorded warning.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(Watch closely|Paddle today|Live readings)$/)).toHaveCount(0);
+});
+
+test('a narrow screen offers direct access without losing the reach or the selected section', async ({ page }) => {
+  const { river } = fixture.result;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.emulateMedia({ colorScheme: 'dark' });
+  const name = 'South Fork American River';
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, river: { ...river, name } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  const jump = page.getByRole('button', { name: 'Jump to route access' });
+  await expect(jump).toBeInViewport({ ratio: 1 });
+  await expect(page.getByTestId('route-detail-title')).toHaveText(river.reach);
+  const header = await page.getByRole('heading', { name, exact: true }).boundingBox();
+  expect(header!.x + header!.width).toBeLessThanOrEqual((await jump.boundingBox())!.x);
+  // A direct web visit can retain the light static header behind dark-mode text.
+  await expect.poll(() => jump.evaluate(el => {
+    const rect = el.getBoundingClientRect();
+    const layers = document.elementsFromPoint(rect.left + 2, rect.top + 2);
+    const backdrop = layers.map(layer => getComputedStyle(layer).backgroundColor)
+      .find(color => color !== 'rgba(0, 0, 0, 0)');
+    return backdrop;
+  })).toBe('rgb(23, 35, 29)');
+  await jump.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('planning pages keep proxy limits above actions and weather and sources in Today', async ({ page }) => {
+  const { river } = fixture.result;
+  const estimatedPaddleTime = 'About 4 hours plus additional time for scouting and portages.';
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, river: { ...river, scoreEligibility: 'planning', estimatedPaddleTime } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await expect(page.getByText(/Proxy gauge only.*Verify conditions locally/)).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Set route alert' })).toHaveCount(0);
+  await expect(page.getByText(/^Score [0-9]/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Open source gauge' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Why proxy routes are not scored' })).toBeVisible();
+  await expect(page.getByText('Paddle time: ' + estimatedPaddleTime, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Proxy gauge trend' })).toBeVisible();
+  await expect(page.getByText(/^(Upcoming outlook|Saved outlook|Score history|Set a rating alert)$/)).toHaveCount(0);
+});
+
+test('changing a landing keeps its note, map coordinates and shuttle direction together', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.open = ((url: string | URL) => {
+      localStorage.setItem('qa:opened', String(url));
+      return null;
+    }) as typeof window.open;
+  });
+  const { river } = fixture.result;
+  const accessPoints = river.accessPoints.map(point => ({ ...point, note: 'Note for ' + point.id }));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, river: { ...river, accessPoints } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  await button('Jump to route access').click();
+  await expect(page.getByText('15.2 mi', { exact: true })).toBeVisible();
+  const putIn = accessPoints.find(point => point.id === 'baldwin-lake')!;
+  const takeOut = accessPoints.at(-1)!;
+  await button('Select Put-in, currently ' + accessPoints[0].name).click();
+  await button('Put-in: ' + putIn.name).click();
+  await expect(page.getByText(putIn.note, { exact: true })).toBeVisible();
+  await expect(page.getByText(takeOut.note, { exact: true })).toBeVisible();
+  await expect(button('Open ' + accessPoints[0].name + ' in maps')).toHaveCount(0);
+  const coords = (point: typeof putIn) => point.latitude + ',' + point.longitude;
+  for (const point of [putIn, takeOut]) {
+    await button('Open ' + point.name + ' in maps').click();
+    await expect.poll(() => page.evaluate(() => new URL(localStorage.getItem('qa:opened')!).searchParams.get('query')))
+      .toBe(coords(point));
+  }
+  await button('Reverse shuttle direction').click();
+  await button('Open shuttle directions in Google Maps').click();
+  await expect.poll(() => page.evaluate(() => {
+    const params = new URL(localStorage.getItem('qa:opened')!).searchParams;
+    return [params.get('origin'), params.get('destination')];
+  })).toEqual([coords(takeOut), coords(putIn)]);
+  await button('Plan this route from Access').click();
+  await expect(page.getByRole('dialog')).toContainText(putIn.name);
+  await expect(page.getByRole('dialog')).toContainText(takeOut.name);
+});
+
+test('Outlook leads with tomorrow, followed by the weekend, hourly weather and gauge trend', async ({ page }) => {
+  const { river, outlooks } = fixture.result;
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, outlooks: [...outlooks].reverse() },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
+  const tomorrow = page.getByText('Tomorrow', { exact: true });
+  await expect(tomorrow).toBeInViewport();
+  const order = await page.getByText(/^(Tomorrow|Weekend \(.*\)|Weather through today|Weather in the saved update|Weather reference|Recent gauge trend|Score history|Route alerts|Sources)$/).allTextContents();
+  expect(order).toEqual(['Tomorrow', expect.stringMatching(/^Weekend/), expect.stringMatching(/^Weather/),
+    'Recent gauge trend', 'Score history', 'Route alerts', 'Sources']);
+});
