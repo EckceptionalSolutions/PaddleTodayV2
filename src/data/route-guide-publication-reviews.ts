@@ -27,7 +27,10 @@ const contoocookGuide = {
   url: 'https://www.forestsociety.org/document/contoocook-river-paddleedited2023pdf.pdf',
 };
 
-export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] = [
+// The browser needs redirects, but a reach with only standalone guides has none.
+// Keep those editorial records out of the client import used by Home and Weekend.
+type StandaloneReview = RouteGuidePublicationReview & { hubOptions: readonly []; underReview?: never };
+const standaloneReviews: readonly RouteGuidePublicationReview[] = [
   {
     riverId: 'green-river-kentucky', mode: 'reach-guides', reviewedOn: '2026-12-29',
     rationale: 'Keep the eight named Upper Green, Hart County and Mammoth Cave guides. Brownsville and Honakers Ferry each serve new water with a separate shuttle, local gauge and landing decision. Neither duplicates a park trip or joins existing legs.',
@@ -448,6 +451,9 @@ export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[
       ],
     },
   },
+] satisfies readonly StandaloneReview[];
+
+const reviewsForRedirects: readonly RouteGuidePublicationReview[] = [
   {
     riverId: 'suwannee-river-florida', mode: 'reach-guides', reviewedOn: '2026-12-20',
     rationale: 'The Outpost identifies Wayside as the White Springs launch and Woods Ferry as the reserved overnight stop. Starting at Wayside adds 2.7 river miles upstream of the Stephen Foster launch and requires a different parking and shuttle plan. Day two starts at the same river-only landing. Preserve the existing publication choices for the other trail sections.',
@@ -844,15 +850,22 @@ export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[
   },
 ];
 
-export const routeGuideReviewByRiverId = new Map(routeGuidePublicationReviews.map(review => [review.riverId, review]));
-export const routeGuideReviewBySlug = new Map(routeGuidePublicationReviews.flatMap(review =>
-  [...review.retainedGuides, ...review.hubOptions].map(slug => [slug, review] as const),
-));
+export const routeGuidePublicationReviews: readonly RouteGuidePublicationReview[] =
+  /* @__PURE__ */ standaloneReviews.concat(reviewsForRedirects);
 
-export const reviewedHubOptionTargets = routeGuidePublicationReviews.flatMap(review => review.hubOptions.map(slug =>
+export const routeGuideReviewByRiverId = /* @__PURE__ */ new Map(
+  /* @__PURE__ */ routeGuidePublicationReviews.map(review => [review.riverId, review] as const),
+);
+export const routeGuideReviewBySlug = /* @__PURE__ */ new Map(
+  /* @__PURE__ */ routeGuidePublicationReviews.flatMap(review =>
+    [...review.retainedGuides, ...review.hubOptions].map(slug => [slug, review] as const),
+  ),
+);
+
+export const reviewedHubOptionTargets = reviewsForRedirects.flatMap(review => review.hubOptions.map(slug =>
   [slug, `/rivers/by-river/${review.riverId}/#trip-${slug}`] as const,
 ));
 
-export const reviewedResearchTargets = routeGuidePublicationReviews.flatMap(review => (review.underReview ?? []).map(notice =>
+export const reviewedResearchTargets = reviewsForRedirects.flatMap(review => (review.underReview ?? []).map(notice =>
   [notice.slug, `/rivers/by-river/${review.riverId}/#review-${notice.slug}`] as const,
 ));
