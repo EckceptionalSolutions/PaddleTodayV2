@@ -1,3 +1,4 @@
+import { scoreRiverCondition } from './scoring';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchGaugeReading } from './gauges';
 import { fetchWeatherSnapshot } from './weather';
@@ -15,6 +16,55 @@ vi.mock('./weather', () => ({ fetchWeatherSnapshot: vi.fn(async () => null) }));
 beforeEach(() => { forgetCache('', { prefix: true }); vi.clearAllMocks(); });
 
 describe('catalog provider cache integration', () => {
+  it('evaluates the entire snapshot after collection without renewing an expired freezing observation', async () => {
+    const routes = listScoredRivers();
+    const first = routes[0];
+    const observedAt = '2026-12-29T16:15:00.000Z';
+    const publication = new Date('2026-12-29T17:15:58.468Z');
+    const weather = {
+      observedAt, timeZone: 'America/Chicago', temperatureF: 30,
+      stationTemperature: { time: observedAt, value: 30 }, lastObservedFreezeAt: observedAt,
+      hourlyAir: { start: '2026-12-29T17:00:00.000Z', values: Array(48).fill(39) },
+      todayHourly: [], next12hWindMphMax: 8, next12hPrecipProbabilityMax: 0, next12hStormRisk: false,
+    } as WeatherSnapshot;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.stubEnv('WINTER_CONDITIONS_ROUTES', first.slug);
+    try {
+      vi.setSystemTime(new Date('2026-12-29T17:07:00.000Z'));
+      const before = scoreRiverCondition({ river: first, gauge: null, weather });
+      expect(before.winterValidUntil).toBe('2026-12-29T17:15:00.000Z');
+      const load = vi.mocked(fetchWeatherSnapshot);
+      const retry = vi.fn(async () => {
+        vi.setSystemTime(publication);
+        return null;
+      });
+      load.mockImplementation(async (_lat, _lon, _winter, _rain, defer) => {
+        if (load.mock.calls.length === 1) return weather;
+        if (load.mock.calls.length === 2) {
+          defer?.(retry);
+          return null;
+        }
+        vi.setSystemTime(new Date('2026-12-29T17:14:00.000Z'));
+        return { ...weather, observedAt: '2026-12-29T14:15:00.000Z' };
+      });
+      const scores = await getAllRiverScores({ concurrency: 1, recoverWeather: true });
+      expect(retry).toHaveBeenCalledOnce();
+      expect(scores.at(-1)?.liveData.weather.state).toBe('stale');
+      const expected = scoreRiverCondition({ river: first, gauge: null, weather, now: publication });
+      expect(scores[0].winterValidUntil).toBe(expected.winterValidUntil);
+      expect(Date.parse(scores[0].winterValidUntil!)).toBeGreaterThan(+publication);
+      expect(scores[0].winter).toMatchObject({ code: 'possible-ice', exclude: true });
+      expect(scores[0].winter?.reason).not.toContain('Freezing air observed');
+      expect(scores[0].weather?.observedAt).toBe(observedAt);
+      expect(scores[0].readiness.status).toBe('withheld');
+      expect(scores.every(score => score.generatedAt === publication.toISOString())).toBe(true);
+    } finally {
+      vi.useRealTimers();
+      vi.unstubAllEnvs();
+      vi.mocked(fetchWeatherSnapshot).mockResolvedValue(null);
+    }
+  });
+
   it('recovers all routes sharing a transient miss once, preserving order and the original gauge reads', async () => {
     const routes = listScoredRivers();
     const keys = routes.map(route => [route.latitude, route.longitude].join(','));

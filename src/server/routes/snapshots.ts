@@ -141,7 +141,7 @@ export async function handleRiverSnapshotRefresh(
 
 async function captureProductionRiverSnapshots(publication?: PublicationJournal): Promise<RiverSnapshotCapture> {
   const results = await scoreRoutesForSnapshot(12);
-  const captured = await captureRiverSnapshots({ results, publication });
+  const captured = await captureRiverSnapshots({ results, generatedAt: results[0].generatedAt, publication });
 
   if (captured.storage !== 'blob') {
     throw new Error('Production snapshot refresh requires Blob Storage configuration.');
