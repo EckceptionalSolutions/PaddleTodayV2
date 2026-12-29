@@ -18,7 +18,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ratingColors } from '../components/rating-pill';
 import { resolveWebUrl } from '../lib/api-base-url';
-import { callForRating, qualityForRating, formatTemperature, formatTimestamp, normalizeApiText } from '../lib/format';
+import { qualityForRating, formatTemperature, formatTimestamp, normalizeApiText } from '../lib/format';
 import { openExternalUrl } from '../lib/external-links';
 import { type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -133,7 +133,12 @@ export function DecisionSummary(props: DecisionSummaryProps) {
           </View>
         ))}
       </View>
-      {expanded && <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text>}
+      {expanded ? (
+        <>
+          <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text>
+          <ScoreExplanationCard breakdown={detail.scoreBreakdown} isStale={false} unavailable={props.call === 'unavailable'} />
+        </>
+      ) : null}
       <Text style={styles.conditionFreshness}>{conditionFreshnessText(detail)}</Text>
     </View>
   );
@@ -265,23 +270,23 @@ export function OutlookRows({ outlooks, isStale }: { outlooks: RiverOutlook[]; i
 
   return (
     <View style={styles.outlookList}>
-      {outlooks.map((outlook) => (
+      {[...outlooks].sort((a, b) => Number(b.id === 'tomorrow') - Number(a.id === 'tomorrow')).map((outlook) => (
         <View key={outlook.id} style={styles.outlookCard}>
           <View style={styles.outlookHeader}>
             <View style={styles.outlookTitleWrap}>
               <Text style={styles.outlookLabel}>{outlook.label}</Text>
-              <Text style={styles.outlookAvailability}>
-                {outlook.availability === 'available' ? isStale ? 'Saved forecast' : 'Available' : 'No forecast'}
-              </Text>
+              {outlook.availability !== 'available' ? <Text style={styles.outlookAvailability}>No forecast</Text> : null}
             </View>
-            <View style={[styles.outlookScore, !isStale && outlook.rating ? ratingBackground(outlook.rating, colors) : styles.outlookScoreMuted]}>
-              <Text style={[styles.outlookScoreValue, !isStale && outlook.rating ? { color: ratingColors(outlook.rating, colors).textColor } : null]}>{outlook.scoreRange ? `${outlook.scoreRange.min}-${outlook.scoreRange.max}` : (outlook.score ?? '--')}</Text>
-              <Text style={[styles.outlookScoreLabel, !isStale && outlook.rating ? { color: ratingColors(outlook.rating, colors).textColor } : null]}>
-                {isStale ? 'Saved forecast score' : outlook.rating
-                  ? `${callForRating(outlook.rating, outlook.id === 'weekend' ? 'weekend' : 'today', true)} · ${qualityForRating(outlook.rating)}`
-                  : 'No forecast yet'}
-              </Text>
-            </View>
+            {outlook.availability === 'available' ? (
+              <View style={[styles.outlookScore, !isStale && outlook.rating ? ratingBackground(outlook.rating, colors) : styles.outlookScoreMuted]}>
+                <Text style={[styles.outlookScoreValue, !isStale && outlook.rating ? { color: ratingColors(outlook.rating, colors).textColor } : null]}>
+                  {outlook.scoreRange ? `${outlook.scoreRange.min}–${outlook.scoreRange.max}` : (outlook.score ?? '--')}
+                </Text>
+                <Text style={[styles.outlookScoreLabel, !isStale && outlook.rating ? { color: ratingColors(outlook.rating, colors).textColor } : null]}>
+                  {isStale ? 'Saved forecast score' : outlook.rating ? qualityForRating(outlook.rating) : 'Rating unavailable'}
+                </Text>
+              </View>
+            ) : null}
           </View>
           <Text style={styles.outlookText}>{normalizeApiText(outlook.explanation)}</Text>
           {outlook.availability === 'available' ? (

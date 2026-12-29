@@ -391,7 +391,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     shadowOffset: { width: 0, height: 8 },
     elevation: 12,
   },
-  moreSectionStack: {
+  outlookSectionStack: {
     gap: spacing.md,
   },
   sectionTab: {
@@ -760,6 +760,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   outlookScore: {
     minWidth: 58,
+    maxWidth: '50%',
     borderRadius: radius.md,
     paddingHorizontal: spacing.sm,
     paddingVertical: spacing.sm,
@@ -775,7 +776,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   outlookScoreLabel: {
     color: colors.textMuted,
-    fontSize: 10,
+    textAlign: 'center',
+    fontSize: 12,
     fontWeight: '800',
   },
   outlookText: {
@@ -1053,20 +1055,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  reportCta: {
-    backgroundColor: colors.accentSoft,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
-    padding: spacing.md,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-  },
-  reportCtaCopy: {
-    flex: 1,
-    gap: 3,
-  },
+  reportCta: { gap: spacing.sm },
   reportCtaTitle: {
     color: colors.accentDeep,
     fontSize: 15,
@@ -1076,17 +1065,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.text,
     fontSize: 12,
     lineHeight: 17,
-  },
-  reportCtaButton: {
-    borderRadius: radius.pill,
-    backgroundColor: colors.accent,
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-  },
-  reportCtaButtonText: {
-    color: colors.onAccent,
-    fontSize: 13,
-    fontWeight: '900',
   },
   riverHubLink: {
     minHeight: 44,

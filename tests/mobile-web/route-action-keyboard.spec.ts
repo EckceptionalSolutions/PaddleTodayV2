@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
-test('gauge evidence and More alerts can be opened by keyboard', async ({ page }) => {
+test('gauge evidence and Outlook alerts can be opened by keyboard', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');
     (window as any).openedEvidence = [];
@@ -21,7 +21,7 @@ test('gauge evidence and More alerts can be opened by keyboard', async ({ page }
   await expect.poll(() => page.evaluate(() => (window as any).openedEvidence)).toEqual([
     source, graph,
   ]);
-  await page.getByRole('button', { name: 'Show More section', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Show Outlook section', exact: true }).first().click();
   await expect(page.getByText('Set a rating alert', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Manage this route’s alerts', exact: true }).press('Space');
   await expect(page.getByRole('dialog').getByRole('heading', { name: 'Route alerts', exact: true })).toBeVisible();

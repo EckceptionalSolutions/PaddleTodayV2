@@ -35,7 +35,7 @@ for (const reading of [null, 0]) {
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', (route) => route.fulfill({ json: detail }));
     await page.goto('/river/rice-creek-peltier-to-long-lake');
     await expect(page.getByText(reading === null ? 'Hourly forecast incomplete' : 'Good weather window', { exact: true })).toBeVisible();
-    await page.getByRole('button', { name: 'Show More section', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Show Outlook section', exact: true }).first().click();
     await expect(page.getByText(reading === null ? 'Rain chance unavailable' : '0% rain', { exact: true })).toBeVisible();
     await expect(page.getByText(reading === null ? 'Wind unavailable' : '0 mph wind', { exact: true })).toBeVisible();
     if (reading === null) {

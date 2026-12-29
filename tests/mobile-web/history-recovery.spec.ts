@@ -14,7 +14,7 @@ test(`score history retries into ${hasHistory ? 'an accessible chart' : 'an empt
     return route.fulfill({ status: 503, json: { error: 'offline' } });
   });
   await page.goto('/river/rice-creek-peltier-to-long-lake');
-  await page.getByRole('button', { name: 'Show More section', exact: true }).first().click();
+  await page.getByRole('button', { name: 'Show Outlook section', exact: true }).first().click();
   const retry = page.getByRole('button', { name: 'Retry score history', exact: true });
   await expect(retry).toBeVisible();
   await expect(page.getByText('Not enough history yet.', { exact: true })).toBeHidden();

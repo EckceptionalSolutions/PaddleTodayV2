@@ -8,7 +8,7 @@ test('report date supports calendar, manual entry, clearing and reopening', asyn
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByRole('button', { name: 'Show Reports section', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Send route report', exact: true }).click();
+  await page.getByRole('button', { name: 'Add report', exact: true }).click();
   const dialog = page.getByRole('dialog');
   expect((await dialog.getByRole('button', { name: 'Close route report', exact: true }).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   const date = dialog.locator('input[type="date"]');

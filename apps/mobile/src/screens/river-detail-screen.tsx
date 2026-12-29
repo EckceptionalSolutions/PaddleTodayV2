@@ -57,7 +57,7 @@ import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section
 import { useRouteSharing } from '../river-detail/use-route-sharing';
 import { useRouteReport } from '../river-detail/use-route-report';
 import { ReportsSection } from '../river-detail/reports-section';
-import { MoreSection } from '../river-detail/more-section';
+import { OutlookSection } from '../river-detail/outlook-section';
 import { useDetailAccess } from '../river-detail/use-detail-access';
 import { AccessSection } from '../river-detail/access-section';
 import { useSectionRetry } from '../river-detail/use-section-retry';
@@ -145,7 +145,8 @@ export default function RiverDetailScreen() {
   const [alertSheetVisible, setAlertSheetVisible] = useState(false);
   const [prepareTripVisible, setPrepareTripVisible] = useState(false);
   const [offlineFirst, setOfflineFirst] = useState(false);
-  const historyQuery = useRiverHistoryQuery(slug, 7, activeSection === 'More');
+  const showHistory = activeSection === 'Outlook' && detailQuery.data?.result.river.scoreEligibility !== 'planning';
+  const historyQuery = useRiverHistoryQuery(slug, 7, showHistory);
   const communityQuery = useRouteCommunityQuery(slug, activeSection === 'Reports' || reportSheetVisible);
   const communityRetry = useSectionRetry(communityQuery.refetch);
   const historyRetry = useSectionRetry(historyQuery.refetch);
@@ -415,7 +416,7 @@ export default function RiverDetailScreen() {
             refreshing={detailQuery.isRefetching || historyQuery.isRefetching || communityQuery.isRefetching}
             onRefresh={() => Promise.all([
               refreshRouteConditions(),
-              ...(activeSection === 'More' ? [historyQuery.refetch()] : []),
+              ...(showHistory ? [historyQuery.refetch()] : []),
               ...(activeSection === 'Reports' ? [communityQuery.refetch()] : []),
             ])}
           />
@@ -454,7 +455,7 @@ export default function RiverDetailScreen() {
                   size={21}
                 />
                 <Text style={[styles.heroVerdictTitle, { color: verdictColor }]}>
-                  {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Update needed' : readiness.verdictLabel}
+                  {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
                 </Text>
               </View>
               {!isPlanningRoute ? <View style={styles.readings}>
@@ -562,8 +563,8 @@ export default function RiverDetailScreen() {
             hasReportChanges={hasReportChanges} setReportSheetVisible={setReportSheetVisible} sectionContentYRef={sectionContentYRef} />
         ) : null}
 
-        {activeSection === 'More' ? (
-          <MoreSection retry={historyRetry} detail={detail} historyQuery={historyQuery} isStaleSnapshot={isStaleSnapshot}
+        {activeSection === 'Outlook' ? (
+          <OutlookSection retry={historyRetry} detail={detail} historyQuery={historyQuery} isStaleSnapshot={isStaleSnapshot}
             currentScoreUnavailable={currentScoreUnavailable} weatherView={weatherView} alertStatus={alertStatus}
             setAlertSheetVisible={setAlertSheetVisible} sectionContentYRef={sectionContentYRef}
             cameraViewportCheck={cameraViewportCheck} gaugeContextViewportCheck={gaugeContextViewportCheck} />

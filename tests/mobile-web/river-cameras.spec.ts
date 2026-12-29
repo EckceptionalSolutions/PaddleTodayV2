@@ -18,9 +18,9 @@ for (const available of [true, false]) {
       contentType: 'image/png', body: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aP1sAAAAASUVORK5CYII=', 'base64'),
     }));
     await page.goto('/river/rice-creek-peltier-to-long-lake');
-    await expect(page.getByRole('button', { name: 'Show More section', exact: true }).first()).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show Outlook section', exact: true }).first()).toBeVisible();
     expect(requests).toBe(0);
-    await page.getByRole('button', { name: 'Show More section', exact: true }).first().click();
+    await page.getByRole('button', { name: 'Show Outlook section', exact: true }).first().click();
     await page.getByText('Score history', { exact: true }).scrollIntoViewIfNeeded();
     await expect.poll(() => requests).toBe(1);
     if (!available) {

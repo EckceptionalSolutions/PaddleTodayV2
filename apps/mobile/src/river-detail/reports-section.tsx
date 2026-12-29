@@ -36,16 +36,45 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
         sectionContentYRef.current = event.nativeEvent.layout.y;
       }}
     >
+      <View style={styles.reportCta}>
+        {reportSubmitting || hasReportChanges ? (
+          <Text accessibilityRole="header" style={styles.reportCtaTitle}>{reportSubmitting ? 'Report sending' : 'Your unsent report'}</Text>
+        ) : null}
+        <View style={styles.tripActions}>
+          <Pressable
+            style={[styles.tripAction, styles.planAction]}
+            accessibilityRole="button"
+            accessibilityLabel={reportSubmitting ? 'View pending route report' : hasReportChanges ? 'Continue route report' : 'Add report'}
+            onPress={() => {
+              trackAppEvent('route_report_started', { slug: riverSlug });
+              setReportSheetVisible(true);
+            }}
+          >
+            <Text style={styles.planLabel}>{reportSubmitting ? 'View report' : hasReportChanges ? 'Continue report' : 'Add report'}</Text>
+          </Pressable>
+          <Pressable
+            style={styles.tripAction}
+            accessibilityRole="button"
+            onPress={() => {
+              trackAppEvent('route_photo_contribution_started', { slug: riverSlug, source: 'reports_section' });
+              router.push({ pathname: '/contribute-photo/[slug]', params: { slug: riverSlug } });
+            }}
+          >
+            <Text style={styles.prepareTripButtonTitle}>Add photo</Text>
+          </Pressable>
+        </View>
+        <Text style={styles.reportCtaText}>We review reports and photos before publishing.</Text>
+      </View>
       <SectionCard
         title="Community reports"
         subtitle={
           communityReports.length > 0
-            ? `${communityReports.length} approved reports about the route and access.`
+            ? `${communityReports.length} ${communityReports.length === 1 ? 'approved report' : 'approved reports'} about the route and access.`
             : communityQuery.isError || retry.retrying
-              ? 'Community reports are unavailable right now.'
+              ? undefined
               : communityQuery.isLoading
-              ? 'Loading approved paddler reports.'
-              : 'No approved reports yet.'
+                ? 'Loading approved paddler reports.'
+                : 'No approved reports yet.'
         }
       >
         <AppRefreshNotice
@@ -69,56 +98,8 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
               <CommunityReportCard key={report.id} report={report} />
             ))}
           </View>
-        ) : (
-          <Text style={styles.emptyText}>
-            {communityQuery.isError
-              ? 'Approved community notes could not be loaded right now.'
-              : communityQuery.isLoading
-                ? 'Loading photos and trip reports…'
-              : 'Photos and trip reports will show up here after approval.'}
-          </Text>
-        )}
+        ) : null}
       </SectionCard>
-
-      <View style={styles.reportCta}>
-        <View style={styles.reportCtaCopy}>
-          <Text style={styles.reportCtaTitle}>Contribute route photos</Text>
-          <Text style={styles.reportCtaText}>
-            Add access, condition, and route photos with an optional caption. Photos are reviewed before publishing.
-          </Text>
-        </View>
-        <Pressable
-          style={styles.reportCtaButton}
-          accessibilityRole="button"
-          accessibilityLabel="Contribute route photos"
-          onPress={() => {
-            trackAppEvent('route_photo_contribution_started', { slug: riverSlug, source: 'reports_section' });
-            router.push({ pathname: '/contribute-photo/[slug]', params: { slug: riverSlug } });
-          }}
-        >
-          <Text style={styles.reportCtaButtonText}>Photos</Text>
-        </Pressable>
-      </View>
-
-      <View style={styles.reportCta}>
-        <View style={styles.reportCtaCopy}>
-          <Text style={styles.reportCtaTitle}>{reportSubmitting ? 'Report sending' : hasReportChanges ? 'Your unsent report' : 'Add a full report'}</Text>
-          <Text style={styles.reportCtaText}>
-            {reportSubmitting ? 'Your report is still sending. Open it to check the result.' : hasReportChanges ? 'Continue editing the report you started for this route.' : 'Send access notes, wood, pace, water level, or optional photos. We review reports before publishing.'}
-          </Text>
-        </View>
-        <Pressable
-          style={styles.reportCtaButton}
-          accessibilityRole="button"
-          accessibilityLabel={reportSubmitting ? 'View pending route report' : hasReportChanges ? 'Continue route report' : 'Send route report'}
-          onPress={() => {
-            trackAppEvent('route_report_started', { slug: riverSlug });
-            setReportSheetVisible(true);
-          }}
-        >
-          <Text style={styles.reportCtaButtonText}>{reportSubmitting ? 'View' : hasReportChanges ? 'Continue' : 'Report'}</Text>
-        </Pressable>
-      </View>
     </View>
   );
 }

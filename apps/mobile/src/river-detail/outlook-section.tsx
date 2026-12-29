@@ -17,7 +17,7 @@ import { createStyles } from './styles';
 import { GaugeTrendChart } from './gauges';
 import { ScoreExplanationCard, routeSourceLabels, OutlookRows } from './decision';
 
-export function MoreSection({
+export function OutlookSection({
   detail, historyQuery, isStaleSnapshot, currentScoreUnavailable, weatherView, alertStatus,
   setAlertSheetVisible, retry, sectionContentYRef, cameraViewportCheck, gaugeContextViewportCheck,
 }: {
@@ -40,60 +40,17 @@ export function MoreSection({
   const history = historyQuery.data?.result ?? null;
   return (
     <View
-      style={styles.moreSectionStack}
+      style={styles.outlookSectionStack}
       onLayout={(event) => {
         sectionContentYRef.current = event.nativeEvent.layout.y;
       }}
     >
       {!isPlanningRoute ? <SectionCard
-        title="Route alerts"
-        subtitle="Save a rating for when phone alerts are available."
-      >
-        <Pressable
-          style={styles.alertCta}
-          accessibilityRole="button"
-          accessibilityLabel="Manage this route’s alerts"
-          onPress={() => {
-            trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'more' });
-            setAlertSheetVisible(true);
-          }}
-        >
-          <View style={styles.alertCtaIcon}>
-            <MaterialCommunityIcons name="bell-outline" color={colors.accent} size={20} />
-          </View>
-          <View style={styles.alertCtaCopy}>
-        <Text style={styles.alertCtaTitle}>Set a rating alert</Text>
-          </View>
-          <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={22} />
-        </Pressable>
-        {alertStatus ? <Text style={styles.alertStatus}>{alertStatus}</Text> : null}
-      </SectionCard> : null}
-
-      <SectionCard
-        title={isPlanningRoute ? 'Data and sources' : 'Sources'}
-        subtitle={isPlanningRoute ? 'Sources for this route and planning details.' : "Sources for this route's score and planning details."}
-      >
-        <View style={styles.sourceList}>
-          {routeSourceLabels(detail).map((source) => (
-            <View key={source} style={styles.sourceRow}>
-              <MaterialCommunityIcons name="source-branch" color={colors.accent} size={18} />
-              <Text style={styles.sourceRowText}>{source}</Text>
-            </View>
-          ))}
-          <Text style={styles.sourceNote}>
-            Open the gauge source in Today for the live reading and hydrograph.
-          </Text>
-        </View>
-      </SectionCard>
-
-      {!isPlanningRoute ? <ScoreExplanationCard breakdown={detail.scoreBreakdown} isStale={isStaleSnapshot} unavailable={currentScoreUnavailable} /> : null}
-
-      <SectionCard
         title={isStaleSnapshot ? "Saved outlook" : "Upcoming outlook"}
         subtitle={isStaleSnapshot ? "Forecasts from the saved update. Refresh before using them to plan." : "Weekend forecasts are more cautious."}
       >
         <OutlookRows outlooks={detail.outlooks} isStale={isStaleSnapshot} />
-      </SectionCard>
+      </SectionCard> : null}
 
       <SectionCard
         title={isStaleSnapshot ? "Weather in the saved update" : weatherView.reference ? 'Weather reference' : "Weather through today"}
@@ -103,15 +60,17 @@ export function MoreSection({
       </SectionCard>
 
       <SectionCard
-        title="Recent gauge trend"
+        title={isPlanningRoute ? 'Proxy gauge trend' : 'Recent gauge trend'}
         subtitle={
           detail.gauge?.gaugeSource
             ? `${detail.gauge.gaugeSource} - observed ${formatTimestamp(detail.gauge.observedAt)}`
-            : 'Recent gauge samples are unavailable.'
+            : undefined
         }
       >
         <GaugeTrendChart detail={detail} />
       </SectionCard>
+
+      {!isPlanningRoute ? <ScoreExplanationCard breakdown={detail.scoreBreakdown} isStale={isStaleSnapshot} unavailable={currentScoreUnavailable} /> : null}
 
       {detail.river.gaugeSource.provider === 'usgs' ? <RiverGaugeContextCard
         key={`gauge-context-${detail.river.slug}`} slug={detail.river.slug} viewportCheck={gaugeContextViewportCheck}
@@ -121,7 +80,7 @@ export function MoreSection({
         siteName={detail.gauge?.gaugeSource || detail.river.gaugeSource.display.label} viewportCheck={cameraViewportCheck}
       /> : null}
 
-      <SectionCard
+      {!isPlanningRoute ? <SectionCard
         title="Score history"
         subtitle={
           historyQuery.isLoading
@@ -142,6 +101,47 @@ export function MoreSection({
           onRetry={retry.retry}
         />
         {history ? <HistoryBars days={history.days} /> : null}
+      </SectionCard> : null}
+
+      {!isPlanningRoute ? <SectionCard
+        title="Route alerts"
+        subtitle="Save a rating for when phone alerts are available."
+      >
+        <Pressable
+          style={styles.alertCta}
+          accessibilityRole="button"
+          accessibilityLabel="Manage this route’s alerts"
+          onPress={() => {
+            trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'more' });
+            setAlertSheetVisible(true);
+          }}
+        >
+          <View style={styles.alertCtaIcon}>
+            <MaterialCommunityIcons name="bell-outline" color={colors.accent} size={20} />
+          </View>
+          <View style={styles.alertCtaCopy}>
+            <Text style={styles.alertCtaTitle}>Set a rating alert</Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={22} />
+        </Pressable>
+        {alertStatus ? <Text style={styles.alertStatus}>{alertStatus}</Text> : null}
+      </SectionCard> : null}
+
+      <SectionCard
+        title={isPlanningRoute ? 'Data and sources' : 'Sources'}
+        subtitle={isPlanningRoute ? 'Sources for this route and planning details.' : "Sources for this route's score and planning details."}
+      >
+        <View style={styles.sourceList}>
+          {routeSourceLabels(detail).map((source) => (
+            <View key={source} style={styles.sourceRow}>
+              <MaterialCommunityIcons name="source-branch" color={colors.accent} size={18} />
+              <Text style={styles.sourceRowText}>{source}</Text>
+            </View>
+          ))}
+          <Text style={styles.sourceNote}>
+            {isPlanningRoute ? 'Today links to the proxy gauge. Verify conditions locally.' : 'See Today for gauge readings and source links.'}
+          </Text>
+        </View>
       </SectionCard>
     </View>
   );

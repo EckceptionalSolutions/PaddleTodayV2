@@ -79,7 +79,7 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
       await expect(page).toHaveURL(/river\/rice-creek-peltier-to-long-lake/);
     } else {
       await page.getByRole('button', { name: 'Show Reports section' }).click();
-      await page.getByRole('button', { name: 'Contribute route photos', exact: true }).click();
+      await page.getByRole('button', { name: 'Add photo', exact: true }).click();
       await expect(page).toHaveURL(/contribute-photo\/rice-creek-peltier-to-long-lake/);
     }
   });

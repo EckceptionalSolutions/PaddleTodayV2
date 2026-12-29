@@ -73,6 +73,9 @@ test('planning pages keep proxy limits above actions and weather and sources in 
   await expect(page.getByRole('button', { name: 'Open source gauge' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Why proxy routes are not scored' })).toBeVisible();
   await expect(page.getByText('Paddle time: ' + estimatedPaddleTime, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
+  await expect(page.getByRole('heading', { name: 'Proxy gauge trend' })).toBeVisible();
+  await expect(page.getByText(/^(Upcoming outlook|Saved outlook|Score history|Set a rating alert)$/)).toHaveCount(0);
 });
 
 test('changing a landing keeps its note, map coordinates and shuttle direction together', async ({ page }) => {
@@ -113,4 +116,18 @@ test('changing a landing keeps its note, map coordinates and shuttle direction t
   await button('Plan this route from Access').click();
   await expect(page.getByRole('dialog')).toContainText(putIn.name);
   await expect(page.getByRole('dialog')).toContainText(takeOut.name);
+});
+
+test('Outlook leads with tomorrow, followed by the weekend, hourly weather and gauge trend', async ({ page }) => {
+  const { river, outlooks } = fixture.result;
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, outlooks: [...outlooks].reverse() },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
+  const tomorrow = page.getByText('Tomorrow', { exact: true });
+  await expect(tomorrow).toBeInViewport();
+  const order = await page.getByText(/^(Tomorrow|Weekend \(.*\)|Weather through today|Weather in the saved update|Weather reference|Recent gauge trend|Score history|Route alerts|Sources)$/).allTextContents();
+  expect(order).toEqual(['Tomorrow', expect.stringMatching(/^Weekend/), expect.stringMatching(/^Weather/),
+    'Recent gauge trend', 'Score history', 'Route alerts', 'Sources']);
 });
