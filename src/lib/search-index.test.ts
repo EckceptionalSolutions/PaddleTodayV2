@@ -46,13 +46,15 @@ it('finds every public river by name and state on the website and app', async ()
   expect(misses).toEqual([]);
 }, 30_000);
 
-it('puts the Kentucky guide first and keeps all ten Green River routes discoverable', async () => {
+it('puts the Kentucky guide first and keeps every cataloged Kentucky Green River route discoverable', async () => {
   const site = prepareSearchIndex(await GET().json());
   const rivers = listRivers();
+  const expected = rivers.filter(r => r.riverId === 'green-river-kentucky').map(r => r.slug);
+  expect(expected).not.toHaveLength(0);
   for (const search of ['Green River KY', 'Green River, KY', 'Green River Kentucky', 'Green River in KY']) {
     expect(findSearchMatches(site, search)[0].href).toBe('/rivers/by-river/green-river-kentucky/');
     const hits = rivers.filter(river => matchesBoardRouteFilters({ river }, { search }, {}));
-    expect(hits.filter(river => river.name === 'Green River')).toHaveLength(10);
+    expect(hits.filter(river => river.name === 'Green River').map(r => r.slug)).toEqual(expected);
     expect(hits.every(river => river.state === 'Kentucky')).toBe(true);
   }
 });
