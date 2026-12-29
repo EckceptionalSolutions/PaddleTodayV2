@@ -8,6 +8,7 @@ import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
 it.each([
+  ['willimantic-river-commuter-route-66', 'Eagleville Dam', 21.4],
   ['milwaukee-river-thiensville-badger-meter', 'below the dam', 4.7],
   ['bitterroot-river-bell-crossing-chief-looking-glass', 'ends inland at Chief Looking Glass', 21],
   ['st-marys-river-great-mills-st-marys-city', 'No bypass has been verified', 7],

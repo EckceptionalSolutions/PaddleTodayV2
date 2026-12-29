@@ -153,6 +153,8 @@ const reviewedAccessPairs = new Map([
 
 // These reaches use the standard route-specific put-in and take-out IDs.
 const reviewedChannelPairs = new Set([
+  'willimantic-river-river-park-eagleville-lake',
+  'willimantic-river-eagleville-route-66',
   'tallapoosa-river-bibbys-germanys-ferry',
   'tallapoosa-river-germanys-horseshoe-bend',
   'tallapoosa-river-horseshoe-bend-jay-bird',
@@ -188,7 +190,7 @@ const correctedTracks = new Set([
   'snoqualmie-river-neal-tolt',
 ]);
 const reviewedLaunch = (slug: string, id: string) =>
-  id + (slug.startsWith('minnesota-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
+  id + (slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
 
 const dargan = 'potomac-river-shepherdstown-dargan';
 const stones = 'bois-brule-river-stones-winneboujou';

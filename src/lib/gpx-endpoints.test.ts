@@ -84,6 +84,9 @@ it.each([
   ['truckee-river-crissie-caughlin-wingfield', true],
   ['truckee-river-idlewild-wingfield', true],
   ['truckee-river-lockwood-usa-parkway', true],
+  ['willimantic-river-river-park-eagleville-lake', true],
+  ['willimantic-river-eagleville-route-66', true],
+  ['willimantic-river-commuter-route-66', false],
   ['bitterroot-river-hannon-wally', false],
   ['bitterroot-river-wally-anglers-roost', false],
   ['bitterroot-river-anglers-roost-tucker-crossing', false],
@@ -227,6 +230,41 @@ it.each([
   expect(acceptsRouteGeometry(slug, { properties: {} })).toBe(false);
   expect(tripGpxPath(slug, start.id, end.id)).not.toBe('/api/rivers/' + slug + '/trip.gpx?' +
     new URLSearchParams({ putin: start.id, takeout: end.id }));
+});
+
+it.each([
+  ['willimantic-river-river-park-eagleville-lake', 1.48, [-72.2955127, 41.7950865]],
+  ['willimantic-river-eagleville-route-66', 6.21, [-72.2673868, 41.7451318]],
+] as const)('keeps %s on its own side of Eagleville Dam without retracing bends', async (slug, miles, bend) => {
+  const route = getRiverBySlug(slug)!;
+  const [start, end] = routeAccessPoints(route);
+  const feature = await loadBuildRouteGeometry(slug);
+  const line = gpxSegment(prepareGpxTrace(slug, feature), start, end)!.coordinates;
+  expect(line).toContainEqual(bend);
+  expect(line.every(([, lat]) => miles < 2 ? lat > 41.7846 : lat < 41.7841)).toBe(true);
+  expect(new Set(line.map(String)).size).toBe(line.length);
+  let meters = 0;
+  for (let i = 1; i < line.length; i++) {
+    meters += Math.hypot((line[i][0] - line[i - 1][0]) * 83_150, (line[i][1] - line[i - 1][1]) * 111_100);
+  }
+  expect(meters / 1609.344).toBeCloseTo(miles, 1);
+  expect(acceptsRouteGeometry(slug, { properties: {} })).toBe(false);
+  expect(tripGpxPath(slug, start.id, end.id)).toContain('-reviewed-');
+});
+
+it('rejects the cached Willimantic through-track even when both landings match', () => {
+  const slug = 'willimantic-river-commuter-route-66';
+  const route = getRiverBySlug(slug)!;
+  const stale = {
+    type: 'Feature' as const, properties: { routeId: slug },
+    geometry: { type: 'LineString' as const, coordinates: [
+      [route.putIn.longitude!, route.putIn.latitude!], [-72.281612, 41.785534],
+      [-72.280687, 41.784401], [route.takeOut.longitude!, route.takeOut.latitude!],
+    ] },
+  };
+  expect(availableGpxSegments(route, stale)).toEqual([]);
+  expect(canonicalRiverRouteLineFromFeature(stale, route.accessPoints)).toBeNull();
+  expect(route.safetyProfile?.safetyNotes?.join(' ')).toContain('Route 275');
 });
 
 it('rejects a saved Truckee track that runs through Derby Dam despite matching the landings', () => {

@@ -96,6 +96,7 @@ it('names all three Brushy Creek portages in the guide and track warning', () =>
 });
 
 it.each([
+  ['willimantic-river-commuter-route-66', 'connecticut', 'Eagleville Dam'],
   ['brushy-creek-chisholm-trail-red-bud', 'texas', 'three portages'],
   ['west-fork-white-river-henderson-ford-paragon', 'indiana', 'Burnett Landing'],
 ])('blocks the old %s track on the guide and maps even if a cached file claims review', async (slug, state, warning) => {
