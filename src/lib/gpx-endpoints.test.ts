@@ -9,6 +9,22 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['north-branch-potomac-westernport-mccoole', 4.52, -79.019969, 39.467524],
+  ['north-branch-potomac-mccoole-black-oak', 5.78, -78.956943, 39.447777],
+] as const)('uses the reviewed North Branch channel for %s', async (slug, miles, lon, lat) => {
+  const route = getRiverBySlug(slug)!;
+  const [a, b] = routeAccessPoints(route);
+  const feature = await loadBuildRouteGeometry(slug);
+  const line = gpxSegment(prepareGpxTrace(slug, feature), a, b)!.coordinates;
+  // The longest original USGS segments are 205 m and 224 m, entirely inside mapped water.
+  expect(trackMiles(line, 225)).toBeCloseTo(miles, 1);
+  expect(line.some(([x, y]) => Math.abs(x - lon) < 0.0001 && Math.abs(y - lat) < 0.0001)).toBe(true);
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  expect(previousGpxPairs(slug)).toContainEqual({ putin: a.id, takeout: b.id });
+  expect(tripGpxPath(slug, a.id, b.id)).toContain('-reviewed-20261229');
+});
+
+it.each([
   'raquette-river-forked-lake-deerland',
   'raquette-river-raymondville-massena-springs',
   'raquette-river-piercefield-parmenter',
@@ -131,6 +147,10 @@ it.each([
   ['ausable-east-branch-keene-upper-jay', true],
   ['ausable-west-branch-wilmington-ausable-forks', true],
   ['raquette-river-forked-lake-deerland', false],
+  ['north-branch-potomac-westernport-mccoole', true],
+  ['north-branch-potomac-mccoole-black-oak', true],
+  ['north-branch-potomac-black-oak-fairgrounds', false],
+  ['north-branch-potomac-mason-spring-gap', false],
   ['raquette-river-raymondville-massena-springs', false],
   ['raquette-river-piercefield-parmenter', false],
   ['ausable-east-branch-hulls-falls-keene', false],

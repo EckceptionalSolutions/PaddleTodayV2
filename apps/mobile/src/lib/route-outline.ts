@@ -1,3 +1,4 @@
+import { northBranchPotomacHolds } from '../../../../src/data/routes/north-branch-potomac-review.js';
 import { raquetteGeometryHolds } from '../../../../src/data/routes/raquette-holds.js';
 import { nealShoalsGeometryHolds } from '../../../../src/data/routes/neal-shoals-holds.js';
 import { blackRiverCanyon, glenParkNotice } from '../../../../src/data/routes/black-river-holds.js';
@@ -20,6 +21,7 @@ const notices = new Map([
   [blackRiverCanyon, glenParkNotice],
   [hullsFallsRoute, hullsFallsNotice],
   [eaglevilleThroughRoute, eaglevilleNotice],
+  ...Object.entries(northBranchPotomacHolds),
   ...Object.entries(raquetteGeometryHolds),
   ...Object.entries(nealShoalsGeometryHolds),
   ...Object.entries(bitterrootGeometryHolds),

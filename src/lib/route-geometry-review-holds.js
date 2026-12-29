@@ -1,3 +1,4 @@
+import { northBranchPotomacHolds } from '../data/routes/north-branch-potomac-review.js';
 import { raquetteGeometryHolds } from '../data/routes/raquette-holds.js';
 import { nealShoalsGeometryHolds } from '../data/routes/neal-shoals-holds.js';
 import { hullsFallsRoute, hullsFallsNotice } from '../data/routes/hulls-falls-hold.js';
@@ -28,6 +29,7 @@ export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 export const routeGeometryReviewHolds = new Map([
   [hullsFallsRoute, hullsFallsNotice],
   [eaglevilleThroughRoute, eaglevilleNotice],
+  ...Object.entries(northBranchPotomacHolds),
   ...Object.entries(raquetteGeometryHolds),
   ...Object.entries(nealShoalsGeometryHolds),
   ...Object.entries(bitterrootGeometryHolds),
@@ -79,6 +81,8 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'north-branch-potomac-westernport-mccoole',
+  'north-branch-potomac-mccoole-black-oak',
   'willimantic-river-river-park-eagleville-lake',
   'willimantic-river-eagleville-route-66',
   'minnesota-river-morton-highway-4',

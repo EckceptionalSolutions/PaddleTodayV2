@@ -1,3 +1,4 @@
+import { upperPotomacNotice, pintoNotice, masonNotice } from './north-branch-potomac-review.js';
 import type { River, RouteSafetyProfile } from '../../lib/types';
 
 const monocacyGuideUrl = 'https://www.nps.gov/articles/000/plan-your-own-adventure-on-the-monocacy-river-water-trail.htm';
@@ -2499,12 +2500,13 @@ const northBranchUpperRoutes: River[] = [
     distanceLabel: 'Approximately 4.3 river miles from Westernport to McCoole',
     paddleTime: '2–4 hours depending on release, current, Class II features, scouting, wind, and landing conditions',
     summary: 'A bounded upper North Branch Potomac moving-water reach from Westernport’s public soft access to the McCoole public access, with small rapids, rocky bottom, rolling water, railroad/bridge crossings, and a deliberately conservative take-out at McCoole.',
-    statusText: 'Allegany County identifies Westernport and McCoole as the first two public access points on its North Branch water-trail section and publishes an approximately 4.3-mile distance. American Whitewater rates the upper family Class II and documents the Westernport/railroad/bridge setting; use the Luke gauge only as clearly labeled proxy context with the 400–2,400 cfs planning range, local release notices, weather, and visual inspection.',
+    statusText: upperPotomacNotice + ' Allegany County identifies Westernport and McCoole as the first two public access points on its North Branch water-trail section and publishes an approximately 4.3-mile distance. American Whitewater rates the upper family Class II and documents the Westernport/railroad/bridge setting; use the Luke gauge only as clearly labeled proxy context with the 400–2,400 cfs planning range, local release notices, weather, and visual inspection.',
     tooLow: 400,
     difficulty: 'moderate' as const,
     riskLevel: 'advanced' as const,
     hazards: ['low_water', 'fast_rise', 'cold_water', 'strainers', 'access_uncertain', 'mandatory_takeout'] as RouteSafetyProfile['hazards'],
     safetyNotes: [
+      upperPotomacNotice,
       'American Whitewater describes the broader Westernport/Keyser family as Class II, with named Class II features and higher classifications possible as water rises. The 400–2,400 cfs range is a planning envelope from the North Branch review, not a universal safe limit; current release, trend, local rain, and scouting control.',
       'Westernport access is a short-carry, non-motorized site near the bridge and railroad with limited parking. Confirm the public carry and keep vehicles and boats clear of railroad property, bridge traffic, and private approaches.',
       'McCoole is a gated, unimproved, non-motorized access with muddy/slick shoreline and poison ivy. Scout the landing before committing, wear a fitted PFD, maintain cold-water and rescue margins, and do not continue downstream without a separate route plan.',
@@ -2545,12 +2547,13 @@ const northBranchUpperRoutes: River[] = [
     distanceLabel: 'Approximately 6 river miles from McCoole to Gary Yoder / Black Oak',
     paddleTime: '3–6 hours depending on release, current, shallow rock, scouting, wind, and landing conditions',
     summary: 'A bounded Class I North Branch Potomac reach from the McCoole public soft launch through the Keyser/river-island and rock-outcrop corridor to the Gary Yoder/Black Oak soft launch, ending before the separately reviewed Black Oak-to-Fairgrounds reach.',
-    statusText: 'Allegany County publishes an approximately 6-mile McCoole-to-Black-Oak access distance, while American Whitewater’s Westernport/Keyser section names McCoole at about 6.64 miles and Black Oak at about 12.43 miles from the family start. The North Branch review gives a 400–2,400 cfs planning envelope; use Luke USGS data as proxy context with current releases, local rain, shallow-water inspection, and the hard Black Oak take-out.',
+    statusText: upperPotomacNotice + ' Allegany County publishes an approximately 6-mile McCoole-to-Black-Oak access distance, while American Whitewater’s Westernport/Keyser section names McCoole at about 6.64 miles and Black Oak at about 12.43 miles from the family start. The North Branch review gives a 400–2,400 cfs planning envelope; use Luke USGS data as proxy context with current releases, local rain, shallow-water inspection, and the hard Black Oak take-out.',
     tooLow: 400,
     difficulty: 'easy' as const,
     riskLevel: 'caution' as const,
     hazards: ['low_water', 'fast_rise', 'cold_water', 'strainers', 'access_uncertain', 'mandatory_takeout'] as RouteSafetyProfile['hazards'],
     safetyNotes: [
+      upperPotomacNotice,
       'This section is identified as Class I in the North Branch flow-range review, but American Whitewater’s broader family includes higher Class II features upstream and changing ledges at higher water. Treat 400 cfs as a conservative planning minimum only and stop for fast rise, debris, or uncertain depth.',
       'McCoole is a gated, unimproved, non-motorized access with a muddy/slick shoreline and poison ivy. Confirm the gate and road, carry deliberately, and do not use railroad or private property as an alternate entry.',
       'The Black Oak take-out is easy to miss from the river and requires a gravel/muddy carry across an unprotected active railroad crossing. Scout early, look both ways, preserve daylight, and take out before the separate Black Oak-to-Fairgrounds corridor.',
@@ -2615,10 +2618,11 @@ const northBranchCumberlandRoutes: River[] = [
     distanceLabel: 'Approximately 10.8 river miles from Mason to Spring Gap; American Whitewater Wiley’s Ford Section',
     paddleTime: '4–8 hours depending on stage, current, wind, stops, strainers, and landing conditions',
     summary: 'A bounded Class I–II North Branch Potomac reach from Cumberland’s Eugene Mason Sports Complex to the NPS Spring Gap ramp. American Whitewater describes moving and flat water depending on level, with Evitts Creek and Iron Mountain corridor landmarks and a Spring Gap campground/take-out.',
-    statusText: 'American Whitewater correlates this 17.5-mile family to USGS 01603000 near Cumberland, with 642 cfs as begin-low-runnable and 5,600 cfs as end-high-runnable. The Mason-to-Spring Gap segment ends at the named 10.8-mile access; use the direct gauge with trend, current weather, local rain, debris, and visual inspection rather than treating either correlation endpoint as a universal safe limit.',
+    statusText: masonNotice + ' American Whitewater correlates this 17.5-mile family to USGS 01603000 near Cumberland, with 642 cfs as begin-low-runnable and 5,600 cfs as end-high-runnable. The Mason-to-Spring Gap segment ends at the named 10.8-mile access; use the direct gauge with trend, current weather, local rain, debris, and visual inspection rather than treating either correlation endpoint as a universal safe limit.',
     tooLow: 642,
     idealMax: 5600,
     safetyNotes: [
+      masonNotice,
       'American Whitewater rates the family Class I–II and says the water may be moving or flat depending on level. Use 642 cfs only as the route-family begin-low-runnable planning screen; rising water, debris, flood warnings, or unfamiliar current ends the trip.',
       'Mason is a developed City of Cumberland ramp but the recreation complex varies by season and is closed in winter according to Maryland DNR. Confirm hours, gate/facility status, parking, and the launch lane before unloading.',
       'Spring Gap is an NPS gravel ramp with limited parking and a drive-in campground. It is the hard take-out for this card; do not continue toward Oldtown without a separate plan, daylight, and current access confirmation.',
@@ -2640,6 +2644,7 @@ const northBranchCumberlandRoutes: River[] = [
     ],
     sourceLinks: [
       { label: 'American Whitewater Wiley’s Ford Section', url: northBranchCumberlandAwUrl, provider: 'american_whitewater' },
+      { label: 'NPS North Branch low dam warning', url: potomacNpsUrl, provider: 'nps' },
       { label: 'Maryland DNR Mason Sports Complex public water access', url: northBranchMasonAccessUrl, provider: 'local' },
       { label: 'Maryland DNR Spring Gap public water access', url: northBranchSpringGapAccessUrl, provider: 'local' },
       { label: 'USGS North Branch Potomac near Cumberland', url: northBranchCumberlandGaugeUrl, provider: 'usgs' },
@@ -4364,7 +4369,7 @@ export const marylandRoutes: River[] = [
     distanceLabel: 'Approximately 16.4 river miles from Black Oak to the short Allegany Fairgrounds take-out',
     paddleTime: '5–9 hours depending on flow, current, shallow rocky runs, strainers, scouting, and the long shuttle',
     summary: 'A long, mostly Class I North Branch Potomac route through the wooded Pinto Cliffs corridor from the public Gary Yoder/Black Oak soft launch to the Allegany County Fairgrounds ramp. The reach has good current and scenic cliffs, but access logistics, shallow rocky water, strainers, active railroad crossings, and a downstream Cumberland dam require a deliberate boundary plan.',
-    statusText: 'American Whitewater rates the Pinto Cliffs reach Class I, reports approximately 391 cfs as low runnable, and names the Black Oak access and Allegany Fairgrounds short take-out. Maryland’s public-access record confirms the Fairgrounds ramp and warns of shallow/rocky water and the downstream Cumberland dam. The Luke USGS gauge is upstream proxy context; use the 391-cfs planning screen with trend, local rain, actual depth, and visual inspection.',
+    statusText: pintoNotice + ' American Whitewater rates the Pinto Cliffs reach Class I, reports approximately 391 cfs as low runnable, and names the Black Oak access and Allegany Fairgrounds short take-out. Maryland’s public-access record confirms the Fairgrounds ramp and warns of shallow/rocky water and the downstream Cumberland dam. The Luke USGS gauge is upstream proxy context; use the 391-cfs planning screen with trend, local rain, actual depth, and visual inspection.',
     thresholdSource: { label: 'American Whitewater North Branch Potomac Pinto Cliffs flow guidance', url: northBranchPintoAwUrl, provider: 'american_whitewater' },
     thresholdModel: 'minimum-only',
     gaugeSiteId: '01598500',
@@ -4378,6 +4383,7 @@ export const marylandRoutes: River[] = [
     riskLevel: 'advanced',
     hazards: ['low_water', 'fast_rise', 'cold_water', 'strainers', 'dam', 'access_uncertain', 'mandatory_takeout'],
     safetyNotes: [
+      pintoNotice,
       'American Whitewater describes this as an easy but long Class I route with good current, shallow constricted gravel-bar sections, and possible strainers. The 391-cfs value is a low-runnable planning context, not a universal safe minimum.',
       'The Black Oak approach crosses an unprotected active railroad crossing and uses a muddy/gravel carry with a slippery bank. Confirm the current access, look both ways, and keep vehicles and boats clear of railroad property and private approaches.',
       'The Fairgrounds access is the short take-out before Cumberland. Maryland’s public-access record warns that a dam lies downstream; exit at the named ramp and never continue into the dam approach.',
