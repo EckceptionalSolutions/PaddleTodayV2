@@ -636,7 +636,9 @@ const summaryMapController = createBoardMapController({
   getResultsOptions: () => ({
     itemNounSingular: summaryMapItemNounSingular,
     itemNounPlural: summaryMapItemNounPlural,
-    emptyText: mixedResultsNoMatchText({ nearby: isNearbySummaryMapMode() }),
+    emptyText: hasLoadedBoardOnce
+      ? mixedResultsNoMatchText({ nearby: isNearbySummaryMapMode() })
+      : 'Loading routes…',
   }),
   elements: {
     shell: summaryMapShell,
