@@ -77,6 +77,23 @@ test('a narrow screen offers direct access without losing the reach or the selec
   await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('Access works before the first overview resize notification', async ({ page }) => {
+  const { river } = fixture.result;
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.addInitScript(() => {
+    // Simulate a fast keyboard jump while the browser is still laying out the overview.
+    const observe = ResizeObserver.prototype.observe;
+    ResizeObserver.prototype.observe = function (target, options) {
+      if (target.querySelector(':scope > [data-testid="route-identity"]')) return;
+      observe.call(this, target, options);
+    };
+  });
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: fixture }));
+  await page.goto('/river/' + river.slug);
+  await page.getByRole('button', { name: 'Jump to route access' }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeInViewport({ ratio: 1 });
+});
+
 test('the header collapses and a single tab row stays pinned across long and short sections', async ({ page }) => {
   const { river } = fixture.result;
   await page.setViewportSize({ width: 390, height: 844 });

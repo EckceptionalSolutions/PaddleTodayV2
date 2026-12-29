@@ -132,7 +132,7 @@ export default function RiverDetailScreen() {
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const {
     activeSection, setActiveSection, compact, showSection, scrollRef,
-    cameraViewportCheck, gaugeContextViewportCheck, overviewHeight, titleHeight, handleDetailScroll,
+    cameraViewportCheck, gaugeContextViewportCheck, overviewRef, titleHeight, handleDetailScroll,
   } = useSectionNavigation();
   function selectSection(section: Parameters<typeof showSection>[0]) {
     if (section === 'Access' && activeSection !== section) nativeTiming?.start('access', slug);
@@ -407,7 +407,7 @@ export default function RiverDetailScreen() {
           />
         }
       >
-        <View onLayout={event => { overviewHeight.current = event.nativeEvent.layout.height; }}>
+        <View ref={overviewRef} collapsable={false}>
           <RouteIdentity detail={detail} siblingRouteCount={siblingRouteCount} hasSelection={hasSelection}
             onTitleLayout={height => { titleHeight.current = height; }} />
           <View style={styles.overview} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>

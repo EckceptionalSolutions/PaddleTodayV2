@@ -1,5 +1,5 @@
 import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 import { foregroundRipple } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
@@ -13,19 +13,25 @@ export function useSectionNavigation() {
   const scrollRef = useRef<ScrollView | null>(null);
   const cameraViewportCheck = useRef<(() => void) | null>(null);
   const gaugeContextViewportCheck = useRef<(() => void) | null>(null);
-  const overviewHeight = useRef(0);
+  const overviewRef = useRef<View>(null);
   const titleHeight = useRef(0);
   const [compact, setCompact] = useState(false);
   const pendingSectionScrollRef = useRef<DetailSection | null>(null);
   const [activeSection, setActiveSection] = useState<DetailSection>('Today');
 
-  // Align once when the new section commits. A delayed scroll can undo the
-  // reader's next gesture, especially when moving to a short Reports section.
+  // A keyboard shortcut can fire before the first onLayout. Measure the
+  // committed overview, including any changed access warnings, when needed.
+  const scrollToTabs = useCallback(() => {
+    overviewRef.current?.measure((_x, _y, _width, height) => {
+      scrollRef.current?.scrollTo({ y: height, animated: !reducedMotion });
+    });
+  }, [reducedMotion]);
+
   useLayoutEffect(() => {
     if (pendingSectionScrollRef.current !== activeSection) return;
     pendingSectionScrollRef.current = null;
-    scrollRef.current?.scrollTo({ y: overviewHeight.current, animated: !reducedMotion });
-  }, [activeSection, reducedMotion]);
+    scrollToTabs();
+  }, [activeSection, scrollToTabs]);
 
   function handleDetailScroll(event: { nativeEvent: { contentOffset: { y: number } } }) {
     cameraViewportCheck.current?.();
@@ -35,7 +41,7 @@ export function useSectionNavigation() {
 
   function showSection(section: DetailSection) {
     if (section === activeSection) {
-      scrollRef.current?.scrollTo({ y: overviewHeight.current, animated: !reducedMotion });
+      scrollToTabs();
       return;
     }
     pendingSectionScrollRef.current = section;
@@ -44,7 +50,7 @@ export function useSectionNavigation() {
 
   return {
     activeSection, setActiveSection, compact, showSection, scrollRef,
-    cameraViewportCheck, gaugeContextViewportCheck, overviewHeight, titleHeight, handleDetailScroll,
+    cameraViewportCheck, gaugeContextViewportCheck, overviewRef, titleHeight, handleDetailScroll,
   };
 }
 
