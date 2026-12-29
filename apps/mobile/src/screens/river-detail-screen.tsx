@@ -18,9 +18,10 @@ import {
   type RiverAlertThreshold,
 } from '@paddletoday/api-contract';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
+import { StatusBar } from 'expo-status-bar';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, RefreshControl, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { AppState, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
 import {
   riverQueryKeys,
   EXPLORE_STALE_TIME,
@@ -47,11 +48,11 @@ import { useSavedRivers } from '../providers/saved-rivers-provider';
 import { useRecentRoute } from '../hooks/use-recent-route';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
-import { createStyles } from '../river-detail/styles';
+import { createStyles, routeTabHeight } from '../river-detail/styles';
 import { verdictIconForDecision, DecisionSummary } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
-import { RouteDetailLoadingState, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
+import { RouteDetailLoadingState, RouteBar, RouteIdentity, HeroIconButton } from '../river-detail/detail-header';
 import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
 import { useRouteSharing } from '../river-detail/use-route-sharing';
@@ -77,7 +78,7 @@ export default function RiverDetailScreen() {
   }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
-  const { width, fontScale } = useWindowDimensions();
+  const [viewportHeight, setViewportHeight] = useState(0);
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug ?? '';
   const prepareRequest = firstParamValue(params.prepare);
@@ -130,9 +131,8 @@ export default function RiverDetailScreen() {
   const { recordRouteAlert } = useAlertPreferences();
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const {
-    activeSection, setActiveSection, sectionTabsFloating, showSection, scrollRef,
-    cameraViewportCheck, gaugeContextViewportCheck, sectionTabsYRef, sectionTabsHeightRef,
-    sectionContentYRef, handleDetailScroll,
+    activeSection, setActiveSection, compact, showSection, scrollRef,
+    cameraViewportCheck, gaugeContextViewportCheck, overviewHeight, titleHeight, handleDetailScroll,
   } = useSectionNavigation();
   function selectSection(section: Parameters<typeof showSection>[0]) {
     if (section === 'Access' && activeSection !== section) nativeTiming?.start('access', slug);
@@ -378,25 +378,9 @@ export default function RiverDetailScreen() {
 
   return (
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
-      <Stack.Screen options={{
-        title: detail.river.name,
-        // A distinct surface makes the stack repaint the static header on a dark web deep link.
-        headerStyle: { backgroundColor: colors.surface },
-        headerTintColor: colors.accentDeep,
-        headerTitle: () => (
-          <Text accessibilityRole="header" numberOfLines={2} style={[styles.riverTitle,
-            { maxWidth: Math.max(88, width - 124 - 64 * Math.max(1, fontScale)) }]}>
-            {detail.river.name}
-          </Text>
-        ),
-        headerRight: () => (
-          <Pressable accessibilityRole="button" accessibilityLabel="Jump to route access"
-            style={styles.accessShortcut} onPress={() => selectSection('Access')}>
-            <MaterialCommunityIcons name="map-marker-outline" size={18} color={colors.accentDeep} />
-            <Text style={styles.accessShortcutLabel}>Access</Text>
-          </Pressable>
-        ),
-      }} />
+      <Stack.Screen options={{ title: detail.river.name, headerShown: false }} />
+      {focused ? <StatusBar style="light" /> : null}
+      <RouteBar name={detail.river.name} compact={compact} onAccess={() => selectSection('Access')} />
       <FormExitGuard title="Leave this unsent report?" hasChanges={hasReportChanges} busy={reportSubmitting}
         message="Your route report has not been sent. Leaving this route will discard its entries and photos."
         stayLabel={reportSubmitting ? 'Stay on this route' : 'Keep report'} />
@@ -407,10 +391,8 @@ export default function RiverDetailScreen() {
         removeClippedSubviews={false}
         onScroll={handleDetailScroll}
         scrollEventThrottle={16}
-        contentContainerStyle={[
-          styles.content,
-          { paddingBottom: spacing.xl + bottomContentInset },
-        ]}
+        stickyHeaderIndices={[1]}
+        onLayout={event => setViewportHeight(event.nativeEvent.layout.height)}
         refreshControl={
           <RefreshControl
             tintColor={colors.accent}
@@ -425,165 +407,137 @@ export default function RiverDetailScreen() {
           />
         }
       >
-        <AlertPreferencesNotice />
-        <AppRefreshNotice
-          isError={detailQuery.isError}
-          isStale={detailQuery.data?.snapshotStatus === 'stale'}
-          retrying={detailQuery.isFetching}
-          generatedAt={detailQuery.data?.generatedAt}
-          dataUpdatedAt={detailQuery.dataUpdatedAt}
-          label="Showing the last available route details. Check current conditions before launching."
-          actionLabel="Retry route details"
-          onRetry={() => void refreshRouteConditions()}
-        />
-        <View style={styles.hero} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
-          {fontScale > 1.25 || detail.river.name.length > 32 ? <Text style={styles.kicker}>{detail.river.name}</Text> : null}
-          <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
-          <Text style={styles.routeMetaLine}>
-            {hasSelection ? 'Full route · ' : ''}{routeHeroLine(detail)}
-          </Text>
-          {segmentLine ? (
-            <View>
-              <Text style={styles.subtitle}>{segmentLine}</Text>
-              <Text style={styles.routeMetaLine}>{selectedPutIn?.name} to {selectedTakeOut?.name}</Text>
-            </View>
-          ) : null}
-          {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
-          <View style={styles.heroMeta}>
-            <View style={styles.decisionInfo}>
-              <View style={styles.verdictRow}>
-                <MaterialCommunityIcons
-                  name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
-                  color={verdictColor}
-                  size={21}
-                />
-                <Text style={[styles.heroVerdictTitle, { color: verdictColor }]}>
-                  {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
-                </Text>
+        <View onLayout={event => { overviewHeight.current = event.nativeEvent.layout.height; }}>
+          <RouteIdentity detail={detail} siblingRouteCount={siblingRouteCount} hasSelection={hasSelection}
+            onTitleLayout={height => { titleHeight.current = height; }} />
+          <View style={styles.overview} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
+            <AlertPreferencesNotice />
+            <AppRefreshNotice
+              isError={detailQuery.isError}
+              isStale={detailQuery.data?.snapshotStatus === 'stale'}
+              retrying={detailQuery.isFetching}
+              generatedAt={detailQuery.data?.generatedAt}
+              dataUpdatedAt={detailQuery.dataUpdatedAt}
+              label="Showing the last available route details. Check current conditions before launching."
+              actionLabel="Retry route details"
+              onRetry={() => void refreshRouteConditions()}
+            />
+            {segmentLine ? (
+              <View>
+                <Text style={styles.subtitle}>{segmentLine}</Text>
+                <Text style={styles.routeMetaLine}>{selectedPutIn?.name} to {selectedTakeOut?.name}</Text>
               </View>
-              {!isPlanningRoute ? <View style={styles.readings}>
-                <Text style={styles.subtitle}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
-                {!currentScoreUnavailable && effectiveLiveData.overall === 'live'
-                  ? <Text style={styles.subtitle}>Live readings</Text> : null}
-              </View> : null}
-            </View>
-            <View style={styles.heroActions}>
-              {!isPlanningRoute ? (
-                <HeroIconButton
-                  icon="bell-outline"
-                  selected={alertSheetVisible}
-                  accessibilityLabel="Set route alert"
-                  onPress={() => {
-                    trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
-                    setAlertSheetVisible(true);
-                  }}
+            ) : null}
+            {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
+            <View style={styles.heroMeta}>
+              <View style={styles.decisionInfo}>
+                <View style={styles.verdictRow}>
+                  <MaterialCommunityIcons
+                    name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
+                    color={verdictColor}
+                    size={21}
+                  />
+                  <Text style={[styles.heroVerdictTitle, { color: verdictColor }]}>
+                    {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
+                  </Text>
+                </View>
+                {!isPlanningRoute ? <View style={styles.readings}>
+                  <Text style={styles.subtitle}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
+                  {!currentScoreUnavailable && effectiveLiveData.overall === 'live'
+                    ? <Text style={styles.subtitle}>Live readings</Text> : null}
+                </View> : null}
+              </View>
+              <View style={styles.heroActions}>
+                {!isPlanningRoute ? (
+                  <HeroIconButton
+                    icon="bell-outline"
+                    selected={alertSheetVisible}
+                    accessibilityLabel="Set route alert"
+                    onPress={() => {
+                      trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
+                      setAlertSheetVisible(true);
+                    }}
+                  />
+                ) : null}
+                {!needsReview ? <HeroIconButton
+                  icon="share-variant-outline"
+                  accessibilityLabel="Share route"
+                  pending={sharePending}
+                  onPress={() => void shareRouteCall()}
+                /> : null}
+                <SaveToggleButton
+                  routeSlug={detail.river.slug}
+                  routeLabel={`${detail.river.name}: ${detail.river.reach}`}
+                  compact
+                  primary
+                  saved={isSaved(detail.river.slug)}
+                  onPress={() => void toggleSavedRiver(bookmark)}
                 />
-              ) : null}
-              {!needsReview ? <HeroIconButton
-                icon="share-variant-outline"
-                accessibilityLabel="Share route"
-                pending={sharePending}
-                onPress={() => void shareRouteCall()}
-              /> : null}
-              <SaveToggleButton
-                routeSlug={detail.river.slug}
-                routeLabel={`${detail.river.name}: ${detail.river.reach}`}
-                compact
-                primary
-                saved={isSaved(detail.river.slug)}
-                onPress={() => void toggleSavedRiver(bookmark)}
-              />
+              </View>
             </View>
+            {isPlanningRoute ? (
+              <Text style={styles.planningStatusText}>
+                Proxy gauge only. No same-day score or alerts. Verify conditions locally before launching.
+              </Text>
+            ) : (
+              <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
+                call={decisionPresentation.call} liveData={effectiveLiveData} />
+            )}
+            <RouteSafetyPanel detail={detail} />
+            {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
+            {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
+            {!isPlanningRoute && effectiveLiveData.overall !== 'live' ? (
+              <View style={styles.heroFooter}>
+                <Text style={styles.heroFooterWarning}>{normalizeApiText(effectiveLiveData.summary)}</Text>
+              </View>
+            ) : null}
+            {needsReview ? (activeSection === 'Access' ? null : reviewAccess) : (
+              <View style={[styles.tripActions, styles.overviewActions]}>
+                <Pressable style={[styles.tripAction, styles.planAction]} accessibilityRole="button"
+                  onPress={() => {
+                    trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
+                    setOfflineFirst(false);
+                    setPrepareTripVisible(true);
+                  }}>
+                  <Text style={styles.planLabel}>Plan this route</Text>
+                </Pressable>
+                <Pressable style={styles.tripAction} accessibilityRole="button" accessibilityLabel="Offline trip"
+                  onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
+                  <MaterialCommunityIcons name="download-outline" color={colors.accent} size={20} />
+                  <Text style={styles.prepareTripButtonTitle}>Offline trip</Text>
+                </Pressable>
+              </View>
+            )}
           </View>
-          {isPlanningRoute ? (
-            <Text style={styles.planningStatusText}>
-              Proxy gauge only. No same-day score or alerts. Verify conditions locally before launching.
-            </Text>
-          ) : (
-            <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
-              call={decisionPresentation.call} liveData={effectiveLiveData} />
-          )}
-          <RouteSafetyPanel detail={detail} />
-          {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
-          {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
-          {!isPlanningRoute && effectiveLiveData.overall !== 'live' ? (
-            <View style={styles.heroFooter}>
-              <Text style={styles.heroFooterWarning}>{normalizeApiText(effectiveLiveData.summary)}</Text>
-            </View>
+        </View>
+        <View style={styles.sectionTabsSticky}>
+          <DetailSectionTabs activeSection={activeSection} onSelect={selectSection} />
+        </View>
+        <View style={[styles.sectionContent, { minHeight: Math.max(0, viewportHeight - routeTabHeight), paddingBottom: spacing.xl + bottomContentInset }]}>
+          {activeSection === 'Today' ? (
+            <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
+              weatherView={weatherView} readiness={readiness}
+              refreshRouteConditions={refreshRouteConditions} />
+          ) : null}
+
+          {activeSection === 'Reports' ? (
+            <ReportsSection retry={communityRetry} communityQuery={communityQuery} riverSlug={riverSlug} reportSubmitting={reportSubmitting}
+              hasReportChanges={hasReportChanges} setReportSheetVisible={setReportSheetVisible} />
+          ) : null}
+
+          {activeSection === 'Outlook' ? (
+            <OutlookSection retry={historyRetry} detail={detail} historyQuery={historyQuery} isStaleSnapshot={isStaleSnapshot}
+              currentScoreUnavailable={currentScoreUnavailable} weatherView={weatherView} alertStatus={alertStatus}
+              setAlertSheetVisible={setAlertSheetVisible}
+              cameraViewportCheck={cameraViewportCheck} gaugeContextViewportCheck={gaugeContextViewportCheck} />
+          ) : null}
+
+          {activeSection === 'Access' ? (
+            <AccessSection detail={detail} access={access} reviewAccess={reviewAccess}
+              setPrepareTripVisible={setPrepareTripVisible} />
           ) : null}
         </View>
-
-        {needsReview ? (activeSection === 'Access' ? null : reviewAccess) : (
-          <View style={styles.tripActions}>
-            <Pressable style={[styles.tripAction, styles.planAction]} accessibilityRole="button"
-              onPress={() => {
-                trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
-                setOfflineFirst(false);
-                setPrepareTripVisible(true);
-              }}>
-              <Text style={styles.planLabel}>Plan this route</Text>
-            </Pressable>
-            <Pressable style={styles.tripAction} accessibilityRole="button" accessibilityLabel="Offline trip"
-              onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
-              <MaterialCommunityIcons name="download-outline" color={colors.accent} size={20} />
-              <Text style={styles.prepareTripButtonTitle}>Offline trip</Text>
-            </Pressable>
-          </View>
-        )}
-
-        {detail.river.riverId && siblingRouteCount > 1 ? (
-          <Pressable
-            style={styles.riverHubLink}
-            accessibilityRole="button"
-            accessibilityLabel={`Compare ${siblingRouteCount} routes on ${detail.river.name}`}
-            onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId: detail.river.riverId ?? '', reach: riverSlug, compare: '1' } })}
-          >
-            <MaterialCommunityIcons name="routes" color={colors.accentDeep} size={18} />
-            <Text style={styles.riverHubLinkTitle}>Compare {siblingRouteCount} routes</Text>
-            <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={22} />
-          </Pressable>
-        ) : null}
-
-        <View
-          collapsable={false}
-          style={styles.sectionTabsSticky}
-          onLayout={(event) => {
-            sectionTabsYRef.current = event.nativeEvent.layout.y;
-            sectionTabsHeightRef.current = event.nativeEvent.layout.height;
-          }}
-        >
-          <DetailSectionTabs activeSection={activeSection} onSelect={selectSection} />
-        </View>
-
-        {activeSection === 'Today' ? (
-          <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
-            weatherView={weatherView} readiness={readiness}
-            refreshRouteConditions={refreshRouteConditions} sectionContentYRef={sectionContentYRef} />
-        ) : null}
-
-        {activeSection === 'Reports' ? (
-          <ReportsSection retry={communityRetry} communityQuery={communityQuery} riverSlug={riverSlug} reportSubmitting={reportSubmitting}
-            hasReportChanges={hasReportChanges} setReportSheetVisible={setReportSheetVisible} sectionContentYRef={sectionContentYRef} />
-        ) : null}
-
-        {activeSection === 'Outlook' ? (
-          <OutlookSection retry={historyRetry} detail={detail} historyQuery={historyQuery} isStaleSnapshot={isStaleSnapshot}
-            currentScoreUnavailable={currentScoreUnavailable} weatherView={weatherView} alertStatus={alertStatus}
-            setAlertSheetVisible={setAlertSheetVisible} sectionContentYRef={sectionContentYRef}
-            cameraViewportCheck={cameraViewportCheck} gaugeContextViewportCheck={gaugeContextViewportCheck} />
-        ) : null}
-
-        {activeSection === 'Access' ? (
-          <AccessSection detail={detail} access={access} reviewAccess={reviewAccess}
-            setPrepareTripVisible={setPrepareTripVisible} sectionContentYRef={sectionContentYRef} />
-        ) : null}
       </ScrollView>
-
-      {sectionTabsFloating ? (
-        <View style={styles.floatingSectionTabs} pointerEvents="box-none">
-          <DetailSectionTabs activeSection={activeSection} onSelect={selectSection} />
-        </View>
-      ) : null}
 
       {!needsReview ? (
         <PrepareTripSheet

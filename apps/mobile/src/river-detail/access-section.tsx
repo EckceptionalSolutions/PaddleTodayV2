@@ -25,12 +25,11 @@ import { capitalize, selectionLabels } from './detail-format';
 import { DetailAccessMap } from './access-map';
 import { type useDetailAccess } from './use-detail-access';
 
-export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisible, sectionContentYRef }: {
+export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisible }: {
   detail: RiverDetailApiResult;
   access: ReturnType<typeof useDetailAccess>;
   reviewAccess: React.ReactNode;
   setPrepareTripVisible: (visible: boolean) => void;
-  sectionContentYRef: { current: number };
 }) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
@@ -56,12 +55,11 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
 
   return (
     <View
-      onLayout={(event) => {
-        sectionContentYRef.current = event.nativeEvent.layout.y;
+      onLayout={() => {
         if (Platform.OS === 'android') nativeTiming?.finish('access', riverSlug);
       }}
     >
-      <SectionCard spacious
+      <SectionCard spacious flush
         title="Route logistics"
       >
         {needsReview ? reviewAccess : (

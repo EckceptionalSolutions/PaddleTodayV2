@@ -15,13 +15,12 @@ import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { ageLabel } from './detail-format';
 
-export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, hasReportChanges, setReportSheetVisible, retry, sectionContentYRef }: {
+export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, hasReportChanges, setReportSheetVisible, retry }: {
   communityQuery: ReturnType<typeof useRouteCommunityQuery>;
   riverSlug: string;
   reportSubmitting: boolean;
   hasReportChanges: boolean;
   setReportSheetVisible: (visible: boolean) => void;
-  sectionContentYRef: { current: number };
   retry: ReturnType<typeof useSectionRetry>;
 }) {
   const router = useRouter();
@@ -30,12 +29,7 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
   const communityReports = community?.reports ?? [];
   const communityPhotos = community?.photos ?? [];
   return (
-    <View
-      style={styles.reportSectionStack}
-      onLayout={(event) => {
-        sectionContentYRef.current = event.nativeEvent.layout.y;
-      }}
-    >
+    <View style={styles.reportSectionStack}>
       <View style={styles.reportCta}>
         {reportSubmitting || hasReportChanges ? (
           <Text accessibilityRole="header" style={styles.reportCtaTitle}>{reportSubmitting ? 'Report sending' : 'Your unsent report'}</Text>

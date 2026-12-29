@@ -86,6 +86,7 @@ apps/mobile/*.tsbuildinfo
 !/src/data/routes/san-juan-geometry-holds.js
 !/src/data/routes/black-river-holds.js
 !/src/data/routes/neal-shoals-holds.js
+!/src/data/routes/raquette-holds.js
 !/src/data/routes/hulls-falls-hold.js
 !/src/data/routes/eagleville-dam.js
 !/src/data/routes/bitterroot-holds.js

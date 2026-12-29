@@ -54,20 +54,66 @@ test('a narrow screen offers direct access without losing the reach or the selec
   await page.goto('/river/' + river.slug);
   const jump = page.getByRole('button', { name: 'Jump to route access' });
   await expect(jump).toBeInViewport({ ratio: 1 });
-  await expect(page.getByTestId('route-detail-title')).toHaveText(river.reach);
-  const header = await page.getByRole('heading', { name, exact: true }).boundingBox();
-  expect(header!.x + header!.width).toBeLessThanOrEqual((await jump.boundingBox())!.x);
-  // A direct web visit can retain the light static header behind dark-mode text.
+  const identity = page.getByTestId('route-identity');
+  const title = identity.getByTestId('route-detail-title');
+  await expect(title).toHaveAccessibleName(river.reach);
+  for (const point of river.reach.split(' to ')) {
+    await expect(title.getByText(point, { exact: true })).toBeInViewport({ ratio: 1 });
+  }
+  const header = await identity.getByRole('heading', { name, exact: true }).boundingBox();
+  expect(header!.y).toBeGreaterThanOrEqual((await jump.boundingBox())!.y + (await jump.boundingBox())!.height);
+  expect(header!.x + header!.width).toBeLessThanOrEqual(320);
+  // The pinned controls and expanded title share a dark background even on direct visits.
   await expect.poll(() => jump.evaluate(el => {
     const rect = el.getBoundingClientRect();
     const layers = document.elementsFromPoint(rect.left + 2, rect.top + 2);
     const backdrop = layers.map(layer => getComputedStyle(layer).backgroundColor)
       .find(color => color !== 'rgba(0, 0, 0, 0)');
     return backdrop;
-  })).toBe('rgb(23, 35, 29)');
+  })).toBe(await identity.evaluate(el => getComputedStyle(el).backgroundColor));
+  await expect(identity).toHaveCSS('background-color', 'rgb(22, 79, 66)');
   await jump.press('Enter');
   await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the header collapses and a single tab row stays pinned across long and short sections', async ({ page }) => {
+  const { river } = fixture.result;
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, groupCounts: { [river.riverId]: 2 },
+  } }));
+  await page.goto('/river/' + river.slug);
+  const identity = page.getByTestId('route-identity');
+  const bar = page.getByTestId('route-bar');
+  await expect(identity.getByRole('button', { name: 'Compare 2 routes on ' + river.name })).toBeVisible();
+  const access = page.getByRole('button', { name: 'Show Access section' });
+  await expect(access).toBeInViewport({ ratio: 1 });
+  const expectPinned = async () => {
+    await expect(bar.getByText(river.name, { exact: true })).toBeVisible();
+    await expect(access).toHaveCount(1);
+    await expect.poll(async () => Math.abs((await access.boundingBox())!.y - (await bar.boundingBox())!.height)).toBeLessThan(2);
+  };
+  await access.click();
+  await expectPinned();
+  await page.getByRole('heading', { name: 'Access notes' }).scrollIntoViewIfNeeded();
+  await expectPinned();
+  const reports = page.getByRole('button', { name: 'Show Reports section' });
+  await reports.press('Enter');
+  await expect(reports).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Add report', exact: true })).toBeInViewport();
+  await expectPinned();
+  await identity.scrollIntoViewIfNeeded();
+  await expect(bar.getByText('Back', { exact: true })).toBeVisible();
+});
+
+test('a reach with multiple separators remains one complete route title', async ({ page }) => {
+  const river = { ...fixture.result.river, reach: 'North landing to Lake Park to South landing (return loop)' };
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, river },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await expect(page.getByTestId('route-identity').getByRole('heading', { name: river.reach, exact: true })).toBeVisible();
 });
 
 test('planning pages keep proxy limits above actions and weather and sources in Today', async ({ page }) => {

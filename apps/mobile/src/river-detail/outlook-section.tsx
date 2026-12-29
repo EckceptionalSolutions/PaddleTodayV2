@@ -19,7 +19,7 @@ import { ScoreExplanationCard, routeSourceLabels, OutlookRows } from './decision
 
 export function OutlookSection({
   detail, historyQuery, isStaleSnapshot, currentScoreUnavailable, weatherView, alertStatus,
-  setAlertSheetVisible, retry, sectionContentYRef, cameraViewportCheck, gaugeContextViewportCheck,
+  setAlertSheetVisible, retry, cameraViewportCheck, gaugeContextViewportCheck,
 }: {
   detail: RiverDetailApiResult;
   historyQuery: ReturnType<typeof useRiverHistoryQuery>;
@@ -28,7 +28,6 @@ export function OutlookSection({
   weatherView: ReturnType<typeof currentWeatherView>;
   alertStatus: string;
   setAlertSheetVisible: (visible: boolean) => void;
-  sectionContentYRef: { current: number };
   retry: ReturnType<typeof useSectionRetry>;
   cameraViewportCheck: { current: (() => void) | null };
   gaugeContextViewportCheck: { current: (() => void) | null };
@@ -39,20 +38,15 @@ export function OutlookSection({
   const isPlanningRoute = detail.river.scoreEligibility === 'planning';
   const history = historyQuery.data?.result ?? null;
   return (
-    <View
-      style={styles.outlookSectionStack}
-      onLayout={(event) => {
-        sectionContentYRef.current = event.nativeEvent.layout.y;
-      }}
-    >
-      {!isPlanningRoute ? <SectionCard spacious
+    <View style={styles.outlookSectionStack}>
+      {!isPlanningRoute ? <SectionCard spacious flush
         title={isStaleSnapshot ? "Saved outlook" : "Upcoming outlook"}
         subtitle={isStaleSnapshot ? "Forecasts from the saved update. Refresh before using them to plan." : "Weekend forecasts are more cautious."}
       >
         <OutlookRows outlooks={detail.outlooks} isStale={isStaleSnapshot} />
       </SectionCard> : null}
 
-      <SectionCard spacious
+      <SectionCard spacious flush={isPlanningRoute}
         title={isStaleSnapshot ? "Weather in the saved update" : weatherView.reference ? 'Weather reference' : "Weather through today"}
         subtitle={weatherView.reference ? "Reference weather. Refresh before timing your trip." : "Hourly weather for timing."}
       >

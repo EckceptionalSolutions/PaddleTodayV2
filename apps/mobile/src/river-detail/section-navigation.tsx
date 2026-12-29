@@ -1,7 +1,7 @@
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { useEffect, useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
-import { foregroundRipple, spacing } from '../theme/tokens';
+import { foregroundRipple } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 
@@ -13,12 +13,11 @@ export function useSectionNavigation() {
   const scrollRef = useRef<ScrollView | null>(null);
   const cameraViewportCheck = useRef<(() => void) | null>(null);
   const gaugeContextViewportCheck = useRef<(() => void) | null>(null);
-  const sectionTabsYRef = useRef(0);
-  const sectionTabsHeightRef = useRef(0);
-  const sectionContentYRef = useRef(0);
+  const overviewHeight = useRef(0);
+  const titleHeight = useRef(0);
+  const [compact, setCompact] = useState(false);
   const pendingSectionScrollRef = useRef<DetailSection | null>(null);
   const [activeSection, setActiveSection] = useState<DetailSection>('Today');
-  const [sectionTabsFloating, setSectionTabsFloating] = useState(false);
   useEffect(() => {
     if (pendingSectionScrollRef.current !== activeSection) {
       return;
@@ -32,38 +31,20 @@ export function useSectionNavigation() {
     return () => clearTimeout(timeout);
   }, [activeSection]);
 
-  function scrollToY(y: number) {
-    requestAnimationFrame(() => {
-      scrollRef.current?.scrollTo({
-        y: Math.max(y - spacing.sm, 0),
-        animated: !reducedMotion,
-      });
-    });
-  }
-
   function handleDetailScroll(event: { nativeEvent: { contentOffset: { y: number } } }) {
     cameraViewportCheck.current?.();
     gaugeContextViewportCheck.current?.();
-    const tabsTop = sectionTabsYRef.current;
-    if (tabsTop <= 0) {
-      return;
-    }
-
-    const nextFloating = event.nativeEvent.contentOffset.y >= tabsTop;
-    setSectionTabsFloating((current) => (current === nextFloating ? current : nextFloating));
+    setCompact(titleHeight.current > 0 && event.nativeEvent.contentOffset.y >= titleHeight.current);
   }
 
   function scrollToSectionTop() {
-    const sectionTop = sectionContentYRef.current || sectionTabsYRef.current;
-    const stickyOffset = sectionTabsHeightRef.current + spacing.sm;
-    scrollToY(Math.max(sectionTop - stickyOffset, 0));
+    requestAnimationFrame(() => {
+      scrollRef.current?.scrollTo({ y: overviewHeight.current, animated: !reducedMotion });
+    });
   }
 
   function showSection(section: DetailSection) {
     pendingSectionScrollRef.current = section;
-    if (section !== activeSection) {
-      sectionContentYRef.current = 0;
-    }
     setActiveSection(section);
     if (section === activeSection) {
       scrollToSectionTop();
@@ -72,9 +53,8 @@ export function useSectionNavigation() {
   }
 
   return {
-    activeSection, setActiveSection, sectionTabsFloating, showSection, scrollRef,
-    cameraViewportCheck, gaugeContextViewportCheck, sectionTabsYRef, sectionTabsHeightRef,
-    sectionContentYRef, handleDetailScroll,
+    activeSection, setActiveSection, compact, showSection, scrollRef,
+    cameraViewportCheck, gaugeContextViewportCheck, overviewHeight, titleHeight, handleDetailScroll,
   };
 }
 
@@ -93,8 +73,7 @@ export function DetailSectionTabs({
         return (
           <Pressable
             key={section}
-            style={[styles.sectionTab, selected ? styles.sectionTabSelected : null]}
-            hitSlop={4}
+            style={styles.sectionTab}
             pressRetentionOffset={8}
             android_ripple={foregroundRipple}
             accessibilityRole="button"
@@ -104,6 +83,7 @@ export function DetailSectionTabs({
             onPress={() => onSelect(section)}
           >
             <Text style={[styles.sectionTabText, selected ? styles.sectionTabTextSelected : null]}>{section}</Text>
+            {selected ? <View style={styles.sectionTabSelected} /> : null}
           </Pressable>
         );
       })}
