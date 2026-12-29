@@ -24,6 +24,7 @@ export const coordinateWithheldRouteSlugs = [
   "beaver-kill-cooks-falls-peakville",
   "big-bear-creek-highway-8-kendrick",
   "big-wood-river-baker-north-fork",
+  "black-river-forestport-hawkinsville",
   "black-river-wayside-reese",
   "blackfoot-river-cutthroat-trail-creek",
   "blackfoot-river-government-dam-cutthroat",

@@ -57,6 +57,7 @@ it.each([
   ['merrimack-river-ferry-street-lambert-park', false],
   ['north-branch-raritan-river-burnt-mills-confluence', true],
   ['black-river-hawkinsville-norton-road', true],
+  ['black-river-watertown-dexter-canyon', false],
   ['main-salmon-corn-creek-vinegar-carey', true],
   ['san-juan-river-navajo-dam-blanco', false],
   ['san-juan-river-navajo-dam-vereda', false],
@@ -392,6 +393,21 @@ it('passes Route 202 and ends at Old York Road before the Raritan confluence', a
   expect(canonicalRiverRouteLineFromFeature(old, [start, finish])).toBeNull();
 });
 
+it('blocks cached Glen Park selections on both sides of the falls', async () => {
+  const slug = 'black-river-watertown-dexter-canyon';
+  const river = getRiverBySlug(slug)!;
+  const [start, falls, finish] = routeAccessPoints(river);
+  expect(falls.accessPointRole).toBe('navigation-waypoint');
+  expect(acceptsRouteGeometry(slug, { properties: { fullRouteReviewedOn: '2026-12-01' } })).toBe(false);
+  for (const [a, b] of [[start, falls], [falls, finish]]) {
+    const pair = new URLSearchParams({ putin: a.id, takeout: b.id });
+    let status = 0;
+    const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL('https://example.test/trip.gpx?' + pair), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(409);
+  }
+});
+
 it('follows the Black River bends below Hawkinsville Dam to the Norton Road bridge', async () => {
   const slug = 'black-river-hawkinsville-norton-road';
   const river = getRiverBySlug(slug)!;
@@ -650,12 +666,14 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
   }
 });
 
-it('rejects the withdrawn Ridgway GPX, including saved landing selections', async () => {
-  const slug = 'uncompahgre-river-ridgway-town-run';
+it.each([
+  ['uncompahgre-river-ridgway-town-run', 'uncompahgre-ridgway-rollans-put-in', 'uncompahgre-ridgway-reservoir-take-out'],
+  ['black-river-forestport-hawkinsville', 'black-river-forestport-hawkinsville-forestport', 'black-river-forestport-hawkinsville-hawkinsville'],
+])('rejects withdrawn GPX for %s, including saved landing selections', async (slug, putin, takeout) => {
   expect(getRiverBySlug(slug)).toBeFalsy();
   expect(acceptsRouteGeometry(slug, {})).toBe(false);
   expect(await loadBuildRouteGeometry(slug)).toBeNull();
-  const pair = new URLSearchParams({ putin: 'uncompahgre-ridgway-rollans-put-in', takeout: 'uncompahgre-ridgway-reservoir-take-out' });
+  const pair = new URLSearchParams({ putin, takeout });
   for (const query of ['', '?' + pair]) {
     let status = 0;
     const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;

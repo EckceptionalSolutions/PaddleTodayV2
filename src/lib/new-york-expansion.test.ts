@@ -4381,7 +4381,7 @@ describe('New York strategic expansion', () => {
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 
-  it('publishes the Forestport to Hawkinsville Black River reach with direct gauge and dam safeguards', () => {
+  it('retains the withdrawn Forestport study with both dam boundaries documented', () => {
     const route = newYorkRoutes.find((candidate) => candidate.id === 'black-river-forestport-hawkinsville');
 
     expect(route?.riverId).toBe('black-river');
@@ -4393,6 +4393,7 @@ describe('New York strategic expansion', () => {
     expect(route?.profile.idealMin).toBe(4.5);
     expect(route?.profile.idealMax).toBe(14);
     expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.statusText).toContain('below Hawkinsville Dam');
     expect(route?.accessPoints?.[0]?.name).toContain('Forestport');
     expect(route?.accessPoints?.[1]?.name).toContain('Hawkinsville');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');

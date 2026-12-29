@@ -8,13 +8,15 @@ import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
 it.each([
+  ['black-river-watertown-dexter-canyon', 'Glen Park Dam', 7.4],
   ['willimantic-river-commuter-route-66', 'Eagleville Dam', 21.4],
   ['milwaukee-river-thiensville-badger-meter', 'below the dam', 4.7],
   ['bitterroot-river-bell-crossing-chief-looking-glass', 'ends inland at Chief Looking Glass', 21],
   ['st-marys-river-great-mills-st-marys-city', 'No bypass has been verified', 7],
 ] as const)('hides both retained outlines for %s while keeping the trip and other missing details', (routeSlug, notice, miles) => {
   const route = getRiverBySlug(routeSlug)!;
-  const [putIn, takeOut] = routeAccessPoints(route);
+  const points = routeAccessPoints(route);
+  const putIn = points[0], takeOut = points.at(-1)!;
   const geometry = { type: 'LineString', coordinates: [putIn, takeOut].map(p => [p.longitude, p.latitude]) };
   const packet = {
     target: { routeSlug, putInId: putIn.id, takeOutId: takeOut.id },
