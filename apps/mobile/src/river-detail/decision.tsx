@@ -248,8 +248,8 @@ export function ConditionRow({
       </View>
       <View style={styles.conditionCopy}>
         <Text style={styles.conditionLabel}>{label}</Text>
-        <Text style={styles.conditionValue} numberOfLines={1}>{value}</Text>
-        <Text style={styles.conditionSubvalue} numberOfLines={1}>{subvalue}</Text>
+        <Text style={styles.conditionValue}>{value}</Text>
+        <Text style={styles.conditionSubvalue}>{subvalue}</Text>
         {detail ? <Text style={styles.conditionDetail}>{detail}</Text> : null}
       </View>
     </View>
@@ -309,25 +309,10 @@ export function PlanningStatusCard({ detail, referenceWeather }: { detail: River
 
   return (
     <View style={styles.planningStatusCard}>
-      <Text style={styles.planningStatusTitle}>No same-day score</Text>
-      <Text style={styles.planningStatusText}>
-        Use this route for access, safety, and logistics details. Its nearest gauge is a proxy for this route, so Paddle Today does not issue a score or alert here.
-      </Text>
-      <View style={styles.planningStatusFacts}>
-        <View style={styles.planningStatusFact}>
-          <Text style={styles.planningStatusFactLabel}>Gauge context</Text>
-          <Text style={styles.planningStatusFactValue}>Proxy gauge</Text>
-        </View>
-        <View style={styles.planningStatusFact}>
-          <Text style={styles.planningStatusFactLabel}>Before launching</Text>
-          <Text style={styles.planningStatusFactValue}>Verify locally</Text>
-        </View>
-      </View>
       <View style={styles.planningWeatherBox}>
-        <View style={styles.planningWeatherHeader}>
-          <Text style={styles.planningWeatherLabel}>{referenceWeather ? 'Reference weather' : 'Local weather context'}</Text>
-          <Text style={styles.planningWeatherNote}>Not used for a score</Text>
-        </View>
+        <Text accessibilityRole="header" style={styles.planningWeatherLabel}>
+          {referenceWeather ? 'Reference weather' : 'Local weather'}
+        </Text>
         <Text style={styles.planningWeatherCondition}>{weather?.conditionLabel ?? 'Forecast unavailable'}</Text>
         <Text style={styles.planningWeatherSummary}>{weatherSummary}</Text>
         {referenceWeather ? <Text style={styles.planningWeatherSummary}>Refresh the forecast before timing your trip.</Text> : null}

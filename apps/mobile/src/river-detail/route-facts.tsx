@@ -1,5 +1,4 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { compactPaddleTime } from '../lib/route-facts';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { MotionReveal } from '../components/motion-reveal';
 import { MotionChevron } from '../components/motion-chevron';
@@ -15,7 +14,6 @@ import { normalizeApiText } from '../lib/format';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { routeCampingLabel } from './route-camping';
-import { capitalize } from './detail-format';
 
 export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
   const { colors } = useAppTheme();
@@ -75,42 +73,20 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
   );
 }
 
-export function RouteBasicsCard({ detail }: { detail: RiverDetailApiResult }) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  const basics = [
-    { label: 'Paddle time', value: compactPaddleTime(detail.river.estimatedPaddleTime) || 'Not tracked', icon: 'clock-outline' },
-    { label: 'Difficulty', value: capitalize(detail.river.profile.difficulty), icon: 'waves' },
-    { label: 'Camping', value: routeCampingLabel(detail.river.logistics), icon: 'tent' },
-  ];
-
-  return (
-    <SectionCard title="Route details">
-      <View style={styles.routeBasicsGrid}>
-        {basics.map((item) => (
-          <View key={item.label} style={styles.routeBasicCell}>
-            <View style={styles.routeBasicLabelRow}>
-              <MaterialCommunityIcons name={item.icon as never} color={colors.accent} size={16} />
-              <Text style={styles.routeBasicLabel}>{item.label}</Text>
-            </View>
-            <Text style={styles.routeBasicValue}>{item.value}</Text>
-          </View>
-        ))}
-      </View>
-      {detail.river.estimatedPaddleTime ? <Text style={styles.aboutRouteText}>Paddle time: {normalizeApiText(detail.river.estimatedPaddleTime)}</Text> : null}
-    </SectionCard>
-  );
-}
+// The header already shows simple durations. Keep any context the compact label may omit.
+const simpleDuration = /^(?:about\s+|~\s*)?\d+(?:\.\d+)?(?:\s*(?:to|[-–—])\s*\d+(?:\.\d+)?)?\s*(?:hours?|hrs?|h|minutes?|mins?|m)\.?$/i;
 
 export function AboutRouteCard({ detail }: { detail: RiverDetailApiResult }) {
   const styles = useThemedStyles(createStyles);
   const logistics = detail.river.logistics;
+  const time = normalizeApiText(detail.river.estimatedPaddleTime);
 
   return (
     <SectionCard title="About this route">
       <Text style={styles.aboutRouteText}>
         {normalizeApiText(logistics?.summary || detail.explanation)}
       </Text>
+      {time && !simpleDuration.test(time) ? <Text style={styles.aboutRouteText}>Paddle time: {time}</Text> : null}
       <LogisticsBulletList
         title="Watch for"
         items={logistics?.watchFor ?? []}
@@ -119,13 +95,14 @@ export function AboutRouteCard({ detail }: { detail: RiverDetailApiResult }) {
       />
       <LogisticsPanel
         title="Camping"
+        summary={routeCampingLabel(logistics)}
         body={logistics?.camping || 'Camping information is not tracked yet for this route.'}
       />
     </SectionCard>
   );
 }
 
-export function LogisticsPanel({ title, body }: { title: string; body: string }) {
+export function LogisticsPanel({ title, body, summary }: { title: string; body: string; summary?: string }) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.logisticsPanel}>
@@ -133,6 +110,7 @@ export function LogisticsPanel({ title, body }: { title: string; body: string })
         <LogisticsIcon title={title} />
         <Text accessibilityRole="header" style={styles.logisticsPanelTitle}>{title}</Text>
       </View>
+      {summary ? <Text style={styles.routeMetaLine}>{summary}</Text> : null}
       <Text style={styles.logisticsPanelText}>{normalizeApiText(body)}</Text>
     </View>
   );

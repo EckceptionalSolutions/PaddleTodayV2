@@ -7,7 +7,6 @@ import {
   type DecisionReadinessStatus,
   type RiverDetailApiResult,
 } from '@paddletoday/api-contract';
-import { useMemo } from 'react';
 import { useWindowDimensions, View } from 'react-native';
 import { type useRiverDetailQuery } from '../api/queries';
 import { RoutePhotoCard } from '../components/route-photo-card';
@@ -17,8 +16,8 @@ import { useSavedRivers, type SavedRiverRecord } from '../providers/saved-rivers
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { trendValue, GaugeBandCard, GaugeSourceActions, trendSubvalue } from './gauges';
-import { checklistStatusForLabel, conditionToneForStatus, ConditionRow } from './decision';
-import { RouteBasicsCard, AboutRouteCard } from './route-facts';
+import { checklistStatusForLabel, conditionToneForStatus, ConditionRow, PlanningStatusCard } from './decision';
+import { AboutRouteCard } from './route-facts';
 import { routePhotoHeight } from './detail-header';
 
 export function TodaySection({
@@ -42,20 +41,14 @@ export function TodaySection({
   const slug = detail.river.slug;
   const isPlanningRoute = detail.river.scoreEligibility === 'planning';
   const effectiveLiveData = readiness.effectiveLiveData;
-  const checklist = useMemo(() => (detail ? detail.checklist.slice(0, 4) : []), [detail]);
+  const checklist = detail.checklist;
   return (
-    <View
+    <View style={styles.todayStack}
       onLayout={(event) => {
         sectionContentYRef.current = event.nativeEvent.layout.y;
       }}
     >
-      <RoutePhotoCard river={detail.river} height={routePhotoHeight(windowHeight)} showCaption={false} />
-      {!isPlanningRoute ? <View>
-        {online && detailQuery.isSuccess && isHydrated && !isSaved(slug) && (decisionReadiness === 'skip' || decisionReadiness === 'verify')
-          && currentDecision(detailQuery.data, slug) ? (
-          <AppButton label="Save to recheck later" variant="secondary" disabled={isUpdatingSavedRiver(slug)}
-            onPress={() => void saveForLater(bookmark)} />
-        ) : null}
+      {!isPlanningRoute ? <View style={styles.todayStack}>
         <SectionCard title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'} subtitle={normalizeApiText(effectiveLiveData.summary)}>
           <View style={styles.conditionList}>
             <ConditionRow
@@ -87,9 +80,14 @@ export function TodaySection({
           </View>
           <GaugeSourceActions detail={detail} />
         </SectionCard>
-      </View> : null}
+        {online && detailQuery.isSuccess && isHydrated && !isSaved(slug) && (decisionReadiness === 'skip' || decisionReadiness === 'verify')
+          && currentDecision(detailQuery.data, slug) ? (
+          <AppButton label="Save to recheck later" variant="secondary" disabled={isUpdatingSavedRiver(slug)}
+            onPress={() => void saveForLater(bookmark)} />
+        ) : null}
+      </View> : <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />}
 
-      <RouteBasicsCard detail={detail} />
+      <RoutePhotoCard river={detail.river} height={routePhotoHeight(windowHeight)} showCaption={false} />
       <AboutRouteCard detail={detail} />
     </View>
   );

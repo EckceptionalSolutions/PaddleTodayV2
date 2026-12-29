@@ -20,7 +20,7 @@ import {
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Pressable, RefreshControl, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   riverQueryKeys,
   EXPLORE_STALE_TIME,
@@ -48,10 +48,10 @@ import { useRecentRoute } from '../hooks/use-recent-route';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from '../river-detail/styles';
-import { verdictIconForDecision, DecisionSummary, PlanningStatusCard } from '../river-detail/decision';
+import { verdictIconForDecision, DecisionSummary } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
-import { RouteDetailLoadingState, routeDifficulty, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
+import { RouteDetailLoadingState, routeHeroLine, HeroIconButton } from '../river-detail/detail-header';
 import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
 import { useRouteSharing } from '../river-detail/use-route-sharing';
@@ -77,6 +77,7 @@ export default function RiverDetailScreen() {
   }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const { width, fontScale } = useWindowDimensions();
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const slug = Array.isArray(params.slug) ? params.slug[0] : params.slug ?? '';
   const prepareRequest = firstParamValue(params.prepare);
@@ -378,6 +379,12 @@ export default function RiverDetailScreen() {
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
       <Stack.Screen options={{
         title: detail.river.name,
+        headerTitle: () => (
+          <Text accessibilityRole="header" numberOfLines={2} style={[styles.riverTitle,
+            { maxWidth: Math.max(88, width - 124 - 64 * Math.max(1, fontScale)) }]}>
+            {detail.river.name}
+          </Text>
+        ),
         headerRight: () => (
           <Pressable accessibilityRole="button" accessibilityLabel="Jump to route access"
             style={styles.accessShortcut} onPress={() => selectSection('Access')}>
@@ -426,9 +433,10 @@ export default function RiverDetailScreen() {
           onRetry={() => void refreshRouteConditions()}
         />
         <View style={styles.hero} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
+          {fontScale > 1.25 || detail.river.name.length > 32 ? <Text style={styles.kicker}>{detail.river.name}</Text> : null}
           <Text accessibilityRole="header" testID="route-detail-title" style={styles.title}>{detail.river.reach}</Text>
           <Text style={styles.routeMetaLine}>
-            {hasSelection ? 'Full route · ' : ''}{segmentLine ? routeDifficulty(detail) : routeHeroLine(detail)}
+            {hasSelection ? 'Full route · ' : ''}{routeHeroLine(detail)}
           </Text>
           {segmentLine ? (
             <View>
@@ -484,7 +492,9 @@ export default function RiverDetailScreen() {
             </View>
           </View>
           {isPlanningRoute ? (
-            <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />
+            <Text style={styles.planningStatusText}>
+              Proxy gauge only. No same-day score or alerts. Verify conditions locally before launching.
+            </Text>
           ) : (
             <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
               call={decisionPresentation.call} liveData={effectiveLiveData} />
