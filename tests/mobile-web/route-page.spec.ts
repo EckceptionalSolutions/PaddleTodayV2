@@ -30,6 +30,7 @@ test('route pages retain every published note and agree on camping and hazard la
 });
 
 test('multiday facts keep the full itinerary in About and preserve special source notices', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(fixture.generatedAt));
   const { river, liveData } = fixture.result;
   const estimatedPaddleTime = 'Plan 3 days / 2 nights with confirmed camps, shuttles and daylight margin';
   const summary = 'Verify local conditions because the gauge is downstream.';
@@ -115,6 +116,7 @@ test('Access works before the first overview resize notification', async ({ page
 });
 
 test('the header collapses and a single tab row stays pinned across long and short sections', async ({ page }) => {
+  await page.clock.setFixedTime(new Date(fixture.generatedAt));
   const { river } = fixture.result;
   await page.setViewportSize({ width: 390, height: 844 });
   await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
@@ -125,6 +127,7 @@ test('the header collapses and a single tab row stays pinned across long and sho
   const bar = page.getByTestId('route-bar');
   const compare = bar.getByRole('button', { name: 'Compare 2 routes on ' + river.name });
   await expect(compare).toHaveText(/Compare 2 routes/);
+  await expect(page.getByRole('heading', { name: 'Current conditions' })).toBeVisible();
   await expect(page.getByText(fixture.result.liveData.summary, { exact: true })).toHaveCount(0);
   await expect(bar.getByText('Back', { exact: true })).toBeVisible();
   const access = page.getByRole('button', { name: 'Show Access section' });

@@ -93,6 +93,15 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
       await page.getByRole('button', { name: /^Rice Creek,.*?, score 80$/ }).press('Enter');
       await expect(page).toHaveURL(/river\/rice-creek-peltier-to-long-lake/);
     } else {
+      await expect(page.locator('img[src*="/gallery/"]')).toHaveCount(0);
+      const about = page.getByRole('heading', { name: 'About this route' });
+      await expect(about).toBeVisible();
+      // A failed cover leaves only the normal top inset and border.
+      await expect.poll(() => about.evaluate(heading => {
+        let card = heading.parentElement!;
+        while (getComputedStyle(card).borderTopWidth === '0px') card = card.parentElement!;
+        return heading.getBoundingClientRect().top - card.getBoundingClientRect().top;
+      })).toBeCloseTo(17, 0);
       await page.getByRole('button', { name: 'Show Reports section' }).click();
       await page.getByRole('button', { name: 'Add photo', exact: true }).click();
       await expect(page).toHaveURL(/contribute-photo\/rice-creek-peltier-to-long-lake/);
