@@ -19622,49 +19622,6 @@
       ]
     },
     {
-      "id": "black_river_forestport_hawkinsville",
-      "name": "New York Black River Forestport Reservoir to Hawkinsville public canoe-access chain",
-      "state": "New York",
-      "sourceUrl": "https://dec.ny.gov/places/fishing-and-canoeing-the-black-river",
-      "sourceType": "official-current-DEC-Black-River-canoeing-guidance-with-current-Oneida-County-launch-directory",
-      "sourceDocumentDate": "2026",
-      "sourceSha256": null,
-      "coordinateRole": "authoritative-water-entry",
-      "method": "The current NYSDEC Black River guidance identifies canoeing as good from Forestport to Hawkinsville and lists additional access at Hawkinsville. The current Oneida County launch directory lists the Forestport Reservoir public launch with approximately 30-car/trailer parking and operator/FERC-license maintenance context. Retain both as the public water-entry chain for the bounded American Whitewater Forestport Reservoir-to-Hawkinsville reach, while requiring day-of confirmation of the release, carry, landing, parking, and Hawkinsville dam boundary.",
-      "controls": [
-        {
-          "featureId": "black-river-forestport-hawkinsville-forestport",
-          "name": "NYSDEC Forestport Reservoir public launch",
-          "aliases": [
-            "Forestport Reservoir boat launch",
-            "Forestport Black River launch",
-            "Forestport Dam public access"
-          ],
-          "waterbody": "Black River",
-          "latitude": 43.439443,
-          "longitude": -75.206204,
-          "riverMile": 0,
-          "uncertaintyFeet": 250,
-          "coordinateText": "Current NYSDEC Oneida County launch directory lists the Forestport Reservoir unimproved trailer launch with approximately 30-car/trailer parking; stored coordinate is the published launch-area anchor and requires confirmation of current gate, operator rules, carry, waterline, and release status."
-        },
-        {
-          "featureId": "black-river-forestport-hawkinsville-hawkinsville",
-          "name": "Hawkinsville Black River public access",
-          "aliases": [
-            "Hawkinsville canoe access",
-            "Hawkinsville Black River take-out",
-            "Black River Hawkinsville access"
-          ],
-          "waterbody": "Black River",
-          "latitude": 43.494091,
-          "longitude": -75.275917,
-          "riverMile": 6.6,
-          "uncertaintyFeet": 250,
-          "coordinateText": "Current NYSDEC Black River guidance identifies access at Hawkinsville, while American Whitewater maps the route finish in the Hawkinsville access area above the separate dam section; stored coordinate is the access-area anchor and requires field confirmation of the legal landing, parking, and dam boundary."
-        }
-      ]
-    },
-    {
       "id": "black_river_hawkinsville_norton_road",
       "name": "New York Black River Hawkinsville to Norton Road public canoe-access chain",
       "state": "New York",

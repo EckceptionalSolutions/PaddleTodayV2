@@ -913,7 +913,7 @@ const routeStructuredData = {
         <div class="river-launch-plan__copy">
           <h2 class="river-subtitle">Access and shuttle</h2>
           {geometryReviewReason && (
-            <p data-gpx-hold data-held-landings={hasAccessPlanner ? JSON.stringify(defaultAccessPoints.map(p => p.id)) : undefined}>
+            <p data-gpx-hold data-held-landings={routePoints.length > 2 ? JSON.stringify(routePoints.map(p => p.id)) : undefined}>
               <strong>Discard earlier GPX files for this trip.</strong>
               {' '}{geometryReviewReason}
               {river.slug === 'willimantic-river-commuter-route-66' && (

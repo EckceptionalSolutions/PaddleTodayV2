@@ -1,3 +1,4 @@
+import { blackRiverCanyon, glenParkNotice } from '../../../../src/data/routes/black-river-holds.js';
 import { hullsFallsRoute, hullsFallsNotice } from '../../../../src/data/routes/hulls-falls-hold.js';
 import { eaglevilleThroughRoute, eaglevilleNotice } from '../../../../src/data/routes/eagleville-dam.js';
 import { bitterrootGeometryHolds } from '../../../../src/data/routes/bitterroot-holds.js';
@@ -14,6 +15,7 @@ import { sanJuanGeometryHolds } from '../../../../src/data/routes/san-juan-geome
 // Older servers and persisted queries can still supply a withdrawn trace.
 // Keep facility markers, but suppress both the trace and straight-line substitutes.
 const notices = new Map([
+  [blackRiverCanyon, glenParkNotice],
   [hullsFallsRoute, hullsFallsNotice],
   [eaglevilleThroughRoute, eaglevilleNotice],
   ...Object.entries(bitterrootGeometryHolds),

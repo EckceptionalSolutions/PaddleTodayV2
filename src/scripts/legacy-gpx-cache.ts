@@ -20,8 +20,10 @@ async function hasOldFile(path: string, credentials: Credentials) {
 
 async function confirmedRefusal(response: Response, status: 'withdrawn' | 'held') {
   const held = status === 'held';
-  return response.status === (held ? 409 : 404) && response.headers.get('content-type')?.includes('application/json')
-    && (await response.json()).error === (held ? 'geometry_not_found' : 'not_found');
+  if (response.status !== (held ? 409 : 404) || !response.headers.get('content-type')?.includes('application/json')) return false;
+  const { error } = await response.json();
+  // A former landing can now be a hazard marker on a held route.
+  return held ? error === 'geometry_not_found' || error === 'unverified_access_pair' : error === 'not_found';
 }
 
 async function replace(path: string, credentials: Credentials, status: Status) {

@@ -1,3 +1,4 @@
+import { forestport, forestportNotice, forestportPair } from '../data/routes/black-river-holds.js';
 import { hadley, hadleyNotice } from '../data/routes/hadley-hold.js';
 import { ridgway, ridgwayNotice } from '../data/routes/ridgway-hold.js';
 import { middleville, middlevilleNotice } from '../data/routes/middleville-hold.js';
@@ -8,11 +9,19 @@ import { refreshLegacyGpx } from './legacy-gpx-cache';
 
 export function showWithdrawnTrip() {
   const path = location.pathname.replace(/\/$/, '');
-  const slug = [hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
+  const slug = [forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
   if (!slug) return;
   const title = document.querySelector('#not-found-title');
   const message = document.querySelector('[data-missing-description]');
   if (!title || !message) return;
+  if (slug === forestport) {
+    title.textContent = 'Forestport to Hawkinsville trip withdrawn';
+    document.title = title.textContent + ' | Paddle Today';
+    message.textContent = forestportNotice;
+    const download = '/api/rivers/' + slug + '/trip.gpx';
+    void refreshLegacyGpx([download, download + '?' + new URLSearchParams(forestportPair)], message, 'withdrawn');
+    return;
+  }
   if (slug === hadley || slug === ridgway || slug === middleville || Object.hasOwn(pascagoulaBridgeHolds, slug)) {
     title.textContent = slug === hadley ? 'Hudson River trip withdrawn' : slug === ridgway ? 'Ridgway Town Run withdrawn' : slug === middleville ? 'West Canada Creek trip withdrawn' : 'Pascagoula River trip withdrawn';
     document.title = title.textContent + ' | Paddle Today';

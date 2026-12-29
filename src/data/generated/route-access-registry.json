@@ -1,14 +1,14 @@
 {
-  "generatedAt": "2026-12-29T06:09:03.390Z",
+  "generatedAt": "2026-12-29T10:10:49.586Z",
   "auditGeneratedAt": "2026-09-22T14:58:34.632Z",
   "summary": {
     "entryCount": 4129,
     "repeatedEntryCount": 1201,
     "conflictCount": 0,
     "distinctLocationNameCount": 3,
-    "derivedWaterEntryCount": 2263,
-    "authoritativeAccessCount": 1268,
-    "authoritativeWaterEntryCount": 496,
+    "derivedWaterEntryCount": 2260,
+    "authoritativeAccessCount": 1266,
+    "authoritativeWaterEntryCount": 494,
     "areaAnchorOnlyCount": 5,
     "authoritativeAccessMismatchCount": 0
   },
@@ -254702,11 +254702,11 @@
       ]
     },
     {
-      "id": "new-york--glen-park-falls-public-portage-access-context",
+      "id": "new-york--glen-park-dam-and-falls-hazard",
       "state": "New York",
-      "name": "Glen Park Falls public portage / access context",
+      "name": "Glen Park Dam and Falls hazard",
       "aliases": [
-        "Glen Park Falls public portage / access context"
+        "Glen Park Dam and Falls hazard"
       ],
       "sourceIds": [
         "black-river-watertown-dexter-canyon-glen-park-portage"
@@ -254726,16 +254726,13 @@
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.996899,
-        "longitude": -75.951302
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 1,
       "routeCount": 1,
@@ -254760,12 +254757,12 @@
           "state": "New York",
           "endpoint": "accessPoint",
           "sourceId": "black-river-watertown-dexter-canyon-glen-park-portage",
-          "name": "Glen Park Falls public portage / access context",
+          "name": "Glen Park Dam and Falls hazard",
           "latitude": 43.996899,
           "longitude": -75.951302,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 85.15681916379899,
-          "endpointOnWaterbody": true,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]
@@ -257411,11 +257408,11 @@
       ]
     },
     {
-      "id": "new-york--hawkinsville-black-river-public-access",
+      "id": "new-york--hawkinsville-bridge-below-dam-withdrawn",
       "state": "New York",
-      "name": "Hawkinsville Black River public access",
+      "name": "Hawkinsville bridge below dam (withdrawn)",
       "aliases": [
-        "Hawkinsville Black River public access"
+        "Hawkinsville bridge below dam (withdrawn)"
       ],
       "sourceIds": [
         "black-river-forestport-hawkinsville-hawkinsville"
@@ -257428,49 +257425,20 @@
         "latitude": 43.494091,
         "longitude": -75.275917
       },
-      "accessCoordinateSource": "black_river_forestport_hawkinsville",
-      "authoritativeAccess": {
-        "provider": "black_river_forestport_hawkinsville",
-        "featureId": "black-river-forestport-hawkinsville-hawkinsville",
-        "name": "Hawkinsville canoe access",
-        "officialName": "Hawkinsville Black River public access",
-        "aliases": [
-          "Hawkinsville canoe access",
-          "Hawkinsville Black River take-out",
-          "Black River Hawkinsville access"
-        ],
-        "latitude": 43.494091,
-        "longitude": -75.275917,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 37.05404091724521,
-        "sourceUrl": "https://dec.ny.gov/places/fishing-and-canoeing-the-black-river",
-        "coordinateRole": "authoritative-water-entry",
-        "sourceType": "official-current-DEC-Black-River-canoeing-guidance-with-current-Oneida-County-launch-directory",
-        "sourceDocumentDate": "2026",
-        "sourceSha256": null,
-        "extractionMethod": "The current NYSDEC Black River guidance identifies canoeing as good from Forestport to Hawkinsville and lists additional access at Hawkinsville. The current Oneida County launch directory lists the Forestport Reservoir public launch with approximately 30-car/trailer parking and operator/FERC-license maintenance context. Retain both as the public water-entry chain for the bounded American Whitewater Forestport Reservoir-to-Hawkinsville reach, while requiring day-of confirmation of the release, carry, landing, parking, and Hawkinsville dam boundary.",
-        "waterbody": "Black River",
-        "riverMile": 6.6,
-        "uncertaintyFeet": 250,
-        "onNhdWaterbody": false,
-        "coordinateText": "Current NYSDEC Black River guidance identifies access at Hawkinsville, while American Whitewater maps the route finish in the Hawkinsville access area above the separate dam section; stored coordinate is the access-area anchor and requires field confirmation of the legal landing, parking, and dam boundary.",
-        "distanceFromStoredFeet": 0
-      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
       "authoritativeFacilityAnchor": null,
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.494091,
-        "longitude": -75.275917
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "authoritative-water-entry",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
@@ -257495,13 +257463,13 @@
           "state": "New York",
           "endpoint": "accessPoint",
           "sourceId": "black-river-forestport-hawkinsville-hawkinsville",
-          "name": "Hawkinsville Black River public access",
+          "name": "Hawkinsville bridge below dam (withdrawn)",
           "latitude": 43.494091,
           "longitude": -75.275917,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 37.05404091724521,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "black-river-forestport-hawkinsville",
@@ -257509,13 +257477,13 @@
           "state": "New York",
           "endpoint": "takeOut",
           "sourceId": null,
-          "name": "Hawkinsville Black River public access",
+          "name": "Hawkinsville bridge below dam (withdrawn)",
           "latitude": 43.494091,
           "longitude": -75.275917,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 37.05404091724521,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
@@ -282338,11 +282306,11 @@
       ]
     },
     {
-      "id": "new-york--nysdec-forestport-reservoir-public-launch",
+      "id": "new-york--forestport-reservoir-ramp-above-dam-withdrawn",
       "state": "New York",
-      "name": "NYSDEC Forestport Reservoir public launch",
+      "name": "Forestport Reservoir ramp above dam (withdrawn)",
       "aliases": [
-        "NYSDEC Forestport Reservoir public launch"
+        "Forestport Reservoir ramp above dam (withdrawn)"
       ],
       "sourceIds": [
         "black-river-forestport-hawkinsville-forestport"
@@ -282355,49 +282323,20 @@
         "latitude": 43.439443,
         "longitude": -75.206204
       },
-      "accessCoordinateSource": "black_river_forestport_hawkinsville",
-      "authoritativeAccess": {
-        "provider": "black_river_forestport_hawkinsville",
-        "featureId": "black-river-forestport-hawkinsville-forestport",
-        "name": "Forestport Reservoir boat launch",
-        "officialName": "NYSDEC Forestport Reservoir public launch",
-        "aliases": [
-          "Forestport Reservoir boat launch",
-          "Forestport Black River launch",
-          "Forestport Dam public access"
-        ],
-        "latitude": 43.439443,
-        "longitude": -75.206204,
-        "distanceFromCurrentFeet": 0,
-        "distanceFromMatchedRiverPointFeet": 241.4992598599993,
-        "sourceUrl": "https://dec.ny.gov/places/fishing-and-canoeing-the-black-river",
-        "coordinateRole": "authoritative-water-entry",
-        "sourceType": "official-current-DEC-Black-River-canoeing-guidance-with-current-Oneida-County-launch-directory",
-        "sourceDocumentDate": "2026",
-        "sourceSha256": null,
-        "extractionMethod": "The current NYSDEC Black River guidance identifies canoeing as good from Forestport to Hawkinsville and lists additional access at Hawkinsville. The current Oneida County launch directory lists the Forestport Reservoir public launch with approximately 30-car/trailer parking and operator/FERC-license maintenance context. Retain both as the public water-entry chain for the bounded American Whitewater Forestport Reservoir-to-Hawkinsville reach, while requiring day-of confirmation of the release, carry, landing, parking, and Hawkinsville dam boundary.",
-        "waterbody": "Black River",
-        "riverMile": 0,
-        "uncertaintyFeet": 250,
-        "onNhdWaterbody": false,
-        "coordinateText": "Current NYSDEC Oneida County launch directory lists the Forestport Reservoir unimproved trailer launch with approximately 30-car/trailer parking; stored coordinate is the published launch-area anchor and requires confirmation of current gate, operator rules, carry, waterline, and release status.",
-        "distanceFromStoredFeet": 0
-      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
       "authoritativeFacilityAnchor": null,
       "authoritativeAreaAnchor": null,
       "storedCoordinateIsAreaAnchor": false,
       "authoritativeAccessIdentityMismatch": false,
       "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 43.439443,
-        "longitude": -75.206204
-      },
-      "waterEntryConsensusRouteCount": 1,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
       "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": true,
+      "waterEntryWaterbodyConfirmed": false,
       "authoritativeResolvesDistinctLocation": false,
       "coordinateStatus": "consistent",
-      "verificationStatus": "authoritative-water-entry",
+      "verificationStatus": "unverified",
       "maximumSeparationFeet": 0,
       "occurrenceCount": 2,
       "routeCount": 1,
@@ -282422,13 +282361,13 @@
           "state": "New York",
           "endpoint": "accessPoint",
           "sourceId": "black-river-forestport-hawkinsville-forestport",
-          "name": "NYSDEC Forestport Reservoir public launch",
+          "name": "Forestport Reservoir ramp above dam (withdrawn)",
           "latitude": 43.439443,
           "longitude": -75.206204,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 241.4992598599993,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         },
         {
           "routeId": "black-river-forestport-hawkinsville",
@@ -282436,13 +282375,13 @@
           "state": "New York",
           "endpoint": "putIn",
           "sourceId": null,
-          "name": "NYSDEC Forestport Reservoir public launch",
+          "name": "Forestport Reservoir ramp above dam (withdrawn)",
           "latitude": 43.439443,
           "longitude": -75.206204,
-          "auditSeverity": "review",
-          "distanceFeetToMatchedRiver": 241.4992598599993,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
         }
       ]
     },
