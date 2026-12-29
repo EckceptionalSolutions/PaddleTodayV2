@@ -163,6 +163,9 @@ it.each([
   'janes-island-red-trail-loop',
   'janes-island-green-trail-loop',
   'janes-island-brown-trail-loop',
+  'minnesota-river-morton-highway-4',
+  'minnesota-river-highway-4-harkin-store',
+  'minnesota-river-harkin-store-buessman',
   'hudson-river-thurman-station-hadley',
   'tilghman-bay-hundred-bayshore-lowes-wharf',
   'wapsipinicon-river-independence-quasqueton',
@@ -200,7 +203,8 @@ it.each([
   const packet = { target, putIn, takeOut, facts: [], missing: [],
     geometry: { lines: [], source: 'USGS NHD Flowline' } } as unknown as OfflineTrip;
   expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null });
-  packet.geometry!.source = 'USGS NHD and access review - test';
+  packet.geometry!.source = routeSlug.startsWith('minnesota-river-')
+    ? 'Minnesota DNR State Water Trails - Map 4 corridor, access and imagery review' : 'USGS NHD and access review - test';
   expect(reviewOfflineTrip(packet).review).toBeUndefined();
   if (routeSlug.startsWith('deerfield-river-')) {
     const old = routeSlug.includes('zoar-picnic')

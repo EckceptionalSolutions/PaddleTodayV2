@@ -136,9 +136,10 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
   if (section && (putInId !== section[1] || takeOutId !== section[2])) return section[3] ? 'section' : 'pair';
   // A saved outline may predate the replacement even if both landing IDs still match.
   if (requiresNewLine(routeSlug)) {
+    const sourcePrefix = routeSlug.startsWith('minnesota-river-') ? 'Minnesota DNR State Water Trails - '
+      : routeSlug.startsWith('braddock-bay-') ? 'NYS imagery and access review - ' : 'USGS NHD and access review - ';
     if (!packet || ((packet.geometry || packet.segment?.geometry) &&
-      !packet.geometry?.source?.startsWith(routeSlug.startsWith('braddock-bay-')
-        ? 'NYS imagery and access review - ' : 'USGS NHD and access review - '))) return 'landing';
+      !packet.geometry?.source?.startsWith(sourcePrefix))) return 'landing';
     if (routeSlug.startsWith('braddock-bay-') &&
       [packet.putIn, packet.takeOut].some(p => p.latitude !== 43.30637 || p.longitude !== -77.70809)) return 'landing';
     if (routeSlug === 'wapsipinicon-river-independence-quasqueton' && [packet.putIn, packet.takeOut].some(p =>

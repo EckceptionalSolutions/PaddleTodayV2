@@ -68,6 +68,9 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'minnesota-river-morton-highway-4',
+  'minnesota-river-highway-4-harkin-store',
+  'minnesota-river-harkin-store-buessman',
   'braddock-bay-hand-launch-lake-ontario-marsh-out-and-back',
   'selway-falls-wild-goose-clearwater',
   'janes-island-short-trail-loop',
