@@ -10,7 +10,7 @@ import {
   estimateTravelMinutes,
   boundedPaddleTimeHours,
   paddleTimeBucketForRoute,
-  normalizeSearchText,
+  createRouteSearch, routeSearchText,
 } from '@paddletoday/api-contract';
 import {
   buildRoutePlannerHref,
@@ -136,6 +136,10 @@ export function matchesBoardRatingFilter(
   return true;
 }
 
+// Reuse the parsed query while filtering the board.
+let lastSearch = createRouteSearch('');
+let lastInput = '';
+
 export function matchesBoardRouteFilters(
   result,
   filters,
@@ -223,11 +227,13 @@ export function matchesBoardRouteFilters(
   if (filters.search) {
     const aliases =
       includeAliases && Array.isArray(river.aliases) ? river.aliases.join(' ') : '';
-    const haystack =
-      normalizeSearchText(`${river.name ?? ''} ${river.reach ?? ''} ${aliases} ${river.state ?? ''} ${river.region ?? ''}`);
-    if (!haystack.includes(normalizeSearchText(String(filters.search)))) {
-      return false;
+    if (lastInput !== filters.search) {
+      lastInput = filters.search;
+      lastSearch = createRouteSearch(String(lastInput));
     }
+    const text = routeSearchText([river.name, river.reach, aliases, river.state, river.region,
+      river.putIn?.name, river.takeOut?.name, ...(river.accessPoints ?? []).map(point => point.name)].join(' '));
+    if (!lastSearch.matches(text, river.state)) return false;
   }
 
   return true;

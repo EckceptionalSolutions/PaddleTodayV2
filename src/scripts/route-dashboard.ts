@@ -1,3 +1,4 @@
+import { createRouteSearch, routeSearchText } from '@paddletoday/api-contract';
 import type { CoverageRow } from '../lib/route-coverage';
 
 export function createDashboard(panel: HTMLElement, onUnauthorized: () => void) {
@@ -192,8 +193,8 @@ function mountDashboard(root: HTMLElement, rows: CoverageRow[]) {
     }
     shortcuts.hidden = !shortcuts.childElementCount;
     function filterList() {
-      const term = search.value.trim().toLowerCase();
-      matches = list.filter(r => [r.name, r.reach, r.state, r.slug].join(' ').toLowerCase().includes(term));
+      const term = createRouteSearch(search.value);
+      matches = list.filter(r => term.matches(routeSearchText([r.name, r.reach, r.state, r.slug].join(' ')), r.state));
       showPage(0);
     }
     search.oninput = filterList;

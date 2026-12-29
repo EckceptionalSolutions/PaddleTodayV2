@@ -43,3 +43,43 @@ test('postal state searches work in Today, Saved, Explore and the state picker',
   await expect(page.getByRole('button', { name: 'Ohio', exact: true })).toHaveCount(0);
   expect(errors).toEqual([]);
 });
+
+test('Green River KY finds Kentucky from Today, Saved, Explore and Trips', async ({ page }) => {
+  const rivers = ['Kentucky', 'Utah'].map((state, i) => ({
+    ...fixture.result,
+    river: { ...fixture.result.river, name: 'Green River', state, reach: i ? 'Rocky to Utah' : 'Dennison Ferry to Green River Ferry',
+      slug: 'green-' + i, riverId: 'green-' + i, difficulty: 'easy' },
+    summary: { gaugeNow: 'QA', shortExplanation: 'QA route' },
+    liveData: { overall: 'stale', summary: 'QA' },
+  }));
+  await page.addInitScript(records => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 45.08, longitude: -93.2, label: 'Test city', source: 'search' }));
+    localStorage.setItem('paddletoday:account-backup-invitation-shown:v1', '1');
+    localStorage.setItem('paddletoday:saved-rivers', JSON.stringify(records));
+  }, rivers.map(({ river }) => ({ slug: river.slug, name: river.name, reach: river.reach, savedAt: new Date().toISOString() })));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  const fulfill = await installMobileBoardFixtures(page, rivers);
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers } }));
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Search for a river or route', exact: true }).click();
+  const input = page.getByRole('textbox', { name: 'Search rivers and routes' });
+  for (const q of ['Green River KY', 'Green River, KY', 'Green River Kentucky']) {
+    await input.fill(q);
+    await expect(page.getByRole('button', { name: /^View Green River: Dennison/ })).toBeVisible();
+    await expect(page.getByRole('button', { name: /^View Green River: Rocky/ })).toHaveCount(0);
+  }
+  await page.goto('/saved');
+  await page.getByRole('textbox', { name: 'Search saved routes' }).fill('Green River, KY');
+  await expect(page.getByText('Showing 1 of 2 saved routes.', { exact: true })).toBeVisible();
+  await page.goto('/explore?intent=no-call');
+  await page.getByRole('tab', { name: 'list view', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Search routes', exact: true }).fill('Green River KY');
+  await expect(page.getByRole('button', { name: /^Open route: Green River, Dennison/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Open route: Green River, Rocky/ })).toHaveCount(0);
+  await page.goto('/trips');
+  await page.getByRole('button', { name: 'Choose a route', exact: true }).click();
+  await input.fill('Green River KY');
+  await expect(page.getByRole('button', { name: /^Choose Green River: Dennison/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Choose Green River: Rocky/ })).toHaveCount(0);
+});

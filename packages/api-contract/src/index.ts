@@ -1123,7 +1123,7 @@ export interface CreateRouteContributionResponse {
 export * from './saved-route-changes';
 
 export { boundedPaddleTimeHours, segmentPaddleMinutes, parsePaddleTimeHours, formatPaddleTimeLabel, fitsPaddleTimeLimit } from './paddle-duration';
-export { normalizeSearchText } from './search-text';
+export { normalizeSearchText, routeSearchText, createRouteSearch, createTripSearch } from './search-text';
 
 /** Public route metadata, independent of live scoring and snapshot coverage. */
 export interface RiverCatalogItem {
