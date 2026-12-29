@@ -65,7 +65,7 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
         </View>
         <Text style={styles.reportCtaText}>We review reports and photos before publishing.</Text>
       </View>
-      <SectionCard
+      <SectionCard spacious
         title="Community reports"
         subtitle={
           communityReports.length > 0

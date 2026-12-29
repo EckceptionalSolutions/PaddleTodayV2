@@ -60,7 +60,6 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
           {safetyModel.hazards.map((hazard) => (
             <Text key={hazard.key} style={[
               styles.safetyChip, styles.safetyChipText,
-              caution ? styles.safetyChipCaution : null,
               caution ? styles.safetyChipTextCaution : null,
             ]}>{hazard.label}</Text>
           ))}
@@ -82,7 +81,7 @@ export function AboutRouteCard({ detail }: { detail: RiverDetailApiResult }) {
   const time = normalizeApiText(detail.river.estimatedPaddleTime);
 
   return (
-    <SectionCard title="About this route">
+    <SectionCard spacious title="About this route">
       <Text style={styles.aboutRouteText}>
         {normalizeApiText(logistics?.summary || detail.explanation)}
       </Text>

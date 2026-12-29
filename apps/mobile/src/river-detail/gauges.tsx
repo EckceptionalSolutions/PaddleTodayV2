@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type RiverDetailApiResult } from '@paddletoday/api-contract';
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
 import { formatGaugeValue, formatPercent } from '../lib/format';
 import { openExternalUrl } from '../lib/external-links';
@@ -80,35 +80,38 @@ export function GaugeBandCard({ detail }: { detail: RiverDetailApiResult }) {
 export function GaugeSourceActions({ detail }: { detail: RiverDetailApiResult }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const sourceUrl = detail.river.gaugeSource.detailUrl;
-  const hydrographUrl = detail.river.gaugeSource.hydrographUrl;
+  const [expanded, setExpanded] = useState(false);
+  const { detailUrl, hydrographUrl, display } = detail.river.gaugeSource;
+  const provider = display.shortLabel || display.label;
+  const hasChoice = detailUrl && hydrographUrl && detailUrl !== hydrographUrl;
 
-  if (!sourceUrl && !hydrographUrl) {
-    return null;
+  function link(url: string, target: 'detail' | 'hydrograph') {
+    const graph = target === 'hydrograph';
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={graph ? 'Open gauge graph' : 'Open gauge source'}
+        style={styles.sourceActionButton} onPress={() => openGaugeSource(detail, url, target)}>
+        <Text style={styles.sourceActionText}>
+          {graph ? 'Gauge graph' : 'Gauge source'}{!hasChoice && provider ? ` · ${provider}` : ''}
+        </Text>
+        <MaterialCommunityIcons name="open-in-new" color={colors.accentDeep} size={16} />
+      </Pressable>
+    );
   }
 
+  if (!detailUrl) return hydrographUrl ? link(hydrographUrl, 'hydrograph') : null;
+  if (!hydrographUrl || !hasChoice) return link(detailUrl, 'detail');
+
   return (
-    <View style={styles.sourceActionsPanel}>
-      <View style={styles.sourceActionsCopy}>
-        <Text style={styles.sourceActionsTitle}>Verify the gauge</Text>
-        <Text style={styles.sourceActionsText} numberOfLines={2}>
-          {detail.river.gaugeSource.display.shortLabel || detail.river.gaugeSource.display.label}
-        </Text>
-      </View>
-      <View style={styles.sourceActionsButtons}>
-        {sourceUrl ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Open gauge source" style={styles.sourceActionButton} onPress={() => openGaugeSource(detail, sourceUrl, 'detail')}>
-            <MaterialCommunityIcons name="open-in-new" color={colors.accent} size={16} />
-            <Text style={styles.sourceActionText}>Source</Text>
-          </Pressable>
-        ) : null}
-        {hydrographUrl ? (
-          <Pressable accessibilityRole="button" accessibilityLabel="Open gauge graph" style={styles.sourceActionButton} onPress={() => openGaugeSource(detail, hydrographUrl, 'hydrograph')}>
-            <MaterialCommunityIcons name="chart-line" color={colors.accent} size={16} />
-            <Text style={styles.sourceActionText}>Graph</Text>
-          </Pressable>
-        ) : null}
-      </View>
+    <View>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
+        style={styles.sourceActionButton} onPress={() => setExpanded(current => !current)}>
+        <Text style={styles.sourceActionText}>Gauge links{provider ? ` · ${provider}` : ''}</Text>
+        <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} color={colors.accentDeep} size={18} />
+      </Pressable>
+      {expanded ? <View style={styles.sourceActionsButtons}>
+        {link(detailUrl, 'detail')}
+        {link(hydrographUrl, 'hydrograph')}
+      </View> : null}
     </View>
   );
 }

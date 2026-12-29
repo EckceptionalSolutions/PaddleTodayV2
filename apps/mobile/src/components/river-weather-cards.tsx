@@ -120,7 +120,8 @@ export function WinterWeatherCard({ winter }: { winter: NonNullable<RiverDetailA
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.weatherDecisionPanel}>
-      <Text style={styles.weatherDecisionTitle}>{winter.reason}</Text>
+      <Text style={styles.weatherDecisionKicker}>Winter conditions</Text>
+      <Text style={styles.winterReason}>{winter.reason}</Text>
       {winter.source && !winter.source.startsWith('https://') ? <Text style={styles.weatherDecisionText}>{winter.source}</Text> : null}
       {winter.evidenceAt ? <Text style={styles.weatherDecisionText}>Observed {new Date(winter.evidenceAt).toLocaleString()}</Text> : null}
       {winter.source?.startsWith('https://') ? <AppButton label="View source report" variant="secondary" onPress={() => void openExternalUrl(winter.source!)} /> : null}
@@ -201,7 +202,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   weatherTemp: {
     color: colors.text,
     fontSize: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   weatherCondition: {
     color: colors.text,
@@ -215,13 +216,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
   },
   weatherDecisionPanel: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceStrong,
-    padding: spacing.md,
-    gap: spacing.md,
+    borderTopWidth: 1,
+    borderTopColor: colors.border,
+    paddingTop: spacing.lg,
+    gap: spacing.sm,
   },
+  winterReason: { color: colors.text, fontSize: 14, lineHeight: 20 },
   weatherDecisionHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -236,7 +236,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   weatherDecisionKicker: {
     color: colors.textMuted,
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '700',
     textTransform: 'uppercase',
     letterSpacing: 0.4,
   },
@@ -244,7 +244,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.text,
     fontSize: 17,
     lineHeight: 22,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   weatherDecisionText: {
     color: colors.textMuted,
@@ -272,7 +272,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   weatherDecisionBadgeText: {
     color: colors.onAccent,
     fontSize: 11,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   weatherTimeline: {
     gap: spacing.sm,
@@ -305,12 +305,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   weatherTimelineHour: {
     color: colors.text,
     fontSize: 12,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   weatherTimelineRain: {
     color: colors.text,
     fontSize: 13,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   weatherTimelineWind: {
     color: colors.textMuted,

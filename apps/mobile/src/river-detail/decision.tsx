@@ -23,6 +23,7 @@ import { openExternalUrl } from '../lib/external-links';
 import { type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
+import { forecastLines } from './forecast-lines';
 import { ratingBackground } from './detail-format';
 
 type DecisionSummaryProps = {
@@ -32,7 +33,7 @@ type DecisionSummaryProps = {
   liveData: LiveDataStatus;
 };
 
-function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, styles: ReturnType<typeof createStyles>) {
+function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, expanded: boolean, styles: ReturnType<typeof createStyles>) {
   const warning = detail.checklist.find(item => item.status !== 'go');
   const gated = detail.readiness.status !== 'ready';
   const caution = call !== 'paddle' || gated || Boolean(warning);
@@ -54,8 +55,8 @@ function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, 
   if (winterReason && !conditionItem.text.includes(winterReason)) {
     items.push({ label: 'Winter conditions', text: winterReason, tone: styles.conditionWatch });
   }
-  // Keep supporting evidence visible without presenting old or withheld observations as a positive.
-  if (liveData.overall === 'live' && (call === 'paddle' || call === 'watch')) {
+  // Positive context belongs in Details. Keep every warning and timestamp in the summary.
+  if (expanded && liveData.overall === 'live' && (call === 'paddle' || call === 'watch')) {
     const supporting = detail.checklist.find(item => item.status === 'go' && item.detail.trim()
       && !items.some(shown => shown.text.includes(normalizeApiText(item.detail))));
     if (supporting) items.push({ label: supporting.label, text: normalizeApiText(supporting.detail), tone: styles.conditionGood });
@@ -110,7 +111,7 @@ export function DecisionSummary(props: DecisionSummaryProps) {
     </Pressable>
     {showPrevious ? <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text> : null}
   </View>;
-  const items = decisionSummaryItems(props, styles);
+  const items = decisionSummaryItems(props, expanded, styles);
   return (
     <View testID="route-decision-summary" style={styles.decisionSummary}>
       <View style={styles.decisionHeadingRow}>
@@ -136,7 +137,7 @@ export function DecisionSummary(props: DecisionSummaryProps) {
       {expanded ? (
         <>
           <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text>
-          <ScoreExplanationCard breakdown={detail.scoreBreakdown} isStale={false} unavailable={props.call === 'unavailable'} />
+          <ScoreExplanationCard inline breakdown={detail.scoreBreakdown} isStale={false} unavailable={props.call === 'unavailable'} />
         </>
       ) : null}
       <Text style={styles.conditionFreshness}>{conditionFreshnessText(detail)}</Text>
@@ -144,7 +145,7 @@ export function DecisionSummary(props: DecisionSummaryProps) {
   );
 }
 
-export function ScoreExplanationCard({ breakdown, isStale, unavailable }: { breakdown: ScoreBreakdown; isStale: boolean; unavailable: boolean }) {
+export function ScoreExplanationCard({ breakdown, isStale, unavailable, inline }: { inline?: boolean; breakdown: ScoreBreakdown; isStale: boolean; unavailable: boolean }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
@@ -160,7 +161,7 @@ export function ScoreExplanationCard({ breakdown, isStale, unavailable }: { brea
   };
 
   return (
-    <View style={styles.scoreWhyCard}>
+    <View style={inline ? styles.scoreWhyInline : styles.scoreWhyCard}>
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded }}
@@ -270,8 +271,8 @@ export function OutlookRows({ outlooks, isStale }: { outlooks: RiverOutlook[]; i
 
   return (
     <View style={styles.outlookList}>
-      {[...outlooks].sort((a, b) => Number(b.id === 'tomorrow') - Number(a.id === 'tomorrow')).map((outlook) => (
-        <View key={outlook.id} style={styles.outlookCard}>
+      {[...outlooks].sort((a, b) => Number(b.id === 'tomorrow') - Number(a.id === 'tomorrow')).map((outlook, index) => (
+        <View key={outlook.id} style={[styles.outlookCard, index > 0 && styles.outlookDivider]}>
           <View style={styles.outlookHeader}>
             <View style={styles.outlookTitleWrap}>
               <Text style={styles.outlookLabel}>{outlook.label}</Text>
@@ -288,16 +289,37 @@ export function OutlookRows({ outlooks, isStale }: { outlooks: RiverOutlook[]; i
               </View>
             ) : null}
           </View>
-          <Text style={styles.outlookText}>{normalizeApiText(outlook.explanation)}</Text>
-          {outlook.availability === 'available' ? (
-            <Text style={styles.outlookMeta}>Direction: {outlook.direction === 'improving' ? 'Trending better' : outlook.direction === 'worsening' ? 'Trending worse' : outlook.direction === 'stable' ? 'Holding steady' : 'Uncertain'}</Text>
-          ) : null}
-          {outlook.confidence ? (
-            <Text style={styles.outlookMeta}>Forecast evidence: {outlook.confidence}</Text>
-          ) : null}
+          <ForecastSummary outlook={outlook} />
         </View>
       ))}
     </View>
+  );
+}
+
+function ForecastSummary({ outlook }: { outlook: RiverOutlook }) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  const [expanded, setExpanded] = useState(false);
+  const explanation = normalizeApiText(outlook.explanation);
+  const lines = forecastLines(outlook);
+  const direction = { improving: 'Trending better', worsening: 'Trending worse', stable: 'Holding steady', uncertain: 'Direction uncertain' };
+  const evidence = [
+    outlook.availability === 'available' ? direction[outlook.direction] : null,
+    outlook.confidence ? `Forecast evidence: ${outlook.confidence}` : null,
+  ].filter(Boolean).join(' · ');
+  return (
+    <>
+      {(expanded ? [explanation] : lines).map((line, i) => <Text key={i} style={styles.outlookText}>{line}</Text>)}
+      {evidence ? <Text style={styles.outlookMeta}>{evidence}</Text> : null}
+      {lines.join(' ') !== explanation ? (
+        <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
+          accessibilityLabel={`${expanded ? 'Hide' : 'Show'} full forecast for ${outlook.label}`}
+          onPress={() => setExpanded(current => !current)} style={styles.decisionDetails}>
+          <Text style={styles.decisionDetailsLabel}>{expanded ? 'Summary' : 'Full forecast'}</Text>
+          <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} color={colors.accentDeep} size={18} />
+        </Pressable>
+      ) : null}
+    </>
   );
 }
 

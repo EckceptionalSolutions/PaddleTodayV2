@@ -7,6 +7,7 @@ for (const missing of [false, true]) {
     await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
     await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
+    await page.setViewportSize(missing ? { width: 320, height: 640 } : { width: 390, height: 844 });
     const paths: string[] = [];
     await page.route('**/gallery/**', route => {
       const path = new URL(route.request().url()).pathname;
@@ -18,6 +19,21 @@ for (const missing of [false, true]) {
     await expect.poll(() => page.locator('img').evaluateAll(images => images.some(image =>
       image.src.includes('/gallery/rice-creek-') || image.src.includes('/gallery/variants/hero/rice-creek-')
         ? image.complete && image.naturalWidth > 0 : false))).toBe(true);
+    // The route image belongs between the conditions and the route description.
+    const photo = page.locator('img[src*="/gallery/"]').first();
+    const { ratio, before, after } = await photo.evaluate(img => {
+      const frame = img.getBoundingClientRect();
+      let card = img.parentElement!;
+      while (!card.previousElementSibling || !card.nextElementSibling) card = card.parentElement!;
+      return {
+        ratio: frame.width / frame.height,
+        before: frame.top - card.previousElementSibling.getBoundingClientRect().bottom,
+        after: card.nextElementSibling.getBoundingClientRect().top - frame.bottom,
+      };
+    });
+    expect(ratio).toBeCloseTo(16 / 9, 1);
+    expect(before).toBeGreaterThanOrEqual(16);
+    expect(after).toBeGreaterThanOrEqual(16);
     expect(paths[0]).toMatch(/^\/gallery\/variants\/hero\/rice-creek-.+\.jpg\.webp$/);
     const original = paths[0].replace('/variants/hero', '').slice(0, -5);
     expect([...new Set(paths)]).toEqual(missing ? [paths[0], original] : [paths[0]]);

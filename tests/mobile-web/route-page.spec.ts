@@ -137,6 +137,15 @@ test('Outlook leads with tomorrow, followed by the weekend, hourly weather and g
   await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
   const tomorrow = page.getByText('Tomorrow', { exact: true });
   await expect(tomorrow).toBeInViewport();
+  const original = outlooks.find(item => item.id === 'tomorrow')!.explanation;
+  const more = page.getByRole('button', { name: 'Show full forecast for Tomorrow' });
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByText(original, { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/No thunderstorm signal · 8% rain chance · winds up to 15 mph/)).toBeVisible();
+  await more.press('Enter');
+  await expect(page.getByText(original, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Hide full forecast for Tomorrow' }).press('Space');
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
   const order = await page.getByText(/^(Tomorrow|Weekend \(.*\)|Weather through today|Weather in the saved update|Weather reference|Recent gauge trend|Score history|Route alerts|Sources)$/).allTextContents();
   expect(order).toEqual(['Tomorrow', expect.stringMatching(/^Weekend/), expect.stringMatching(/^Weather/),
     'Recent gauge trend', 'Score history', 'Route alerts', 'Sources']);

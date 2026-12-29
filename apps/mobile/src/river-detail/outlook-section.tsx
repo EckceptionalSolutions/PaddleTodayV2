@@ -45,21 +45,21 @@ export function OutlookSection({
         sectionContentYRef.current = event.nativeEvent.layout.y;
       }}
     >
-      {!isPlanningRoute ? <SectionCard
+      {!isPlanningRoute ? <SectionCard spacious
         title={isStaleSnapshot ? "Saved outlook" : "Upcoming outlook"}
         subtitle={isStaleSnapshot ? "Forecasts from the saved update. Refresh before using them to plan." : "Weekend forecasts are more cautious."}
       >
         <OutlookRows outlooks={detail.outlooks} isStale={isStaleSnapshot} />
       </SectionCard> : null}
 
-      <SectionCard
+      <SectionCard spacious
         title={isStaleSnapshot ? "Weather in the saved update" : weatherView.reference ? 'Weather reference' : "Weather through today"}
         subtitle={weatherView.reference ? "Reference weather. Refresh before timing your trip." : "Hourly weather for timing."}
       >
         <HourlyWeatherStrip view={weatherView} />
       </SectionCard>
 
-      <SectionCard
+      <SectionCard spacious
         title={isPlanningRoute ? 'Proxy gauge trend' : 'Recent gauge trend'}
         subtitle={
           detail.gauge?.gaugeSource
@@ -80,7 +80,7 @@ export function OutlookSection({
         siteName={detail.gauge?.gaugeSource || detail.river.gaugeSource.display.label} viewportCheck={cameraViewportCheck}
       /> : null}
 
-      {!isPlanningRoute ? <SectionCard
+      {!isPlanningRoute ? <SectionCard spacious
         title="Score history"
         subtitle={
           historyQuery.isLoading
@@ -103,7 +103,7 @@ export function OutlookSection({
         {history ? <HistoryBars days={history.days} /> : null}
       </SectionCard> : null}
 
-      {!isPlanningRoute ? <SectionCard
+      {!isPlanningRoute ? <SectionCard spacious
         title="Route alerts"
         subtitle="Save a rating for when phone alerts are available."
       >
@@ -127,7 +127,7 @@ export function OutlookSection({
         {alertStatus ? <Text style={styles.alertStatus}>{alertStatus}</Text> : null}
       </SectionCard> : null}
 
-      <SectionCard
+      <SectionCard spacious
         title={isPlanningRoute ? 'Data and sources' : 'Sources'}
         subtitle={isPlanningRoute ? 'Sources for this route and planning details.' : "Sources for this route's score and planning details."}
       >

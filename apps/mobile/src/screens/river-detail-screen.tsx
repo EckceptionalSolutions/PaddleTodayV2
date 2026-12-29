@@ -556,8 +556,8 @@ export default function RiverDetailScreen() {
         </View>
 
         {activeSection === 'Today' ? (
-          <TodaySection detail={detail} bookmark={bookmark} detailQuery={detailQuery} online={online} isStaleSnapshot={isStaleSnapshot}
-            decisionReadiness={decisionReadiness} weatherView={weatherView} readiness={readiness}
+          <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
+            weatherView={weatherView} readiness={readiness}
             refreshRouteConditions={refreshRouteConditions} sectionContentYRef={sectionContentYRef} />
         ) : null}
 
