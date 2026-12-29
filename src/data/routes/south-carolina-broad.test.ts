@@ -17,9 +17,10 @@ describe('South Carolina Broad River starter routes', () => {
     }
     for (const end of ['neal-shoals', 'sandy', 'shelton', 'strother']) slugs.add('broad-river-daltons-' + end);
     for (const slug of slugs) {
+      expect(routeGeometryReviewHolds.has(slug), slug).toBe(true);
       const file = 'public/data/canonical-river-geometries/routes/' + slug + '.json';
       expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({
-        geometry: null, properties: { routeId: slug, geometryReviewStatus: 'withheld' },
+        geometry: null, properties: { routeId: slug, geometryReviewStatus: 'withheld', geometryReviewReason: routeGeometryReviewHolds.get(slug) },
       });
     }
     for (const file of ['canonical-river-geometries/states/south-carolina.json', 'explore-map-overview.json']) {
