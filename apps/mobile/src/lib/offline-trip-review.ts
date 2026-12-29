@@ -26,6 +26,22 @@ function reviewedReach(a: typeof plum, b: typeof plum, miles: number) {
 const corrected = new Map<string, {
   start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
+  ['broad-river-us281-us172', {
+    start: 'GA 281 bridge area on the Broad River', end: 'GA 172 bridge area on the Broad River',
+    pins: [34.181834421871585, -83.14652526139137, 34.1569, -83.0834], miles: 5.6,
+  }],
+  ['ausable-east-branch-keene-upper-jay', {
+    start: 'Lake Placid-published Keene East Branch access pin', end: 'Lake Placid-published Upper Jay East Branch access pin',
+    pins: [44.27899, -73.79001, 44.33499, -73.77491], miles: 4.8,
+  }],
+  ['ausable-west-branch-wilmington-ausable-forks', {
+    start: 'Lake Placid-published Wilmington West Branch access pin', end: 'Lake Placid-published Au Sable Forks West Branch access pin',
+    pins: [44.3885, -73.8176, 44.44137, -73.67545], miles: 11,
+  }],
+  ['ausable-east-branch-hulls-falls-keene', {
+    start: 'Lake Placid-published Hulls Falls Road East Branch Ausable access pin', end: 'Lake Placid-published Keene East Branch Ausable access pin',
+    pins: [44.2346, -73.794, 44.27899, -73.79001], miles: 3.7,
+  }],
   ['tallapoosa-river-bibbys-germanys-ferry', reviewedReach(bibbys, germanys, 8.3)],
   ['tallapoosa-river-germanys-horseshoe-bend', reviewedReach(germanys, horseshoe, 9.5)],
   ['tallapoosa-river-horseshoe-bend-jay-bird', reviewedReach(horseshoe, jayBird, 5.8)],

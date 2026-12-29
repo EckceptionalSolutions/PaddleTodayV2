@@ -179,7 +179,13 @@ const reviewedChannelPairs = new Set([
   'san-juan-river-westland-lions-park',
 ]);
 
+const accessCorrections = new Set([
+  'broad-river-us281-us172',
+  'ausable-east-branch-keene-upper-jay',
+  'ausable-west-branch-wilmington-ausable-forks',
+]);
 const correctedTracks = new Set([
+  ...accessCorrections,
   'lynches-river-indigo-wicklow',
   'taylor-river-five-mile-almont',
   'snoqualmie-river-plum-fall-city',
@@ -190,7 +196,7 @@ const correctedTracks = new Set([
   'snoqualmie-river-neal-tolt',
 ]);
 const reviewedLaunch = (slug: string, id: string) =>
-  id + (slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
+  id + (accessCorrections.has(slug) || slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
 
 const dargan = 'potomac-river-shepherdstown-dargan';
 const stones = 'bois-brule-river-stones-winneboujou';

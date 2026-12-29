@@ -32,6 +32,21 @@ it.each([
   expect(packet.geometry).toBe(geometry);
 });
 
+it.each([
+  ['ausable-east-branch-hulls-falls-keene', 6.3],
+  ['ausable-east-branch-keene-upper-jay', 6.3],
+  ['broad-river-us281-us172', 5.8],
+] as const)('rejects outdated saved mileage and outlines on %s', (routeSlug, distanceMiles) => {
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { target, putIn, takeOut, facts: [{ label: 'Full route distance', text: distanceMiles + ' miles' }],
+    segment: { distanceMiles }, geometry: { type: 'LineString' } } as unknown as OfflineTrip;
+  const restored = reviewOfflineTrip(packet);
+  expect(restored.review).toBe('landing');
+  expect(restored.geometry).toBeNull();
+  expect(restored.segment).toBeUndefined();
+});
+
 it('applies the catalog holds and verified access pairs to offline copies without blocking corrected landings', () => {
   for (const routeSlug of WITHHELD_ROUTE_SLUGS) {
     expect(offlineReview({ routeSlug, putInId: 'a', takeOutId: 'b' }), routeSlug).toBe('withdrawn');
