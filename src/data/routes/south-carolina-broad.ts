@@ -1,3 +1,4 @@
+import { nealShoalsGeometryHolds } from './neal-shoals-holds.js';
 import type { River } from '../../lib/types';
 import type { RouteHazard } from '@paddletoday/api-contract';
 
@@ -29,6 +30,7 @@ const common = {
 function makeRoute(spec: {
   id: string; reach: string; putIn: River['putIn']; takeOut: River['takeOut']; miles: number; time: string; difficulty: 'easy' | 'moderate'; gauge: typeof alstonGauge | typeof carlisleGauge | typeof ninetyNineGauge; thresholdModel: 'two-sided' | 'minimum-only'; tooLow: number; idealMin?: number; idealMax?: number; tooHigh?: number; thresholdText: string; summary: string; accessNote: string; shuttle: string; camping: string; campingClassification: 'none' | 'nearby_basecamp'; extraHazards?: RouteHazard[]; distanceNote?: string; sourceUrl: string;
 }): River {
+  const notice = nealShoalsGeometryHolds[spec.id];
   const profile = {
     thresholdModel: spec.thresholdModel,
     tooLow: spec.tooLow,
@@ -46,7 +48,11 @@ function makeRoute(spec: {
     ...common, id: spec.id, slug: spec.id, reach: spec.reach, latitude: spec.putIn!.latitude!, longitude: spec.putIn!.longitude!, summary: spec.summary,
     statusText: `Use USGS ${spec.gauge.siteId} and check its trend, recent rain, dam notices, wood and access conditions immediately before launch.`,
     gaugeSource: spec.gauge, profile,
+    ...(notice && { embedAccessNotice: { message: notice, source: {
+      label: 'Upper Broad River Blueway map', url: 'https://www.upstateforever.org/files/files/UpperBroadBluewayMap.pdf#page=2', provider: 'local' as const,
+    } } }),
     safetyProfile: { riskLevel: 'caution' as const, reviewStatus: 'reviewed' as const, hazards: [...hazards, ...(spec.extraHazards ?? [])], safetyNotes: [
+      ...(notice ? [notice] : []),
       'Wear a properly fitted PFD and carry offline navigation, communication, water and enough daylight for delays.',
       `Use the Paddle SC flow cue (${spec.thresholdText}) as a planning aid only; rising water, debris and local scouting override the number.`,
       'Stay well clear of dams, powerhouse tailraces and bridge hazards. Portage only at the named public access and never trespass for a shortcut.',

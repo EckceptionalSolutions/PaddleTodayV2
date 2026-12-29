@@ -26,6 +26,10 @@ const broadRiverSections = [
     <p>
       These eight endpoint-specific trips appear in the <a href="https://www.gopaddlesc.com/waterways/trail/broad-river" rel="noopener">Paddle SC Broad River guide</a>. Longer trip options remain in the trip picker for alternate starts and finishes. Flow guidance differs by reach: Ninety-Nine Islands uses a stage gauge, while Peak–Harbison and the lower sections use separate discharge gauges. Check each trip’s named gauge, dam portage, and current access notes.
     </p>
+    <p>
+      Discard saved tracks that start, finish or pass through Neal Shoals Dam. Do not run the dam.
+      Confirm the upstream exit, legal carry and downstream launch with the site manager before planning a transfer.
+    </p>
     <ul>
       {broadRiverSections.map((section) => section.route ? (
         <li><a href={routePageHref(section.route.slug)}>{section.label}</a> — {section.distance}</li>

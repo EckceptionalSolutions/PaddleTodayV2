@@ -8,6 +8,7 @@ import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
 it.each([
+  ['broad-river-neal-shoals-strother', 'Neal Shoals Dam', 20.8],
   ['black-river-watertown-dexter-canyon', 'Glen Park Dam', 7.4],
   ['willimantic-river-commuter-route-66', 'Eagleville Dam', 21.4],
   ['milwaukee-river-thiensville-badger-meter', 'below the dam', 4.7],
