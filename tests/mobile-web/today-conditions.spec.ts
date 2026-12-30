@@ -159,7 +159,8 @@ test('Today explains a winter Watch before opt-in and keeps its warning after op
   }
   await page.clock.setFixedTime(new Date(Date.parse(now) + 61_000));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('route-call').getByRole('heading', { name: 'Call unavailable' })).toBeVisible();
+  await expect(page.getByTestId('route-call-score')).toHaveCount(0);
   await expect(page.getByText(/Recommended from/)).toHaveCount(0);
 });
 
@@ -180,6 +181,7 @@ test('a current Paddle recommendation disappears as soon as the open detail expi
   await page.goto('/river/' + fixture.result.river.slug + '?source=today');
   const recommendation = page.getByText('Recommended from Today', { exact: true });
   await expect(recommendation).toBeVisible();
+  await expect(page.getByTestId('route-call-score')).toHaveAccessibleName('Score 95 out of 100');
   const gauge = page.getByTestId('route-decision-summary').getByText(fixture.result.checklist[0].detail, { exact: true });
   await expect(gauge).toHaveCount(0);
   await page.getByRole('button', { name: 'Show call details' }).click();
@@ -187,7 +189,8 @@ test('a current Paddle recommendation disappears as soon as the open detail expi
   await page.screenshot({ path: 'tmp/paddle-detail.png' });
   await page.clock.setFixedTime(new Date(now + 61_000));
   await page.evaluate(() => window.dispatchEvent(new Event('focus')));
-  await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('route-call').getByRole('heading', { name: 'Call unavailable' })).toBeVisible();
+  await expect(page.getByTestId('route-call-score')).toHaveCount(0);
   await expect(recommendation).toHaveCount(0);
   await expect(gauge).toHaveCount(0);
 });

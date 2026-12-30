@@ -349,6 +349,32 @@ test('Outlook leads with tomorrow, followed by the weekend, hourly weather and g
     'Recent gauge trend', 'Score history', 'Route alerts', 'Sources']);
 });
 
+for (const [width, height, score] of [[390, 844, 70], [320, 640, 100], [320, 568, 0]]) {
+  test(`Today shows ${score} out of 100 beside the verdict at ${width} × ${height}`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(fixture.generatedAt));
+    await page.setViewportSize({ width, height });
+    const { river } = fixture.result;
+    await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+      ...fixture, result: { ...fixture.result, score, rating: score === 0 ? 'No-go' : score === 100 ? 'Strong' : 'Fair',
+        readiness: { status: score === 0 ? 'skip' : 'ready', reason: 'Test conditions.' } },
+    } }));
+    await page.goto('/river/' + river.slug);
+    const panel = page.getByTestId('route-call');
+    const heading = panel.getByRole('heading');
+    const number = panel.getByTestId('route-call-score');
+    await expect(number).toHaveAccessibleName(`Score ${score} out of 100`);
+    await expect(panel.getByText('Live readings')).toBeVisible();
+    const value = number.getByText(String(score), { exact: true });
+    await expect(value).toHaveCSS('color', await heading.evaluate(el => getComputedStyle(el).color));
+    await expect(value).toHaveCSS('font-size', width === 320 ? '28px' : '30px');
+    await expect(number.getByText('/100', { exact: true })).toHaveCSS('font-size', '12px');
+    const bounds = (await heading.boundingBox())!;
+    expect((await number.boundingBox())!.x).toBeGreaterThan(bounds.x + bounds.width);
+    expect((await panel.boundingBox())!.height).toBeLessThanOrEqual(height < 600 ? 52 : 72);
+    await expect(number).toBeInViewport({ ratio: 1 });
+  });
+}
+
 test('the narrow route call keeps its warning once and switches from ages to exact readings in Details', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 640 });
   await page.clock.setFixedTime(new Date(fixture.generatedAt));
@@ -429,6 +455,7 @@ for (const stale of [false, true]) {
     await expect(warning).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(stale ? 'Last recorded winter caution' : 'Winter conditions', { exact: true })).toBeVisible();
     await expect(page.getByText(/^Score [0-9]|^Live readings$/)).toHaveCount(0);
+    await expect(page.getByTestId('route-call-score')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'View source report' })).toBeVisible();
     await page.getByRole('button', { name: 'Show Access section' }).click();
     await expect(warning).toBeAttached();
