@@ -21,7 +21,7 @@ import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { StatusBar } from 'expo-status-bar';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { AppState, Platform, RefreshControl, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   riverQueryKeys,
   EXPLORE_STALE_TIME,
@@ -427,6 +427,11 @@ export default function RiverDetailScreen() {
               {shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
             </View>
           ) : null}
+          onTrip={needsReview ? undefined : (offline) => {
+            if (!offline) trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
+            setOfflineFirst(offline);
+            setPrepareTripVisible(true);
+          }}
           onAlert={isPlanningRoute ? undefined : () => {
             trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
             setAlertSheetVisible(true);
@@ -513,7 +518,8 @@ export default function RiverDetailScreen() {
                     <View style={styles.decisionBullet}>
                       <View style={[styles.decisionRule, styles.conditionWatch]} />
                       <View style={styles.decisionBulletCopy}>
-                        <Text style={styles.decisionBulletLabel}>{isStaleSnapshot ? 'Last recorded winter caution' : 'Winter conditions'}</Text>
+                        <Text style={styles.decisionBulletLabel}>{detail.winter.code === 'past' ? (isStaleSnapshot ? 'Last recorded paddle window' : 'Paddle window')
+                          : isStaleSnapshot ? 'Last recorded winter caution' : 'Winter conditions'}</Text>
                         <Text style={styles.decisionBulletText}>{normalizeApiText(detail.winter.reason)}</Text>
                       </View>
                     </View>
@@ -528,23 +534,7 @@ export default function RiverDetailScreen() {
               {activeSection === 'Today' ? (
                 <>
                   <RouteSafetyPanel detail={detail} />
-                  {needsReview ? reviewAccess : (
-                    <View style={[styles.tripActions, styles.overviewActions]}>
-                      <Pressable style={[styles.tripAction, styles.planAction]} accessibilityRole="button"
-                        onPress={() => {
-                          trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
-                          setOfflineFirst(false);
-                          setPrepareTripVisible(true);
-                        }}>
-                        <Text style={styles.planLabel}>Plan this route</Text>
-                      </Pressable>
-                      <Pressable style={styles.tripAction} accessibilityRole="button" accessibilityLabel="Offline trip"
-                        onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
-                        <MaterialCommunityIcons name="download-outline" color={colors.accent} size={20} />
-                        <Text style={styles.prepareTripButtonTitle}>Offline trip</Text>
-                      </Pressable>
-                    </View>
-                  )}
+                  {needsReview ? reviewAccess : null}
                 </>
               ) : null}
             </View>
@@ -571,8 +561,7 @@ export default function RiverDetailScreen() {
             <AccessSection markerCall={isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable'
               : currentScoreUnavailable ? decisionPresentation.label
               : (segmentLine ? 'Full route · ' : '') + readiness.verdictLabel + ' · ' + decisionPresentation.scoreLabel}
-              detail={detail} access={access} reviewAccess={reviewAccess}
-              setPrepareTripVisible={setPrepareTripVisible} />
+              detail={detail} access={access} reviewAccess={reviewAccess} />
           ) : null}
         </View>
       </ScrollView>

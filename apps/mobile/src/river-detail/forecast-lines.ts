@@ -1,5 +1,14 @@
 import { normalizeApiText, type RiverOutlook } from '@paddletoday/api-contract';
 
+// A forecast date belongs to the river's calendar, regardless of the phone's time zone.
+export function forecastDates(text: string) {
+  return text.replace(/\b\d{4}-\d{2}-\d{2}\b/g, value => {
+    const date = new Date(value + 'T12:00:00Z');
+    if (!Number.isFinite(date.getTime()) || !date.toISOString().startsWith(value)) return value;
+    return date.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  });
+}
+
 // Group identical dated advisories, keeping each day's low attached to its date.
 // If any other wording differs, keep the days separate.
 function datedAdvisories(text: string) {
@@ -12,18 +21,16 @@ function datedAdvisories(text: string) {
   if (common !== second[2].replace(low, '')) return lines;
   const lows = [first, second].map(day => day[2].match(low)?.[1]);
   if (!lows.every(Boolean)) return lines;
-  const labels = [first, second].map((day, i) => {
-    const date = new Date(day[1] + 'T12:00:00Z');
-    if (!Number.isFinite(date.getTime())) return null;
-    const label = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-    return label + ' low ' + lows[i];
-  });
-  return labels.every(Boolean) ? [labels.join(' · '), common] : lines;
+  return [[first, second].map((day, i) => day[1] + ' low ' + lows[i]).join(' · '), common];
 }
 
 // The API supplies one narrative. Shorten only known template phrases, leaving
 // site-specific warnings, access limits and unfamiliar wording in the summary.
 export function forecastLines(outlook: RiverOutlook) {
+  return summaryLines(outlook).map(forecastDates);
+}
+
+function summaryLines(outlook: RiverOutlook) {
   const text = normalizeApiText(outlook.explanation);
   if (outlook.availability !== 'available') {
     return datedAdvisories(text);

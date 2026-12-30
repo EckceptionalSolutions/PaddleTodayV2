@@ -93,6 +93,7 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
     }
     await page.getByRole('button', { name: 'More route actions' }).click();
     await page.getByRole('button', { name: 'Share route', exact: true }).click();
+    await page.getByRole('button', { name: 'Close route actions' }).click();
     const shared = await page.evaluate(() => (window as unknown as { sharedRoute: string }).sharedRoute);
     if (scenario === 'ready') expect(shared).toContain('Score 95');
     else { expect(shared).toContain('Current score unavailable'); expect(shared).not.toContain('Score 95'); }

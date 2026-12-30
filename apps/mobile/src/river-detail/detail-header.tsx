@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { compactPaddleTime } from '../lib/route-facts';
 import type { RoutePreview } from './route-preview';
 import { type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { Stack, useRouter } from 'expo-router';
-import { ActivityIndicator, Platform, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { ActivityIndicator, Modal, Platform, StyleSheet, Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { foregroundRipple, spacing } from '../theme/tokens';
@@ -200,50 +200,88 @@ function RouteFact({ icon, label, value, second, compact }: {
   );
 }
 
-export function RouteActions({ children, onAlert, onShare, sharePending, feedback }: {
+export function RouteActions({ children, onTrip, onAlert, onShare, sharePending, feedback }: {
   feedback: React.ReactNode;
   children: React.ReactNode;
+  onTrip?: (offline: boolean) => void;
   onAlert?: () => void;
   onShare?: () => void;
   sharePending: boolean;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
   const [expanded, setExpanded] = useState(false);
-  const available = onAlert || onShare;
+  const afterDismiss = useRef<(() => void) | undefined>(undefined);
+  const available = onTrip || onAlert || onShare;
+  function close() {
+    setExpanded(false);
+  }
+  function openSheet(action: () => void) {
+    close();
+    // iOS must finish dismissing this modal before it can present the next one.
+    if (Platform.OS === 'ios') afterDismiss.current = action;
+    else action();
+  }
+  function item(icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'], label: string,
+    action: () => void, hint?: string, busy = false) {
+    return (
+      <Pressable accessibilityRole="button" accessibilityLabel={label} accessibilityHint={hint}
+        disabled={busy} aria-busy={busy} accessibilityState={{ disabled: busy, busy }}
+        style={({ pressed }) => [styles.routeMenuItem, pressed && styles.menuPressed]} onPress={action}>
+        <View style={styles.menuIcon}>
+          <MaterialCommunityIcons name={icon} color={colors.accentDeep} size={21} />
+        </View>
+        <View style={styles.menuCopy}>
+          <Text style={styles.menuLabel}>{busy ? 'Sharing…' : label}</Text>
+          {hint ? <Text style={styles.menuHint}>{hint}</Text> : null}
+        </View>
+      </Pressable>
+    );
+  }
   return (
-    <>
-      <View style={styles.heroActions}>
-        {children}
-        {available ? (
+    <View style={styles.heroActions}>
+      {children}
+      {available ? (
+        <>
           <Pressable accessibilityRole="button" accessibilityLabel="More route actions"
             accessibilityState={{ expanded }} aria-expanded={expanded}
-            style={[styles.moreButton, expanded && styles.moreButtonOpen]}
-            onPress={() => setExpanded(open => !open)} android_ripple={foregroundRipple}>
-            <MaterialCommunityIcons name={expanded ? 'close' : 'dots-horizontal'} size={24} color={routeInk} />
+            style={styles.moreButton} onPress={() => setExpanded(true)} android_ripple={foregroundRipple}>
+            <MaterialCommunityIcons name="dots-horizontal" size={24} color={routeInk} />
           </Pressable>
-        ) : null}
-      </View>
-      {available && expanded ? (
-        <View style={styles.routeMenu}>
-          {onAlert ? (
-            <Pressable style={styles.routeMenuItem} accessibilityRole="button" accessibilityLabel="Set route alert"
-              onPress={() => { setExpanded(false); onAlert(); }}>
-              <MaterialCommunityIcons name="bell-outline" color={colors.accentDeep} size={18} />
-              <Text style={styles.menuLabel}>Set alert</Text>
-            </Pressable>
-          ) : null}
-          {onShare ? (
-            <Pressable style={styles.routeMenuItem} accessibilityRole="button" accessibilityLabel="Share route"
-              disabled={sharePending} aria-busy={sharePending} accessibilityState={{ disabled: sharePending, busy: sharePending }}
-              onPress={onShare}>
-              <MaterialCommunityIcons name="share-variant-outline" color={colors.accentDeep} size={18} />
-              <Text style={styles.menuLabel}>{sharePending ? 'Sharing…' : 'Share route'}</Text>
-            </Pressable>
-          ) : null}
-          {onShare ? feedback : null}
-        </View>
+          <Modal visible={expanded} transparent statusBarTranslucent animationType="none"
+            onRequestClose={close} onDismiss={() => {
+              const action = afterDismiss.current;
+              afterDismiss.current = undefined;
+              action?.();
+            }}>
+            <View style={[styles.menuOverlay, { paddingTop: insets.top + 4, paddingBottom: insets.bottom + 8 }]}>
+              <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={close} />
+              <View style={styles.routeMenu} accessibilityViewIsModal>
+                <View style={styles.menuHeader}>
+                  <Text accessibilityRole="header" style={styles.menuTitle}>Route actions</Text>
+                  <Pressable accessibilityRole="button" accessibilityLabel="Close route actions"
+                    onPress={close} style={styles.moreButton}>
+                    <MaterialCommunityIcons name="close" color={colors.textMuted} size={22} />
+                  </Pressable>
+                </View>
+                <ScrollView bounces={false} style={styles.menuScroll}>
+                  {onTrip ? (
+                    <>
+                      {item('calendar-outline', 'Plan this route', () => openSheet(() => onTrip(false)), 'Timing, notes and float plan')}
+                      {item('download-outline', 'Download trip', () => openSheet(() => onTrip(true)), 'Save or update an offline copy')}
+                      {onAlert || onShare ? <View style={styles.menuDivider} /> : null}
+                    </>
+                  ) : null}
+                  {onAlert ? item('bell-outline', 'Set route alert', () => openSheet(onAlert)) : null}
+                  {onShare ? item('share-variant-outline', 'Share route', onShare, undefined, sharePending) : null}
+                  {onShare ? feedback : null}
+                </ScrollView>
+              </View>
+            </View>
+          </Modal>
+        </>
       ) : null}
-    </>
+    </View>
   );
 }

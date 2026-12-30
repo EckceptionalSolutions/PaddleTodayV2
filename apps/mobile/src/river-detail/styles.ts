@@ -114,16 +114,28 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   moreButton: {
     width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22,
   },
-  moreButtonOpen: { backgroundColor: '#FFFFFF24' },
+  menuOverlay: {
+    flex: 1, alignItems: 'flex-end', paddingHorizontal: spacing.sm, backgroundColor: 'rgba(8, 27, 23, 0.38)',
+  },
   routeMenu: {
-    flexBasis: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end',
-    borderRadius: radius.md, backgroundColor: colors.canvasMuted, paddingHorizontal: spacing.xs,
+    flexShrink: 1, width: '100%', maxWidth: 324, overflow: 'hidden', borderRadius: radius.lg,
+    backgroundColor: colors.surfaceStrong, elevation: 10,
   },
+  menuHeader: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: spacing.lg,
+    backgroundColor: colors.surface, borderBottomWidth: 1, borderColor: colors.border,
+  },
+  menuTitle: { flexShrink: 1, fontSize: 15, fontWeight: '700', color: colors.accentDeep },
+  menuScroll: { flexGrow: 0, margin: spacing.sm },
   routeMenuItem: {
-    flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 6, paddingHorizontal: spacing.sm,
+    minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radius.md,
   },
-  menuLabel: { flexShrink: 1, color: colors.accentDeep, fontSize: 14, fontWeight: '600' },
+  menuIcon: { backgroundColor: colors.accentSoft, borderRadius: 12, width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
+  menuPressed: { backgroundColor: colors.canvasMuted },
+  menuCopy: { flex: 1, gap: 2 },
+  menuLabel: { color: colors.text, fontSize: 16, fontWeight: '600' },
+  menuHint: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
+  menuDivider: { height: 1, backgroundColor: colors.border, margin: spacing.sm },
   kicker: {
     color: colors.accentDeep,
     fontSize: 12,
@@ -213,7 +225,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 17,
     fontWeight: '600',
   },
-  shareFeedback: { flexBasis: '100%', padding: spacing.sm, gap: spacing.xs },
+  shareFeedback: { padding: spacing.sm, gap: spacing.xs },
   shareStatus: {
     color: colors.accentDeep,
     fontSize: 12,
@@ -671,44 +683,16 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     minHeight: 44, marginVertical: -8, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 4,
   },
   accessBlock: { gap: spacing.lg },
-  overviewActions: { marginTop: spacing.xs },
   tripActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tripAction: {
     flexGrow: 1, flexBasis: 130, minHeight: 48, borderRadius: radius.pill, borderWidth: 1,
     borderColor: colors.accent, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     padding: spacing.sm, gap: spacing.xs,
   },
-  planAction: { backgroundColor: colors.accent },
-  planLabel: { color: colors.onAccent, fontSize: 14, fontWeight: '700', flexShrink: 1, textAlign: 'center' },
-  prepareTripButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    borderRadius: radius.md,
-    backgroundColor: colors.accentSoft,
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
-    padding: spacing.md,
-    gap: spacing.md,
-  },
-  prepareTripButtonCopy: {
-    flex: 1,
-    gap: 3,
-  },
   prepareTripButtonTitle: {
     color: colors.accentDeep,
     fontSize: 14,
     fontWeight: '700',
-  },
-  prepareTripButtonText: {
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
-  },
-  prepareTripButtonArrow: {
-    color: colors.accent,
-    fontSize: 26,
-    fontWeight: '500',
   },
   accessPlanner: { gap: spacing.md },
   accessPlannerTitle: {

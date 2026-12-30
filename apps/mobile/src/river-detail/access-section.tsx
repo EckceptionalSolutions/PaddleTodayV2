@@ -27,12 +27,11 @@ import { canShowNativeMap } from '../lib/native-map-availability';
 import { DetailAccessMap, FullscreenAccessMap } from './access-map';
 import { type useDetailAccess } from './use-detail-access';
 
-export function AccessSection({ detail, access, markerCall, reviewAccess, setPrepareTripVisible }: {
+export function AccessSection({ detail, access, markerCall, reviewAccess }: {
   markerCall: string;
   detail: RiverDetailApiResult;
   access: ReturnType<typeof useDetailAccess>;
   reviewAccess: React.ReactNode;
-  setPrepareTripVisible: (visible: boolean) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
@@ -114,25 +113,6 @@ export function AccessSection({ detail, access, markerCall, reviewAccess, setPre
               items={detail.river.logistics?.accessCaveats ?? []}
               empty="Access caveats are not tracked yet for this route."
             />
-            <Pressable
-              style={styles.prepareTripButton}
-              onPress={() => {
-                trackAppEvent('prepare_trip_opened', {
-                  slug: riverSlug,
-                  put_in_id: selectedPutIn?.id,
-                  take_out_id: selectedTakeOut?.id,
-                });
-                setPrepareTripVisible(true);
-              }}
-              accessibilityRole="button"
-              accessibilityLabel="Plan this route from Access"
-            >
-              <View style={styles.prepareTripButtonCopy}>
-                <Text style={styles.prepareTripButtonTitle}>Plan this route</Text>
-                <Text style={styles.prepareTripButtonText}>Offline trip, calendar and float plan.</Text>
-              </View>
-              <Text style={styles.prepareTripButtonArrow}>›</Text>
-            </Pressable>
           </>
         )}
       </SectionCard>

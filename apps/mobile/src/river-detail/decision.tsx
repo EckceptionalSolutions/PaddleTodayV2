@@ -26,7 +26,7 @@ import { openExternalUrl } from '../lib/external-links';
 import { type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
-import { forecastLines } from './forecast-lines';
+import { forecastDates, forecastLines } from './forecast-lines';
 import { ratingBackground } from './detail-format';
 
 type DecisionSummaryProps = {
@@ -48,15 +48,32 @@ function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, 
     else if (warning) reason = warning.detail;
     else if (call === 'paddle') reason = weather?.detail ?? liveData.summary;
   }
+  // An expired window is timing information, even when it is the entire readiness reason.
+  const past = detail.winter?.code === 'past';
+  const timing = past ? decisionCopy(detail.winter?.reason ?? '') : '';
   const conditionItem = {
     label: '',
-    text: decisionCopy(reason),
+    text: decisionCopy(reason, [timing]),
     tone: conditionToneForStatus(call === 'skip' ? 'skip' : caution ? 'watch' : 'go', styles),
   };
   const items = [conditionItem];
+  if (past && !conditionItem.text && liveData.overall === 'live' && call !== 'unavailable') {
+    const { scoreBreakdown: score } = detail;
+    const limiting = detail.checklist.find(item => item.status !== 'go' && decisionCopy(item.detail, [timing]));
+    if (limiting) {
+      conditionItem.text = decisionCopy(limiting.detail, [timing]);
+    } else if (score.finalScore === detail.winter?.cap && score.rawTripScore > score.finalScore) {
+      conditionItem.text = 'The paddle window limits today’s score to ' + score.finalScore + '.';
+    } else {
+      const factors = buildScoreBreakdownViewModel(score, { includeLimit: false }).rows;
+      const largest = factors.filter(row => row.value < 0 && row.explanation.trim())
+        .sort((a, b) => a.value - b.value)[0];
+      conditionItem.text = decisionCopy(largest?.explanation || score.riverQualityExplanation, [timing]);
+    }
+  }
   const winterReason = decisionCopy(detail.winter?.reason ?? '', [conditionItem.text]);
   if (winterReason) {
-    items.push({ label: 'Winter conditions', text: winterReason, tone: styles.conditionWatch });
+    items.push({ label: past ? 'Paddle window' : 'Winter conditions', text: winterReason, tone: styles.conditionWatch });
   }
   // An expired assessment can share its source warning with the call and a prior skip reason.
   if (gated && liveData.overall !== 'live') {
@@ -309,7 +326,8 @@ function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale:
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
-  const explanation = normalizeApiText(outlook.explanation);
+  const explanation = forecastDates(normalizeApiText(outlook.explanation));
+  const label = forecastDates(outlook.label);
   const lines = forecastLines(outlook);
   const direction = { improving: 'Rating improving', worsening: 'Rating worsening', stable: 'Rating steady', uncertain: 'Trend uncertain' };
   const evidence = [
@@ -323,7 +341,7 @@ function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale:
   const header = (
     <>
       <View style={styles.outlookTitleWrap}>
-        <Text accessibilityRole="header" style={styles.outlookLabel}>{outlook.label}</Text>
+        <Text accessibilityRole="header" style={styles.outlookLabel}>{label}</Text>
       </View>
       <View style={[styles.outlookScore, tone && outlook.rating ? ratingBackground(outlook.rating, colors) : styles.outlookScoreMuted]}>
         {available ? (
@@ -343,7 +361,7 @@ function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale:
     <View style={styles.outlookCard}>
       {hasDetails ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
-          accessibilityLabel={`${expanded ? 'Hide' : 'Show'} full forecast for ${outlook.label}`}
+          accessibilityLabel={`${expanded ? 'Hide' : 'Show'} full forecast for ${label}`}
           accessibilityHint={available ? [outlook.scoreRange ? outlook.scoreRange.min + ' to ' + outlook.scoreRange.max : outlook.score,
             isStale ? 'Saved forecast score' : outlook.rating ? qualityForRating(outlook.rating) : 'Rating unavailable'].join(', ')
             : 'Paddling rating unavailable'}
