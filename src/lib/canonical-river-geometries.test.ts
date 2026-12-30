@@ -198,8 +198,6 @@ describe('canonical river geometry asset', () => {
     for (const routeId of [
       'eau-claire-river-east-branch-wayside-county-i',
       'keuka-outlet-penn-yan-dresden',
-      'erie-canal-waterford-flight',
-      'erie-canal-lock-e7-waterford-flight',
       'erie-canal-tonawanda-amherst',
     ]) {
       const feature = routeFeature(routeId);
@@ -208,6 +206,14 @@ describe('canonical river geometry asset', () => {
       expect(feature.geometry?.coordinates?.[0]?.length).toBeGreaterThan(2);
     }
   });
+
+  it.each(['erie-canal-waterford-flight', 'erie-canal-lock-e7-waterford-flight'])(
+    'never treats the straight access-to-access line on %s as a lock passage', routeId => {
+      expect(routeFeature(routeId).geometry).toBeNull();
+      expect(isRouteGeometryHeld(routeId)).toBe(true);
+      expect(routeOutlineNotice(routeId)).toContain('Discard the old GPX');
+    },
+  );
 
   it('carries the Pony Pasture route through the Manchester Canal to the Reedy Creek ramp', () => {
     const feature = routeFeature('james-river-pony-pasture-reedy-creek');

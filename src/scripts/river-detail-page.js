@@ -80,11 +80,15 @@ if (gpxHold && isRouteGeometryHeld(slug)) {
   const ids = gpxHold.dataset.heldLandings
     ? JSON.parse(gpxHold.dataset.heldLandings)
     : [putInId, takeOutId].filter(Boolean);
-  const paths = [path];
+  const paths = new Set([path]);
   for (const [index, start] of ids.entries()) {
-    for (const end of ids.slice(index + 1)) paths.push(tripGpxPath(slug, start, end));
+    for (const end of ids.slice(index + 1)) {
+      paths.add(tripGpxPath(slug, start, end));
+      // Saved links may predate the track revision in the put-in ID.
+      paths.add(path + '?' + new URLSearchParams({ putin: start, takeout: end }));
+    }
   }
-  void refreshLegacyGpx(paths, gpxHold, 'held');
+  void refreshLegacyGpx([...paths], gpxHold, 'held');
 }
 
 const detailMap = root.querySelector('[data-detail-map]');
