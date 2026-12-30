@@ -40,12 +40,18 @@ for (const missing of [false, true]) {
     const original = paths[0].replace('/variants/hero', '').slice(0, -5);
     expect([...new Set(paths)]).toEqual(missing ? [paths[0], original] : [paths[0]]);
     await expect(page.getByText('Illustrative photo', { exact: true })).toHaveCount(0);
-    await page.getByRole('button', { name: 'Jump to route access' }).click();
+    await page.getByRole('button', { name: 'Show Access section' }).click();
     await expect(page.getByRole('heading', { name: 'Map and directions' })).toBeInViewport();
     await expect(strip).not.toBeInViewport();
     await expect(strip.locator('img')).toHaveCount(1);
     await identity.evaluate(el => el.scrollIntoView({ block: 'start' }));
     await expect(strip).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(strip).toHaveCSS('height', '52px');
+    const compact = (await strip.boundingBox())!;
+    const cropped = (await strip.locator('img').boundingBox())!;
+    expect((compact.y - cropped.y) / (cropped.height - compact.height)).toBeCloseTo(0.66, 2);
+    await expect(page.getByTestId('route-section-tabs')).toBeInViewport({ ratio: 1 });
   });
 }
 
@@ -73,7 +79,8 @@ for (const riverPhoto of [true, false]) {
       await expect.poll(() => photos.length).toBeGreaterThan(0);
       expect(photos[0]).toContain('/river-groups/pike-river/');
     } else {
-      await expect(belowTitle.getByTestId('route-decision-summary')).toBeVisible();
+      await expect(belowTitle.getByRole('button', { name: 'More route actions' })).toBeVisible();
+      await expect(page.getByTestId('route-decision-summary')).toBeVisible();
       expect(photos).toEqual([]);
     }
     await expect(page.getByText('Illustrative photo', { exact: true })).toHaveCount(0);

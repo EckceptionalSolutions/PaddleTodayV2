@@ -19,7 +19,7 @@ try {
     await page.route('**/api/rivers/{summary,explore}.json', route => route.fulfill({ json: { rivers: [] } }));
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
     await page.goto(new URL('/river/rice-creek-peltier-to-long-lake', base).href);
-    await page.getByRole('button', { name: 'Jump to route access', exact: true }).click();
+    await page.getByRole('button', { name: 'Show Access section', exact: true }).click();
     await page.getByRole('button', { name: 'Plan this route from Access', exact: true }).click();
     const dialog = page.getByRole('dialog');
     const note = dialog.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });

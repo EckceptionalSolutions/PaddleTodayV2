@@ -48,7 +48,7 @@ test('multiday facts keep the full itinerary in About and preserve special sourc
   await expect(identity.getByText('3 days / 2 nights', { exact: true })).toBeVisible();
   await expect(identity).not.toContainText('confirmed camps');
   await expect(page.getByText(summary, { exact: true }).first()).toBeVisible();
-  await page.getByRole('button', { name: 'Jump to route access' }).click();
+  await page.getByRole('button', { name: 'Show Access section' }).click();
   await expect(page.getByText('Paddle time: ' + estimatedPaddleTime)).toBeVisible();
 });
 
@@ -84,7 +84,7 @@ test('a degraded source keeps the distinct part of a partially repeated warning'
   await expect(page.getByText(reason)).toHaveCount(1);
   await expect(page.getByText(extra, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Show Access section' }).click();
-  await expect(page.getByText(extra, { exact: true })).toBeVisible();
+  await expect(page.getByText(reason + ' ' + extra, { exact: true })).toBeVisible();
 });
 
 test('a saved route snapshot does not advertise a fresh call', async ({ page }) => {
@@ -106,7 +106,7 @@ test('a saved route snapshot does not advertise a fresh call', async ({ page }) 
   await page.getByRole('button', { name: 'Show saved explanation' }).press('Enter');
   await expect(page.getByRole('button', { name: 'Hide saved explanation' })).toBeVisible();
   await expect(page.getByText(/^(Watch closely|Paddle today|Live readings)$/)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Jump to route access' }).click();
+  await page.getByRole('button', { name: 'Show Access section' }).click();
   await expect(page.getByRole('button', { name: /Call unavailable, Put-in$/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /Score \d+.*Take-out$/ })).toHaveCount(0);
 });
@@ -114,18 +114,31 @@ test('a saved route snapshot does not advertise a fresh call', async ({ page }) 
 test('a narrow screen offers direct access without losing the reach or the selected section', async ({ page }) => {
   const { river } = fixture.result;
   await page.setViewportSize({ width: 320, height: 640 });
+  await page.clock.setFixedTime(new Date(fixture.generatedAt));
   await page.emulateMedia({ colorScheme: 'dark' });
   const name = 'South Fork American River';
   await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
     ...fixture, groupCounts: { [river.riverId]: 2 }, result: { ...fixture.result, river: { ...river, name } },
   } }));
   await page.goto('/river/' + river.slug);
-  const jump = page.getByRole('button', { name: 'Jump to route access' });
-  await expect(jump).toBeInViewport({ ratio: 1 });
+  const tabs = page.getByTestId('route-section-tabs');
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  await expect(tabs.getByRole('button')).toHaveCount(3);
+  const access = page.getByRole('button', { name: 'Show Access section' });
+  await expect(access).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Jump to route access' })).toHaveCount(0);
+  const today = tabs.getByRole('button', { name: 'Show Today section' });
+  await expect(today).toHaveAttribute('aria-pressed', 'true');
+  await expect(today).toHaveCSS('background-color', 'rgb(131, 207, 174)');
+  for (const tab of await tabs.getByRole('button').all()) {
+    expect((await tab.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  }
+  const row = (await tabs.boundingBox())!;
+  expect(row.y).toBeGreaterThan((await page.getByRole('button', { name: 'More route actions' }).boundingBox())!.y);
+  expect(row.y + row.height).toBeLessThanOrEqual((await page.getByTestId('route-decision-summary').boundingBox())!.y);
   const identity = page.getByTestId('route-identity');
   const compare = page.getByTestId('route-bar').getByRole('button', { name: 'Compare 2 routes on ' + name });
   await expect(compare).toBeInViewport({ ratio: 1 });
-  expect((await compare.boundingBox())!.y).toEqual((await jump.boundingBox())!.y);
   expect((await compare.boundingBox())!.height).toEqual(44);
   const title = identity.getByTestId('route-detail-title');
   await expect(title).toHaveAccessibleName(river.reach);
@@ -133,10 +146,10 @@ test('a narrow screen offers direct access without losing the reach or the selec
     await expect(title.getByText(point, { exact: true })).toBeInViewport({ ratio: 1 });
   }
   const header = await identity.getByRole('heading', { name, exact: true }).boundingBox();
-  expect(header!.y).toBeGreaterThanOrEqual((await jump.boundingBox())!.y + (await jump.boundingBox())!.height);
+  expect(header!.y).toBeGreaterThanOrEqual((await compare.boundingBox())!.y + (await compare.boundingBox())!.height);
   expect(header!.x + header!.width).toBeLessThanOrEqual(320);
   // The pinned controls and expanded title share a dark background even on direct visits.
-  await expect.poll(() => jump.evaluate(el => {
+  await expect.poll(() => compare.evaluate(el => {
     const rect = el.getBoundingClientRect();
     const layers = document.elementsFromPoint(rect.left + 2, rect.top + 2);
     const backdrop = layers.map(layer => getComputedStyle(layer).backgroundColor)
@@ -144,7 +157,11 @@ test('a narrow screen offers direct access without losing the reach or the selec
     return backdrop;
   })).toBe(await identity.evaluate(el => getComputedStyle(el).backgroundColor));
   await expect(identity).toHaveCSS('background-color', 'rgb(22, 79, 66)');
-  await jump.press('Enter');
+  await access.press('Enter');
+  await expect(access).toHaveCSS('background-color', 'rgb(131, 207, 174)');
+  await expect(page.getByTestId('route-decision-summary')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Offline trip', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Plan this route from Access' })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'Map and directions' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
 });
@@ -162,7 +179,7 @@ test('Access works before the first overview resize notification', async ({ page
   });
   await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: fixture }));
   await page.goto('/river/' + river.slug);
-  await page.getByRole('button', { name: 'Jump to route access' }).press('Enter');
+  await page.getByRole('button', { name: 'Show Access section' }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Map and directions' })).toBeInViewport({ ratio: 1 });
 });
 
@@ -187,7 +204,7 @@ test('the header collapses and a single tab row stays pinned across long and sho
     await expect(bar.getByText(river.name, { exact: true })).toBeVisible();
     await expect(compare).toBeInViewport({ ratio: 1 });
     await expect(access).toHaveCount(1);
-    await expect.poll(async () => Math.abs((await access.boundingBox())!.y - (await bar.boundingBox())!.height)).toBeLessThan(2);
+    await expect.poll(async () => Math.abs((await page.getByTestId('route-section-tabs').boundingBox())!.y - (await bar.boundingBox())!.height - 4)).toBeLessThan(2);
   };
   await access.click();
   await expectPinned();
@@ -226,7 +243,7 @@ test('planning pages keep proxy limits above actions and weather and sources in 
   await expect(page.getByText(/^Score [0-9]/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open source gauge' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Why proxy routes are not scored' })).toBeVisible();
-  await page.getByRole('button', { name: 'Jump to route access' }).click();
+  await page.getByRole('button', { name: 'Show Access section' }).click();
   await expect(page.getByText('Paddle time: ' + estimatedPaddleTime, { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Planning route, Take-out$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
@@ -251,7 +268,7 @@ test('changing a landing keeps its note, map coordinates and shuttle direction t
   } }));
   await page.goto('/river/' + river.slug);
   const button = (name: string) => page.getByRole('button', { name, exact: true });
-  await button('Jump to route access').click();
+  await button('Show Access section').click();
   await expect(page.getByText('15.2 mi', { exact: true })).toBeVisible();
   const putIn = accessPoints.find(point => point.id === 'baldwin-lake')!;
   const takeOut = accessPoints.at(-1)!;
@@ -379,7 +396,7 @@ test('the actions menu leaves save visible and reveals both secondary actions fr
 });
 
 for (const stale of [false, true]) {
-  test(`planning routes show ${stale ? 'recorded' : 'current'} winter cautions above the tabs without a score`, async ({ page }) => {
+  test(`planning routes show ${stale ? 'recorded' : 'current'} winter cautions under the tabs without a score`, async ({ page }) => {
     const { river } = fixture.result;
     await page.clock.setFixedTime(new Date(fixture.generatedAt));
     const reason = 'Possible ice. Check the channel and both access points before launch.';
@@ -392,6 +409,9 @@ for (const stale of [false, true]) {
     await page.goto('/river/' + river.slug);
     const warning = page.getByText(reason, { exact: true });
     await expect(warning).toHaveCount(1);
+    const tabs = page.getByTestId('route-section-tabs');
+    await expect(tabs).toBeInViewport({ ratio: 1 });
+    expect((await tabs.boundingBox())!.y).toBeLessThan((await warning.boundingBox())!.y);
     await expect(warning).toBeInViewport({ ratio: 1 });
     await expect(page.getByText(stale ? 'Last recorded winter caution' : 'Winter conditions', { exact: true })).toBeVisible();
     await expect(page.getByText(/^Score [0-9]|^Live readings$/)).toHaveCount(0);
@@ -422,6 +442,8 @@ test('hourly forecast separates observed readings and supports keyboard and swip
   const hours = page.getByTestId('forecast-hours');
   for (const section of ['Today', 'Outlook']) {
     await page.getByRole('button', { name: 'Show ' + section + ' section' }).click();
+    // Let the section jump finish before scrolling inside the new panel.
+    await expect.poll(async () => (await page.getByTestId('route-section-tabs').boundingBox())!.y).toBeLessThan(55);
     await expect(page.getByRole('heading', { name: 'Hourly forecast', exact: true })).toBeVisible();
     await expect(hours.getByText('This hour', { exact: true })).toBeVisible();
     await expect(hours.getByText('61°F', { exact: true })).toBeVisible();

@@ -2,7 +2,8 @@ import { launchPin, finishPin } from './landing-colors';
 import { StyleSheet } from 'react-native';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 
-export const routeTabHeight = 48;
+const tabTargetHeight = 44;
+export const routeTabHeight = tabTargetHeight + 4 * spacing.xs + 2;
 const routeGreen = '#164F42';
 export const routeInk = '#FFFFFF';
 export const routeTint = '#C5EDDB';
@@ -81,8 +82,11 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   factText: { flex: 1, minWidth: 0 },
   factLabel: { fontSize: 12, lineHeight: 15, fontWeight: '500', color: routeTint },
   factValue: { fontSize: 15, lineHeight: 19, fontWeight: '700', color: routeInk },
-  overview: { backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, marginBottom: spacing.xs },
-  // Keep the first hazard row visible on short screens without shrinking type or buttons.
+  overview: { backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm },
+  todayIntro: {
+    marginHorizontal: -spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm,
+    paddingBottom: spacing.md, gap: spacing.sm, backgroundColor: colors.surfaceStrong,
+  },
   shortOverview: { paddingTop: spacing.sm, gap: spacing.xs },
   heroCopy: {
     flex: 1,
@@ -352,18 +356,21 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 18,
     fontWeight: '800',
   },
-  sectionTabsSticky: { backgroundColor: colors.surfaceStrong, zIndex: 2 },
+  sectionTabsSticky: {
+    backgroundColor: colors.surfaceStrong, zIndex: 2, paddingVertical: spacing.xs, paddingHorizontal: spacing.md,
+  },
   sectionTabs: {
-    flexDirection: 'row', paddingHorizontal: spacing.xs, borderBottomWidth: 1, borderColor: colors.border,
+    flexDirection: 'row', gap: spacing.xs, padding: spacing.xs, borderWidth: 1,
+    borderRadius: radius.md, borderColor: colors.accentBorder, backgroundColor: colors.accentSoft,
   },
   sectionContent: { paddingHorizontal: spacing.md },
-  sectionTab: { flex: 1, minHeight: routeTabHeight, alignItems: 'center', justifyContent: 'center', paddingVertical: spacing.sm },
-  sectionTabSelected: {
-    position: 'absolute', left: '10%', right: '10%', bottom: 0, height: 3,
-    backgroundColor: colors.accent, borderRadius: radius.pill,
+  sectionTab: {
+    flex: 1, minHeight: tabTargetHeight, alignItems: 'center', justifyContent: 'center',
+    paddingVertical: spacing.xs, borderRadius: radius.sm, overflow: 'hidden',
   },
-  sectionTabText: { color: colors.textMuted, textAlign: 'center', fontSize: 14, fontWeight: '600' },
-  sectionTabTextSelected: { color: colors.accentDeep, fontWeight: '800' },
+  sectionTabSelected: { backgroundColor: colors.accent },
+  sectionTabText: { color: colors.accentDeep, textAlign: 'center', fontSize: 14, fontWeight: '600' },
+  sectionTabTextSelected: { color: colors.onAccent, fontWeight: '800' },
   conditionList: { gap: spacing.lg },
   conditionFreshness: {
     color: colors.textMuted,
