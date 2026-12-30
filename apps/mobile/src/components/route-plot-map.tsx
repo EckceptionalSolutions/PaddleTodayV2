@@ -784,6 +784,7 @@ function mapEdgePadding(
 }
 
 function pinColorForPoint(point: RoutePlotPoint, selected: boolean, colors: AppColors) {
+  if (point.pin) return point.pin.backgroundColor;
   if (selected) {
     return SELECTED_MARKER_COLOR;
   }

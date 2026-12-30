@@ -1,3 +1,4 @@
+import { launchPin, finishPin } from './landing-colors';
 import { StyleSheet } from 'react-native';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 
@@ -736,8 +737,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   landingStart: { top: 12, bottom: 0 },
   landingEnd: { top: 0, height: 12 },
   landingDot: { position: 'absolute', left: 0, top: 5, width: 14, height: 14, borderRadius: 7, borderWidth: 2 },
-  launchDot: { backgroundColor: '#3876ED', borderColor: '#184BAF' },
-  finishDot: { backgroundColor: '#F5B431', borderColor: '#AB6F0B' },
+  launchDot: { backgroundColor: launchPin.backgroundColor, borderColor: '#184BAF' },
+  finishDot: { backgroundColor: finishPin.backgroundColor, borderColor: '#AB6F0B' },
   accessLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.6 },
   accessName: { color: colors.text, fontSize: 16, fontWeight: '700' },
   accessCoords: { color: colors.textMuted, fontSize: 13, flexShrink: 1 },

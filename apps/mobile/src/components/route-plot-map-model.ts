@@ -14,6 +14,8 @@ export interface RoutePlotPoint {
   rating?: string | null;
   meta?: string | null;
   markerLabel?: string | null;
+  /** Endpoint pins identify a landing, independent of the route rating. */
+  pin?: { backgroundColor: string; color: string };
   markerAccessibilityLabel?: string | null;
   routeCount?: number | null;
   spanCoordinates?: RouteSpanCoordinate[] | null;

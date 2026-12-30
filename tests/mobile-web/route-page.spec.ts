@@ -210,6 +210,14 @@ test('changing a landing keeps its note, map coordinates and shuttle direction t
   await button('Select Put-in, currently ' + accessPoints[0].name).click();
   await button('Put-in: ' + putIn.name).click();
   await expect(page.getByText(putIn.note, { exact: true })).toBeVisible();
+  for (const [landing, letter, color] of [
+    [/, Put-in$/, 'A', 'rgb(33, 95, 206)'],
+    [/, Take-out$/, 'B', 'rgb(245, 180, 49)'],
+  ] as const) {
+    const pin = page.getByRole('button', { name: landing });
+    await expect(pin.getByText(letter, { exact: true })).toBeVisible();
+    await expect(pin.getByText(letter, { exact: true }).locator('..')).toHaveCSS('background-color', color);
+  }
   await expect(page.getByText(takeOut.note, { exact: true })).toBeVisible();
   await expect(button('Open ' + accessPoints[0].name + ' in maps')).toHaveCount(0);
   const facts = page.getByTestId('route-facts');
