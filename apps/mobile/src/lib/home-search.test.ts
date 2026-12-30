@@ -30,6 +30,18 @@ describe('Home route search', () => {
   it('ranks exact names, then picks the best matching reach per river', () => {
     expect(homeSearchSlugs(index, 'Mill Landing')).toEqual(['other', 'south']);
   });
+  it('distinguishes a single reach on each river before grouping and truncating', () => {
+    const entries = [row, ...Array.from({ length: 10 }, (_, i) => ({
+      ...row, slug: 'other-' + i, group: 'other-' + i, score: 40,
+    })), { ...row, slug: 'south', reach: 'South fork', score: 1 }];
+    const prepared = prepareHomeSearch(entries);
+    const broad = rankRouteSearch(prepared, 'Red River', 'home');
+    expect(broad).toHaveLength(10);
+    expect(broad[0]).toMatchObject({ slug: 'north', onlyMatch: false });
+    expect(broad[1].onlyMatch).toBe(true);
+    expect(rankRouteSearch(prepared, 'south fork', 'home')[0]).toMatchObject({ slug: 'south', onlyMatch: true });
+    expect(rankRouteSearch(prepared, 'Red River', 'home')[0].onlyMatch).toBe(false);
+  });
   it('keeps separate reaches for trip selection, ordered by name and reach, and limits card requests', () => {
     const reaches = Array.from({ length: 12 }, (_, i) => ({
       ...row, slug: String(i), reach: String(i).padStart(2, '0'), score: i,

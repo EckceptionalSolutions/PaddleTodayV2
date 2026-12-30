@@ -2,6 +2,38 @@ import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
+for (const specific of [true, false]) {
+  test(`guest search opens ${specific ? 'the only matching reach for a save' : 'the hub for several matching reaches'}`, async ({ page }) => {
+    const detail = structuredClone(fixture);
+    detail.result.river.reach = 'Quarry Road to Long Lake';
+    const row = { ...detail.result, summary: { gaugeNow: 'QA', shortExplanation: 'QA' } };
+    const rivers = [row, { ...row, river: { ...row.river, slug: 'rice-creek-upper', reach: 'Upper Creek' } }];
+    await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+    const fulfill = await installMobileBoardFixtures(page, rivers);
+    await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers } }));
+    await page.route(`**/api/rivers/${row.river.slug}.json*`, route => route.fulfill({ json: detail }));
+    await page.goto('/welcome');
+    await page.getByRole('button', { name: 'Explore PaddleToday', exact: true }).click();
+    await page.getByRole('button', { name: 'Search for a river or route' }).click();
+    const search = page.getByRole('textbox', { name: 'Search rivers and routes' });
+    await search.fill(specific ? 'Quarry Road' : 'Rice Creek');
+    const result = page.getByRole('button', { name: /^View Rice Creek:/ });
+    await expect(result).toHaveCount(1);
+    if (!specific) {
+      await expect(result).toContainText('2 routes');
+      await search.press('Enter');
+      await expect(page).toHaveURL(/\/river-hub\/rice-creek(?:\?|$)/);
+      return;
+    }
+    await expect(result).toContainText('1 matching route');
+    await result.click();
+    await expect(page).toHaveURL(new RegExp('/river/' + row.river.slug + '(?:[?]|$)'));
+    await page.getByRole('button', { name: /^Bookmark route: Rice Creek/ }).click();
+    await page.getByRole('button', { name: 'Open Saved', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^Remove saved route: Rice Creek/ })).toBeEnabled();
+  });
+}
+
 test('Today route search opens by keyboard, clears queries, and opens a result', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');

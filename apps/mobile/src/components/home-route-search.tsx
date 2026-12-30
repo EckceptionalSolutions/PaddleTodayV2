@@ -36,7 +36,7 @@ export function HomeRouteSearch({ visible, focused, states, topInset, bottomInse
       }}
       onOpenRiver={({ entry, details, routeCount }) => {
         onClose();
-        if (routeCount > 1) {
+        if (routeCount > 1 && !entry.onlyMatch) {
           router.push({ pathname: '/river-hub/[riverId]', params: { riverId: details?.river.riverId ?? entry.group } });
         } else {
           void client.prefetchQuery(riverDetailQueryOptions(entry.slug));

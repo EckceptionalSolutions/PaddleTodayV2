@@ -63,9 +63,13 @@ export function rankRouteSearch(index: SearchIndex, input: string, mode: 'home' 
   if (!search.normalized) return [];
   const query = search.phrase || search.normalized;
   const top: RankedEntry[] = [];
+  const matches = mode === 'home' ? new Map<string, number>() : null;
   const order = mode === 'home' ? compareHome : compareTrip;
   for (const row of index) {
     if (!search.matches(row.text, row.entry.state)) continue;
+    // Count before grouping and the top-ten cutoff. A lower-ranked sibling
+    // still makes the search ambiguous even when its card is never fetched.
+    if (matches) matches.set(row.entry.group, (matches.get(row.entry.group) ?? 0) + 1);
     const rank = mode === 'home' ? homeRank(row, query)
       : row.name === query ? 0 : row.name.startsWith(query) ? 1 : row.reach.startsWith(query) ? 2 : 3;
     const candidate = { entry: row.entry, rank };
@@ -83,5 +87,5 @@ export function rankRouteSearch(index: SearchIndex, input: string, mode: 'home' 
     top.splice(at, 0, candidate);
     if (top.length > 10) top.pop();
   }
-  return top.map(item => item.entry);
+  return top.map(({ entry }) => ({ ...entry, onlyMatch: matches?.get(entry.group) === 1 }));
 }

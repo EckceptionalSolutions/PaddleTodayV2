@@ -37,7 +37,7 @@ function searchScopes(client: QueryClient, slugs: string[], revision: string | u
 }
 
 export type RouteSearchResult = {
-  entry: MobileSearchEntry;
+  entry: MobileSearchEntry & { onlyMatch: boolean };
   details?: RiverSummaryApiItem;
   routeCount: number;
 };
