@@ -8,6 +8,43 @@ import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segment
 import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
+it.each([
+  'erie-canal-lyons-seneca-county-line',
+  'erie-canal-st-johnsville-canajoharie',
+  'erie-canal-canajoharie-fultonville',
+  'erie-canal-fultonville-amsterdam',
+  'erie-canal-amsterdam-rotterdam-junction',
+  'erie-canal-rotterdam-junction-freemans-bridge',
+  'mohawk-river-freemans-bridge-lock-7',
+  'erie-canal-lock-e7-waterford-flight',
+  'erie-canal-waterford-flight',
+])('withholds the unverified lock approach for %s including cached and saved selections', async slug => {
+  const route = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(route);
+  const stale = {
+    type: 'Feature', properties: { routeId: slug, fullRouteReviewedOn: '2026-12-29' },
+    geometry: { type: 'MultiLineString', coordinates: [points.map(p => [p.longitude, p.latitude])] },
+  };
+  expect(acceptsRouteGeometry(slug, stale)).toBe(false);
+  expect(canonicalRiverRouteLineFromFeature(stale, points)).toBeNull();
+  expect(await loadBuildRouteGeometry(slug)).toBeNull();
+  expect(availableGpxSegments(route, stale)).toEqual([]);
+  expect(route.safetyProfile?.safetyNotes?.[0]).toContain('Discard the old GPX');
+  const paths = new Set(['/trip.gpx']);
+  for (const [i, start] of points.entries()) {
+    for (const end of points.slice(i + 1)) {
+      paths.add(tripGpxPath(slug, start.id, end.id));
+      paths.add('/trip.gpx?' + new URLSearchParams({ putin: start.id, takeout: end.id }));
+    }
+  }
+  for (const path of paths) {
+    let status = 0;
+    const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(409);
+  }
+});
+
 it('keeps the short South Chickamauga connector before the bend on the map and in GPX', async () => {
   const slug = 'south-chickamauga-creek-shallowford-sterchi';
   const [a, b] = routeAccessPoints(getRiverBySlug(slug)!);

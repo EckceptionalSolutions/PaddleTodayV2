@@ -23,6 +23,15 @@ it('rejects the inland Dry Canyon pin and hides any saved Gila Box line', () => 
 });
 
 it.each([
+  ['erie-canal-lyons-seneca-county-line', 'Lock E26', 14.4],
+  ['erie-canal-st-johnsville-canajoharie', 'Lock E15', 10.4],
+  ['erie-canal-canajoharie-fultonville', 'Lock E13', 12.6],
+  ['erie-canal-fultonville-amsterdam', 'Lock E12', 9.3],
+  ['erie-canal-amsterdam-rotterdam-junction', 'Lock E10', 9.3],
+  ['erie-canal-rotterdam-junction-freemans-bridge', 'Lock E8', 9],
+  ['mohawk-river-freemans-bridge-lock-7', 'Vischer Ferry', 6.9],
+  ['erie-canal-lock-e7-waterford-flight', 'Crescent', 9.95],
+  ['erie-canal-waterford-flight', 'Lock E5', 2.74],
   ['fall-river-cave-falls-concrete', 'Concrete CCC Bridge', 14.7],
   ['delaware-river-lambertville-firemens-eddy', 'wing dam', 1.8],
   ['delaware-river-firemens-eddy-trenton', 'Scudders', 14.5],
