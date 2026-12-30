@@ -14,13 +14,15 @@ import { formatTimestamp } from '../lib/format';
 import { trackAppEvent } from '../lib/observability';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
+import { RouteSafetyPanel } from './route-facts';
 import { GaugeTrendChart } from './gauges';
 import { ScoreExplanationCard, routeSourceLabels, OutlookRows } from './decision';
 
 export function OutlookSection({
-  detail, historyQuery, isStaleSnapshot, currentScoreUnavailable, weatherView, alertStatus,
+  weekendLabel, detail, historyQuery, isStaleSnapshot, currentScoreUnavailable, weatherView, alertStatus,
   setAlertSheetVisible, retry, cameraViewportCheck, gaugeContextViewportCheck,
 }: {
+  weekendLabel?: string;
   detail: RiverDetailApiResult;
   historyQuery: ReturnType<typeof useRiverHistoryQuery>;
   isStaleSnapshot: boolean;
@@ -37,14 +39,22 @@ export function OutlookSection({
   const riverSlug = detail.river.slug;
   const isPlanningRoute = detail.river.scoreEligibility === 'planning';
   const history = historyQuery.data?.result ?? null;
+  const fromWeekend = weekendLabel !== undefined;
+  const currentCaution = !isStaleSnapshot && !isPlanningRoute && detail.readiness.status !== 'ready'
+    ? detail.readiness.reason : undefined;
   return (
     <View style={styles.sectionStack}>
       {!isPlanningRoute ? <SectionCard spacious flush
         title={isStaleSnapshot ? "Saved outlook" : "Upcoming outlook"}
         subtitle={isStaleSnapshot ? "Forecasts from the saved update. Refresh before using them to plan." : undefined}
       >
-        <OutlookRows outlooks={detail.outlooks} isStale={isStaleSnapshot} />
+        <OutlookRows outlooks={detail.outlooks} isStale={isStaleSnapshot} weekendLabel={weekendLabel} />
+        {fromWeekend && currentCaution ? (
+          <Text style={styles.decisionBulletText}>Today · {currentCaution}</Text>
+        ) : null}
       </SectionCard> : null}
+
+      {fromWeekend ? <RouteSafetyPanel detail={detail} /> : null}
 
       <SectionCard spacious flush={isPlanningRoute}
         title={isStaleSnapshot ? "Weather in the saved update" : weatherView.reference ? 'Weather reference' : "Weather through today"}

@@ -1,3 +1,4 @@
+import { boardGreen, BoardHeader } from '../components/board-design';
 import { WebReady } from '../components/web-ready';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
@@ -146,19 +147,20 @@ function SupportContent() {
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: spacing.md + insets.top,
+          paddingTop: 0,
           paddingBottom: spacing.xl + bottomContentInset,
         },
       ]}
     >
-      <Text accessibilityRole="header" style={styles.title}>Settings and help</Text>
-      <View onLayout={feedback.onEntryLayout}>
-        <ActionRow icon="message-text-outline" title="Send feedback" body="Have an idea or spotted a problem? Tell Jeff directly." onPress={feedback.open} />
+      <View style={[styles.header, { paddingTop: insets.top }]}>
+        <BoardHeader title="Settings and help" />
       </View>
-      <AppearanceSettings />
+      <Text accessibilityRole="header" style={styles.groupTitle}>Settings</Text>
       <ActionRow icon="account-circle-outline" title="Account & backup" body={accountSupportSubtitle(account)} onPress={() => router.push('/account' as never)} />
+      <AppearanceSettings />
       <ActionRow icon="bell-outline" title="Notification settings" body="Choose nearby Today and Weekend alerts." onPress={() => router.push('/notifications' as never)} />
 
+      <Text accessibilityRole="header" style={styles.groupTitle}>On the water</Text>
       <ActionRow icon="shield-check-outline" title="Before you launch" body="Safety checklist and official sources"
         expanded={panel === 'safety'} onPress={() => setPanel(panel === 'safety' ? null : 'safety')} />
       {panel === 'safety' ? <>
@@ -263,10 +265,14 @@ function SupportContent() {
         </SectionCard>
       </> : null}
 
+      <Text accessibilityRole="header" style={styles.groupTitle}>Support</Text>
+      <View onLayout={feedback.onEntryLayout}>
+        <ActionRow icon="message-text-outline" title="Send feedback" body="Share an idea or report a problem." onPress={feedback.open} />
+      </View>
       <ActionRow icon="help-circle-outline" title="Help and support" body="App tour, email, route requests and policies"
         expanded={panel === 'help'} onPress={() => setPanel(panel === 'help' ? null : 'help')} />
       {panel === 'help' ? <>
-        <SectionCard title="Support">
+        <SectionCard title="Help and policies">
           <View style={styles.actionList}>
             <ActionRow icon="information-outline" title="Take the app tour" body="Review scores, conditions, and route details whenever you like." onPress={() => router.push('/tour' as never)} />
             <ActionRow icon="email-outline" title="Email support" body="hello@paddletoday.com" onPress={() => openUrl('mailto:hello@paddletoday.com')} />
@@ -482,15 +488,14 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.canvas,
   },
   content: {
-    padding: spacing.md,
-    gap: spacing.md,
+    paddingHorizontal: spacing.md,
+    gap: spacing.sm,
     paddingBottom: spacing.xl,
   },
-  title: {
-    color: colors.text,
-    fontSize: 26,
-    lineHeight: 31,
-    fontWeight: '900',
+  header: { marginHorizontal: -spacing.md, backgroundColor: boardGreen },
+  groupTitle: {
+    color: colors.accentDeep, fontSize: 16, lineHeight: 22, fontWeight: '800',
+    marginTop: spacing.sm, paddingHorizontal: spacing.xs,
   },
   list: {
     gap: spacing.md,
@@ -593,13 +598,13 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   actionRow: {
-    minHeight: 62,
+    minHeight: 56,
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
-    padding: spacing.md,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
   },
   sourceList: {
     gap: spacing.sm,

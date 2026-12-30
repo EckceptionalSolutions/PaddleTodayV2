@@ -21,6 +21,9 @@ test('river card navigation follows live reduced-motion preferences', async ({ p
   } }));
   await page.goto('/river-hub/rice-creek');
   const view = page.getByRole('button', { name: /^View card for / });
+  await expect(page.getByRole('tab', { name: 'Routes', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await expect(view).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Map', exact: true }).click();
   await expect(view).toBeVisible();
   for (const reduced of [true, false, true]) {
     await page.emulateMedia({ reducedMotion: reduced ? 'reduce' : 'no-preference' });

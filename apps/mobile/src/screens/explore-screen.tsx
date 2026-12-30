@@ -335,13 +335,13 @@ export default function ExploreScreen() {
   const origin = location ? locationDescription(location, status) : 'Choose city';
   const locateLabel = requesting ? 'Finding location' : status === 'denied' ? 'Location off · Retry'
     : status === 'error' ? 'Location unavailable · Retry' : 'Locate me';
-  const compactLocator = selectedRiver && viewMode === 'map' && locateLabel === 'Locate me';
+  const compactLocator = locateLabel === 'Locate me';
   const locationControl = (
     <View style={styles.locationRow}>
       <Pressable style={styles.originButton} accessibilityRole="button"
         accessibilityLabel={`Change planning location, ${origin}`} onPress={() => setPickerQuery('')}>
         <View style={styles.originCopy}>
-          <Text numberOfLines={1} style={styles.fullMapLocationText}>{location?.label ?? origin}</Text>
+          <Text numberOfLines={2} style={styles.fullMapLocationText}>{location?.label ?? origin}</Text>
           {location?.source === 'device' && <Text style={styles.fixTime}>{deviceFixDescription(location, status)}</Text>}
         </View>
         <MaterialCommunityIcons name="chevron-down" color={colors.accent} size={18} />

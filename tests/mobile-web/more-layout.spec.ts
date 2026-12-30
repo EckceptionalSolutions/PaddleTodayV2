@@ -10,6 +10,9 @@ test('compact More keeps settings and safety visible and loads coverage only on 
     return route.fulfill({ status: 503, json: {} });
   });
   await page.goto('/more');
+  const groups = page.getByRole('heading').filter({ hasText: /^(Settings|On the water|Support)$/ });
+  await expect(groups).toHaveText(['Settings', 'On the water', 'Support']);
+  await expect(page.getByRole('button', { name: 'Send feedback', exact: true })).toBeVisible();
   const safety = page.getByRole('button', { name: 'Before you launch' });
   for (const label of ['Account & backup', 'Notification settings', 'Before you launch']) {
     const control = page.getByRole('button', { name: label, exact: true });

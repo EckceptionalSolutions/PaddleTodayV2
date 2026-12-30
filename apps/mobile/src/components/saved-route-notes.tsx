@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRef, useState } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -7,24 +8,30 @@ import { type SavedRiverRecord, useSavedRivers } from '../providers/saved-rivers
 import { type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
-export function SavedRouteNotes({ river, onEdit }: { river: SavedRiverRecord; onEdit: (river: SavedRiverRecord) => void }) {
+export function SavedNoteAction({ river, onEdit }: { river: SavedRiverRecord; onEdit: (river: SavedRiverRecord) => void }) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  return <Pressable accessibilityRole="button"
+    accessibilityLabel={`${river.notes ? 'Edit' : 'Add'} personal note: ${river.name}${river.reach ? `, ${river.reach}` : ''}`}
+    style={styles.noteAction} onPress={event => { event.stopPropagation(); onEdit(river); }}>
+    <MaterialCommunityIcons name={river.notes ? 'note-edit-outline' : 'note-plus-outline'} size={21} color={colors.accentDeep} />
+  </Pressable>;
+}
+
+export function SavedRouteNotes({ river }: { river: SavedRiverRecord }) {
   const styles = useThemedStyles(createStyles);
   const [expanded, setExpanded] = useState(false);
-  const note = river.notes || '';
+  const note = river.notes;
+  if (!note) return null;
   const preview = Array.from(note).slice(0, 180).join('').split('\n').slice(0, 3).join('\n').trimEnd();
   const truncated = preview.length < note.trimEnd().length;
   const routeLabel = `${river.name}${river.reach ? `, ${river.reach}` : ''}`;
   return <View style={styles.preview}>
-    {note ? <Text style={styles.note}>{expanded || !truncated ? note : `${preview}…`}</Text> : null}
-    <View style={styles.previewActions}>
+    <Text style={styles.note}>{expanded || !truncated ? note : `${preview}…`}</Text>
     {truncated ? <Pressable accessibilityRole="button" accessibilityLabel={`${expanded ? 'Show less' : 'Show full'} personal note: ${routeLabel}`}
       accessibilityState={{ expanded }} aria-expanded={expanded} style={styles.button} onPress={() => setExpanded(current => !current)}>
       <Text style={styles.buttonText}>{expanded ? 'Show less' : 'Show full note'}</Text>
     </Pressable> : null}
-    <Pressable accessibilityRole="button" accessibilityLabel={`${river.notes ? 'Edit' : 'Add'} personal note: ${river.name}${river.reach ? `, ${river.reach}` : ''}`} style={styles.button} onPress={() => onEdit(river)}>
-      <Text style={styles.buttonText}>{river.notes ? 'Edit personal note' : 'Add personal note'}</Text>
-    </Pressable>
-    </View>
   </View>;
 }
 
@@ -90,8 +97,8 @@ export function SavedRouteNotesEditor({ river, onClose }: { river: SavedRiverRec
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.canvas },
-  preview: { padding: 12, gap: 8 },
-  previewActions: { flexDirection: 'row', flexWrap: 'wrap', gap: 4 },
+  noteAction: { minWidth: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  preview: { paddingHorizontal: 10, paddingVertical: 4, borderLeftWidth: 3, borderColor: colors.accentBorder },
   note: { color: colors.text, fontSize: 14, lineHeight: 21 },
   button: { minHeight: 44, paddingHorizontal: 12, justifyContent: 'center', alignSelf: 'flex-start' },
   buttonText: { color: colors.accent, fontSize: 14, fontWeight: '700' },

@@ -101,3 +101,16 @@ it('does not present a forecast period as a weather observation', () => {
     weatherSource: 'NWS forecast', observedAt: '2026-12-13T18:00:00Z' } } as unknown as RiverDetailApiResult;
   expect(routeComparisonFacts(route, null, false).find(row => row.id === 'weather')?.value).toBe('Time unavailable');
 });
+
+it('keeps timing separate from a known score driver without inventing a gauge observation', () => {
+  const reason = 'The local paddle window has passed. Check the next outlook.';
+  const route = { ...fixture.result, gauge: null, gaugeContext: undefined, gaugeBandLabel: 'Low side of target',
+    readiness: { status: 'verify', reason }, checklist: [{ status: 'watch', label: 'Trend', detail: 'Falling quickly.' }],
+    winter: { code: 'past', reason, cap: 74 }, score: 68, rating: 'Fair',
+  } as unknown as RiverDetailApiResult;
+  const facts = Object.fromEntries(routeComparisonFacts(route, null, false).map(f => [f.id, f.value]));
+  expect(facts.reason).toBe('Falling quickly.\n' + reason);
+  expect(facts.gauge).toBe('No reading supplied · Low side of target');
+  expect(facts.observed).toBe('Time unavailable');
+  expect(comparisonDecision(route, true).reason).not.toContain('Falling quickly.');
+});

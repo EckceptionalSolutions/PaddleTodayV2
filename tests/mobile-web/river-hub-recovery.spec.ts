@@ -46,6 +46,7 @@ test('cached river hub routes and filtering survive a failed refresh and retry',
   await retry.click();
   await expect(retry).toBeDisabled();
   await expect(retry).toHaveAttribute('aria-busy', 'true');
+  await page.getByRole('button', { name: 'More river filters' }).click();
   await page.getByRole('button', { name: 'Under 5 mi', exact: true }).click();
   await expect(page.getByText('No routes match', { exact: true })).toBeVisible();
   await expect.poll(() => pending !== null).toBe(true);
@@ -59,6 +60,8 @@ test('cached river hub routes and filtering survive a failed refresh and retry',
 test('hub sorting, filters, and score disclosure expose keyboard state', async ({ page }) => {
   await page.route('**/api/river-groups/rice-creek.json', (route) => route.fulfill({ json: hubResponse() }));
   await page.goto('/river-hub/rice-creek');
+  const sortButton = page.getByRole('button', { name: 'Sort routes' });
+  await sortButton.press('Enter');
   const sorts = page.getByRole('radiogroup', { name: 'Sort river routes', exact: true });
   const best = sorts.getByRole('radio', { name: 'Best', exact: true });
   const shortest = sorts.getByRole('radio', { name: 'Shortest', exact: true });
@@ -66,6 +69,8 @@ test('hub sorting, filters, and score disclosure expose keyboard state', async (
   await best.press('ArrowRight');
   await expect(shortest).toBeFocused();
   await expect(shortest).toHaveAttribute('aria-checked', 'true');
+  await expect(sortButton).toContainText('Shortest');
+  await expect(page.getByText(/^Rank #/)).toHaveCount(0);
   const filters = page.getByRole('button', { name: 'More river filters', exact: true });
   await expect(filters).toHaveAttribute('aria-expanded', 'false');
   await filters.press('Space');

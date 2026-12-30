@@ -10,6 +10,7 @@ import { ActivityIndicator, PanResponder, Pressable, ScrollView, StyleSheet, Tex
 import Animated, { cancelAnimation, ReduceMotion, useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
+import { boardReason } from '../lib/board-reason';
 import { routeDecisionPresentation } from '../lib/map-decision';
 import { mapUrlForAccessPoint } from '../lib/maps';
 import { openExternalUrl } from '../lib/external-links';
@@ -86,9 +87,20 @@ export function ExploreRouteDrawer({
       accessibilityRole="button"
       accessibilityLabel={`Open route: ${selectedRiver.river.name}, ${selectedRiver.river.reach}`}
     >
-      <Text style={styles.mapPreviewOpenText} numberOfLines={1}>Open route</Text>
+      <Text style={styles.mapPreviewOpenText}>Open this route</Text>
     </Pressable>
   );
+  const groupButton = routeCount > 1 && onOpenRiverRoutes && !selectedRiver.selectedSegment ? (
+    <Pressable
+      style={styles.drawerCompareButton}
+      onPress={onOpenRiverRoutes}
+      accessibilityRole="button"
+      accessibilityLabel={`See all ${routeCount} ${selectedRiver.river.name} routes`}
+    >
+      <MaterialCommunityIcons name="map-marker-path" color={colors.accent} size={18} />
+      <Text style={styles.drawerCompareText}>See all {routeCount} routes</Text>
+    </Pressable>
+  ) : null;
   const photo = <RoutePhotoCard key={`photo:${selectedRiver.river.slug}`} river={selectedRiver.river} compact
     height={86} onContributePhotos={() => onContributePhotos(selectedRiver.river.slug)} />;
 
@@ -136,16 +148,19 @@ export function ExploreRouteDrawer({
           <Text style={styles.mapPreviewMeta} numberOfLines={2}>
             {selectedRiver.selectedSegment ? `${selectedRiver.selectedSegment.putIn.name} → ${selectedRiver.selectedSegment.takeOut.name}` : selectedRiver.river.reach}
           </Text>
-          {!full && <Text style={styles.mapPreviewReason} numberOfLines={1}>{drawerDecisionLine(selectedRiver)}</Text>}
+          {!full && <Text style={styles.mapPreviewReason} numberOfLines={maxSheetHeight >= 480 ? 2 : 1}>{drawerDecisionLine(selectedRiver)}</Text>}
           {outlineStatus ? <Text accessibilityLiveRegion="polite" style={styles.mapPreviewMeta}>{outlineStatus}</Text> : null}
         </View>
         {!full && maxSheetHeight >= 360 ? (
-          <View style={styles.mapSheetPrimaryActions}>
-            <Text style={styles.quickFacts} numberOfLines={2}>
-              {[distance, duration && compactPaddleTime(duration)].filter(Boolean).join(' · ')}
-            </Text>
-            {openButton}
-          </View>
+          <>
+            <View style={styles.mapSheetPrimaryActions}>
+              <Text style={styles.quickFacts} numberOfLines={2}>
+                {[distance, duration && compactPaddleTime(duration)].filter(Boolean).join(' · ')}
+              </Text>
+              {openButton}
+            </View>
+            {groupButton}
+          </>
         ) : null}
       </View>
       {full ? (
@@ -188,17 +203,7 @@ export function ExploreRouteDrawer({
                 />}
               </Pressable>
             </View>
-            {routeCount > 1 && onOpenRiverRoutes && !selectedRiver.selectedSegment ? (
-              <Pressable
-                style={styles.drawerCompareButton}
-                onPress={onOpenRiverRoutes}
-                accessibilityRole="button"
-                accessibilityLabel={`See all ${routeCount} ${selectedRiver.river.name} routes`}
-              >
-                <MaterialCommunityIcons name="map-marker-path" color={colors.accent} size={18} />
-                <Text style={styles.drawerCompareText} numberOfLines={1}>See all {routeCount} {selectedRiver.river.name} routes</Text>
-              </Pressable>
-            ) : null}
+            {groupButton}
           </View>
           {segmentLabel ? <Text style={styles.mapPreviewSegment}>{segmentLabel}</Text> : null}
           <Text style={styles.mapPreviewReason}>
@@ -342,7 +347,8 @@ function clampSheetHeight(height: number, maxSheetHeight: number, collapsedHeigh
 }
 
 function drawerDecisionLine(river: ExploreDrawerRiver) {
-  return routeDecisionPresentation(river).call === 'unavailable' ? river.readiness.reason : routeDecisionLine(river.summary.shortExplanation);
+  return boardReason(river, routeDecisionPresentation(river).call === 'unavailable'
+    ? river.readiness.reason : routeDecisionLine(river.summary.shortExplanation));
 }
 
 function drawerConditionItems(river: ExploreDrawerRiver) {
@@ -500,6 +506,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   mapPreviewOpenText: {
     color: colors.onAccent,
+    textAlign: 'center',
     fontSize: 13,
     fontWeight: '900',
   },

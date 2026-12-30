@@ -93,7 +93,8 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
     const title = path.startsWith('/river/')
       ? 'failed header is removed, scenic available=' + scenicAvailable
       : `failed route photos have a ${scenicAvailable ? 'scenic' : 'clear offline'} fallback on ${path}`;
-    test(title, async ({ page }) => {
+    if (path === '/saved' && scenicAvailable) continue;
+    test(path === '/saved' ? 'compact saved rows do not request route photos' : title, async ({ page }) => {
       await page.addInitScript(() => {
         localStorage.setItem('paddletoday:welcome-completed:v1', '1');
         localStorage.setItem('paddletoday:saved-rivers', JSON.stringify([{
@@ -122,6 +123,13 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
           ? route.fulfill({ path: 'public/gallery/fallbacks/river-fallback-stream.jpg', contentType: 'image/jpeg' }) : route.abort();
       });
       await page.goto(path);
+      if (path === '/saved') {
+        const card = page.getByRole('button', { name: 'Open route: Rice Creek, Peltier Lake to Long Lake', exact: true });
+        await expect(card).toBeVisible();
+        await expect(card.locator('img')).toHaveCount(0);
+        expect(imagesRequested).toHaveLength(0);
+        return;
+      }
       if (scenicAvailable && !path.startsWith('/river/')) {
         const label = page.getByText('Illustrative photo', { exact: true }).first();
         await expect(label).toBeVisible();
@@ -134,9 +142,7 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
       await expect.poll(() => imagesRequested.length).toBeGreaterThan(0);
       await expect(page.getByText('Photo unavailable', { exact: true })).toHaveCount(0);
       await expect(page.getByText('No photo yet', { exact: true })).toBeHidden();
-      if (path === '/saved') {
-        await expect(page.getByRole('button', { name: 'Open route: Rice Creek, Peltier Lake to Long Lake', exact: true })).toBeVisible();
-      } else if (path === '/weekend') {
+      if (path === '/weekend') {
         await page.getByRole('button', { name: /^Rice Creek,.*?, score 80$/ }).press('Enter');
         await expect(page).toHaveURL(/river\/rice-creek-peltier-to-long-lake/);
       } else {

@@ -11,9 +11,16 @@ test('Explore view tabs retain keyboard focus across the layout change', async (
   const map = tabs.getByRole('tab', { name: 'map view', exact: true });
   const list = tabs.getByRole('tab', { name: 'list view', exact: true });
   await expect(map).toHaveAttribute('tabindex', '0');
+  await expect(map).toHaveText('Map');
+  await expect(list).toHaveText('List');
+  const search = page.getByRole('textbox', { name: 'Search routes' });
+  const before = (await search.boundingBox())!;
   await map.press('ArrowRight');
   await expect(list).toHaveAttribute('aria-selected', 'true');
   await expect(list).toBeFocused();
+  const after = (await search.boundingBox())!;
+  expect(Math.abs(before.y - after.y)).toBeLessThanOrEqual(2);
+  expect(Math.abs(before.x - after.x)).toBeLessThanOrEqual(2);
   await expect(map).toHaveAttribute('tabindex', '-1');
   await list.press('Home');
   await expect(map).toBeFocused();

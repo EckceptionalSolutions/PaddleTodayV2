@@ -8,7 +8,8 @@ import { useStoredLocation } from '../hooks/use-stored-location';
 import { selectionKeyboardProps } from '../lib/selection-keyboard';
 import { AppButton } from '../components/app-button';
 import { AlertPreferencesNotice } from '../components/alert-preferences-notice';
-import { SavedRouteNotes, SavedRouteNotesEditor } from '../components/saved-route-notes';
+import { boardGreen, BoardHeader } from '../components/board-design';
+import { SavedNoteAction, SavedRouteNotes, SavedRouteNotesEditor } from '../components/saved-route-notes';
 import { AccountBackupInvitation } from '../components/account-backup-invitation';
 import { SavedTripDrafts } from '../components/saved-trip-drafts';
 import { SavedOfflineTrips } from '../components/offline-trip-actions';
@@ -30,7 +31,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, TextInput, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
+import { useWindowDimensions, Keyboard, KeyboardAvoidingView, Platform, TextInput, Pressable, RefreshControl, ScrollView, SectionList, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCreateRiverAlertMutation, useRiverSummaryQuery } from '../api/queries';
 import { AppLoadingState, AppRefreshNotice } from '../components/app-state';
@@ -74,6 +75,8 @@ export default function SavedScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / Math.max(1, fontScale) < 350;
   const router = useRouter();
   const { location } = useStoredLocation();
   const [comparisonModeState, setComparisonModeState] = useState(() => readComparisonSession().mode);
@@ -231,24 +234,20 @@ export default function SavedScreen() {
     refreshControl={<RefreshControl refreshing={summaryQuery.isFetching} onRefresh={() => void summaryQuery.refetch()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
     contentContainerStyle={[
       styles.content,
-      { paddingTop: spacing.md + insets.top, paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar && Platform.OS !== 'android' ? comparisonBarHeight : 0) },
+      { paddingTop: spacing.sm, paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar && Platform.OS !== 'android' ? comparisonBarHeight : 0) },
     ]}
     ListHeaderComponent={<View style={styles.routesListHeader}>
       <AlertPreferencesNotice />
       <AppRefreshNotice label={hasLoadError ? 'Route details could not be refreshed.' : 'Your saved-route list is still available.'}
         isError={summaryQuery.isError} isStale={summaryQuery.data?.snapshotStatus === 'stale'} retrying={summaryQuery.isFetching}
         dataUpdatedAt={summaryQuery.dataUpdatedAt} onRetry={() => void summaryQuery.refetch()} />
-      <View style={styles.titleRow}>
-        <Text accessibilityRole="header" style={styles.title}>Saved routes</Text>
-        {savedRivers.length > 0 && !filtering ? (
-          <Text style={styles.compareHelp} accessibilityLabel={`Current calls: ${currentCalls}/${savedRivers.length}`}>
-            {currentCalls}/{savedRivers.length} current calls
-          </Text>
-        ) : null}
-      </View>
-      <SavedTabs activeTab={activeTab} onChange={setActiveTab} />
-      {savedRivers.length > 1 || savedSearch.length > 0 ? <View style={styles.searchRow}>
-        <View style={styles.searchBox}>
+      {savedRivers.length > 0 && !filtering ? (
+        <Text style={styles.compareHelp} accessibilityLabel={`Current calls: ${currentCalls}/${savedRivers.length}`}>
+          {currentCalls}/{savedRivers.length} current calls
+        </Text>
+      ) : null}
+      {savedRivers.length > 1 || savedSearch.length > 0 ? <View style={[styles.searchRow, narrow && styles.narrowSearchRow]}>
+        <View style={[styles.searchBox, narrow && styles.narrowSearchBox]}>
           <MaterialCommunityIcons name="magnify" size={22} color={colors.textMuted} accessible={false} />
           <TextInput ref={searchInput} style={styles.searchInput} accessibilityLabel="Search saved routes" placeholder="Routes or notes"
             placeholderTextColor={colors.textMuted} value={savedSearch} onChangeText={setSavedSearch}
@@ -282,8 +281,6 @@ export default function SavedScreen() {
       onEditNotes={setNotesRiver} isSaved={isSaved} onToggleSaved={toggleSavedRiver}
       onOpen={(slug, landings) => router.push({ pathname: '/river/[slug]', params: savedRouteParams(slug, landings) })} /></MotionReveal>}
     ListFooterComponent={<View style={styles.routesListFooter}>
-      {isFocused && savedRivers.length > 0 && !filtering && !comparisonMode ? <AccountBackupInvitation returnTo="/saved?tab=routes" /> : null}
-      <RecentRoutes onOpen={slug => router.push({ pathname: '/river/[slug]', params: { slug } })} />
       {visibleSavedRivers.some(route => !riverLookup.has(route.slug)) ? <SectionCard
         title={summaryQuery.isPending ? 'Checking saved routes' : 'Saved routes without a call'}
         subtitle={summaryQuery.isPending ? 'Your list is ready while current calls load.' : 'Still saved. You can open route details or try refreshing the calls.'}
@@ -291,22 +288,32 @@ export default function SavedScreen() {
         <View style={styles.savedFallbackCopy}><Pressable accessibilityRole="link" accessibilityLabel={`Open ${river.name}: ${river.reach}`} onPress={() => router.push({ pathname: '/river/[slug]', params: savedRouteParams(river.slug, river.landings) })}>
           <Text style={styles.savedFallbackName}>{river.name}</Text><Text style={styles.savedFallbackReach}>{river.reach}</Text></Pressable>
           <Text style={styles.savedFallbackNote}>{summaryQuery.isPending ? 'Loading current call…' : 'Current call unavailable.'}</Text>
-          <SavedRouteNotes river={river} onEdit={setNotesRiver} /><SaveToggleButton routeSlug={river.slug} routeLabel={`${river.name}: ${river.reach}`} saved onPress={() => void toggleSavedRiver(river)} />
+          <SavedRouteNotes river={river} />
+          <View style={styles.routeActions}>
+            <SavedNoteAction river={river} onEdit={setNotesRiver} />
+            <SaveToggleButton routeSlug={river.slug} routeLabel={`${river.name}: ${river.reach}`} saved onPress={() => void toggleSavedRiver(river)} />
+          </View>
         </View></View>)}</View></SectionCard> : null}
-      {notesRiver ? <SavedRouteNotesEditor key={notesRiver.slug} river={notesRiver} onClose={() => setNotesRiver(null)} /> : null}
+      {(Platform.OS === 'web' || process.env.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1') && isFocused && savedRivers.length > 0 && !filtering && !comparisonMode ? <AccountBackupInvitation returnTo="/saved?tab=routes" /> : null}
+      {!filtering && !comparisonMode ? <RecentRoutes onOpen={slug => router.push({ pathname: '/river/[slug]', params: { slug } })} /> : null}
     </View>}
   />;
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
+    <View style={[styles.header, { paddingTop: insets.top }]}>
+      <BoardHeader title="Saved" />
+    </View>
+    <SavedTabs activeTab={activeTab} onChange={setActiveTab} />
     {activeTab === 'routes' ? routesList : <ScrollView
+      key={activeTab}
       keyboardShouldPersistTaps="handled"
       style={styles.screen}
       refreshControl={<RefreshControl refreshing={summaryQuery.isFetching} onRefresh={() => void summaryQuery.refetch()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
       contentContainerStyle={[
         styles.content,
         {
-          paddingTop: spacing.md + insets.top,
+          paddingTop: spacing.sm,
           paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar && Platform.OS !== 'android' ? comparisonBarHeight : 0),
         },
       ]}
@@ -320,22 +327,15 @@ export default function SavedScreen() {
         dataUpdatedAt={summaryQuery.dataUpdatedAt}
         onRetry={() => void summaryQuery.refetch()}
       />
-      <Text accessibilityRole="header" style={styles.title}>{activeTab === 'trips' ? 'Offline' : 'Alerts'}</Text>
       <Text style={styles.subtitle}>
-        {activeTab === 'trips' ? 'Route packets and preparation drafts saved on this device.' : 'Condition alerts for routes and nearby paddling.'}
+        {activeTab === 'trips' ? 'Downloaded routes stay on this device. Resume a route preparation draft below.' : 'Manage alerts for individual routes.'}
       </Text>
-      <SavedTabs activeTab={activeTab} onChange={setActiveTab} />
       {activeTab === 'trips' ? <SavedOfflineTrips /> : null}
       {activeTab === 'trips' ? <SavedTripDrafts routeNames={Object.fromEntries([...savedRivers.map(river => [river.slug, river.name]), ...rivers.map(river => [river.river.slug, river.river.name])])}
         onResume={record => router.push({ pathname: '/river/[slug]', params: { slug: record.target.routeSlug,
           putin: record.target.putInId ?? '', takeout: record.target.takeOutId ?? '', prepare: Date.now().toString() } })} /> : null}
-      {activeTab === 'trips' ? <SectionCard title="My trips" subtitle="Find your trip plans and paddle logs.">
-        <AppButton label="Open My trips" variant="secondary" onPress={() => router.push('/trips')} />
-      </SectionCard> : null}
+      {activeTab === 'trips' ? <AppButton label="Open My trips" icon="calendar-outline" variant="secondary" onPress={() => router.push('/trips')} /> : null}
       {activeTab === 'alerts' && savedRivers.length > 0 ? <Text style={styles.compareHelp}>Saved routes with alerts: {alertCount}</Text> : null}
-      {activeTab === 'alerts' ? <SectionCard title="Nearby alerts and delivery" subtitle="Manage area-wide Today and Weekend updates, planning location, and device notification settings.">
-        <AppButton label="Open notification settings" variant="secondary" icon="bell-outline" onPress={() => router.push('/notifications')} />
-      </SectionCard> : null}
       {activeTab === 'alerts' && alertSummaries.length > 0 ? (
         <SectionCard
           title="Condition alerts"
@@ -382,20 +382,25 @@ export default function SavedScreen() {
         </SectionCard>
       ) : null}
       {activeTab === 'alerts' && conditionSlugs.length === 0 && alertsHydrated && !alertsLoadError && !hasLoadError ? <SectionCard
-        title="No route alerts recorded" subtitle="Open a route to choose Good or Strong alerts. Nearby alerts are managed separately above.">
+        title="No route alerts recorded" subtitle="Open a route to choose Good or Strong alerts. Manage nearby alerts in notification settings.">
         <AppButton label="Browse routes for alerts" variant="secondary" onPress={() => router.push('/explore')} />
       </SectionCard> : null}
-
-      {notesRiver ? <SavedRouteNotesEditor key={notesRiver.slug} river={notesRiver} onClose={() => setNotesRiver(null)} /> : null}
+      {activeTab === 'alerts' ? <AppButton label="Open notification settings" variant="secondary"
+        icon="bell-outline" onPress={() => router.push('/notifications')} /> : null}
     </ScrollView>}
     {showComparisonBar ? <View style={styles.comparisonBar} ref={routeSelectionRef} testID="saved-route-selection" tabIndex={Platform.OS === 'web' ? -1 : undefined} onLayout={event => setComparisonBarHeight(event.nativeEvent.layout.height)}>
       <Text accessibilityLiveRegion="polite" style={styles.compareHelp}>{comparedRoutes.length} of {ROUTE_COMPARISON_LIMIT} selected. {savedSummaries.length < 2 ? 'Two saved routes with details are needed.' : comparedRoutes.length < 2 ? 'Select at least two saved routes.' : 'Ready to compare.'}</Text>
       {comparisonActions.toolbar}
     </View> : null}
+    {notesRiver ? <SavedRouteNotesEditor key={notesRiver.slug} river={notesRiver} onClose={() => setNotesRiver(null)} /> : null}
     <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonVisible} routes={comparedRoutes} location={location}
       snapshot={summaryQuery.data} onClose={() => setComparisonVisible(false)}
       onRemove={slug => setComparedSlugs(current => current.filter(value => value !== slug))}
-      onOpen={route => { setComparisonVisible(false); router.push({ pathname: '/river/[slug]', params: { slug: route.river.slug } }); }} />
+      onOpen={route => {
+        setComparisonVisible(false);
+        const slug = route.river.slug;
+        router.push({ pathname: '/river/[slug]', params: savedRouteParams(slug, savedRivers.find(item => item.slug === slug)?.landings) });
+      }} />
     </KeyboardAvoidingView>
   );
 }
@@ -448,6 +453,7 @@ function SavedTabButton({
   active: boolean;
   onPress: () => void;
 }) {
+  const { width, fontScale } = useWindowDimensions();
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
@@ -460,7 +466,7 @@ function SavedTabButton({
       aria-selected={active}
       accessibilityState={{ selected: active }}
     >
-      <MaterialCommunityIcons name={icon as never} color={active ? colors.onAccent : colors.accent} size={18} />
+      {width / Math.max(1, fontScale) >= 360 ? <MaterialCommunityIcons name={icon as never} color={active ? colors.onAccent : colors.accent} size={18} /> : null}
       <Text style={[styles.tabButtonText, active ? styles.tabButtonTextActive : null]}>{label === 'Saved routes' ? 'Routes' : label}</Text>
     </Pressable>
   );
@@ -560,7 +566,8 @@ function SavedRouteListItem({
       <RiverCard
         river={river}
         changes={changes[river.river.slug]}
-        showPhoto
+        compact
+        rowAction={savedRiver ? <SavedNoteAction river={savedRiver} onEdit={onEditNotes} /> : undefined}
         saved={isSaved(river.river.slug)}
         onToggleSaved={() => void onToggleSaved({ slug: river.river.slug, riverId: river.river.riverId, name: river.river.name, reach: river.river.reach })}
         onPress={() => onOpen(river.river.slug, pair)}
@@ -570,7 +577,7 @@ function SavedRouteListItem({
           ? `${points.find(point => point.id === pair.putin)?.name} to ${points.find(point => point.id === pair.takeout)?.name}`
           : undefined}
       />
-      {savedRiver ? <SavedRouteNotes river={savedRiver} onEdit={onEditNotes} /> : null}
+      {savedRiver ? <SavedRouteNotes river={savedRiver} /> : null}
     </View>
   );
 }
@@ -609,12 +616,15 @@ function groupSavedRoutes(rivers: RiverSummaryApiItem[]) {
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  titleRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
+  header: { backgroundColor: boardGreen },
+  narrowSearchRow: { flexDirection: 'column', alignItems: 'stretch' },
+  narrowSearchBox: { flexGrow: 0, flexBasis: 'auto' },
+  routeActions: { flexDirection: 'row', justifyContent: 'flex-end', alignItems: 'center', gap: spacing.xs },
   searchRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   searchBox: { flexGrow: 1, flexBasis: 158, flexDirection: 'row', alignItems: 'center', minHeight: 48, paddingLeft: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong, gap: spacing.xs },
   searchInput: { flex: 1, minWidth: 0, minHeight: 48, color: colors.text, fontSize: 15, paddingVertical: spacing.sm, paddingRight: spacing.sm },
   searchClear: { width: 44, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  compareStart: { minHeight: 44, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surfaceStrong, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  compareStart: { justifyContent: 'center', minHeight: 44, padding: spacing.sm, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accent, backgroundColor: colors.surfaceStrong, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   compareStartText: { color: colors.accentDeep, fontSize: 14, lineHeight: 20, fontWeight: '700', flexShrink: 1 },
   compareChoice: { minHeight: 44, paddingHorizontal: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   compareChoiceDisabled: { opacity: 0.5 },
@@ -631,40 +641,35 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     padding: spacing.md,
     gap: spacing.md,
   },
-  routesListHeader: { gap: spacing.md },
+  routesListHeader: { gap: spacing.sm },
   routesListFooter: { gap: spacing.md, paddingTop: spacing.md },
   virtualSectionHeader: { paddingVertical: spacing.sm, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm, backgroundColor: colors.canvas },
   virtualSectionTitle: { color: colors.text, fontSize: 18, lineHeight: 24, fontWeight: '800' },
   virtualRouteItem: { gap: spacing.xs, paddingBottom: spacing.md },
-  title: {
-    color: colors.text,
-    fontSize: 24,
-    lineHeight: 30,
-    fontWeight: '800',
-  },
   subtitle: {
     color: colors.textMuted,
     fontSize: 14,
     lineHeight: 20,
   },
   tabs: {
-    minHeight: 48,
+    marginHorizontal: spacing.md, marginTop: spacing.sm,
+    minHeight: 54,
     borderRadius: radius.md,
     borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceStrong,
+    borderColor: colors.accentBorder,
+    backgroundColor: colors.accentSoft,
     padding: 4,
     flexDirection: 'row',
     gap: 4,
   },
   tabButton: {
-    flex: 1,
+    minHeight: 44, flex: 1,
     borderRadius: radius.sm,
     alignItems: 'center',
     justifyContent: 'center',
     flexDirection: 'row',
     gap: spacing.xs,
-    paddingHorizontal: spacing.sm,
+    paddingHorizontal: 2,
   },
   tabButtonActive: {
     backgroundColor: colors.accent,

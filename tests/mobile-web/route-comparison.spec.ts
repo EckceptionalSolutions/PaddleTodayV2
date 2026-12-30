@@ -103,9 +103,11 @@ for (const stale of [false, true]) {
     }
     await add(3).click();
     await expect(add(4)).toBeDisabled();
+    await page.getByRole('button', { name: 'More river filters' }).click();
     await page.getByRole('button', { name: 'Under 5 mi', exact: true }).click();
     await expect(page.getByText('Showing 1 of 4 routes', { exact: false })).toBeVisible();
     const compare = page.getByRole('button', { name: 'Compare 3 selected routes', exact: true });
+    await expect(compare).toContainText('Compare 3 routes');
     await expect(compare).toBeInViewport({ ratio: 1 });
     await compare.click();
     const sheet = page.getByRole('dialog');
@@ -124,9 +126,15 @@ for (const stale of [false, true]) {
       else await expect(cards.getByText('Watch closely', { exact: true })).toHaveCount(1);
       await expect(cards.getByTestId('comparison-gauge-0')).toContainText('6.31 ft');
       await expect(cards.getByTestId('comparison-gauge-1')).toContainText('340 cfs');
-      await expect(cards.getByTestId('comparison-offline-0')).toContainText('No saved trip');
-      await expect(cards.getByText(stale ? 'Score: Current score unavailable' : 'Score: 95', { exact: true })).toHaveCount(3);
-      await expect(cards.getByText(/^Put-in: Long public landing name/)).toBeVisible();
+      await expect(cards.getByText('Shuttle · All selected routes', { exact: true })).toHaveCount(1);
+      const matches = cards.getByRole('button', { name: /^Same on all three/ });
+      await expect(matches).toHaveAttribute('aria-expanded', 'false');
+      await matches.click();
+      await expect(cards.getByText('Offline trip: No saved trip', { exact: true })).toBeVisible();
+      await matches.click();
+      await first.scrollIntoViewIfNeeded();
+      await expect(stale ? cards.getByText('Current score unavailable', { exact: true }) : cards.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(3);
+      await expect(cards.getByTestId('comparison-put-in-0').getByText(/^Long public landing name/)).toBeVisible();
       expect((await cards.boundingBox())!.width).toBeLessThanOrEqual(phone.width);
       if (!stale) {
         await page.setViewportSize({ width: 320, height: 680 });
@@ -184,7 +192,10 @@ for (const stale of [false, true]) {
     await page.getByRole('button', { name: 'Remove from comparison: Rice Creek: Reach 3 with a descriptive access name', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Reach 3 with a descriptive access name', exact: true })).toHaveCount(0);
     if (phone.width >= 720) await assertColumns(2);
-    else await expect(sheet.getByRole('table')).toHaveCount(0);
+    else {
+      await expect(sheet.getByRole('table')).toHaveCount(0);
+      await expect(sheet.getByRole('button', { name: /^Same on both/ })).toBeVisible();
+    }
     await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
     if (stale) await page.keyboard.press('Escape');
     else await page.getByRole('button', { name: 'Close comparison', exact: true }).click();

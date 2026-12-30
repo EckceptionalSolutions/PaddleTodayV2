@@ -180,25 +180,58 @@ export function FullScreenExploreMap({
   ].join('|');
   const cameraContext = `${filterFocusSignature}|${userLocation?.latitude ?? ''}|${userLocation?.longitude ?? ''}`;
 
+  // Both views use the same controls, order and filter semantics.
+  const toolbar = (
+    <>
+      {preferenceNotice}
+      <LocationStorageNotice />
+      {refreshNotice}
+      <View style={styles.searchRow}>
+        <View style={styles.searchField}>
+          <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
+        </View>
+        <ExploreViewToggle mode={viewMode} onChange={onViewModeChange} />
+      </View>
+      {searchArea}
+      <View style={styles.mapToolbar}>
+        <View style={styles.mapUnderSearchRow}>
+          <View style={styles.planningLocation}>{locationControl}</View>
+          {scopeControl}
+          <Pressable
+            style={[styles.mapFilterButton, activeFilterCount > 0 && styles.mapFilterButtonActive]}
+            onPress={onFilterPress} accessibilityRole="button" accessibilityLabel={filterButtonLabel(activeFilterCount)}>
+            <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={17} />
+            <Text style={[styles.mapFilterButtonText, activeFilterCount > 0 && styles.mapFilterButtonTextActive]}>Filters</Text>
+            {activeFilterCount > 0 && <View style={styles.mapFilterCount}>
+              <Text style={styles.mapFilterCountText}>{activeFilterCount}</Text>
+            </View>}
+          </Pressable>
+        </View>
+        {previewControl}
+        <View style={styles.mapSummary}>
+          <Pressable style={styles.mapStatusChip} disabled={filters.status === 'any'}
+            accessibilityRole={filters.status === 'any' ? 'text' : 'button'}
+            accessibilityLabel={filters.status === 'any' ? resultLabel : `${resultLabel}. Show all calls`}
+            onPress={() => onRemoveFilter('status')}>
+            <Text style={styles.mapStatusChipText} accessibilityLiveRegion="polite">{resultLabel}</Text>
+            {filters.status !== 'any' && <MaterialCommunityIcons name="close" size={15} color={colors.accent} />}
+          </Pressable>
+          {activeFilterCount > 0 && <ResetExploreFilters onReset={onResetFilters} />}
+        </View>
+        <ActiveFilterStrip filters={{ ...filters, status: 'any', distance: hasRadius ? 'any' : filters.distance }}
+          onRemove={onRemoveFilter} locationReady={Boolean(userLocation)} />
+      </View>
+    </>
+  );
+
   if (viewMode === 'list') {
     return (
       <ExploreListView
-        locationReady={Boolean(userLocation)}
-        preferenceNotice={preferenceNotice}
-        scopeControl={scopeControl}
-        locationControl={<>{locationControl}{previewControl}</>}
+        toolbar={toolbar}
         callRecovery={callRecovery}
-        activeFilterCount={activeFilterCount}
         bottomInset={bottomInset}
-        filters={filters}
-        searchQuery={searchQuery}
-        searchArea={searchArea}
-        onRemoveFilter={onRemoveFilter}
-        onResetFilters={onResetFilters}
-        onSearchSubmit={onSearchSubmit}
-        refreshNotice={refreshNotice}
+        query={filters.query}
         groupedResults={groupedResults}
-        resultLabel={resultLabel}
         routeCounts={routeCounts}
         topInset={topInset}
         onFilterPress={onFilterPress}
@@ -207,7 +240,6 @@ export function FullScreenExploreMap({
         onPrepareRoute={onPrepareRoute}
         onOpenRiverRoutes={onOpenRiverRoutes}
         onToggleSaved={onToggleSaved}
-        onViewModeChange={onViewModeChange}
         isSaved={isSaved}
       />
     );
@@ -266,40 +298,7 @@ export function FullScreenExploreMap({
           <Pressable style={styles.mapFab} accessibilityRole="button" accessibilityLabel="View list" onPress={() => onViewModeChange('list')}>
             <MaterialCommunityIcons name="format-list-bulleted" color={colors.accent} size={21} />
           </Pressable>
-        </View> : <>
-        {preferenceNotice}
-        <LocationStorageNotice />
-        {refreshNotice}
-        <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
-        {searchArea}
-        <View style={styles.mapToolbar}>
-          <View style={styles.mapUnderSearchRow}>
-            <Pressable
-              style={[styles.mapFilterButton, activeFilterCount > 0 && styles.mapFilterButtonActive]}
-              onPress={onFilterPress} accessibilityRole="button" accessibilityLabel={filterButtonLabel(activeFilterCount)}>
-              <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={17} />
-              <Text style={[styles.mapFilterButtonText, activeFilterCount > 0 && styles.mapFilterButtonTextActive]}>Filters</Text>
-              {activeFilterCount > 0 && <View style={styles.mapFilterCount}>
-                <Text style={styles.mapFilterCountText}>{activeFilterCount}</Text>
-              </View>}
-            </Pressable>
-            {scopeControl}
-            <ExploreViewToggle compact mode={viewMode} onChange={onViewModeChange} />
-          </View>
-          <View style={styles.mapSummary}>
-            <Pressable style={styles.mapStatusChip} disabled={filters.status === 'any'}
-              accessibilityRole={filters.status === 'any' ? 'text' : 'button'}
-              accessibilityLabel={filters.status === 'any' ? resultLabel : `${resultLabel}. Show all calls`}
-              onPress={() => onRemoveFilter('status')}>
-              <Text style={styles.mapStatusChipText} accessibilityLiveRegion="polite">{resultLabel}</Text>
-              {filters.status !== 'any' && <MaterialCommunityIcons name="close" size={15} color={colors.accent} />}
-            </Pressable>
-            {activeFilterCount > 0 && <ResetExploreFilters onReset={onResetFilters} />}
-          </View>
-          <ActiveFilterStrip filters={{ ...filters, status: 'any', distance: hasRadius ? 'any' : filters.distance }}
-            onRemove={onRemoveFilter} locationReady={Boolean(userLocation)} />
-        </View>
-        </>}
+        </View> : toolbar}
       </View>
       {!results.length && (
         <EmptyPanel style={{ marginTop: spacing.md, maxHeight: scrollControls ? undefined : remainingHeight }}
@@ -317,8 +316,6 @@ export function FullScreenExploreMap({
           onPress={() => mapRef.current?.focusAll()} accessibilityRole="button" accessibilityLabel="Show all rivers">
           <MaterialCommunityIcons name="map-marker-multiple" color={colors.accent} size={20} />
         </Pressable>}
-        {previewControl}
-        {locationControl}
       </View>}
 
       {selectedRiver ? (

@@ -8,8 +8,8 @@ export default function AccountUnavailableScreen() {
   const styles = useThemedStyles(createStyles);
   return <WebReady title="Account & backup">
     <ScrollView contentContainerStyle={styles.page}>
-      <SectionCard title="Account & backup" subtitle="Sign in to back up saved routes and trip plans.">
-        <Text style={styles.body}>Account sign-in isn’t enabled in this build. You can keep browsing routes and planning paddles on this device without an account.</Text>
+      <SectionCard title="On this device" subtitle="Your saved routes, notes and local drafts stay on this device.">
+        <Text style={styles.body}>Account sign-in and backup are unavailable in this build. You can still plan trips and download routes for offline use.</Text>
       </SectionCard>
     </ScrollView>
   </WebReady>;

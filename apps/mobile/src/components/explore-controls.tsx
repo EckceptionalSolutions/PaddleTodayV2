@@ -39,7 +39,7 @@ export function ExploreSearchBar({
         ref={inputRef}
         autoCapitalize="none"
         autoCorrect={false}
-        placeholder="Search river, route, region"
+        placeholder="Find a route"
         accessibilityLabel="Search routes"
         placeholderTextColor={colors.textMuted}
         value={query}

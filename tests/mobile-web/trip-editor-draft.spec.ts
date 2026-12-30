@@ -15,3 +15,15 @@ test('typing keeps editor actions mounted and closing saves the last edit', asyn
   await page.getByRole('button', { name: 'Resume draft', exact: true }).click();
   await expect(notes).toHaveValue('Meet at the landing');
 });
+
+test('browsing routes and leaving the chooser does not create an empty guest draft', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.goto('/trips');
+  await page.getByRole('button', { name: 'Choose a route', exact: true }).click();
+  await page.getByRole('button', { name: 'Close route search' }).click();
+  await expect(page.getByRole('button', { name: 'Choose a route', exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Choose a route', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Resume draft' })).toHaveCount(0);
+});

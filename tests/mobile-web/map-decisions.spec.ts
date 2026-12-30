@@ -22,6 +22,7 @@ for (const status of ['ready', 'verify', 'withheld', 'skip'] as const) {
       const intent = status === 'verify' ? 'watch' : status === 'withheld' ? 'no-call' : status === 'skip' ? 'skip' : 'clean-now';
       await page.goto(`/${screen}${screen === 'explore' ? `?intent=${intent}` : ''}`);
       const label = status === 'ready' ? 'Paddle today' : status === 'verify' ? 'Watch closely' : status === 'skip' ? 'Skip today' : 'Call unavailable';
+      if (screen !== 'explore') await page.getByRole('tab', { name: 'Map', exact: true }).click();
       const marker = page.getByRole('button', { name: new RegExp(label) });
       await expect(marker).toHaveCount(1);
       await expect(marker).toBeVisible();

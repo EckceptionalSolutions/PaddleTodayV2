@@ -24,7 +24,7 @@ test('planning-only routes never regain a Paddle label in Today, map drawer or l
   await page.goto('/');
   await expect(page.getByText('Current conditions need a recheck', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /^View conditions for Rice Creek/ })).toHaveCount(0);
-  await expect(page.getByText('Score 95', { exact: true })).toHaveCount(0);
+  await expect(page.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(0);
   await page.goto('/explore?intent=no-call');
   await page.getByRole('button', { name: /^Rice Creek,.*Planning only/ }).click();
   await expect(page.getByText('Planning only', { exact: true })).toBeVisible();
@@ -63,19 +63,19 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
     await page.goto('/');
     const hero = page.getByRole('button', { name: /^View conditions for Rice Creek/ });
     if (scenario === 'ready') {
-      await expect(hero.getByText('Score 95', { exact: true })).toBeVisible();
+      await expect(hero.getByLabel('Score 95 out of 100', { exact: true })).toBeVisible();
     } else {
       await expect(page.getByText('Current conditions need a recheck', { exact: true })).toBeVisible();
       await expect(hero).toHaveCount(0);
-      await expect(page.getByText('Score 95', { exact: true })).toHaveCount(0);
+      await expect(page.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(0);
     }
     await page.goto(`/explore?intent=${scenario === 'ready' ? 'clean-now' : 'no-call'}`);
     await page.getByRole('tab', { name: 'list view', exact: true }).click();
     const card = page.getByRole('button', { name: /^Open route: Rice Creek/ });
     await expect(card).toBeVisible();
-    if (scenario === 'ready') await expect(card.getByText('Score 95', { exact: true })).toBeVisible();
+    if (scenario === 'ready') await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toBeVisible();
     else {
-      await expect(card.getByText('Score 95', { exact: true })).toHaveCount(0);
+      await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(0);
       await expect(card).toContainText('Verify source coverage before choosing this route.');
       await expect(card).not.toContainText('A favorable old explanation.');
     }

@@ -24,7 +24,7 @@ test('follows device changes, applies manual choices immediately, and remembers 
   await expect(page.locator('body')).toHaveCSS('background-color', lightCanvas);
   await page.getByRole('radio', { name: 'Dark appearance' }).click();
   await expect(page.locator('body')).toHaveCSS('background-color', darkCanvas);
-  await expect(page.getByText('Settings and help', { exact: true })).toHaveCSS('color', 'rgb(240, 243, 234)');
+  await expect(page.getByText('Settings and help', { exact: true })).toHaveCSS('color', 'rgb(255, 255, 255)');
   await expect.poll(() => page.evaluate(key => localStorage.getItem(key), preferenceKey)).toBe('dark');
   await page.reload();
   await page.getByRole('button', { name: /^Appearance/ }).click();
@@ -119,6 +119,8 @@ test('updates the open sheet and Today controls when switching between themes', 
   await expect(plan.getByText('Full day')).toHaveCSS('color', 'rgb(31, 42, 36)');
 
   await page.setViewportSize({ width: 320, height: 844 });
+  // Opening the trip finder scrolled the header away. Return to the first card after resizing.
+  await best.scrollIntoViewIfNeeded();
   await expect(best).toBeInViewport({ ratio: 1 });
   await expect(next).toBeInViewport({ ratio: 1 });
   await expect(next.getByText('Closest')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
