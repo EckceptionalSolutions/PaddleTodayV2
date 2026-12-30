@@ -125,7 +125,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: spacing.lg,
     backgroundColor: colors.surface, borderBottomWidth: 1, borderColor: colors.border,
   },
-  menuTitle: { flexShrink: 1, fontSize: 15, fontWeight: '700', color: colors.accentDeep },
+  menuTitle: { flex: 1, fontSize: 15, fontWeight: '700', color: colors.accentDeep },
   menuScroll: { flexGrow: 0, margin: spacing.sm },
   routeMenuItem: {
     minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.sm, borderRadius: radius.md,
