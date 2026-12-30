@@ -163,7 +163,7 @@ export function RouteSearchModal({
                         </View>
                         <Text style={styles.knownSearchMeta}>
                           {[stateLabel(river.state), river.region,
-                            routeCount > 1 ? [decision?.scoreLabel, `${routeCount} routes`].filter(Boolean).join(' · ') : '1 route',
+                            routeCount > 1 ? [decision?.scoreLabel, entry.onlyMatch ? '1 matching route' : `${routeCount} routes`].filter(Boolean).join(' · ') : '1 route',
                           ].filter(Boolean).join(' - ')}
                         </Text>
                         <Text style={styles.knownSearchReach}>{river.reach}</Text>
