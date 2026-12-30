@@ -13,6 +13,16 @@ describe('route search text', () => {
 });
 
 describe('route search across fields', () => {
+  it.each(['put-in', 'carry in'])('treats %s as an access term and still honors state filters', wording => {
+    const text = routeSearchText('Gorge ' + wording);
+    const query = createRouteSearch('Gorge ' + wording);
+    expect(query.matches(text, 'Colorado')).toBe(true);
+    expect(query.matches('gorge putney carry landing', 'Indiana')).toBe(false);
+    expect(createRouteSearch('Gorge ' + wording + ' CO').matches(text, 'Colorado')).toBe(true);
+    expect(createRouteSearch('Gorge ' + wording + ' IN').matches(text, 'Colorado')).toBe(false);
+    expect(createRouteSearch('Gorge IN').matches(text, 'Colorado')).toBe(false);
+    expect(createRouteSearch('Gorge in Indiana').matches(text, 'Indiana')).toBe(true);
+  });
   it('matches a river and a place or landing in different fields', () => {
     const text = routeSearchText('Green River Dennison Ferry to Green River Ferry Mammoth Cave');
     expect(createRouteSearch('green RIVER, mammoth cave').matches(text, 'Kentucky')).toBe(true);

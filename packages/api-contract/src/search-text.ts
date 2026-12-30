@@ -36,14 +36,16 @@ export function createRouteSearch(input: string) {
   const pair = words.slice(-2).join(' ');
   const suffix = stateCodes.has(pair) ? pair : last;
   // A state name alone can also be a river name (e.g. Colorado or Mississippi).
-  const state = words.length > 1 || last.length === 2 ? stateCodes.get(suffix) : undefined;
+  // The last word of a landing label such as "Gilman Gorge put-in" isn't Indiana.
+  const accessTerm = pair === 'put in' || pair === 'carry in';
+  const state = !accessTerm && (words.length > 1 || last.length === 2) ? stateCodes.get(suffix) : undefined;
   if (state) {
     words.splice(-suffix.split(' ').length);
-    if (words.at(-1) === 'in') words.pop();
+    if (words.at(-1) === 'in' && words.at(-2) !== 'put' && words.at(-2) !== 'carry') words.pop();
   }
   const phrase = words.join(' ');
   // Keep a waterway name together so "Green River" doesn't find every river with a Green Street ramp.
-  const terms = phrase.match(/\S+(?: (?:river|creek|fork|lake|bayou|canal|run|brook|pond)\b)?/g) ?? [];
+  const terms = phrase.match(/(?:put|carry) in\b|\S+(?: (?:river|creek|fork|lake|bayou|canal|run|brook|pond)\b)?/g) ?? [];
   function matches(text: string, location: string | readonly string[] = '') {
     if (state && !(typeof location === 'string' ? codeFor(location) === state
       : location.some(name => codeFor(name) === state))) return false;
