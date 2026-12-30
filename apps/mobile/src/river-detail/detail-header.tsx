@@ -85,11 +85,10 @@ function compactHeroPaddleTime(value: string) {
   return compact;
 }
 
-export function RouteBar({ river, siblingRouteCount, compact, onAccess }: {
+export function RouteBar({ river, siblingRouteCount, compact }: {
   river: RiverDetailApiResult['river'];
   siblingRouteCount: number;
   compact: boolean;
-  onAccess: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
@@ -98,7 +97,7 @@ export function RouteBar({ river, siblingRouteCount, compact, onAccess }: {
   const reducedMotion = useReducedMotion();
   const availableWidth = width / Math.max(1, fontScale);
   const showCompare = riverId && siblingRouteCount > 1;
-  const showBackLabel = !compact && (!showCompare || availableWidth >= 370);
+  const showBackLabel = !compact && (!showCompare || availableWidth >= 260);
   return (
     <SafeAreaView edges={['top']} style={styles.routeBackground}>
       <View style={styles.routeBar} testID="route-bar">
@@ -118,18 +117,13 @@ export function RouteBar({ river, siblingRouteCount, compact, onAccess }: {
             accessibilityLabel={`Compare ${siblingRouteCount} routes on ${name}`}
             onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId, reach: slug, compare: '1' } })}>
             <MaterialCommunityIcons name="sign-direction" color={routeInk} size={19} />
-            {!compact && availableWidth >= 225 ? (
+            {!compact && availableWidth >= 190 ? (
               <MotionReveal reducedMotion={reducedMotion}>
-                <Text style={styles.routeBarLabel}>{availableWidth >= 310 ? `Compare ${siblingRouteCount} routes` : 'Compare'}</Text>
+                <Text style={styles.routeBarLabel}>{availableWidth >= 285 ? `Compare ${siblingRouteCount} routes` : 'Compare'}</Text>
               </MotionReveal>
             ) : null}
           </Pressable>
         ) : null}
-        <Pressable accessibilityRole="button" accessibilityLabel="Jump to route access"
-          style={styles.routeBarAction} android_ripple={foregroundRipple} onPress={onAccess}>
-          <MaterialCommunityIcons name="map-marker-outline" size={19} color={routeInk} />
-          <Text style={styles.routeBarLabel}>Access</Text>
-        </Pressable>
       </View>
     </SafeAreaView>
   );

@@ -257,7 +257,7 @@ export default function RiverDetailScreen() {
     return (
       <AppErrorState
         title="Route details unavailable offline"
-        body="We’ll retry when you reconnect. Downloaded trips are still available in Saved."
+        body="Weâ€™ll retry when you reconnect. Downloaded trips are still available in Saved."
         secondaryAction={{ label: 'View offline trips', onPress: () => router.push('/saved?tab=offline') }}
         actionLabel="Check connection"
         onRetry={() => void refreshRouteConditions()}
@@ -304,6 +304,8 @@ export default function RiverDetailScreen() {
   const decisionPresentation = routeDecisionPresentation({ ...detail, readiness: { ...detail.readiness, status: decisionReadiness } });
   const currentScoreUnavailable = isStaleSnapshot || decisionPresentation.score === null;
   const effectiveLiveData = readiness.effectiveLiveData;
+  // Keep source limitations available beside the map and outlook, even without Today's explanation.
+  const showSourceWarning = !isStaleSnapshot && effectiveLiveData.overall !== 'live';
   const verdictColor = isPlanningRoute || isStaleSnapshot ? colors.textMuted
     : decisionColors(detail.rating, decisionReadiness, colors).textColor;
   const stackVerdict = width / Math.max(1, fontScale) < 320;
@@ -333,10 +335,10 @@ export default function RiverDetailScreen() {
   };
   const landmarkLink = landmarks.some(point => point.id === params.putin || point.id === params.takeout);
   const accessWarning = prepareRequest
-    ? 'This draft’s access points are no longer available. Your draft is still saved.'
+    ? 'This draftâ€™s access points are no longer available. Your draft is still saved.'
     : landmarkLink
       ? 'This link uses a navigation landmark. It cannot be used as a launch or landing.'
-      : 'We couldn’t match both access points. Confirm the launch and landing with your group.';
+      : 'We couldnâ€™t match both access points. Confirm the launch and landing with your group.';
   const reviewAccess = (
     <View style={styles.accessBlock}>
       <Text accessibilityRole="alert" style={styles.heroFooterWarning}>{accessWarning}</Text>
@@ -399,7 +401,7 @@ export default function RiverDetailScreen() {
       <Stack.Screen options={{ title: detail.river.name, headerShown: false }} />
       {/* Android paints the themed canvas behind its status icons in the root layout. */}
       {focused && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
-      <RouteBar river={detail.river} siblingRouteCount={siblingRouteCount} compact={compact} onAccess={() => selectSection('Access')} />
+      <RouteBar river={detail.river} siblingRouteCount={siblingRouteCount} compact={compact} />
       <FormExitGuard title="Leave this unsent report?" hasChanges={hasReportChanges} busy={reportSubmitting}
         message="Your route report has not been sent. Leaving this route will discard its entries and photos."
         stayLabel={reportSubmitting ? 'Stay on this route' : 'Keep report'} />
@@ -445,7 +447,7 @@ export default function RiverDetailScreen() {
             /> : null}
             {segmentLine ? (
               <Text style={styles.routeMetaLine}>
-                {isPlanningRoute ? 'Selected segment' : 'Selected segment · Score covers the full route'}
+                {isPlanningRoute ? 'Selected segment' : 'Selected segment Â· Score covers the full route'}
               </Text>
             ) : null}
             {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
@@ -475,55 +477,65 @@ export default function RiverDetailScreen() {
                 />
               </RouteActions>
             </View>
-            {isStaleSnapshot ? (
-              <SavedRouteNotice offline={!online} generatedAt={detailQuery.data?.generatedAt ?? detail.generatedAt}
-                failed={detailQuery.isError} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />
-            ) : null}
-            {isPlanningRoute ? (
-              <View style={styles.decisionSummary}>
-                <Text style={styles.planningStatusText}>
-                  Proxy gauge only. No same-day score or alerts. Verify conditions locally before launching.
-                </Text>
-                {detail.winter?.reason ? (
-                  <View style={styles.decisionBullet}>
-                    <View style={[styles.decisionRule, styles.conditionWatch]} />
-                    <View style={styles.decisionBulletCopy}>
-                      <Text style={styles.decisionBulletLabel}>{isStaleSnapshot ? 'Last recorded winter caution' : 'Winter conditions'}</Text>
-                      <Text style={styles.decisionBulletText}>{normalizeApiText(detail.winter.reason)}</Text>
-                    </View>
-                  </View>
-                ) : null}
-              </View>
-            ) : (
-              <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
-                call={decisionPresentation.call} liveData={effectiveLiveData} />
-            )}
-            <RouteSafetyPanel detail={detail} />
             {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
             {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
-            {needsReview ? (activeSection === 'Access' ? null : reviewAccess) : (
-              <View style={[styles.tripActions, styles.overviewActions]}>
-                <Pressable style={[styles.tripAction, styles.planAction]} accessibilityRole="button"
-                  onPress={() => {
-                    trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
-                    setOfflineFirst(false);
-                    setPrepareTripVisible(true);
-                  }}>
-                  <Text style={styles.planLabel}>Plan this route</Text>
-                </Pressable>
-                <Pressable style={styles.tripAction} accessibilityRole="button" accessibilityLabel="Offline trip"
-                  onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
-                  <MaterialCommunityIcons name="download-outline" color={colors.accent} size={20} />
-                  <Text style={styles.prepareTripButtonTitle}>Offline trip</Text>
-                </Pressable>
-              </View>
-            )}
           </View>
         </View>
         <View style={styles.sectionTabsSticky}>
           <DetailSectionTabs activeSection={activeSection} onSelect={selectSection} />
         </View>
         <View style={[styles.sectionContent, { minHeight: Math.max(0, viewportHeight - routeTabHeight), paddingBottom: spacing.xl + bottomContentInset }]}>
+          {activeSection === 'Today' || isStaleSnapshot || isPlanningRoute || showSourceWarning ? (
+            <View style={styles.todayIntro}>
+              {isStaleSnapshot ? (
+                <SavedRouteNotice offline={!online} generatedAt={detailQuery.data?.generatedAt ?? detail.generatedAt}
+                  failed={detailQuery.isError} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />
+              ) : null}
+              {isPlanningRoute ? (
+                <View style={styles.decisionSummary}>
+                  <Text style={styles.planningStatusText}>
+                    Proxy gauge only. No same-day score or alerts. Verify conditions locally before launching.
+                  </Text>
+                  {detail.winter?.reason ? (
+                    <View style={styles.decisionBullet}>
+                      <View style={[styles.decisionRule, styles.conditionWatch]} />
+                      <View style={styles.decisionBulletCopy}>
+                        <Text style={styles.decisionBulletLabel}>{isStaleSnapshot ? 'Last recorded winter caution' : 'Winter conditions'}</Text>
+                        <Text style={styles.decisionBulletText}>{normalizeApiText(detail.winter.reason)}</Text>
+                      </View>
+                    </View>
+                  ) : null}
+                </View>
+              ) : activeSection === 'Today' ? (
+                <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
+                  call={decisionPresentation.call} liveData={effectiveLiveData} />
+              ) : showSourceWarning ? (
+                <Text style={styles.heroFooterWarning}>{normalizeApiText(effectiveLiveData.summary)}</Text>
+              ) : null}
+              {activeSection === 'Today' ? (
+                <>
+                  <RouteSafetyPanel detail={detail} />
+                  {needsReview ? reviewAccess : (
+                    <View style={[styles.tripActions, styles.overviewActions]}>
+                      <Pressable style={[styles.tripAction, styles.planAction]} accessibilityRole="button"
+                        onPress={() => {
+                          trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
+                          setOfflineFirst(false);
+                          setPrepareTripVisible(true);
+                        }}>
+                        <Text style={styles.planLabel}>Plan this route</Text>
+                      </Pressable>
+                      <Pressable style={styles.tripAction} accessibilityRole="button" accessibilityLabel="Offline trip"
+                        onPress={() => { setOfflineFirst(true); setPrepareTripVisible(true); }}>
+                        <MaterialCommunityIcons name="download-outline" color={colors.accent} size={20} />
+                        <Text style={styles.prepareTripButtonTitle}>Offline trip</Text>
+                      </Pressable>
+                    </View>
+                  )}
+                </>
+              ) : null}
+            </View>
+          ) : null}
           {activeSection === 'Today' ? (
             <View style={styles.sectionStack}>
               <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
@@ -545,7 +557,7 @@ export default function RiverDetailScreen() {
           {activeSection === 'Access' ? (
             <AccessSection markerCall={isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable'
               : currentScoreUnavailable ? decisionPresentation.label
-              : (segmentLine ? 'Full route · ' : '') + readiness.verdictLabel + ' · ' + decisionPresentation.scoreLabel}
+              : (segmentLine ? 'Full route Â· ' : '') + readiness.verdictLabel + ' Â· ' + decisionPresentation.scoreLabel}
               detail={detail} access={access} reviewAccess={reviewAccess}
               setPrepareTripVisible={setPrepareTripVisible} />
           ) : null}

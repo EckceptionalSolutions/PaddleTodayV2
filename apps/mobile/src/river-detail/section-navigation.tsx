@@ -20,8 +20,7 @@ export function useSectionNavigation() {
   const pendingSectionScrollRef = useRef<DetailSection | null>(null);
   const [activeSection, setActiveSection] = useState<DetailSection>('Today');
 
-  // A keyboard shortcut can fire before the first onLayout. Measure the
-  // committed overview, including any changed access warnings, when needed.
+  // Measure at selection time so changes to the route photo or title cannot shift the target.
   const scrollToTabs = useCallback(() => {
     overviewRef.current?.measure((_x, _y, _width, height) => {
       scrollRef.current?.scrollTo({ y: height, animated: !reducedMotion });
@@ -68,13 +67,13 @@ export function DetailSectionTabs({
 }) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.sectionTabs}>
+    <View testID="route-section-tabs" style={styles.sectionTabs}>
       {DETAIL_SECTIONS.map((section) => {
         const selected = activeSection === section;
         return (
           <Pressable
             key={section}
-            style={styles.sectionTab}
+            style={[styles.sectionTab, selected && styles.sectionTabSelected]}
             pressRetentionOffset={8}
             android_ripple={foregroundRipple}
             accessibilityRole="button"
@@ -84,7 +83,6 @@ export function DetailSectionTabs({
             onPress={() => onSelect(section)}
           >
             <Text style={[styles.sectionTabText, selected ? styles.sectionTabTextSelected : null]}>{section}</Text>
-            {selected ? <View style={styles.sectionTabSelected} /> : null}
           </Pressable>
         );
       })}
