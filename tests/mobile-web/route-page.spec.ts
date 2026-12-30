@@ -52,6 +52,41 @@ test('multiday facts keep the full itinerary in About and preserve special sourc
   await expect(page.getByText('Paddle time: ' + estimatedPaddleTime)).toBeVisible();
 });
 
+test('an expired online assessment shows one warning and retains the earlier skip reason', async ({ page }) => {
+  const { river } = fixture.result;
+  const warning = 'The conditions assessment expired. Refresh before relying on a current call.';
+  const prior = 'The take-out is closed.';
+  await page.clock.setFixedTime(new Date(fixture.generatedAt));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, winterValidUntil: fixture.generatedAt,
+      readiness: { status: 'skip', label: 'Skip', reason: prior } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await expect(page.getByText('Call unavailable', { exact: true })).toBeVisible();
+  const decision = page.getByTestId('route-decision-summary');
+  await expect(decision).toContainText(warning + ' ' + prior);
+  await expect(page.getByText(warning)).toHaveCount(1);
+  await decision.getByRole('button', { name: 'Show call details' }).click();
+  await expect(page.getByText(warning)).toHaveCount(1);
+  await expect(decision.getByText(/^Gauge observed .*Weather observed /)).toBeVisible();
+});
+
+test('a degraded source keeps the distinct part of a partially repeated warning', async ({ page }) => {
+  const { river, liveData } = fixture.result;
+  const reason = 'Water levels need verification.';
+  const extra = 'The downstream weather station is offline.';
+  await page.clock.setFixedTime(new Date(fixture.generatedAt));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, readiness: { status: 'verify', label: 'Verify', reason },
+      liveData: { ...liveData, overall: 'degraded', summary: reason + ' ' + extra } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await expect(page.getByText(reason)).toHaveCount(1);
+  await expect(page.getByText(extra, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Show Access section' }).click();
+  await expect(page.getByText(extra, { exact: true })).toBeVisible();
+});
+
 test('a saved route snapshot does not advertise a fresh call', async ({ page }) => {
   const { river } = fixture.result;
   await page.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'));
