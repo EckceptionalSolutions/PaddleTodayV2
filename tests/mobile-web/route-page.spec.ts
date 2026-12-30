@@ -371,7 +371,8 @@ test('hourly forecast separates observed readings and supports keyboard and swip
   await page.setViewportSize({ width: 320, height: 640 });
   const { river, weather } = fixture.result;
   const time = Date.parse(fixture.generatedAt);
-  await page.clock.setFixedTime(new Date(time));
+  // Keep the forecast current while allowing the ScrollView event clock to advance.
+  await page.clock.install({ time: new Date(time) });
   const todayHourly = Array.from({ length: 8 }, (_, i) => ({
     ...weather.todayHourly[0], time: new Date(time + i * 3600000).toISOString(), temperatureF: 61 + i,
   }));
@@ -400,12 +401,14 @@ test('hourly forecast separates observed readings and supports keyboard and swip
     await expect(earlier).toBeDisabled();
     for (let i = 0; i < todayHourly.length && await later.isEnabled(); i++) {
       const before = await hours.evaluate(node => node.scrollLeft);
-      await later.press('Enter');
+      await later.press('Enter', { delay: 150 });
       await expect.poll(() => hours.evaluate(node => node.scrollLeft)).toBeGreaterThan(before);
       if (await hours.evaluate(node => node.scrollLeft + node.clientWidth >= node.scrollWidth - 1)) break;
     }
     await expect(later).toBeDisabled();
     await expect(earlier).toBeEnabled();
+    await expect.poll(() => hours.evaluate(node => node.scrollWidth - node.scrollLeft - node.clientWidth)).toBeLessThanOrEqual(1);
+    await hours.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await expect(hours.getByText('68°F', { exact: true })).toBeInViewport();
     await hours.evaluate(node => { node.scrollLeft = 0; });
     await expect(earlier).toBeDisabled();
