@@ -368,6 +368,7 @@ for (const stale of [false, true]) {
 }
 
 test('hourly forecast separates observed readings and supports keyboard and swipe navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
   const { river, weather } = fixture.result;
   const time = Date.parse(fixture.generatedAt);
   await page.clock.setFixedTime(new Date(time));
@@ -397,9 +398,17 @@ test('hourly forecast separates observed readings and supports keyboard and swip
     await expect.poll(() => hours.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
     await earlier.press('Space');
     await expect(earlier).toBeDisabled();
-    await hours.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+    for (let i = 0; i < todayHourly.length && await later.isEnabled(); i++) {
+      const before = await hours.evaluate(node => node.scrollLeft);
+      await later.press('Enter');
+      await expect.poll(() => hours.evaluate(node => node.scrollLeft)).toBeGreaterThan(before);
+      if (await hours.evaluate(node => node.scrollLeft + node.clientWidth >= node.scrollWidth - 1)) break;
+    }
     await expect(later).toBeDisabled();
     await expect(earlier).toBeEnabled();
     await expect(hours.getByText('68°F', { exact: true })).toBeInViewport();
+    await hours.evaluate(node => { node.scrollLeft = 0; });
+    await expect(earlier).toBeDisabled();
+    await expect(later).toBeEnabled();
   }
 });

@@ -44,9 +44,12 @@ function ForecastHours({ reference, step, compact, children }: {
       <Pressable style={styles.hourControl} accessibilityRole="button"
         accessibilityLabel={back ? 'Show earlier forecast hours' : 'Show later forecast hours'}
         disabled={disabled} accessibilityState={{ disabled }}
-        onPress={() => scroll.current?.scrollTo({
-          x: Math.min(limit, Math.max(0, offset.current + (back ? -page : page))), animated: !reducedMotion,
-        })}>
+        onPress={() => {
+          const next = offset.current + (back ? -page : page);
+          // The temperature trace can extend a few pixels beyond the final card on web.
+          if (!back && next >= limit - 1) scroll.current?.scrollToEnd({ animated: !reducedMotion });
+          else scroll.current?.scrollTo({ x: Math.max(0, next), animated: !reducedMotion });
+        }}>
         <MaterialCommunityIcons name={back ? 'chevron-left' : 'chevron-right'} size={23}
           color={disabled ? colors.textMuted : colors.accentDeep} style={disabled && { opacity: 0.4 }} />
       </Pressable>
