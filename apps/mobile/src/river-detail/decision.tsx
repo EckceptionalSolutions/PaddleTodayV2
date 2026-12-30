@@ -58,6 +58,11 @@ function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, 
   if (winterReason) {
     items.push({ label: 'Winter conditions', text: winterReason, tone: styles.conditionWatch });
   }
+  // An expired assessment can share its source warning with the call and a prior skip reason.
+  if (gated && liveData.overall !== 'live') {
+    const text = decisionCopy(liveData.summary, items.map(item => item.text));
+    if (text) items.push({ label: '', text, tone: styles.conditionWatch });
+  }
   // Supporting context belongs in Details. Keep all distinct cautions visible.
   if (expanded && liveData.overall === 'live' && (call === 'paddle' || call === 'watch')) {
     const supporting = detail.checklist.find(item => item.status === 'go' && item.detail.trim()

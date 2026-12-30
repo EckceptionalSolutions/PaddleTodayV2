@@ -501,11 +501,6 @@ export default function RiverDetailScreen() {
             <RouteSafetyPanel detail={detail} />
             {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
             {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
-            {!isPlanningRoute && !isStaleSnapshot && effectiveLiveData.overall !== 'live' ? (
-              <View style={styles.heroFooter}>
-                <Text style={styles.heroFooterWarning}>{normalizeApiText(effectiveLiveData.summary)}</Text>
-              </View>
-            ) : null}
             {needsReview ? (activeSection === 'Access' ? null : reviewAccess) : (
               <View style={[styles.tripActions, styles.overviewActions]}>
                 <Pressable style={[styles.tripAction, styles.planAction]} accessibilityRole="button"

@@ -31,7 +31,8 @@ export function TodaySection({
   const isPlanningRoute = detail.river.scoreEligibility === 'planning';
   const effectiveLiveData = readiness.effectiveLiveData;
   const checklist = detail.checklist;
-  // Suppress only the routine all-current sentence. Preserve source and freshness caveats.
+  // The decision already includes non-live warnings. Saved snapshots have their own summary.
+  const summaryInDecision = !isStaleSnapshot && effectiveLiveData.overall !== 'live';
   const routineSummary = !isStaleSnapshot && effectiveLiveData.overall === 'live'
     && effectiveLiveData.gauge.state === 'live' && effectiveLiveData.weather.state === 'live'
     && effectiveLiveData.summary === 'Gauge and weather reads are current enough for a solid trip-day read.';
@@ -40,7 +41,7 @@ export function TodaySection({
       {!isPlanningRoute ? (
         <>
           <SectionCard spacious flush title={isStaleSnapshot ? 'Saved river conditions' : 'River conditions'}
-            subtitle={routineSummary ? undefined : normalizeApiText(effectiveLiveData.summary)}>
+            subtitle={routineSummary || summaryInDecision ? undefined : normalizeApiText(effectiveLiveData.summary)}>
             <View style={styles.conditionList}>
               <ConditionRow
                 icon="waves"

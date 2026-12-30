@@ -346,14 +346,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
-  heroFooter: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.md,
-    paddingTop: spacing.sm,
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-  },
   heroFooterWarning: {
     color: colors.noGo,
     fontSize: 13,
