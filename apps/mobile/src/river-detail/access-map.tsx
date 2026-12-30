@@ -7,8 +7,9 @@ import {
   type RiverDetailApiResult,
   type RiverGeometryResponse,
 } from '@paddletoday/api-contract';
-import { memo, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useReducedMotion } from '../hooks/use-reduced-motion';
+import { Animated, Platform, StyleSheet, View } from 'react-native';
 import { canShowNativeMap } from '../lib/native-map-availability';
 import { AccessPreview } from './access-preview';
 import { RoutePlotMap, type RoutePlotPoint, type RouteSpanCoordinate } from '../components/route-plot-map';
@@ -34,8 +35,11 @@ export const DetailAccessMap = memo(function DetailAccessMap({ detail, putIn, ta
   takeOut?: RiverAccessPoint;
   snap: ReturnType<typeof accessSpanResolver>;
 }) {
-  const [interactive, setInteractive] = useState(false);
-  const preview = Platform.OS === 'android' && !interactive && canShowNativeMap();
+  const deferred = Platform.OS === 'android' && canShowNativeMap();
+  const [phase, setPhase] = useState<'preview' | 'loading' | 'loaded' | 'ready' | 'retry'>(deferred ? 'preview' : 'ready');
+  const opacity = useRef(new Animated.Value(1)).current;
+  const reducedMotion = useReducedMotion();
+  const preview = phase === 'preview' || phase === 'retry';
   const points = useMemo(() => buildDetailRoutePoints(detail, putIn, takeOut), [detail, putIn, takeOut]);
   const background = useMemo(() => preview ? null : fullRouteSpanCoordinates(detail), [preview, detail]);
   const canonical = useMemo(() => snap('background', background), [snap, background]);
@@ -44,13 +48,45 @@ export const DetailAccessMap = memo(function DetailAccessMap({ detail, putIn, ta
     const span = snap('selection', points.find(point => point.id === 'put-in')?.spanCoordinates ?? null);
     return span ? new Map([['put-in', span]]) : undefined;
   }, [snap, points]);
+  // Access unmounts on tab change. Do not start a map for a fleeting visit,
+  // or expose a blank surface between SDK initialization and the first tiles.
+  useEffect(() => {
+    if (!points.length || !deferred) return;
+    if (phase === 'preview') {
+      const timer = setTimeout(() => setPhase('loading'), 300);
+      return () => clearTimeout(timer);
+    }
+    if (phase === 'loading') {
+      const timeout = setTimeout(() => setPhase(current => current === 'loading' ? 'retry' : current), 12000);
+      return () => clearTimeout(timeout);
+    }
+    if (phase === 'loaded') {
+      const fade = Animated.timing(opacity, { toValue: 0, duration: reducedMotion ? 0 : 180, useNativeDriver: true });
+      fade.start(({ finished }) => { if (finished) setPhase('ready'); });
+      return () => fade.stop();
+    }
+  }, [deferred, opacity, phase, points.length, reducedMotion]);
+
   if (!points.length) return null;
-  if (preview) {
-    return <AccessPreview points={points} span={selectedSpans?.get('put-in')} onOpen={() => setInteractive(true)} />;
-  }
-  return <RoutePlotMap onNativeReady={Platform.OS !== 'android' && nativeTiming ? (() => nativeTiming?.finish('access', detail.river.slug)) : undefined}
-    points={points} selectedId={points[0].id} backgroundSpanCoordinates={canonical ?? background}
-    canonicalSpans={selectedSpans} height={220} showFooter={false} markerMode="pin" />;
+  const map = !preview ? (
+    <RoutePlotMap
+      onNativeReady={Platform.OS !== 'android' && nativeTiming ? (() => nativeTiming?.finish('access', detail.river.slug)) : undefined}
+      onTilesLoaded={deferred ? () => setPhase(current => current === 'loading' ? 'loaded' : current) : undefined}
+      points={points} selectedId={points[0].id} backgroundSpanCoordinates={canonical ?? background}
+      canonicalSpans={selectedSpans} height={220} showFooter={false} markerMode="pin" />
+  ) : null;
+  if (!deferred) return map;
+  return (
+    <View style={{ height: 222 }}>
+      {map}
+      {phase !== 'ready' ? (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents={phase === 'retry' ? 'auto' : 'none'}>
+          <AccessPreview points={points} span={selectedSpans?.get('put-in')}
+            onRetry={phase === 'retry' ? () => setPhase('loading') : undefined} />
+        </Animated.View>
+      ) : null}
+    </View>
+  );
 });
 
 function buildDetailRoutePoints(

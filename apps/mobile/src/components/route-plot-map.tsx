@@ -42,6 +42,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   points,
   onReady,
   onNativeReady,
+  onTilesLoaded,
   initialViewport, onPanDrag,
   onViewportChange,
   selectedId,
@@ -346,6 +347,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
           style={[styles.nativeMap, { height }]}
           initialRegion={initialRegion}
           onMapReady={handleNativeMapReady}
+          onMapLoaded={onTilesLoaded}
           moveOnMarkerPress={false}
           onPanDrag={onPanDrag}
           // Region-based screen placement assumes a north-up, flat map.

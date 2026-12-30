@@ -28,21 +28,17 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
   const community = communityQuery.data ?? null;
   const communityReports = community?.reports ?? [];
   const communityPhotos = community?.photos ?? [];
+  const [showAll, setShowAll] = useState(false);
+  const visibleReports = showAll ? communityReports : communityReports.slice(0, 1);
   return (
-    <SectionCard spacious flush
-      title="Community reports"
-      subtitle={communityReports.length
-        ? `${communityReports.length} approved ${communityReports.length === 1 ? 'report' : 'reports'}.`
-        : communityQuery.isError || retry.retrying
-          ? undefined
-          : communityQuery.isLoading ? 'Loading approved paddler reports.' : 'No approved reports yet.'}
-    >
+    <SectionCard title="Community updates"
+      subtitle={community && !communityReports.length && !communityPhotos.length ? 'Been here recently?' : undefined}>
       {reportSubmitting || hasReportChanges ? (
         <Text accessibilityRole="header" style={styles.reportCtaTitle}>{reportSubmitting ? 'Report sending' : 'Your unsent report'}</Text>
       ) : null}
       <View style={styles.tripActions}>
         <Pressable
-          style={[styles.tripAction, styles.planAction]}
+          style={styles.tripAction}
           accessibilityRole="button"
           accessibilityLabel={reportSubmitting ? 'View pending route report' : hasReportChanges ? 'Continue route report' : 'Add report'}
           onPress={() => {
@@ -50,20 +46,19 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
             setReportSheetVisible(true);
           }}
         >
-          <Text style={styles.planLabel}>{reportSubmitting ? 'View report' : hasReportChanges ? 'Continue report' : 'Add report'}</Text>
+          <Text style={styles.prepareTripButtonTitle}>{reportSubmitting ? 'View report' : hasReportChanges ? 'Continue report' : 'Add report'}</Text>
         </Pressable>
         <Pressable
           style={styles.tripAction}
           accessibilityRole="button"
           onPress={() => {
-            trackAppEvent('route_photo_contribution_started', { slug: riverSlug, source: 'reports_section' });
+            trackAppEvent('route_photo_contribution_started', { slug: riverSlug, source: 'today_community' });
             router.push({ pathname: '/contribute-photo/[slug]', params: { slug: riverSlug } });
           }}
         >
           <Text style={styles.prepareTripButtonTitle}>Add photo</Text>
         </Pressable>
       </View>
-      <Text style={styles.reportCtaText}>We review reports and photos before publishing.</Text>
       <AppRefreshNotice
         isError={communityQuery.isError || retry.retrying}
         retrying={communityQuery.isFetching}
@@ -81,9 +76,17 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
       ) : null}
       {communityReports.length > 0 ? (
         <View style={styles.communityReportList}>
-          {communityReports.slice(0, 3).map((report) => (
+          {visibleReports.map((report) => (
             <CommunityReportCard key={report.id} report={report} />
           ))}
+          {communityReports.length > 1 ? (
+            <Pressable accessibilityRole="button" accessibilityState={{ expanded: showAll }} aria-expanded={showAll}
+              style={styles.tripAction} onPress={() => setShowAll(current => !current)}>
+              <Text style={styles.prepareTripButtonTitle}>
+                {showAll ? 'Show latest only' : 'View all ' + communityReports.length + ' reports'}
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : null}
     </SectionCard>

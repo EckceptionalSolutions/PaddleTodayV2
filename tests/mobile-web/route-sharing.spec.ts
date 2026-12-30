@@ -99,7 +99,9 @@ test('a linked full route keeps its original estimates', async ({ page }) => {
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: fixture }));
   await page.goto('/river/' + fixture.result.river.slug + '?putin=peltier-lake&takeout=long-lake');
-  await expect(page.getByText(/^Full route · 15\.2 mi.*5h–7h/)).toBeVisible();
+  const facts = page.getByTestId('route-facts');
+  await expect(facts.getByText('15.2 mi', { exact: true })).toBeVisible();
+  await expect(facts.getByText('5h–7h', { exact: true })).toBeVisible();
   await expect(page.getByText(/^Selected segment ·/)).toHaveCount(0);
 });
 
@@ -111,6 +113,8 @@ test('a segment without a bounded estimate never borrows the full trip time', as
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: detail }));
   await page.goto('/river/' + fixture.result.river.slug + '?putin=baldwin-lake&takeout=lexington-avenue');
   await expect(page.getByText('Selected segment · 3.4 mi · Time unknown', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('route-facts')).toContainText('Time unknown');
+  await expect(page.getByTestId('route-facts')).toContainText('3.4 mi');
 });
 
 for (const outcome of ['cancel', 'unavailable']) {

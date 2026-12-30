@@ -5,7 +5,7 @@ import { foregroundRipple } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 
-const DETAIL_SECTIONS = ['Today', 'Access', 'Reports', 'Outlook'] as const;
+const DETAIL_SECTIONS = ['Today', 'Access', 'Outlook'] as const;
 export type DetailSection = (typeof DETAIL_SECTIONS)[number];
 
 export function useSectionNavigation() {
@@ -13,6 +13,7 @@ export function useSectionNavigation() {
   const scrollRef = useRef<ScrollView | null>(null);
   const cameraViewportCheck = useRef<(() => void) | null>(null);
   const gaugeContextViewportCheck = useRef<(() => void) | null>(null);
+  const communityViewportCheck = useRef<(() => void) | null>(null);
   const overviewRef = useRef<View>(null);
   const titleHeight = useRef(0);
   const [compact, setCompact] = useState(false);
@@ -34,6 +35,7 @@ export function useSectionNavigation() {
   }, [activeSection, scrollToTabs]);
 
   function handleDetailScroll(event: { nativeEvent: { contentOffset: { y: number } } }) {
+    communityViewportCheck.current?.();
     cameraViewportCheck.current?.();
     gaugeContextViewportCheck.current?.();
     // A small dead band avoids replaying the transition on every tiny scroll reversal.
@@ -53,7 +55,7 @@ export function useSectionNavigation() {
 
   return {
     activeSection, setActiveSection, compact, showSection, scrollRef,
-    cameraViewportCheck, gaugeContextViewportCheck, overviewRef, titleHeight, handleDetailScroll,
+    cameraViewportCheck, gaugeContextViewportCheck, communityViewportCheck, overviewRef, titleHeight, handleDetailScroll,
   };
 }
 

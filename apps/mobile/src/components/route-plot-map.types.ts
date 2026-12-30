@@ -13,6 +13,7 @@ export interface RoutePlotMapProps {
   onReady?: () => void;
   onPanDrag?: () => void;
   onNativeReady?: () => void;
+  onTilesLoaded?: () => void;
   initialViewport?: MapViewport;
   onViewportChange?: (viewport: MapViewport) => void;
   selectedId?: string | null;

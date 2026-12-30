@@ -20,3 +20,27 @@ export function weatherHourLabel(time: string, reference: boolean, now: number) 
   if (date.getTime() <= now && date.getTime() + HOUR > now) return 'Now';
   return date.toLocaleString(undefined, { ...(date.toDateString() === new Date(now).toDateString() ? {} : { weekday: 'short' as const }), hour: 'numeric', minute: '2-digit' });
 }
+
+// Compare actual hourly values. Missing readings and archived hours cannot
+// establish a change, and an intermediate peak can matter more than the end.
+export function weatherChanges(view: ReturnType<typeof currentWeatherView>) {
+  const hours = view.weather?.todayHourly?.slice(0, 8) ?? [];
+  if (view.reference || hours.length < 2) return '';
+  const lines: string[] = [];
+  for (const field of ['precipProbability', 'windMph'] as const) {
+    const first = hours[0][field];
+    if (first == null || !Number.isFinite(first)) continue;
+    let peak = Math.round(first);
+    let time = '';
+    for (const hour of hours.slice(1)) {
+      const value = hour[field];
+      if (value == null || !Number.isFinite(value) || Math.round(value) <= peak) continue;
+      peak = Math.round(value);
+      time = weatherHourLabel(hour.time, false, view.now);
+    }
+    if (time && time !== 'Now') lines.push(field === 'precipProbability'
+      ? 'Precipitation chance rises to ' + peak + '% at ' + time + '.'
+      : 'Wind reaches ' + peak + ' mph at ' + time + '.');
+  }
+  return lines.join(' ');
+}
