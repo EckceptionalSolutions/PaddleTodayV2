@@ -20,10 +20,13 @@ test('route pages retain every published note and agree on camping and hazard la
   await page.goto('/river/' + river.slug);
   await expect(page.getByText('Advanced hazards', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Expand safety details, Advanced hazards', exact: true })).toBeVisible();
-  await expect(page.getByText('Check nearby sites', { exact: true }).first()).toBeVisible();
-  await expect(page.getByText(logistics.camping, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'About this route' })).toHaveCount(0);
+  await expect(page.getByText(logistics.camping, { exact: true })).toHaveCount(0);
   for (const note of watchFor) await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
+  await expect(page.getByRole('heading', { name: 'About this route' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeVisible();
+  await expect(page.getByText(logistics.camping, { exact: true })).toHaveCount(1);
   for (const note of accessCaveats) await expect(page.getByText(note, { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Check nearby sites', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Camp nearby', { exact: true })).toHaveCount(0);
@@ -42,8 +45,9 @@ test('multiday facts keep the full itinerary in About and preserve special sourc
   const identity = page.getByTestId('route-identity');
   await expect(identity).toContainText('About 30 mi · 3 days / 2 nights ·');
   await expect(identity).not.toContainText('confirmed camps');
-  await expect(page.getByText('Paddle time: ' + estimatedPaddleTime)).toBeVisible();
   await expect(page.getByText(summary, { exact: true }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'Jump to route access' }).click();
+  await expect(page.getByText('Paddle time: ' + estimatedPaddleTime)).toBeVisible();
 });
 
 test('a saved route snapshot does not advertise a fresh call', async ({ page }) => {
@@ -94,7 +98,7 @@ test('a narrow screen offers direct access without losing the reach or the selec
   })).toBe(await identity.evaluate(el => getComputedStyle(el).backgroundColor));
   await expect(identity).toHaveCSS('background-color', 'rgb(22, 79, 66)');
   await jump.press('Enter');
-  await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeInViewport();
+  await expect(page.getByRole('heading', { name: 'Map and directions' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
 });
 
@@ -112,7 +116,7 @@ test('Access works before the first overview resize notification', async ({ page
   await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: fixture }));
   await page.goto('/river/' + river.slug);
   await page.getByRole('button', { name: 'Jump to route access' }).press('Enter');
-  await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole('heading', { name: 'Map and directions' })).toBeInViewport({ ratio: 1 });
 });
 
 test('the header collapses and a single tab row stays pinned across long and short sections', async ({ page }) => {
@@ -172,6 +176,7 @@ test('planning pages keep proxy limits above actions and weather and sources in 
   await expect(page.getByText(/^Score [0-9]/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open source gauge' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Why proxy routes are not scored' })).toBeVisible();
+  await page.getByRole('button', { name: 'Jump to route access' }).click();
   await expect(page.getByText('Paddle time: ' + estimatedPaddleTime, { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
   await expect(page.getByRole('heading', { name: 'Proxy gauge trend' })).toBeVisible();
@@ -239,4 +244,44 @@ test('Outlook leads with tomorrow, followed by the weekend, hourly weather and g
   const order = await page.getByText(/^(Tomorrow|Weekend \(.*\)|Weather through today|Weather in the saved update|Weather reference|Recent gauge trend|Score history|Route alerts|Sources)$/).allTextContents();
   expect(order).toEqual(['Tomorrow', expect.stringMatching(/^Weekend/), expect.stringMatching(/^Weather/),
     'Recent gauge trend', 'Score history', 'Route alerts', 'Sources']);
+});
+
+test('the narrow route call keeps its warning once and switches from ages to exact readings in Details', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 640 });
+  await page.clock.setFixedTime(new Date(fixture.generatedAt));
+  const { river } = fixture.result;
+  const caution = 'Recent rise from 4,750 to 7,920 cfs in 3h. Check upstream releases.';
+  const change = '24h change: 4,360 cfs (rising).';
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, readiness: { status: 'skip', label: 'Skip', reason: [caution, change, caution].join(' ') } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  const summary = page.getByTestId('route-decision-summary');
+  await expect(summary.getByText(caution + ' ' + change, { exact: true })).toBeVisible();
+  await expect(summary.getByText('Why skip')).toHaveCount(0);
+  await expect(summary.getByText('Gauge 42m ago · Weather 27m ago')).toBeVisible();
+  const call = page.getByText('Skip today', { exact: true }).first();
+  await expect(call).toBeVisible();
+  expect((await call.boundingBox())!.height).toBeLessThanOrEqual(25);
+  await summary.getByRole('button', { name: 'Show call details' }).click();
+  await expect(summary.getByText(/^Gauge observed .*Weather observed /)).toBeVisible();
+});
+
+test('withheld ratings keep distinct daily lows, shared warnings and full dated details', async ({ page }) => {
+  const { river, outlooks } = fixture.result;
+  const explanation = '2027-01-02 — Freezing air. Forecast low 28°F. Water temperature unknown. ' +
+    '2027-01-03 — Freezing air. Forecast low 32°F. Water temperature unknown.';
+  const weekend = { ...outlooks[1], id: 'weekend', label: 'Weekend', availability: 'withheld',
+    explanation, score: null, scoreRange: null, rating: null, confidence: null };
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, outlooks: [weekend] },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await page.getByRole('button', { name: 'Show Outlook section' }).click();
+  await expect(page.getByText('Paddling rating unavailable')).toBeVisible();
+  await expect(page.getByText('No forecast', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Jan 2 low 28°F · Jan 3 low 32°F')).toBeVisible();
+  await expect(page.getByText('Freezing air. Water temperature unknown.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Show full forecast for Weekend' }).press('Enter');
+  await expect(page.getByText(explanation, { exact: true })).toBeVisible();
 });

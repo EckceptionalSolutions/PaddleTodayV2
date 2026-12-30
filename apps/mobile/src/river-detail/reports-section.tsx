@@ -29,72 +29,64 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
   const communityReports = community?.reports ?? [];
   const communityPhotos = community?.photos ?? [];
   return (
-    <View style={styles.sectionStack}>
-      <View style={styles.sectionIntro}>
-        {reportSubmitting || hasReportChanges ? (
-          <Text accessibilityRole="header" style={styles.reportCtaTitle}>{reportSubmitting ? 'Report sending' : 'Your unsent report'}</Text>
-        ) : null}
-        <View style={styles.tripActions}>
-          <Pressable
-            style={[styles.tripAction, styles.planAction]}
-            accessibilityRole="button"
-            accessibilityLabel={reportSubmitting ? 'View pending route report' : hasReportChanges ? 'Continue route report' : 'Add report'}
-            onPress={() => {
-              trackAppEvent('route_report_started', { slug: riverSlug });
-              setReportSheetVisible(true);
-            }}
-          >
-            <Text style={styles.planLabel}>{reportSubmitting ? 'View report' : hasReportChanges ? 'Continue report' : 'Add report'}</Text>
-          </Pressable>
-          <Pressable
-            style={styles.tripAction}
-            accessibilityRole="button"
-            onPress={() => {
-              trackAppEvent('route_photo_contribution_started', { slug: riverSlug, source: 'reports_section' });
-              router.push({ pathname: '/contribute-photo/[slug]', params: { slug: riverSlug } });
-            }}
-          >
-            <Text style={styles.prepareTripButtonTitle}>Add photo</Text>
-          </Pressable>
-        </View>
-        <Text style={styles.reportCtaText}>We review reports and photos before publishing.</Text>
+    <SectionCard spacious flush
+      title="Community reports"
+      subtitle={communityReports.length
+        ? `${communityReports.length} approved ${communityReports.length === 1 ? 'report' : 'reports'}.`
+        : communityQuery.isError || retry.retrying
+          ? undefined
+          : communityQuery.isLoading ? 'Loading approved paddler reports.' : 'No approved reports yet.'}
+    >
+      {reportSubmitting || hasReportChanges ? (
+        <Text accessibilityRole="header" style={styles.reportCtaTitle}>{reportSubmitting ? 'Report sending' : 'Your unsent report'}</Text>
+      ) : null}
+      <View style={styles.tripActions}>
+        <Pressable
+          style={[styles.tripAction, styles.planAction]}
+          accessibilityRole="button"
+          accessibilityLabel={reportSubmitting ? 'View pending route report' : hasReportChanges ? 'Continue route report' : 'Add report'}
+          onPress={() => {
+            trackAppEvent('route_report_started', { slug: riverSlug });
+            setReportSheetVisible(true);
+          }}
+        >
+          <Text style={styles.planLabel}>{reportSubmitting ? 'View report' : hasReportChanges ? 'Continue report' : 'Add report'}</Text>
+        </Pressable>
+        <Pressable
+          style={styles.tripAction}
+          accessibilityRole="button"
+          onPress={() => {
+            trackAppEvent('route_photo_contribution_started', { slug: riverSlug, source: 'reports_section' });
+            router.push({ pathname: '/contribute-photo/[slug]', params: { slug: riverSlug } });
+          }}
+        >
+          <Text style={styles.prepareTripButtonTitle}>Add photo</Text>
+        </Pressable>
       </View>
-      <SectionCard spacious
-        title="Community reports"
-        subtitle={
-          communityReports.length > 0
-            ? `${communityReports.length} ${communityReports.length === 1 ? 'approved report' : 'approved reports'} about the route and access.`
-            : communityQuery.isError || retry.retrying
-              ? undefined
-              : communityQuery.isLoading
-                ? 'Loading approved paddler reports.'
-                : 'No approved reports yet.'
-        }
-      >
-        <AppRefreshNotice
-          isError={communityQuery.isError || retry.retrying}
-          retrying={communityQuery.isFetching}
-          dataUpdatedAt={communityQuery.dataUpdatedAt}
-          label={community ? 'Showing the last available community update.' : 'Photos and reports could not be loaded. Please try again.'}
-          actionLabel="Retry community reports"
-          onRetry={retry.retry}
-        />
-        {communityPhotos.length > 0 ? (
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityPhotoStrip}>
-            {communityPhotos.slice(0, 6).map((photo) => (
-              <CommunityPhotoCard key={photo.id} photo={photo} />
-            ))}
-          </ScrollView>
-        ) : null}
-        {communityReports.length > 0 ? (
-          <View style={styles.communityReportList}>
-            {communityReports.slice(0, 3).map((report) => (
-              <CommunityReportCard key={report.id} report={report} />
-            ))}
-          </View>
-        ) : null}
-      </SectionCard>
-    </View>
+      <Text style={styles.reportCtaText}>We review reports and photos before publishing.</Text>
+      <AppRefreshNotice
+        isError={communityQuery.isError || retry.retrying}
+        retrying={communityQuery.isFetching}
+        dataUpdatedAt={communityQuery.dataUpdatedAt}
+        label={community ? 'Showing the last available community update.' : 'Photos and reports could not be loaded. Please try again.'}
+        actionLabel="Retry community reports"
+        onRetry={retry.retry}
+      />
+      {communityPhotos.length > 0 ? (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.communityPhotoStrip}>
+          {communityPhotos.slice(0, 6).map((photo) => (
+            <CommunityPhotoCard key={photo.id} photo={photo} />
+          ))}
+        </ScrollView>
+      ) : null}
+      {communityReports.length > 0 ? (
+        <View style={styles.communityReportList}>
+          {communityReports.slice(0, 3).map((report) => (
+            <CommunityReportCard key={report.id} report={report} />
+          ))}
+        </View>
+      ) : null}
+    </SectionCard>
   );
 }
 

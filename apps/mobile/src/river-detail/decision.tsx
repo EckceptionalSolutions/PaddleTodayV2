@@ -1,4 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { decisionCopy, observationTimes } from './decision-copy';
+import { useFreshnessClock } from '../hooks/use-freshness-clock';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { MotionReveal } from '../components/motion-reveal';
 import { MotionChevron } from '../components/motion-chevron';
@@ -18,7 +20,7 @@ import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { ratingColors } from '../components/rating-pill';
 import { resolveWebUrl } from '../lib/api-base-url';
-import { qualityForRating, formatTemperature, formatTimestamp, normalizeApiText } from '../lib/format';
+import { qualityForRating, formatTemperature, normalizeApiText } from '../lib/format';
 import { openExternalUrl } from '../lib/external-links';
 import { type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -46,20 +48,23 @@ function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, 
     else if (call === 'paddle') reason = weather?.detail ?? liveData.summary;
   }
   const conditionItem = {
-    label: call === 'unavailable' ? 'Why no call' : call === 'skip' ? 'Why skip' : caution ? '' : 'Weather check',
-    text: normalizeApiText(reason),
+    label: '',
+    text: decisionCopy(reason),
     tone: conditionToneForStatus(call === 'skip' ? 'skip' : caution ? 'watch' : 'go', styles),
   };
   const items = [conditionItem];
-  const winterReason = normalizeApiText(detail.winter?.reason ?? '');
-  if (winterReason && !conditionItem.text.includes(winterReason)) {
+  const winterReason = decisionCopy(detail.winter?.reason ?? '', [conditionItem.text]);
+  if (winterReason) {
     items.push({ label: 'Winter conditions', text: winterReason, tone: styles.conditionWatch });
   }
-  // Positive context belongs in Details. Keep every warning and timestamp in the summary.
+  // Supporting context belongs in Details. Keep all distinct cautions visible.
   if (expanded && liveData.overall === 'live' && (call === 'paddle' || call === 'watch')) {
     const supporting = detail.checklist.find(item => item.status === 'go' && item.detail.trim()
       && !items.some(shown => shown.text.includes(normalizeApiText(item.detail))));
-    if (supporting) items.push({ label: supporting.label, text: normalizeApiText(supporting.detail), tone: styles.conditionGood });
+    if (supporting) {
+      const text = decisionCopy(supporting.detail, items.map(item => item.text));
+      if (text) items.push({ label: supporting.label, text, tone: styles.conditionGood });
+    }
   }
   return items.filter(item => item.text.trim());
 }
@@ -82,36 +87,28 @@ export function conditionToneForStatus(status: DecisionChecklistItem['status'], 
   return styles.conditionSkip;
 }
 
-function conditionFreshnessText(detail: RiverDetailApiResult) {
-  if (detail.gauge?.observedAt && detail.gauge.observedAt === detail.weather?.observedAt) {
-    return `Gauge and weather observed ${formatTimestamp(detail.gauge.observedAt)}`;
-  }
-  const updates = [
-    detail.gauge?.observedAt ? `Gauge observed ${formatTimestamp(detail.gauge.observedAt)}` : null,
-    detail.weather?.observedAt ? `Weather observed ${formatTimestamp(detail.weather.observedAt)}` : null,
-  ].filter(Boolean);
-
-  return updates.length > 0 ? updates.join(' · ') : 'Update timing unavailable';
-}
-
 export function DecisionSummary(props: DecisionSummaryProps) {
   const { detail, stale } = props;
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const [showPrevious, setShowPrevious] = useState(false);
   const [expanded, setExpanded] = useState(false);
+  const now = useFreshnessClock();
+  const times = observationTimes(detail.gauge?.observedAt, detail.weather?.observedAt, now,
+    stale || expanded || props.liveData.overall !== 'live');
   if (stale) return <View style={styles.decisionSummary}>
     <Text style={styles.decisionSummaryLabel}>Saved conditions</Text>
     <Text style={styles.decisionBulletText}>These observations are from an older snapshot. Refresh before relying on them.</Text>
-    {detail.readiness.status === 'skip' || detail.readiness.status === 'verify' ? <Text style={styles.decisionBulletText}>Last recorded caution: {normalizeApiText(detail.readiness.reason)}</Text> : null}
-    <Text style={styles.conditionFreshness}>{conditionFreshnessText(detail)}</Text>
+    {detail.readiness.status === 'skip' || detail.readiness.status === 'verify' ? <Text style={styles.decisionBulletText}>Last recorded caution: {decisionCopy(detail.readiness.reason)}</Text> : null}
+    <Text style={styles.conditionFreshness}>{times}</Text>
     <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPrevious }} aria-expanded={showPrevious}
       style={styles.decisionDisclosure} onPress={() => setShowPrevious(current => !current)}>
       <Text style={styles.decisionBulletLabel}>{showPrevious ? 'Hide saved explanation' : 'Show saved explanation'}</Text>
     </Pressable>
-    {showPrevious ? <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text> : null}
+    {showPrevious ? <Text style={styles.decisionBulletText}>{decisionCopy(detail.explanation)}</Text> : null}
   </View>;
   const items = decisionSummaryItems(props, expanded, styles);
+  const explanation = expanded ? decisionCopy(detail.explanation, items.map(item => item.text)) : '';
   return (
     <View testID="route-decision-summary" style={styles.decisionSummary}>
       <View style={styles.decisionHeadingRow}>
@@ -136,11 +133,11 @@ export function DecisionSummary(props: DecisionSummaryProps) {
       </View>
       {expanded ? (
         <>
-          <Text style={styles.decisionBulletText}>{normalizeApiText(detail.explanation)}</Text>
+          {explanation ? <Text style={styles.decisionBulletText}>{explanation}</Text> : null}
           <ScoreExplanationCard inline breakdown={detail.scoreBreakdown} isStale={false} unavailable={props.call === 'unavailable'} />
         </>
       ) : null}
-      <Text style={styles.conditionFreshness}>{conditionFreshnessText(detail)}</Text>
+      <Text style={styles.conditionFreshness}>{times}</Text>
     </View>
   );
 }
@@ -276,7 +273,7 @@ export function OutlookRows({ outlooks, isStale }: { outlooks: RiverOutlook[]; i
           <View style={styles.outlookHeader}>
             <View style={styles.outlookTitleWrap}>
               <Text style={styles.outlookLabel}>{outlook.label}</Text>
-              {outlook.availability !== 'available' ? <Text style={styles.outlookAvailability}>No forecast</Text> : null}
+              {outlook.availability !== 'available' ? <Text style={styles.outlookAvailability}>Paddling rating unavailable</Text> : null}
             </View>
             {outlook.availability === 'available' ? (
               <View style={[styles.outlookScore, !isStale && outlook.rating ? ratingBackground(outlook.rating, colors) : styles.outlookScoreMuted]}>
@@ -302,10 +299,11 @@ function ForecastSummary({ outlook }: { outlook: RiverOutlook }) {
   const [expanded, setExpanded] = useState(false);
   const explanation = normalizeApiText(outlook.explanation);
   const lines = forecastLines(outlook);
-  const direction = { improving: 'Trending better', worsening: 'Trending worse', stable: 'Holding steady', uncertain: 'Direction uncertain' };
+  const direction = { improving: 'Rating improving', worsening: 'Rating worsening', stable: 'Rating steady', uncertain: 'Trend uncertain' };
   const evidence = [
+    expanded || outlook.availability !== 'available' ? null : outlook.id === 'tomorrow' ? 'Early estimate' : 'Recheck before driving',
     outlook.availability === 'available' ? direction[outlook.direction] : null,
-    outlook.confidence ? `Forecast evidence: ${outlook.confidence}` : null,
+    outlook.confidence ? outlook.confidence + ' confidence' : null,
   ].filter(Boolean).join(' · ');
   return (
     <>
@@ -315,7 +313,7 @@ function ForecastSummary({ outlook }: { outlook: RiverOutlook }) {
         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
           accessibilityLabel={`${expanded ? 'Hide' : 'Show'} full forecast for ${outlook.label}`}
           onPress={() => setExpanded(current => !current)} style={styles.decisionDetails}>
-          <Text style={styles.decisionDetailsLabel}>{expanded ? 'Summary' : 'Full forecast'}</Text>
+          <Text style={styles.decisionDetailsLabel}>{expanded ? 'Summary' : outlook.availability === 'available' ? 'Full forecast' : 'Full details'}</Text>
           <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} color={colors.accentDeep} size={18} />
         </Pressable>
       ) : null}

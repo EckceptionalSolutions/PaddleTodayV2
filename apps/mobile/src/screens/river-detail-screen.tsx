@@ -70,7 +70,7 @@ const ANDROID_NAV_CONTROL_MIN_INSET = 96;
 export default function RiverDetailScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const { height } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions();
   const params = useLocalSearchParams<{
     slug?: string | string[];
     putin?: string | string[];
@@ -303,6 +303,20 @@ export default function RiverDetailScreen() {
   const effectiveLiveData = readiness.effectiveLiveData;
   const verdictColor = isPlanningRoute || isStaleSnapshot ? colors.textMuted
     : decisionColors(detail.rating, decisionReadiness, colors).textColor;
+  // Planning routes have only two actions and no score beneath the title.
+  const stackVerdict = width / Math.max(1, fontScale) < (isPlanningRoute ? 320 : 360);
+  const verdict = (
+    <View style={styles.verdictRow}>
+      <MaterialCommunityIcons
+        name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
+        color={verdictColor}
+        size={21}
+      />
+      <Text style={[styles.heroVerdictTitle, { color: verdictColor }]}>
+        {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
+      </Text>
+    </View>
+  );
   const canRecommend = !currentScoreUnavailable && decisionPresentation.call === 'paddle'
     && effectiveLiveData.overall === 'live' && winterSuggestionAllowed(detail.winter);
   const recommendationSourceLabel = canRecommend && routeSource === 'today'
@@ -434,18 +448,10 @@ export default function RiverDetailScreen() {
               </View>
             ) : null}
             {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
+            {stackVerdict ? verdict : null}
             <View style={styles.heroMeta}>
               <View style={styles.decisionInfo}>
-                <View style={styles.verdictRow}>
-                  <MaterialCommunityIcons
-                    name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
-                    color={verdictColor}
-                    size={21}
-                  />
-                  <Text style={[styles.heroVerdictTitle, { color: verdictColor }]}>
-                    {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
-                  </Text>
-                </View>
+                {!stackVerdict ? verdict : null}
                 {!isPlanningRoute ? <View style={styles.readings}>
                   <Text style={styles.subtitle}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
                   {!currentScoreUnavailable && effectiveLiveData.overall === 'live'

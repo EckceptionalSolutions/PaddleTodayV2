@@ -12,7 +12,6 @@ import { SectionCard } from '../components/section-card';
 import { normalizeApiText } from '../lib/format';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
-import { routeCampingLabel } from './route-camping';
 
 export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
   const { colors } = useAppTheme();
@@ -78,25 +77,15 @@ const simpleDuration = /^(?:about\s+|~\s*)?\d+(?:\.\d+)?(?:\s*(?:to|[-–—])\s
 export function AboutRouteCard({ detail }: { detail: RiverDetailApiResult }) {
   const styles = useThemedStyles(createStyles);
   const logistics = detail.river.logistics;
+  const summary = normalizeApiText(logistics?.summary);
   const time = normalizeApiText(detail.river.estimatedPaddleTime);
+  const showTime = time && !simpleDuration.test(time);
+  if (!summary && !showTime) return null;
 
   return (
     <SectionCard spacious title="About this route">
-      <Text style={styles.aboutRouteText}>
-        {normalizeApiText(logistics?.summary || detail.explanation)}
-      </Text>
-      {time && !simpleDuration.test(time) ? <Text style={styles.aboutRouteText}>Paddle time: {time}</Text> : null}
-      <LogisticsBulletList
-        title="Watch for"
-        items={logistics?.watchFor ?? []}
-        empty="No hazard notes available. Check local conditions."
-        tone="warning"
-      />
-      <LogisticsPanel
-        title="Camping"
-        summary={routeCampingLabel(logistics)}
-        body={logistics?.camping || 'Camping information is not tracked yet for this route.'}
-      />
+      {summary ? <Text style={styles.aboutRouteText}>{summary}</Text> : null}
+      {showTime ? <Text style={styles.aboutRouteText}>Paddle time: {time}</Text> : null}
     </SectionCard>
   );
 }

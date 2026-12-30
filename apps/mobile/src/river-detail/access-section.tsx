@@ -18,7 +18,7 @@ import { openExternalUrl } from '../lib/external-links';
 import { trackAppEvent } from '../lib/observability';
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
-import { LogisticsPanel, LogisticsBulletList } from './route-facts';
+import { AboutRouteCard, LogisticsPanel, LogisticsBulletList } from './route-facts';
 import { MetricPill } from './detail-header';
 import { routeCampingLabel } from './route-camping';
 import { capitalize, selectionLabels } from './detail-format';
@@ -54,14 +54,12 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
   }
 
   return (
-    <View
+    <View style={styles.sectionStack}
       onLayout={() => {
         if (Platform.OS === 'android') nativeTiming?.finish('access', riverSlug);
       }}
     >
-      <SectionCard spacious flush
-        title="Route logistics"
-      >
+      <SectionCard spacious flush title={needsReview ? 'Review access' : 'Map and directions'}>
         {needsReview ? reviewAccess : (
           <>
             <DetailAccessMap key={riverSlug} detail={detail} putIn={selectedPutIn} takeOut={selectedTakeOut} snap={snapAccessSpan} />
@@ -90,11 +88,16 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
                 <>
                   <AccessCard label="Put-in" point={selectedPutIn} />
                   <AccessCard label="Take-out" point={selectedTakeOut} />
+                  <RouteDirectionActions putIn={selectedPutIn} takeOut={selectedTakeOut} />
                   <AccessMetrics detail={detail} distanceLabel={detail.river.distanceLabel || 'Check source'} />
                 </>
               ) : null}
             </View>
-            <RouteDirectionActions putIn={selectedPutIn} takeOut={selectedTakeOut} />
+            <LogisticsBulletList
+              title="Access notes"
+              items={detail.river.logistics?.accessCaveats ?? []}
+              empty="Access caveats are not tracked yet for this route."
+            />
             <Pressable
               style={styles.prepareTripButton}
               onPress={() => {
@@ -114,11 +117,13 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
               </View>
               <Text style={styles.prepareTripButtonArrow}>›</Text>
             </Pressable>
-            <LogisticsBulletList
-              title="Access notes"
-              items={detail.river.logistics?.accessCaveats ?? []}
-              empty="Access caveats are not tracked yet for this route."
-            />
+          </>
+        )}
+      </SectionCard>
+      <AboutRouteCard detail={detail} />
+      <SectionCard spacious title="Route logistics">
+        {!needsReview ? (
+          <>
             <LogisticsPanel
               title="Shuttle"
               body={detail.river.logistics?.shuttle || 'Shuttle notes are not tracked yet for this route.'}
@@ -127,13 +132,14 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
               title="Permits"
               body={detail.river.logistics?.permits || 'Permit notes are not tracked yet for this route.'}
             />
-            {detail.river.logistics?.camping ? (
-              <LogisticsPanel title="Camping" body={detail.river.logistics.camping} />
-            ) : null}
           </>
-        )}
+        ) : null}
+        <LogisticsPanel
+          title="Camping"
+          summary={needsReview ? routeCampingLabel(detail.river.logistics) : undefined}
+          body={detail.river.logistics?.camping || 'Camping information is not tracked yet for this route.'}
+        />
       </SectionCard>
-
     </View>
   );
 }
@@ -224,6 +230,7 @@ function AccessPlanner({
         onSelect={onTakeOutChange}
       />
       <LandingDetails point={selectedTakeOut} />
+      <RouteDirectionActions putIn={selectedPutIn} takeOut={selectedTakeOut} />
       <AccessMetrics detail={detail} distanceLabel={distanceLabel} paddleTime={paddleTime} />
       {!facts.fullRoute && detail.river.estimatedPaddleTime ? (
         <Text style={styles.accessPlannerRoute}>
