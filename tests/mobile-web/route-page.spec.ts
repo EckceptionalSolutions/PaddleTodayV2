@@ -169,8 +169,8 @@ test('a narrow screen offers direct access without losing the reach or the selec
   await expect(call).toHaveCount(0);
   await expect(page.getByTestId('route-bar').getByRole('button', { name: /^Bookmark route/ })).toBeInViewport();
   await expect(page.getByTestId('route-decision-summary')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Offline trip', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Plan this route from Access' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download trip', exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Plan this route' })).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Map and directions' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
 });
@@ -253,6 +253,7 @@ test('planning pages keep proxy limits above actions and weather and sources in 
   await expect(page.getByText(/Proxy gauge only.*Verify conditions locally/)).toBeInViewport();
   await page.getByRole('button', { name: 'More route actions' }).click();
   await expect(page.getByRole('button', { name: 'Set route alert' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close route actions' }).click();
   await expect(page.getByText(/^Score [0-9]/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open source gauge' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Why proxy routes are not scored' })).toBeVisible();
@@ -321,7 +322,8 @@ test('changing a landing keeps its note, map coordinates and shuttle direction t
     const params = new URL(localStorage.getItem('qa:opened')!).searchParams;
     return [params.get('origin'), params.get('destination')];
   })).toEqual([coords(takeOut), coords(putIn)]);
-  await button('Plan this route from Access').click();
+  await page.getByRole('button', { name: 'More route actions' }).click();
+  await button('Plan this route').click();
   await expect(page.getByRole('dialog')).toContainText(putIn.name);
   await expect(page.getByRole('dialog')).toContainText(takeOut.name);
 });
@@ -410,13 +412,13 @@ test('withheld ratings keep distinct daily lows, shared warnings and full dated 
   await page.getByRole('button', { name: 'Show Outlook section' }).click();
   await expect(page.getByText('Paddling rating unavailable')).toBeVisible();
   await expect(page.getByText('No forecast', { exact: true })).toHaveCount(0);
-  await expect(page.getByText('Jan 2 low 28°F · Jan 3 low 32°F')).toBeVisible();
+  await expect(page.getByText('Sat, Jan 2 low 28°F · Sun, Jan 3 low 32°F')).toBeVisible();
   await expect(page.getByText('Freezing air. Water temperature unknown.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Show full forecast for Weekend' }).press('Enter');
-  await expect(page.getByText(explanation, { exact: true })).toBeVisible();
+  await expect(page.getByText(explanation.replace('2027-01-02', 'Sat, Jan 2').replace('2027-01-03', 'Sun, Jan 3'), { exact: true })).toBeVisible();
 });
 
-test('the actions menu leaves save visible and reveals both secondary actions from the keyboard', async ({ page }) => {
+test('the actions menu leaves save visible and reveals trip actions, alerts and sharing from the keyboard', async ({ page }) => {
   await page.route('**/api/rivers/' + fixture.result.river.slug + '.json', route => route.fulfill({ json: fixture }));
   await page.goto('/river/' + fixture.result.river.slug);
   const menu = page.getByRole('button', { name: 'More route actions' });
@@ -426,11 +428,16 @@ test('the actions menu leaves save visible and reveals both secondary actions fr
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(alert).toBeHidden();
   await expect(share).toBeHidden();
+  const trips = page.getByRole('button', { name: /^(Plan this route|Download trip)$/ });
+  await expect(trips).toHaveCount(0);
   await menu.press('Space');
-  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect(trips).toHaveCount(2);
+  await expect(trips.first()).toBeInViewport();
+  await expect(trips.last()).toBeInViewport();
   await expect(alert).toBeVisible();
   await expect(share).toBeVisible();
-  await menu.press('Enter');
+  await page.keyboard.press('Escape');
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(alert).toBeHidden();
   await expect(share).toBeHidden();
 });
@@ -512,4 +519,27 @@ test('hourly forecast separates observed readings and supports keyboard and swip
     await expect(earlier).toBeDisabled();
     await expect(later).toBeEnabled();
   }
+});
+
+test('an expired window keeps the score driver visible and separates timing from winter hazards', async ({ page }) => {
+  const reason = 'The 10 a.m. to 4 p.m. local paddle window has passed. Check the next outlook.';
+  const temperatureExplanation = 'Cold air reduces trip comfort.';
+  const { river, scoreBreakdown } = fixture.result;
+  await page.clock.setFixedTime(new Date(fixture.generatedAt));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, score: 72, rating: 'Fair', explanation: reason,
+      readiness: { status: 'verify', label: 'Verify', reason },
+      winter: { code: 'past', reason, cap: 74, exclude: true },
+      checklist: [{ label: 'Weather window', detail: reason, status: 'watch' }],
+      scoreBreakdown: { ...scoreBreakdown, riverQuality: 80, finalScore: 72, rawTripScore: 72,
+        temperatureExplanation, temperatureAdjustment: -8, rainAdjustment: 0, windAdjustment: 0, comfortAdjustment: 0 },
+    },
+  } }));
+  await page.goto('/river/' + river.slug);
+  const summary = page.getByTestId('route-decision-summary');
+  await expect(summary).toContainText(temperatureExplanation);
+  await expect(summary).toContainText('Paddle window');
+  await expect(summary).not.toContainText('Winter conditions');
+  await page.getByRole('button', { name: 'Show call details' }).click();
+  await expect(summary.getByText(reason, { exact: true })).toHaveCount(1);
 });

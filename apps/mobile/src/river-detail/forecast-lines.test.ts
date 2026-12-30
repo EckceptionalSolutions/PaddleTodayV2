@@ -1,6 +1,6 @@
 import type { RiverOutlook } from '@paddletoday/api-contract';
 import { expect, it } from 'vitest';
-import { forecastLines } from './forecast-lines';
+import { forecastDates, forecastLines } from './forecast-lines';
 
 const outlook: RiverOutlook = {
   id: 'tomorrow', label: 'Tomorrow', availability: 'available',
@@ -21,16 +21,24 @@ it('retains unfamiliar explanations verbatim and keeps withheld dates distinct',
   const explanation = 'The landing closes at 3 p.m. Check upstream releases.';
   expect(forecastLines({ ...outlook, explanation })).toEqual([explanation]);
   const dates = ['2027-01-02 — Ice reported.', '2027-01-03 — Access unverified.'];
-  expect(forecastLines({ ...outlook, availability: 'withheld', explanation: dates.join(' ') })).toEqual(dates);
+  expect(forecastLines({ ...outlook, availability: 'withheld', explanation: dates.join(' ') })).toEqual([
+    'Sat, Jan 2 — Ice reported.', 'Sun, Jan 3 — Access unverified.',
+  ]);
 });
 
 it('pairs the right low with each date and keeps all distinct advisories', () => {
   const text = '2027-01-02 — Freezing air. Forecast low 28°F. Water temperature unknown. ' +
     '2027-01-03 — Freezing air. Forecast low 32°F. Water temperature unknown.';
   const weekend = { ...outlook, availability: 'withheld' as const, explanation: text };
-  expect(forecastLines(weekend)).toEqual(['Jan 2 low 28°F · Jan 3 low 32°F', 'Freezing air. Water temperature unknown.']);
+  expect(forecastLines(weekend)).toEqual(['Sat, Jan 2 low 28°F · Sun, Jan 3 low 32°F', 'Freezing air. Water temperature unknown.']);
   expect(forecastLines({ ...weekend, explanation: text + ' Launch closed.' })).toEqual([
-    '2027-01-02 — Freezing air. Forecast low 28°F. Water temperature unknown.',
-    '2027-01-03 — Freezing air. Forecast low 32°F. Water temperature unknown. Launch closed.',
+    'Sat, Jan 2 — Freezing air. Forecast low 28°F. Water temperature unknown.',
+    'Sun, Jan 3 — Freezing air. Forecast low 32°F. Water temperature unknown. Launch closed.',
   ]);
+});
+
+it('keeps dates stable across year boundaries and leaves malformed dates and timestamps intact', () => {
+  expect(forecastDates('2026-12-31 to 2027-01-01')).toBe('Thu, Dec 31 to Fri, Jan 1');
+  const text = '2027-02-29 2027-01-02T01:00:00Z';
+  expect(forecastDates(text)).toBe(text);
 });

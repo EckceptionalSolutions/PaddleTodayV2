@@ -27,7 +27,8 @@ for (const format of ['gpx', 'ics'] as const) test(`Close cancels ${format} befo
   await page.route(`**/trip.${format}?*`, route => { pending = route; });
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  await page.getByRole('button', { name: 'Plan this route from Access', exact: true }).click();
+  await page.getByRole('button', { name: 'More route actions' }).click();
+  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
   const sheet = page.getByRole('dialog');
   const note = sheet.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
   await note.fill('Keep the shuttle note when storage fails.');

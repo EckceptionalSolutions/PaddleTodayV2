@@ -14,6 +14,7 @@ test('route details open planning and start comparison with the current reach', 
     },
   } }));
   await page.goto('/river/' + river.slug);
+  await page.getByRole('button', { name: 'More route actions' }).click();
   await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByLabel('Check-in date and time', { exact: true })).toBeVisible();

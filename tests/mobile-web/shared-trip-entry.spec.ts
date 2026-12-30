@@ -327,12 +327,15 @@ for (const [reason, putInId, takeOutId] of [
   await expect(page.getByText('Route logistics', { exact: true })).toBeVisible();
   await expect(page.getByText('Shuttle directions', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'More route actions' }).click();
-  await expect(page.getByRole('button', { name: /^(Share route|Offline trip|Plan this route from Access)$/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(Share route|Download trip|Plan this route)$/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Close route actions' }).click();
   await expect(page.getByText(/couldn.t match both access points/i)).toBeVisible();
   await page.getByRole('button', { name: 'Review published access' }).click();
   await expect(page.getByText('Drive from Peltier Lake boat launch to Long Lake Regional Park.', { exact: true })).toBeVisible();
   expect(new URL(page.url()).searchParams.has('putin')).toBe(false);
-  await expect(page.getByRole('button', { name: 'Plan this route from Access', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'More route actions' }).click();
+  await expect(page.getByRole('button', { name: 'Plan this route', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Close route actions' }).click();
   await page.goBack();
   await expect(page.getByText(trip.title, { exact: true })).toBeVisible();
   await expect(page.getByText('Put-in: Crew launch', { exact: true })).toBeVisible();

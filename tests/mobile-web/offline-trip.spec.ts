@@ -13,7 +13,8 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   await page.route(`**/api/rivers/${slug}.json`, route => route.fulfill({ json: fixture }));
   await page.route(`**/api/rivers/${slug}/geometry.json`, route => route.fulfill({ json: geometry }));
   await page.goto(`/river/${slug}`);
-  await page.getByRole('button', { name: 'Offline trip', exact: true }).click();
+  await page.getByRole('button', { name: 'More route actions' }).click();
+  await page.getByRole('button', { name: 'Download trip', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Download for offline use', exact: true })).toBeInViewport();
   await expect(dialog.getByRole('button', { name: 'Save trip', exact: true })).toHaveCount(0);
@@ -96,7 +97,8 @@ test('a partial download lists missing data and lets the guest retry', async ({ 
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.route('**/api/rivers/' + slug + '.json', route => route.fulfill({ json: fixture }));
   await page.goto('/river/' + slug);
-  await page.getByRole('button', { name: 'Offline trip', exact: true }).click();
+  await page.getByRole('button', { name: 'More route actions' }).click();
+  await page.getByRole('button', { name: 'Download trip', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('button', { name: 'Save trip', exact: true })).toHaveCount(0);
   const edit = dialog.getByRole('button', { name: 'Edit trip details' });
@@ -109,7 +111,8 @@ test('a partial download lists missing data and lets the guest retry', async ({ 
   await edit.click();
   await expect(dialog.getByRole('button', { name: 'Save trip', exact: true })).toBeEnabled();
   await dialog.getByRole('button', { name: 'Close prepare trip', exact: true }).click();
-  await page.getByRole('button', { name: 'Offline trip', exact: true }).click();
+  await page.getByRole('button', { name: 'More route actions' }).click();
+  await page.getByRole('button', { name: 'Download trip', exact: true }).click();
   await expect(dialog.getByRole('button', { name: 'Edit trip details' })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Save trip', exact: true })).toHaveCount(0);
 });

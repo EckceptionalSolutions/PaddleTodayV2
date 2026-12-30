@@ -179,9 +179,11 @@ test('changing the segment invalidates an old share result and the next copy use
   const share = page.getByRole('button', { name: 'Share route', exact: true });
   await share.click();
   await expect(share).toBeDisabled();
+  await page.getByRole('button', { name: 'Close route actions' }).click();
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
   await page.getByRole('button', { name: /^Select Put-in, currently / }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Put-in: Baldwin Lake carry-in', exact: true }).click();
+  await page.getByRole('button', { name: 'More route actions' }).click();
   await expect(share).toBeEnabled();
   await page.evaluate(() => {
     (window as unknown as { rejectOldShare: () => void }).rejectOldShare();
