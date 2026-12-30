@@ -12,7 +12,7 @@ import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { trendValue, GaugeBandCard, GaugeSourceActions, trendSubvalue } from './gauges';
 import { checklistStatusForLabel, conditionToneForStatus, ConditionRow, PlanningStatusCard } from './decision';
-import { AboutRouteCard } from './route-facts';
+import { LogisticsBulletList } from './route-facts';
 
 export function TodaySection({
   detail, detailQuery, isStaleSnapshot, weatherView,
@@ -70,7 +70,14 @@ export function TodaySection({
         </SectionCard>
       ) : <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />}
 
-      <AboutRouteCard detail={detail} />
+      <View style={styles.sectionIntro}>
+        <LogisticsBulletList
+          title="Watch for"
+          items={detail.river.logistics?.watchFor ?? []}
+          empty="No hazard notes available. Check local conditions."
+          tone="warning"
+        />
+      </View>
     </View>
   );
 }

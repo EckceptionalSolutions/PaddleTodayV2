@@ -41,7 +41,7 @@ export function OutlookSection({
     <View style={styles.sectionStack}>
       {!isPlanningRoute ? <SectionCard spacious flush
         title={isStaleSnapshot ? "Saved outlook" : "Upcoming outlook"}
-        subtitle={isStaleSnapshot ? "Forecasts from the saved update. Refresh before using them to plan." : "Weekend forecasts are more cautious."}
+        subtitle={isStaleSnapshot ? "Forecasts from the saved update. Refresh before using them to plan." : undefined}
       >
         <OutlookRows outlooks={detail.outlooks} isStale={isStaleSnapshot} />
       </SectionCard> : null}

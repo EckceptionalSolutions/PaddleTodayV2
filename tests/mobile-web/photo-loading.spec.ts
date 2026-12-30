@@ -35,13 +35,13 @@ for (const missing of [false, true]) {
     const image = (await strip.locator('img').boundingBox())!;
     expect((frame.y - image.y) / (image.height - frame.height)).toBeCloseTo(0.66, 2);
     await expect(page.getByText('River photo', { exact: true })).toHaveCount(0);
-    await expect(page.getByRole('heading', { name: 'About this route' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Watch for' })).toBeVisible();
     expect(paths[0]).toMatch(/^\/gallery\/variants\/hero\/rice-creek-.+\.jpg\.webp$/);
     const original = paths[0].replace('/variants/hero', '').slice(0, -5);
     expect([...new Set(paths)]).toEqual(missing ? [paths[0], original] : [paths[0]]);
     await expect(page.getByText('Illustrative photo', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Jump to route access' }).click();
-    await expect(page.getByRole('heading', { name: 'Route logistics' })).toBeInViewport();
+    await expect(page.getByRole('heading', { name: 'Map and directions' })).toBeInViewport();
     await expect(strip).not.toBeInViewport();
     await expect(strip.locator('img')).toHaveCount(1);
     await identity.evaluate(el => el.scrollIntoView({ block: 'start' }));
@@ -64,7 +64,7 @@ for (const riverPhoto of [true, false]) {
       return route.fulfill({ path: 'public/gallery/river-groups/pike-river/pike-river-usgs-sampling.webp' });
     });
     await page.goto('/river/' + river.slug);
-    await expect(page.getByRole('heading', { name: 'About this route' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Watch for' })).toBeVisible();
     const belowTitle = page.locator('[data-testid="route-identity"] + div');
     if (riverPhoto) {
       await expect(belowTitle.getByText('River photo', { exact: true })).toBeVisible();
