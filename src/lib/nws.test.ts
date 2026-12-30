@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { fetchJson } from './http';
 import { forgetCache } from './server-cache';
-import { airStudyEvidence, fetchNwsWeatherSnapshot, trackStationHistory } from './nws';
+import { airStudyEvidence, fetchNwsWeatherSnapshot, trackStationHistory, weatherAtScoring } from './nws';
 import { airCheck } from './winter-air-study';
 import { assessWinterDay } from './winter-rating';
 import type { RiverScoreResult } from './types';
@@ -268,6 +268,41 @@ describe('NWS weather fallback', () => {
     });
     expect(result?.gustMph).toBeCloseTo(20 * 0.621371);
     expect(result?.todayHourly[0]?.time).toBe('2026-10-23T00:00:00.000Z');
+  });
+
+  it('uses the actual forecast hour if a station expires during collection, retaining freeze evidence', async () => {
+    observation = { ...observation, ...reading(3, -2) };
+    const weather = (await fetchNwsWeatherSnapshot(44, -90, true))!;
+    expect(weatherAtScoring(weather, +now)).toBe(weather);
+    const calls = vi.mocked(fetchJson).mock.calls.length;
+    const published = weatherAtScoring({ ...weather, recentRain24hIn: 1 }, +now + 60_000);
+    expect(published).toMatchObject({
+      observedAt: '2026-10-23T00:00:00.000Z', weatherSource: 'NWS forecast',
+      temperatureF: 68, windMph: 5, conditionLabel: 'Cloudy', recentRain24hIn: 1,
+      lastObservedFreezeAt: observation.timestamp,
+    });
+    expect(published?.stationTemperature).toBeUndefined();
+    expect(published?.gustMph).toBeCloseTo(20 * 0.621371);
+    expect(weather.observedAt).toBe(observation.timestamp);
+    expect(fetchJson).toHaveBeenCalledTimes(calls);
+  });
+
+  it('keeps the newer station wind when only its thermometer expires', async () => {
+    history = [{ ...reading(0.1, null), windSpeed: { value: 80, unitCode: 'wmoUnit:km_h-1' } }, reading(3, -3)];
+    const weather = await fetchNwsWeatherSnapshot(44, -90, true);
+    const published = weatherAtScoring(weather, +now + 60_000);
+    expect(published?.temperatureF).toBe(68);
+    expect(published?.stationTemperature).toBeUndefined();
+    expect(published?.windMph).toBeCloseTo(49.71);
+    expect(published?.observedAt).toBe(history[0].timestamp);
+    expect(published?.lastObservedFreezeAt).toBe(history[1].timestamp);
+  });
+
+  it('leaves stale data visibly stale across a gap in forecast hours', async () => {
+    observation.timestamp = reading(3, 10).timestamp;
+    hours = [-1, 1];
+    const weather = await fetchNwsWeatherSnapshot(44, -90);
+    expect(weatherAtScoring(weather, +now + 60_000)).toBe(weather);
   });
 
   it('accepts a station observation at the freshness limit', async () => {

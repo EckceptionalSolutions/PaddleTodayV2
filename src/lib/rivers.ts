@@ -13,6 +13,7 @@ import { isReviewedWaterStation, winterEnabled } from './winter-rating';
 import { westFork, additionalDischarge, flowPolicy, suwanneeLeg, stagePolicies } from '@paddletoday/api-contract';
 import { fetchStageHistory, fetchStageSample, fetchFlowHistory, fetchUsgsWinterEvidence } from './usgs';
 import { fetchGaugeReading } from './gauges';
+import { weatherAtScoring } from './nws';
 import { fetchWeatherSnapshot, type WeatherRetry } from './weather';
 import { mapWithConcurrency } from './async-concurrency';
 import type { River, RiverAccessPoint, RiverScoreResult } from './types';
@@ -129,7 +130,16 @@ export async function getAllRiverScores(options?: { concurrency?: number; failOn
   // A catalog sweep takes several minutes. Evaluate every freshness and safety
   // rule at the same instant after the last read, using original observation times.
   const now = new Date();
-  return inputs.map(input => scoreRiverCondition({ ...input, now }));
+  let expiredReplaced = 0;
+  const results = inputs.map(input => {
+    const weather = weatherAtScoring(input.weather, now.getTime());
+    if (weather !== input.weather) expiredReplaced++;
+    return scoreRiverCondition({ ...input, weather, now });
+  });
+  if (recovery && expiredReplaced) {
+    console.log(`[snapshots] expired station fallback routes=${expiredReplaced}`);
+  }
+  return results;
 }
 
 async function recoverSnapshotWeather(recovery: WeatherRecovery) {
