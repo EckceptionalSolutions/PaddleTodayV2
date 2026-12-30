@@ -8,7 +8,6 @@ import {
 } from '@paddletoday/api-contract';
 import { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { RoutePhotoCard } from '../components/route-photo-card';
 import { SectionCard } from '../components/section-card';
 import { normalizeApiText } from '../lib/format';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -82,8 +81,7 @@ export function AboutRouteCard({ detail }: { detail: RiverDetailApiResult }) {
   const time = normalizeApiText(detail.river.estimatedPaddleTime);
 
   return (
-    <SectionCard spacious title="About this route"
-      cover={<RoutePhotoCard river={detail.river} cover showCaption={false} />}>
+    <SectionCard spacious title="About this route">
       <Text style={styles.aboutRouteText}>
         {normalizeApiText(logistics?.summary || detail.explanation)}
       </Text>

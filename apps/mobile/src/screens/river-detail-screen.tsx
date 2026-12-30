@@ -52,6 +52,7 @@ import { createStyles, routeTabHeight } from '../river-detail/styles';
 import { verdictIconForDecision, DecisionSummary } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
+import { RoutePhotoCard } from '../components/route-photo-card';
 import { RouteDetailLoadingState, RouteBar, RouteIdentity, HeroIconButton } from '../river-detail/detail-header';
 import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
@@ -411,6 +412,7 @@ export default function RiverDetailScreen() {
         <View ref={overviewRef} collapsable={false}>
           <RouteIdentity detail={detail} hasSelection={hasSelection}
             onTitleLayout={height => { titleHeight.current = height; }} />
+          <RoutePhotoCard river={detail.river} header />
           <View style={styles.overview} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
             <AlertPreferencesNotice />
             <AppRefreshNotice
