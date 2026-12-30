@@ -569,8 +569,28 @@ export function stitchRiverLines(
       return true;
     })
     .map((line) => [...line]);
+  // A short reach can fit entirely inside the gap tolerance. Resolve a
+  // continuous unbranched path before a nearby end can skip or reverse it.
+  // Preserve the existing handling of gaps, loops and competing branches.
+  if (tolerance > 0 && chains.length > 1) {
+    const counts = new Map<string, number>();
+    for (const line of chains) {
+      for (const end of [line[0], line.at(-1)!]) {
+        const key = String(end);
+        counts.set(key, (counts.get(key) ?? 0) + 1);
+      }
+    }
+    const degrees = [...counts.values()];
+    if (degrees.every(n => n <= 2) && degrees.filter(n => n === 1).length === 2) {
+      const exact = mergeRiverChains([...chains], 0);
+      if (exact.length === 1) return exact;
+    }
+  }
+  return mergeRiverChains(chains, tolerance * tolerance);
+}
+
+function mergeRiverChains(chains: Coordinate[][], toleranceSquared: number) {
   let merged = true;
-  const toleranceSquared = tolerance * tolerance;
 
   while (merged && chains.length > 1) {
     merged = false;

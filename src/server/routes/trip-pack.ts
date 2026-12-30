@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { allowsUnverifiedTrace, gpxSegment, prepareGpxTrace } from '../../lib/gpx-segments';
-import { gpxPutInId, gpxTakeOutId, previousGpxPairs, isRouteLanding, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
+import { hasRestitchedGpx, gpxPutInId, gpxTakeOutId, previousGpxPairs, isRouteLanding, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 import { buildGpx, buildIcs, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
 import { getRiverBySlug } from '../../lib/rivers';
 import { sendBinary, sendJson } from '../http';
@@ -110,7 +110,7 @@ export async function handleRiverTripPack(
     200,
     Buffer.from(body, 'utf8'),
     'application/gpx+xml; charset=utf-8',
-    previous.length ? 'public, no-cache, must-revalidate' : 'public, max-age=86400, stale-while-revalidate=604800',
+    previous.length || hasRestitchedGpx(slug) ? 'public, no-cache, must-revalidate' : 'public, max-age=86400, stale-while-revalidate=604800',
     includeBody,
     {
       'content-disposition': `attachment; filename="${tripPackFilename(basePlan, 'gpx')}"`,

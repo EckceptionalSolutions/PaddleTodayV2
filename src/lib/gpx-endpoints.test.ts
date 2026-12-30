@@ -8,6 +8,32 @@ import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segment
 import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
+it('keeps the short South Chickamauga connector before the bend on the map and in GPX', async () => {
+  const slug = 'south-chickamauga-creek-shallowford-sterchi';
+  const [a, b] = routeAccessPoints(getRiverBySlug(slug)!);
+  const feature = await loadBuildRouteGeometry(slug);
+  const track = gpxSegment(prepareGpxTrace(slug, feature), a, b)!.coordinates;
+  const start = track.findIndex(([x, y]) => x === -85.212281 && y === 35.06732);
+  expect(start).toBeGreaterThan(0);
+  expect(track.slice(start + 1, start + 3)).toEqual([[-85.21232, 35.067372], [-85.212376, 35.067447]]);
+  expect(trackMiles(track, 105)).toBeCloseTo(5.45, 1);
+  expect(canonicalRiverRouteLineFromFeature(feature, [a, b])?.geometry.coordinates).toEqual(track);
+  const current = tripGpxPath(slug, a.id, b.id);
+  const saved = '/trip.gpx?' + new URLSearchParams({ putin: a.id, takeout: b.id });
+  expect(current).toContain('-trace-20261230');
+  for (const path of [current, saved, '/trip.gpx']) {
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(200);
+    const points = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)].map(m => [+m[2], +m[1]]);
+    expect(points).toEqual(track);
+  }
+});
+
 it.each([
   ['delaware-river-bulls-island-lambertville', 6.89, 735, 40.36028, -74.94724],
   ['delaware-river-firemens-eddy-washington-crossing', 5.17, 260, 40.29616, -74.86922],

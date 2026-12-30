@@ -31,6 +31,7 @@ import {
   routeAccessPoints,
   routeSelectionFacts,
   previousGpxPair,
+  hasRestitchedGpx,
   buildRiverDetailLogisticsViewModel,
   buildRouteSafetyViewModel,
   buildSourceStrengthViewModel,
@@ -925,6 +926,12 @@ const routeStructuredData = {
               {river.slug.startsWith('san-juan-river-') && river.slug.endsWith('-lions-park') && (
                 <span> See the shorter trip from <a href={routePageHref('san-juan-river-westland-lions-park')}>Westland to Lions Park</a>.</span>
               )}
+            </p>
+          )}
+          {hasRestitchedGpx(river.slug) && !previousGpxPair(river.slug) && gpxSegments.length > 0 && (
+            <p data-trace-correction>
+              <strong>Replace GPX files saved before the December 30, 2026 update.</strong>
+              Older tracks may double back or skip bends. Use the download on this page to get the corrected track.
             </p>
           )}
           {previousGpxPair(river.slug) && tripGpxHref && (
