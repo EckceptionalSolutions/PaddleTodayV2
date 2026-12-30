@@ -1,3 +1,4 @@
+import { launchPin, finishPin } from './landing-colors';
 import { nativeTiming } from '../lib/native-timing';
 import { routeOutlineNotice } from '../lib/route-outline';
 import { accessCoordinate, isGeoPoint } from '@paddletoday/geo';
@@ -100,6 +101,8 @@ function buildDetailRoutePoints(
   if (isGeoPoint(putIn)) {
     points.push({
       id: 'put-in',
+      pin: launchPin,
+      markerLabel: 'A',
       label: putIn.name,
       latitude: putIn.latitude,
       longitude: putIn.longitude,
@@ -113,6 +116,8 @@ function buildDetailRoutePoints(
   if (isGeoPoint(takeOut)) {
     points.push({
       id: 'take-out',
+      pin: finishPin,
+      markerLabel: 'B',
       label: takeOut.name,
       latitude: takeOut.latitude,
       longitude: takeOut.longitude,

@@ -1,3 +1,4 @@
+import { launchPin, finishPin } from './landing-colors';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
@@ -28,9 +29,9 @@ export function AccessPreview({ points, span, onRetry }: {
           {outline.markers.map(({ id, x, y }, index) => (
             <G key={id}>
               <Circle cx={x} cy={y} r={12} strokeWidth={2} stroke={colors.surfaceStrong}
-                fill={index === 0 ? '#215FCE' : '#F5B431'} />
+                fill={(index === 0 ? launchPin : finishPin).backgroundColor} />
               <SvgText x={x} y={y + 4} textAnchor="middle" fontSize={12} fontWeight="bold"
-                fill={index === 0 ? '#FFFFFF' : '#292217'}>{index === 0 ? 'A' : 'B'}</SvgText>
+                fill={(index === 0 ? launchPin : finishPin).color}>{index === 0 ? 'A' : 'B'}</SvgText>
             </G>
           ))}
         </Svg>

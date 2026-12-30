@@ -162,7 +162,7 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
           if (!inFrame(point)) return null;
           const selected = point.id === selectedId;
           const dimmed = dimUnselectedMarkers && Boolean(selectedId && !selected);
-          const showScore = scoreLayout ? scoreLayout.scoreIds.has(point.id) : selected || shouldShowProjectedScoreMarkers(bounds, visiblePoints.length);
+          const showScore = Boolean(point.pin) || (scoreLayout ? scoreLayout.scoreIds.has(point.id) : selected || shouldShowProjectedScoreMarkers(bounds, visiblePoints.length));
           return (
             <Pressable
               key={point.id}
@@ -185,10 +185,11 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
                   dimmed ? styles.markerDimmed : null,
                   toneForRating(point.rating, colors),
                   selected ? styles.markerSelectedTone : null,
+                  point.pin && { backgroundColor: point.pin.backgroundColor },
                 ]}
               >
                 {showScore ? (
-                  <Text style={[styles.markerText, selected ? styles.markerTextSelected : null]}>
+                  <Text style={[styles.markerText, selected ? styles.markerTextSelected : null, point.pin && { color: point.pin.color }]}>
                     {markerTextForPoint(point)}
                   </Text>
                 ) : null}
