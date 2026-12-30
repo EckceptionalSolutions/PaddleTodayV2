@@ -11,7 +11,7 @@ import type { RiverDetailApiResult } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, RefreshControl, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRiverGeometryQuery, useRiverGroupQuery } from '../api/queries';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
@@ -79,6 +79,11 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
   const [panel, setPanel] = useState<'filters' | 'sort' | null>(null);
   const showMoreFilters = panel === 'filters';
   const [showRiverTitle, setShowRiverTitle] = useState(false);
+  // Fast flings can end between throttled scroll events. Also reconcile
+  // the title at rest, including when the drag ends without momentum.
+  function syncRiverTitle({ nativeEvent }: NativeSyntheticEvent<NativeScrollEvent>) {
+    setShowRiverTitle(nativeEvent.contentOffset.y > 46);
+  }
   const [showMap, setShowMap] = useState(false);
   const [mapZoomLevel, setMapZoomLevel] = useState(5);
   const listRef = useRef<FlatList<RiverDetailApiResult> | null>(null);
@@ -338,12 +343,10 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
       <Stack.Screen options={{ title: showRiverTitle ? result.group.name : 'Compare routes' }} />
       <FlatList
         ref={listRef}
-        scrollEventThrottle={64}
-        onScroll={({ nativeEvent }) => {
-          // Keep river identity in view once the large title scrolls away.
-          const pastTitle = nativeEvent.contentOffset.y > 46;
-          if (pastTitle !== showRiverTitle) setShowRiverTitle(pastTitle);
-        }}
+        scrollEventThrottle={32}
+        onScroll={syncRiverTitle}
+        onScrollEndDrag={syncRiverTitle}
+        onMomentumScrollEnd={syncRiverTitle}
         data={routes}
         keyExtractor={(route) => route.river.slug}
         renderItem={renderRoute}
