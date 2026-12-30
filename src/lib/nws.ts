@@ -111,6 +111,43 @@ function fetchNwsResource<T>(url: string, kind: 'hourly' | 'grid' | 'stations' |
   });
 }
 
+// Keep the report time (which may differ from the thermometer) and exact
+// forecast intervals across the rain merge, out of the public snapshot.
+const stationInputs = new WeakMap<HourlyWeatherPoint[], {
+  timestamp: string;
+  wind: number | null;
+  gust: number | null;
+  description?: string;
+  ends: number[];
+}>();
+
+export function weatherAtScoring(weather: WeatherSnapshot | null, now: number): WeatherSnapshot | null {
+  const cutoff = now - WEATHER_STALE_MINUTES * 60_000;
+  if (!weather?.observedAt || Date.parse(weather.observedAt) >= cutoff) return weather;
+  const report = stationInputs.get(weather.todayHourly);
+  if (!report) return weather;
+
+  // An observation can expire during the catalog sweep. Only fall back if
+  // the original NWS period covers scoring time. Never re-date a reading.
+  const hour = weather.todayHourly.find((point, index) =>
+    Date.parse(point.time) <= now && now < report.ends[index]);
+  if (!hour || hour.temperatureF == null) return weather;
+  const station = Date.parse(report.timestamp) >= cutoff ? report : undefined;
+  const windMph = station?.wind ?? hour.windMph;
+  if (windMph == null) return weather;
+  return {
+    ...weather,
+    stationTemperature: undefined,
+    observedAt: station?.timestamp ?? hour.time,
+    temperatureF: hour.temperatureF,
+    windMph,
+    gustMph: station?.gust ?? hour.windGustMph ?? null,
+    conditionLabel: station?.description ?? hour.conditionLabel,
+    precipitationProbabilityNow: hour.precipProbability,
+    weatherSource: station ? 'NWS forecast + station observation' : 'NWS forecast',
+  };
+}
+
 export async function fetchNwsWeatherSnapshot(
   latitude: number,
   longitude: number,
@@ -237,6 +274,14 @@ export async function fetchNwsWeatherSnapshot(
 
   const stationTemperature = thermometer ?? (observationTempF != null && observationProps?.timestamp
     ? { value: observationTempF, time: observationProps.timestamp } : undefined);
+  const todayHourly = hourlyPoints.slice(0, 8);
+  if (observationProps?.timestamp) {
+    stationInputs.set(todayHourly, {
+      timestamp: observationProps.timestamp, wind: observationWindMph, gust: observationGustMph,
+      description: observationProps.textDescription,
+      ends: todayHourly.map(point => Date.parse(periods.find(p => p.startTime === point.time)?.endTime ?? '')),
+    });
+  }
   const hourlyAir = winter ? compactAirForecast(periods) : undefined;
   if (hourlyAir && latestObservation?.study) airStudy?.set(hourlyAir, latestObservation.study);
   return {
@@ -261,7 +306,7 @@ export async function fetchNwsWeatherSnapshot(
     next12hStormRisk: next12h.some((point) => /(storm|thunder)/i.test(point.conditionLabel ?? '')),
     weatherCode: null,
     conditionLabel: observationProps?.textDescription ?? nowPeriod.shortForecast ?? null,
-    todayHourly: hourlyPoints.slice(0, 8),
+    todayHourly,
     tomorrow: buildTomorrowWindow(periods, forecastReferenceTime, forecastTimeZone, forecastGusts),
     weekend: buildWeekendWindow(periods, forecastReferenceTime, forecastTimeZone, forecastGusts),
     recentRain24hIn: null,
