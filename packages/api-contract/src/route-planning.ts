@@ -1,5 +1,8 @@
+import { hasRestitchedGpx } from './restitch-gpx';
 import { boundedPaddleTimeHours, qualifyPaddleTime, segmentPaddleMinutes } from './paddle-duration';
 import type { CampingClassification, RiverAccessPoint, RiverRouteAccessPoint } from './index';
+
+export { hasRestitchedGpx };
 
 export type PaddleLengthFilter = 'under-5' | '5-to-10' | '10-plus' | '';
 export type PaddleTimeFilter = 'up-to-3' | '3-to-5' | '5-to-7' | '7-plus' | '';
@@ -247,10 +250,15 @@ export function previousGpxPairs(slug: string) {
     { putin: poolsbrook, takeout: oldMuseum }];
 }
 
+const stitchedSuffix = '-trace-20261230';
+
 // An older API ignores extra query parameters and would cache the previous
 // landing under the new URL. It rejects an unknown put-in ID. Only resolve
 // this GPX alias when the selected point actually has the reviewed location.
 export function gpxPutInId(slug: string, id: string | null, points: readonly RiverRouteAccessPoint[]) {
+  if (hasRestitchedGpx(slug) && id?.endsWith(stitchedSuffix)) {
+    id = id.slice(0, -stitchedSuffix.length) || id;
+  }
   if (correctedTracks.has(slug) || isChannelRevision(slug) || slug === canal || slug === saranac) {
     return points.find(p => reviewedLaunch(slug, p.id) === id)?.id ?? id;
   }
@@ -272,6 +280,7 @@ export function tripGpxPath(slug: string, putin: string, takeout: string) {
   const params = new URLSearchParams({ putin, takeout: gpxTakeOutId(slug, takeout) });
   if (correctedTracks.has(slug) || isChannelRevision(slug) || slug === canal || slug === saranac) params.set('putin', reviewedLaunch(slug, putin));
   if (slug === connector && putin === launch) params.set('putin', exportLaunch);
+  if (hasRestitchedGpx(slug)) params.set('putin', params.get('putin') + stitchedSuffix);
   return `/api/rivers/${encodeURIComponent(slug)}/trip.gpx?${params}`;
 }
 

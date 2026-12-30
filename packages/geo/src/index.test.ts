@@ -158,6 +158,20 @@ describe('shared geo primitives', () => {
     ])).toEqual([[[0, 0], [1, 0], [2, 0]]]);
   });
 
+  it('keeps short connectors in order even when a later bend is within the join tolerance', () => {
+    const a = [0, 0], b = [0.01, 0], c = [0.0101, 0], d = [0.011, 0.001], e = [0.02, 0];
+    const lines = [[a, b], [d, e], [c, d], [b, c]];
+    expect(stitchRiverLines(lines)).toEqual([[a, b, c, d, e]]);
+    expect(stitchRiverLines(lines.map(line => [...line].reverse()))[0].reverse()).toEqual([a, b, c, d, e]);
+  });
+
+  it('keeps a gap join available when a tributary meets the other bank at the junction', () => {
+    const lines = [[[0, 0], [1, 0]], [[1.0003, 0], [2, 0]], [[1, 1], [1.0003, 0]]];
+    const endpoints = [{ longitude: 0, latitude: 0 }, { longitude: 2, latitude: 0 }];
+    expect(prepareRouteTrace(lines, 'gap-at-fork')(endpoints)?.coordinates).toEqual([[0, 0], [1, 0], [2, 0]]);
+    expect(stitchRiverLines(lines, 0)).toHaveLength(2);
+  });
+
   it('averages route centers without weighting longer spans more heavily', () => {
     expect(coverageCenter([
       [{ longitude: 0, latitude: 0 }, { longitude: 2, latitude: 0 }],
