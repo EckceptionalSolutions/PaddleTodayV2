@@ -46,6 +46,12 @@ for (const missing of [false, true]) {
     await expect(strip.locator('img')).toHaveCount(1);
     await identity.evaluate(el => el.scrollIntoView({ block: 'start' }));
     await expect(strip).toBeInViewport({ ratio: 1 });
+    await page.setViewportSize({ width: 320, height: 568 });
+    await expect(strip).toHaveCSS('height', '52px');
+    const compact = (await strip.boundingBox())!;
+    const cropped = (await strip.locator('img').boundingBox())!;
+    expect((compact.y - cropped.y) / (cropped.height - compact.height)).toBeCloseTo(0.66, 2);
+    await expect(page.getByTestId('route-section-tabs')).toBeInViewport({ ratio: 1 });
   });
 }
 

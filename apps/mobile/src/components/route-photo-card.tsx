@@ -29,13 +29,15 @@ export function RoutePhotoCard({
 }: RoutePhotoCardProps) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const { width: windowWidth } = useWindowDimensions();
+  const { width: windowWidth, height: windowHeight } = useWindowDimensions();
+  // Preserve room for the first hazard labels below the raised tabs on short phones.
+  const headerHeight = windowHeight < 600 ? 52 : 96;
   const narrowLayout = windowWidth < 360;
   const { photo, unavailable, onError } = useRoutePhoto(river, compact ? 'card' : 'hero');
   // A route header must depict the route or its river, even after an image failure.
   if (header && photo.isPlaceholder) return null;
   if (unavailable && !onContributePhotos) return null;
-  const size = header ? styles.header : unavailable ? { minHeight: height } : { height };
+  const size = header ? { height: headerHeight, borderRadius: 0 } : unavailable ? { minHeight: height } : { height };
   const showCaption = !compact && !header;
 
   return (
@@ -43,7 +45,7 @@ export function RoutePhotoCard({
       uri={unavailable ? undefined : photo.uri}
       onError={onError}
       style={[styles.photo, size, compact ? styles.photoCompact : null, unavailable ? styles.photoFallback : null]}
-      imageStyle={header ? headerCrop(photo.uri, windowWidth) : styles.photoImage}
+      imageStyle={header ? headerCrop(photo.uri, windowWidth, headerHeight) : styles.photoImage}
     >
       {unavailable
         ? <RoutePhotoFallback compact={compact} label="Photo unavailable" />
@@ -83,8 +85,6 @@ export function RoutePhotoCard({
   );
 }
 
-const headerHeight = 96;
-
 // Vertical position within the available crop, equivalent to CSS object-position.
 // Keep the paddler at the top of Pike River and the waterline in the Rice Creek portrait.
 const headerCrops = [
@@ -92,7 +92,7 @@ const headerCrops = [
   { path: '/rice-creek-peltier-to-long-lake/rice-creek-2.jpg', width: 1500, height: 2000, position: 0.66 },
 ];
 
-function headerCrop(uri: string, width: number) {
+function headerCrop(uri: string, width: number, headerHeight: number) {
   const src = originalGalleryUri(uri);
   const crop = headerCrops.find(image => src.endsWith(image.path));
   if (!crop) return undefined; // Center all other photos.
@@ -107,7 +107,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.canvasMuted,
     justifyContent: 'space-between',
   },
-  header: { height: headerHeight, borderRadius: 0 },
   headerBadge: { left: 'auto', right: 10, minHeight: 24, paddingHorizontal: spacing.sm },
   photoCompact: {
     borderRadius: radius.md,
