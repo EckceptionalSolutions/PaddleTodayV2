@@ -24,6 +24,8 @@ it('rejects the inland Dry Canyon pin and hides any saved Gila Box line', () => 
 
 it.each([
   ['fall-river-cave-falls-concrete', 'Concrete CCC Bridge', 14.7],
+  ['delaware-river-lambertville-firemens-eddy', 'wing dam', 1.8],
+  ['delaware-river-firemens-eddy-trenton', 'Scudders', 14.5],
   ['north-branch-potomac-black-oak-fairgrounds', 'Black Oak', 16.4],
   ['north-branch-potomac-mason-spring-gap', 'Spring Gap', 10.8],
   ['raquette-river-forked-lake-deerland', 'Buttermilk Falls', 4.5],
@@ -206,6 +208,8 @@ it.each([
   'minnesota-river-morton-highway-4',
   'minnesota-river-highway-4-harkin-store',
   'minnesota-river-harkin-store-buessman',
+  'delaware-river-bulls-island-lambertville',
+  'delaware-river-firemens-eddy-washington-crossing',
   'north-branch-potomac-westernport-mccoole',
   'north-branch-potomac-mccoole-black-oak',
   'hudson-river-thurman-station-hadley',

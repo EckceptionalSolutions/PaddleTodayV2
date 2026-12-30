@@ -1,5 +1,6 @@
 import { gilaBoxRoute, gilaBoxNotice } from '../../../../src/data/routes/gila-box-review.js';
 import { caveFallsRoute, caveFallsNotice } from '../../../../src/data/routes/cave-falls-review.js';
+import { lowerDelawareHolds } from '../../../../src/data/routes/lower-delaware-review.js';
 import { northBranchPotomacHolds } from '../../../../src/data/routes/north-branch-potomac-review.js';
 import { raquetteGeometryHolds } from '../../../../src/data/routes/raquette-holds.js';
 import { nealShoalsGeometryHolds } from '../../../../src/data/routes/neal-shoals-holds.js';
@@ -25,6 +26,7 @@ const notices = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
+  ...Object.entries(lowerDelawareHolds),
   ...Object.entries(northBranchPotomacHolds),
   ...Object.entries(raquetteGeometryHolds),
   ...Object.entries(nealShoalsGeometryHolds),

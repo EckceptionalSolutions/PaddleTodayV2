@@ -1,5 +1,6 @@
 import { gilaBoxRoute, gilaBoxNotice } from '../data/routes/gila-box-review.js';
 import { caveFallsRoute, caveFallsNotice } from '../data/routes/cave-falls-review.js';
+import { lowerDelawareHolds } from '../data/routes/lower-delaware-review.js';
 import { northBranchPotomacHolds } from '../data/routes/north-branch-potomac-review.js';
 import { raquetteGeometryHolds } from '../data/routes/raquette-holds.js';
 import { nealShoalsGeometryHolds } from '../data/routes/neal-shoals-holds.js';
@@ -33,6 +34,7 @@ export const routeGeometryReviewHolds = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
+  ...Object.entries(lowerDelawareHolds),
   ...Object.entries(northBranchPotomacHolds),
   ...Object.entries(raquetteGeometryHolds),
   ...Object.entries(nealShoalsGeometryHolds),
@@ -85,6 +87,8 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'delaware-river-bulls-island-lambertville',
+  'delaware-river-firemens-eddy-washington-crossing',
   'north-branch-potomac-westernport-mccoole',
   'north-branch-potomac-mccoole-black-oak',
   'willimantic-river-river-park-eagleville-lake',
