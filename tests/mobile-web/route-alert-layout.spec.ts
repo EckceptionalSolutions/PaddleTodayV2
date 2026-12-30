@@ -13,6 +13,7 @@ test(`route alerts keep actions and feedback reachable with ${longName ? 'long' 
   } } } : fixture;
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: detail }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
+  await page.getByRole('button', { name: 'More route actions' }).click();
   await page.getByRole('button', { name: 'Set route alert', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/Delivery is unconfirmed/)).toBeVisible();

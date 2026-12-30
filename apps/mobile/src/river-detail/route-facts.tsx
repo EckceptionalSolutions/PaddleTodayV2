@@ -44,7 +44,7 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
           size={20}
         />
         <View style={styles.safetyHeaderText}>
-          <Text style={styles.safetyKicker}>Safety</Text>
+          <Text style={styles.safetyKicker}>Route hazards</Text>
           <Text style={styles.safetyTitle}>{safetyTitle}</Text>
         </View>
         <MotionChevron
@@ -56,10 +56,13 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
       {expanded ? <MotionReveal reducedMotion={reducedMotion}><Text style={styles.safetyBody}>{safetyModel.summary}</Text></MotionReveal> : null}
       {safetyModel.hazards.length > 0 ? (
         <View style={styles.safetyChipRow}>
-          {safetyModel.hazards.map((hazard) => (
+          {[...safetyModel.hazards].sort((a, b) =>
+            Number(b.key === 'mandatory_takeout') - Number(a.key === 'mandatory_takeout')
+          ).map((hazard) => (
             <Text key={hazard.key} style={[
               styles.safetyChip, styles.safetyChipText,
               caution ? styles.safetyChipTextCaution : null,
+              hazard.key === 'mandatory_takeout' && styles.mandatoryTakeout,
             ]}>{hazard.label}</Text>
           ))}
         </View>

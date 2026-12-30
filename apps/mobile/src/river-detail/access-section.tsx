@@ -18,15 +18,17 @@ import { normalizeApiText } from '../lib/format';
 import { mapUrlForAccessPoint } from '../lib/maps';
 import { openExternalUrl } from '../lib/external-links';
 import { trackAppEvent } from '../lib/observability';
-import { useThemedStyles } from '../theme/theme-provider';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { AboutRouteCard, LogisticsPanel, LogisticsBulletList } from './route-facts';
 import { routeCampingLabel } from './route-camping';
 import { segmentMetrics } from './detail-format';
-import { DetailAccessMap } from './access-map';
+import { canShowNativeMap } from '../lib/native-map-availability';
+import { DetailAccessMap, FullscreenAccessMap } from './access-map';
 import { type useDetailAccess } from './use-detail-access';
 
-export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisible }: {
+export function AccessSection({ detail, access, markerCall, reviewAccess, setPrepareTripVisible }: {
+  markerCall: string;
   detail: RiverDetailApiResult;
   access: ReturnType<typeof useDetailAccess>;
   reviewAccess: React.ReactNode;
@@ -34,10 +36,13 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
 }) {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
+  const { colors } = useAppTheme();
   const riverSlug = detail.river.slug;
   const riverId = detail.river.riverId;
   const { needsReview, selectedPutIn, selectedTakeOut, snapAccessSpan, accessPoints, landmarks,
     selectedPutInId, selectedTakeOutId, selectedPutInAccess, selectedTakeOutAccess } = access;
+  const [fullscreen, setFullscreen] = useState(false);
+  const mapProps = { detail, markerCall, putIn: selectedPutIn, takeOut: selectedTakeOut, snap: snapAccessSpan };
   function updatePlannerParams(putInId: string | null, takeOutId: string | null, distanceMiles: number | null) {
     if (!putInId || !takeOutId) {
       return;
@@ -60,10 +65,19 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
         if (Platform.OS === 'android') nativeTiming?.finish('access', riverSlug);
       }}
     >
-      <SectionCard spacious flush title={needsReview ? 'Review access' : 'Map and directions'}>
+      <SectionCard spacious flush title={needsReview ? 'Review access' : 'Map and directions'}
+        accessory={!needsReview && canShowNativeMap() && (selectedPutIn || selectedTakeOut ||
+          (Number.isFinite(detail.river.latitude) && Number.isFinite(detail.river.longitude))) ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="Open full screen map"
+            style={styles.expandMap} onPress={() => setFullscreen(true)}>
+            <MaterialCommunityIcons name="fullscreen" size={22} color={colors.accentDeep} />
+            <Text style={styles.decisionDetailsLabel}>Full screen</Text>
+          </Pressable>
+        ) : undefined}>
         {needsReview ? reviewAccess : (
           <>
-            <DetailAccessMap key={riverSlug} detail={detail} putIn={selectedPutIn} takeOut={selectedTakeOut} snap={snapAccessSpan} />
+            <DetailAccessMap key={riverSlug} {...mapProps} />
+            {fullscreen ? <FullscreenAccessMap {...mapProps} onClose={() => setFullscreen(false)} /> : null}
             <View style={styles.accessBlock}>
               <AccessPlanner
                 detail={detail}

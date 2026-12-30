@@ -57,6 +57,7 @@ test('a retired bookmarked landing requires review instead of opening the full t
   await page.goto('/saved');
   await page.getByRole('link', { name: /^Open Rice Creek:/ }).click();
   await expect(page.getByRole('button', { name: 'Review published access' }).first()).toBeVisible();
+  await page.getByRole('button', { name: 'More route actions' }).click();
   await expect(page.getByRole('button', { name: 'Share route', exact: true })).toHaveCount(0);
 });
 
@@ -137,6 +138,7 @@ for (const outcome of ['cancel', 'unavailable']) {
     await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'offline' } }));
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', (route) => route.fulfill({ json: fixture }));
     await page.goto('/river/rice-creek-peltier-to-long-lake');
+    await page.getByRole('button', { name: 'More route actions' }).click();
     const share = page.getByRole('button', { name: 'Share route', exact: true });
     await share.click();
     await expect(share).toBeDisabled();
@@ -173,6 +175,7 @@ test('changing the segment invalidates an old share result and the next copy use
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', (route) => route.fulfill({ json: fixture }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
+  await page.getByRole('button', { name: 'More route actions' }).click();
   const share = page.getByRole('button', { name: 'Share route', exact: true });
   await share.click();
   await expect(share).toBeDisabled();

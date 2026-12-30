@@ -1,3 +1,6 @@
+import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useAppTheme } from '../theme/theme-provider';
 import { launchPin, finishPin } from './landing-colors';
 import { nativeTiming } from '../lib/native-timing';
 import { routeOutlineNotice } from '../lib/route-outline';
@@ -10,10 +13,10 @@ import {
 } from '@paddletoday/api-contract';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
-import { Animated, Platform, StyleSheet, View } from 'react-native';
+import { Animated, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { canShowNativeMap } from '../lib/native-map-availability';
 import { AccessPreview } from './access-preview';
-import { RoutePlotMap, type RoutePlotPoint, type RouteSpanCoordinate } from '../components/route-plot-map';
+import { RoutePlotMap, type RoutePlotMapHandle, type RoutePlotPoint, type RouteSpanCoordinate } from '../components/route-plot-map';
 import { endpointSnappedRouteCoordinates } from '../lib/river-geometry';
 
 export function accessSpanResolver(geometry: RiverGeometryResponse | undefined) {
@@ -30,18 +33,57 @@ export function accessSpanResolver(geometry: RiverGeometryResponse | undefined) 
   };
 }
 
-export const DetailAccessMap = memo(function DetailAccessMap({ detail, putIn, takeOut, snap }: {
+type AccessMapProps = {
+  markerCall: string;
   detail: RiverDetailApiResult;
   putIn?: RiverAccessPoint;
   takeOut?: RiverAccessPoint;
   snap: ReturnType<typeof accessSpanResolver>;
-}) {
+};
+
+export function FullscreenAccessMap({ onClose, ...props }: AccessMapProps & { onClose: () => void }) {
+  const [height, setHeight] = useState(0);
+  const { colors } = useAppTheme();
+  const reducedMotion = useReducedMotion();
+  const mapRef = useRef<RoutePlotMapHandle>(null);
+  return (
+    <Modal visible animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onClose}>
+      <SafeAreaProvider>
+        <SafeAreaView style={{ flex: 1, backgroundColor: colors.surfaceStrong }} accessibilityViewIsModal>
+          <View style={mapStyles.bar}>
+            <Text style={[mapStyles.title, { color: colors.text }]} numberOfLines={2}>{props.detail.river.name}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel="Fit route on map" style={mapStyles.control}
+              onPress={() => mapRef.current?.focusAll()}>
+              <MaterialCommunityIcons name="image-filter-center-focus" size={23} color={colors.accentDeep} />
+            </Pressable>
+            <Pressable accessibilityRole="button" accessibilityLabel="Close full screen map" style={mapStyles.control} onPress={onClose}>
+              <MaterialCommunityIcons name="close" size={24} color={colors.text} />
+            </Pressable>
+          </View>
+          <View style={{ flex: 1 }} onLayout={event => setHeight(event.nativeEvent.layout.height)}>
+            {height > 0 ? <DetailAccessMap {...props} fullHeight={height} mapRef={mapRef} /> : null}
+          </View>
+        </SafeAreaView>
+      </SafeAreaProvider>
+    </Modal>
+  );
+}
+
+const mapStyles = StyleSheet.create({
+  bar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 8 },
+  title: { flex: 1, fontSize: 17, fontWeight: '700', paddingHorizontal: 8 },
+  control: { width: 48, height: 48, justifyContent: 'center', alignItems: 'center' },
+});
+
+export const DetailAccessMap = memo(function DetailAccessMap({
+  detail, putIn, takeOut, snap, markerCall, fullHeight, mapRef,
+}: AccessMapProps & { fullHeight?: number; mapRef?: React.Ref<RoutePlotMapHandle> }) {
   const deferred = Platform.OS === 'android' && canShowNativeMap();
   const [phase, setPhase] = useState<'preview' | 'loading' | 'loaded' | 'ready' | 'retry'>(deferred ? 'preview' : 'ready');
   const opacity = useRef(new Animated.Value(1)).current;
   const reducedMotion = useReducedMotion();
   const preview = phase === 'preview' || phase === 'retry';
-  const points = useMemo(() => buildDetailRoutePoints(detail, putIn, takeOut), [detail, putIn, takeOut]);
+  const points = useMemo(() => buildDetailRoutePoints(detail, markerCall, putIn, takeOut), [detail, markerCall, putIn, takeOut]);
   const background = useMemo(() => preview ? null : fullRouteSpanCoordinates(detail), [preview, detail]);
   const canonical = useMemo(() => snap('background', background), [snap, background]);
   const selectedSpans = useMemo(() => {
@@ -70,15 +112,15 @@ export const DetailAccessMap = memo(function DetailAccessMap({ detail, putIn, ta
 
   if (!points.length) return null;
   const map = !preview ? (
-    <RoutePlotMap
+    <RoutePlotMap ref={mapRef} fullBleed={!!fullHeight} fitToAllOnReady={!!fullHeight}
       onNativeReady={Platform.OS !== 'android' && nativeTiming ? (() => nativeTiming?.finish('access', detail.river.slug)) : undefined}
       onTilesLoaded={deferred ? () => setPhase(current => current === 'loading' ? 'loaded' : current) : undefined}
       points={points} selectedId={points[0].id} backgroundSpanCoordinates={canonical ?? background}
-      canonicalSpans={selectedSpans} height={220} showFooter={false} markerMode="pin" />
+      canonicalSpans={selectedSpans} height={fullHeight ?? 220} showFooter={false} markerMode="pin" />
   ) : null;
   if (!deferred) return map;
   return (
-    <View style={{ height: 222 }}>
+    <View style={{ height: fullHeight ?? 222 }}>
       {map}
       {phase !== 'ready' ? (
         <Animated.View style={[StyleSheet.absoluteFill, { opacity }]} pointerEvents={phase === 'retry' ? 'auto' : 'none'}>
@@ -92,6 +134,7 @@ export const DetailAccessMap = memo(function DetailAccessMap({ detail, putIn, ta
 
 function buildDetailRoutePoints(
   detail: RiverDetailApiResult,
+  markerCall: string,
   putIn: RiverAccessPoint | undefined = detail.river.putIn,
   takeOut: RiverAccessPoint | undefined = detail.river.takeOut
 ): RoutePlotPoint[] {
@@ -106,9 +149,7 @@ function buildDetailRoutePoints(
       label: putIn.name,
       latitude: putIn.latitude,
       longitude: putIn.longitude,
-      rating: detail.rating,
-      score: detail.score,
-      meta: 'Put-in',
+      markerAccessibilityLabel: markerCall + ', Put-in',
       spanCoordinates: selectedSpan,
     });
   }
@@ -121,9 +162,7 @@ function buildDetailRoutePoints(
       label: takeOut.name,
       latitude: takeOut.latitude,
       longitude: takeOut.longitude,
-      rating: detail.rating,
-      score: detail.score,
-      meta: 'Take-out',
+      markerAccessibilityLabel: markerCall + ', Take-out',
     });
   }
 
@@ -133,9 +172,8 @@ function buildDetailRoutePoints(
       label: detail.river.name,
       latitude: detail.river.latitude,
       longitude: detail.river.longitude,
-      rating: detail.rating,
-      score: detail.score,
-      meta: detail.river.reach,
+      markerAccessibilityLabel: markerCall + ', ' + detail.river.reach,
+      markerLabel: '•',
     });
   }
 

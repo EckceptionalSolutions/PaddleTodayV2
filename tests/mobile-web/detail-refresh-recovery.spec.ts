@@ -43,6 +43,7 @@ test('cached route details stay usable during a failed refresh and explicit retr
     return mode === 'success' ? route.fulfill({ json: fixture }) : route.fulfill({ status: 503, json: { error: 'offline' } });
   });
   await page.goto('/river/rice-creek-peltier-to-long-lake');
+  await page.getByRole('button', { name: 'More route actions' }).click();
   await expect(page.getByRole('button', { name: 'Share route', exact: true })).toBeVisible();
   await expect.poll(() => page.evaluate(() => {
     const cache = JSON.parse(localStorage.getItem('paddletoday-mobile-query-cache') || 'null');
@@ -58,6 +59,7 @@ test('cached route details stay usable during a failed refresh and explicit retr
   await page.reload();
   const retry = page.getByRole('button', { name: 'Retry route details', exact: true });
   await expect(retry).toBeVisible();
+  await page.getByRole('button', { name: 'More route actions' }).click();
   await expect(page.getByRole('button', { name: 'Share route', exact: true })).toBeVisible();
   mode = 'pending';
   await retry.click();

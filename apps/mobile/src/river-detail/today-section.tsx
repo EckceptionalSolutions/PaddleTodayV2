@@ -1,4 +1,4 @@
-import { WeatherDecisionCard, WeatherTrajectory, WinterWeatherCard } from '../components/river-weather-cards';
+import { WeatherDecisionCard, WeatherTrajectory, WinterEvidence } from '../components/river-weather-cards';
 import { type currentWeatherView } from '../lib/weather-view';
 import {
   type buildRiverReadinessViewModel,
@@ -81,7 +81,7 @@ export function TodaySection({
             ) : null}
             {detail.winter && !weatherView.reference ? (
               <>
-                <WinterWeatherCard winter={detail.winter} />
+                <WinterEvidence winter={detail.winter} />
                 <WeatherTrajectory view={weatherView} />
               </>
             ) : (

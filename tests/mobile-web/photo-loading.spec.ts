@@ -135,6 +135,7 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
         await expect(page.locator('img[src*="/gallery/"]')).toHaveCount(0);
         expect(imagesRequested.some(url => url.includes('/fallbacks/'))).toBe(false);
         await expect(page.getByText('Illustrative photo', { exact: true })).toHaveCount(0);
+        await page.getByRole('button', { name: 'More route actions' }).click();
         await expect(page.locator('[data-testid="route-identity"] + div').getByRole('button', { name: 'Share route' })).toBeVisible();
         await page.getByRole('heading', { name: 'Community updates' }).scrollIntoViewIfNeeded();
         await page.getByRole('button', { name: 'Add photo', exact: true }).click();

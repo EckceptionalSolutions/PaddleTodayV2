@@ -111,15 +111,12 @@ export function DecisionSummary(props: DecisionSummaryProps) {
   const explanation = expanded ? decisionCopy(detail.explanation, items.map(item => item.text)) : '';
   return (
     <View testID="route-decision-summary" style={styles.decisionSummary}>
-      <View style={styles.decisionHeadingRow}>
+      <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Hide call details' : 'Show call details'}
+        accessibilityState={{ expanded }} aria-expanded={expanded} style={styles.decisionHeadingRow}
+        onPress={() => setExpanded(current => !current)}>
         <Text accessibilityRole="header" style={styles.decisionHeading}>Why this call?</Text>
-        <Pressable accessibilityRole="button" accessibilityLabel={expanded ? 'Hide call details' : 'Show call details'}
-          accessibilityState={{ expanded }} aria-expanded={expanded} style={styles.decisionDetails}
-          onPress={() => setExpanded(current => !current)}>
-          <Text style={styles.decisionDetailsLabel}>{expanded ? 'Less' : 'Details'}</Text>
-          <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} size={18} color={colors.accentDeep} />
-        </Pressable>
-      </View>
+        <MotionChevron expanded={expanded} size={18} color={colors.accentDeep} />
+      </Pressable>
       <View style={styles.decisionBulletList}>
         {items.map((item) => (
           <View key={item.label + item.text} style={styles.decisionBullet}>
@@ -260,40 +257,19 @@ export function ConditionRow({
 }
 
 export function OutlookRows({ outlooks, isStale }: { outlooks: RiverOutlook[]; isStale: boolean }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  if (outlooks.length === 0) {
-    return <Text style={styles.emptyText}>No forecasts are available for this route yet.</Text>;
-  }
+  if (!outlooks.length) return <Text style={styles.emptyText}>No forecasts are available for this route yet.</Text>;
 
   return (
     <View style={styles.outlookList}>
-      {[...outlooks].sort((a, b) => Number(b.id === 'tomorrow') - Number(a.id === 'tomorrow')).map((outlook, index) => (
-        <View key={outlook.id} style={[styles.outlookCard, index > 0 && styles.outlookDivider]}>
-          <View style={styles.outlookHeader}>
-            <View style={styles.outlookTitleWrap}>
-              <Text style={styles.outlookLabel}>{outlook.label}</Text>
-              {outlook.availability !== 'available' ? <Text style={styles.outlookAvailability}>Paddling rating unavailable</Text> : null}
-            </View>
-            {outlook.availability === 'available' ? (
-              <View style={[styles.outlookScore, !isStale && outlook.rating ? ratingBackground(outlook.rating, colors) : styles.outlookScoreMuted]}>
-                <Text style={[styles.outlookScoreValue, !isStale && outlook.rating ? { color: ratingColors(outlook.rating, colors).textColor } : null]}>
-                  {outlook.scoreRange ? `${outlook.scoreRange.min}–${outlook.scoreRange.max}` : (outlook.score ?? '--')}
-                </Text>
-                <Text style={[styles.outlookScoreLabel, !isStale && outlook.rating ? { color: ratingColors(outlook.rating, colors).textColor } : null]}>
-                  {isStale ? 'Saved forecast score' : outlook.rating ? qualityForRating(outlook.rating) : 'Rating unavailable'}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-          <ForecastSummary outlook={outlook} />
-        </View>
+      {[...outlooks].sort((a, b) => Number(b.id === 'tomorrow') - Number(a.id === 'tomorrow')).map(outlook => (
+        <ForecastSummary key={outlook.id} outlook={outlook} isStale={isStale} />
       ))}
     </View>
   );
 }
 
-function ForecastSummary({ outlook }: { outlook: RiverOutlook }) {
+function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
@@ -305,19 +281,45 @@ function ForecastSummary({ outlook }: { outlook: RiverOutlook }) {
     outlook.availability === 'available' ? direction[outlook.direction] : null,
     outlook.confidence ? outlook.confidence + ' confidence' : null,
   ].filter(Boolean).join(' · ');
-  return (
+  const available = outlook.availability === 'available';
+  const tone = !isStale && available && outlook.rating ? { color: ratingColors(outlook.rating, colors).textColor } : null;
+  const hasDetails = lines.join(' ') !== explanation;
+  const header = (
     <>
-      {(expanded ? [explanation] : lines).map((line, i) => <Text key={i} style={styles.outlookText}>{line}</Text>)}
-      {evidence ? <Text style={styles.outlookMeta}>{evidence}</Text> : null}
-      {lines.join(' ') !== explanation ? (
+      <View style={styles.outlookTitleWrap}>
+        <Text accessibilityRole="header" style={styles.outlookLabel}>{outlook.label}</Text>
+      </View>
+      <View style={[styles.outlookScore, tone && outlook.rating ? ratingBackground(outlook.rating, colors) : styles.outlookScoreMuted]}>
+        {available ? (
+          <Text style={[styles.outlookScoreValue, tone]}>
+            {outlook.scoreRange ? `${outlook.scoreRange.min}–${outlook.scoreRange.max}` : (outlook.score ?? '--')}
+          </Text>
+        ) : null}
+        <Text style={[styles.outlookScoreLabel, tone]}>
+          {!available ? 'Paddling rating unavailable' : isStale ? 'Saved forecast score'
+            : outlook.rating ? qualityForRating(outlook.rating) : 'Rating unavailable'}
+        </Text>
+      </View>
+      {hasDetails ? <MotionChevron expanded={expanded} color={colors.accentDeep} size={20} /> : null}
+    </>
+  );
+  return (
+    <View style={styles.outlookCard}>
+      {hasDetails ? (
         <Pressable accessibilityRole="button" accessibilityState={{ expanded }} aria-expanded={expanded}
           accessibilityLabel={`${expanded ? 'Hide' : 'Show'} full forecast for ${outlook.label}`}
-          onPress={() => setExpanded(current => !current)} style={styles.decisionDetails}>
-          <Text style={styles.decisionDetailsLabel}>{expanded ? 'Summary' : outlook.availability === 'available' ? 'Full forecast' : 'Full details'}</Text>
-          <MaterialCommunityIcons name={expanded ? 'chevron-up' : 'chevron-down'} color={colors.accentDeep} size={18} />
+          accessibilityHint={available ? [outlook.scoreRange ? outlook.scoreRange.min + ' to ' + outlook.scoreRange.max : outlook.score,
+            isStale ? 'Saved forecast score' : outlook.rating ? qualityForRating(outlook.rating) : 'Rating unavailable'].join(', ')
+            : 'Paddling rating unavailable'}
+          onPress={() => setExpanded(current => !current)} style={styles.outlookHeader}>
+          {header}
         </Pressable>
-      ) : null}
-    </>
+      ) : <View style={styles.outlookHeader}>{header}</View>}
+      {(expanded ? [explanation] : lines).map((line, i) => (
+        <Text key={i} style={styles.outlookText}>{line}</Text>
+      ))}
+      {evidence ? <Text style={styles.outlookMeta}>{evidence}</Text> : null}
+    </View>
   );
 }
 
