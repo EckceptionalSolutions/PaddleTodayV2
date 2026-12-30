@@ -7,7 +7,7 @@ import {
 import { Text, View } from 'react-native';
 import { type useRiverDetailQuery } from '../api/queries';
 import { SectionCard } from '../components/section-card';
-import { formatGaugeValue, normalizeApiText } from '../lib/format';
+import { formatGaugeValue, formatTemperature, normalizeApiText } from '../lib/format';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { trendValue, GaugeBandCard, GaugeSourceActions, trendSubvalue } from './gauges';
@@ -68,12 +68,17 @@ export function TodaySection({
             </Text>
             <ConditionRow
               icon="weather-partly-cloudy"
-              label={weatherView.reference ? 'Saved reading' : 'Current weather'}
-              value={readiness.weather.compactValue}
+              label={weatherView.reference ? 'Reference reading' : 'Observed'}
+              value={formatTemperature(readiness.weather.temperatureF, 'Temperature unavailable')}
               subvalue={readiness.weather.conditionLabel}
               detail={normalizeApiText(effectiveLiveData.weather.detail)}
               tone={conditionToneForStatus(checklistStatusForLabel(checklist, 'Weather window'), styles)}
             />
+            {detail.weather ? (
+              <Text style={styles.weatherPeaks}>
+                {weatherView.reference ? 'Saved 12-hour peaks' : '12-hour peaks'} · {readiness.weather.summaryValue}
+              </Text>
+            ) : null}
             {detail.winter && !weatherView.reference ? (
               <>
                 <WinterWeatherCard winter={detail.winter} />

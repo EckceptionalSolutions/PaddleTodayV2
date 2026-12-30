@@ -159,6 +159,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 18,
   },
   weatherSection: { padding: spacing.lg, borderRadius: radius.lg, gap: spacing.md },
+  weatherPeaks: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '600' },
   weatherHeading: { color: colors.text, fontSize: 18, fontWeight: '800' },
   planningWeatherBox: { gap: spacing.sm, borderRadius: radius.lg, padding: spacing.md },
   planningWeatherLabel: {

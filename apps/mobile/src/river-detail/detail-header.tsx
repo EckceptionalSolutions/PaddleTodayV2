@@ -134,14 +134,16 @@ export function RouteBar({ river, siblingRouteCount, compact, onAccess }: {
   );
 }
 
-export function RouteIdentity({ detail, segmentFacts, needsReview, onTitleLayout }: {
+export function RouteIdentity({ detail, segmentFacts, segmentEndpoints, needsReview, onTitleLayout }: {
   detail: RiverDetailApiResult;
   segmentFacts: ReturnType<typeof useDetailAccess>['segmentFacts'];
+  segmentEndpoints?: [string, string];
   needsReview: boolean;
   onTitleLayout: (height: number) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { name, reach, logistics, profile } = detail.river;
+  const { name, logistics, profile } = detail.river;
+  const reach = segmentEndpoints ? segmentEndpoints.join(' to ') : detail.river.reach;
   // Keep the first warning and safety labels in view on short phones.
   const { height } = useWindowDimensions();
   const compact = height < 600;
@@ -149,7 +151,7 @@ export function RouteIdentity({ detail, segmentFacts, needsReview, onTitleLayout
   const distance = selected?.distanceLabel ?? compactRouteDistanceLabel(detail.river.distanceLabel);
   const time = compactHeroPaddleTime(selected?.paddleTime ?? detail.river.estimatedPaddleTime);
   // Use the published reach, including qualifiers. Loop routes and ambiguous names stay intact.
-  const points = reach.split(' to ');
+  const points = segmentEndpoints ?? reach.split(' to ');
   return (
     <View style={[styles.routeIdentity, compact && styles.shortIdentity]} testID="route-identity">
       <Text accessibilityRole="header" style={styles.routeName}

@@ -81,7 +81,7 @@ export function ReportsSection({ communityQuery, riverSlug, reportSubmitting, ha
           ))}
           {communityReports.length > 1 ? (
             <Pressable accessibilityRole="button" accessibilityState={{ expanded: showAll }} aria-expanded={showAll}
-              style={styles.tripAction} onPress={() => setShowAll(current => !current)}>
+              style={styles.decisionDetails} onPress={() => setShowAll(current => !current)}>
               <Text style={styles.prepareTripButtonTitle}>
                 {showAll ? 'Show latest only' : 'View all ' + communityReports.length + ' reports'}
               </Text>

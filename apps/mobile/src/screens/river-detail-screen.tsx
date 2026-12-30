@@ -429,6 +429,7 @@ export default function RiverDetailScreen() {
       >
         <View ref={overviewRef} collapsable={false}>
           <RouteIdentity detail={detail} segmentFacts={access.segmentFacts} needsReview={needsReview}
+            segmentEndpoints={segmentLine && selectedPutIn && selectedTakeOut ? [selectedPutIn.name, selectedTakeOut.name] : undefined}
             onTitleLayout={height => { titleHeight.current = height; }} />
           <RoutePhotoCard river={detail.river} header />
           <View style={[styles.overview, height < 600 && styles.shortOverview]}
@@ -445,10 +446,9 @@ export default function RiverDetailScreen() {
               onRetry={() => void refreshRouteConditions()}
             />
             {segmentLine ? (
-              <View>
-                <Text style={styles.subtitle}>{segmentLine}</Text>
-                <Text style={styles.routeMetaLine}>{selectedPutIn?.name} to {selectedTakeOut?.name}</Text>
-              </View>
+              <Text style={styles.routeMetaLine}>
+                {isPlanningRoute ? 'Selected segment' : 'Selected segment · Score covers the full route'}
+              </Text>
             ) : null}
             {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
             {stackVerdict ? verdict : null}

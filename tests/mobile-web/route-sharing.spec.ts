@@ -35,7 +35,9 @@ for (const board of ['available', 'offline']) {
     }
     await open.click();
     await expect(page).toHaveURL(/putin=baldwin-lake&takeout=lexington-avenue/);
-    await expect(page.getByText(/^Selected segment · 3\.4 mi · 1h 7m–1h 34m/).last()).toBeInViewport();
+    await expect(page.getByTestId('route-facts').getByText('3.4 mi', { exact: true })).toBeInViewport();
+    await expect(page.getByTestId('route-facts').getByText('1h 7m–1h 34m', { exact: true })).toBeInViewport();
+    await expect(page.getByText('Selected segment · Score covers the full route')).toBeVisible();
     await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
     await expect(page.getByRole('button', { name: 'Select Put-in, currently Baldwin Lake carry-in' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Select Take-out, currently Lexington Avenue access' })).toBeVisible();
@@ -74,8 +76,10 @@ for (const kind of ['slug', 'coordinate']) {
     expect(await page.evaluate(() => localStorage.getItem('paddletoday:pending-launch-target:v1')))
       .toBe(path + '?' + pair);
     await proceed.click();
-    await expect(page.getByText(/^Selected segment · 3\.4 mi · 1h 7m–1h 34m/)).toBeInViewport();
-    await expect(page.getByText('Baldwin Lake carry-in to Lexington Avenue access', { exact: true })).toBeVisible();
+    await expect(page.getByTestId('route-facts').getByText('3.4 mi', { exact: true })).toBeInViewport();
+    await expect(page.getByTestId('route-facts').getByText('1h 7m–1h 34m', { exact: true })).toBeInViewport();
+    await expect(page.getByText('Selected segment · Score covers the full route')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Baldwin Lake carry-in to Lexington Avenue access', exact: true })).toBeVisible();
     await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
     await expect(page.getByRole('button', { name: /^Select Put-in, currently / }))
       .toHaveAccessibleName('Select Put-in, currently Baldwin Lake carry-in');
@@ -112,7 +116,7 @@ test('a segment without a bounded estimate never borrows the full trip time', as
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json*', route => route.fulfill({ json: detail }));
   await page.goto('/river/' + fixture.result.river.slug + '?putin=baldwin-lake&takeout=lexington-avenue');
-  await expect(page.getByText('Selected segment · 3.4 mi · Time unknown', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('route-facts').getByText('Segment time')).toBeVisible();
   await expect(page.getByTestId('route-facts')).toContainText('Time unknown');
   await expect(page.getByTestId('route-facts')).toContainText('3.4 mi');
 });
