@@ -87,7 +87,7 @@ apps/mobile/*.tsbuildinfo
 !/src/data/routes/black-river-holds.js
 !/src/data/routes/neal-shoals-holds.js
 !/src/data/routes/raquette-holds.js
-!/src/data/routes/erie-lock-holds.js
+!/src/data/routes/new-york-track-holds.js
 !/src/data/routes/gila-box-review.js
 !/src/data/routes/cave-falls-review.js
 !/src/data/routes/lower-delaware-review.js

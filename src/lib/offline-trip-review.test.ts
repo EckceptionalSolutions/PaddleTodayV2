@@ -23,6 +23,8 @@ it('rejects the inland Dry Canyon pin and hides any saved Gila Box line', () => 
 });
 
 it.each([
+  ['salmon-creek-ludlowville-cayuga-lake', 'Ludlowville Falls', 1.6],
+  ['anthony-kill-round-lake-mechanicville', 'Mechanicville City Dock', 7],
   ['erie-canal-lyons-seneca-county-line', 'Lock E26', 14.4],
   ['erie-canal-st-johnsville-canajoharie', 'Lock E15', 10.4],
   ['erie-canal-canajoharie-fultonville', 'Lock E13', 12.6],
