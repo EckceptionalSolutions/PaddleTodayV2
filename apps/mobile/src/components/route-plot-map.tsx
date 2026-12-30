@@ -89,6 +89,8 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
   );
   const nativeMaps = getNativeMaps();
   const mapRef = useRef<NativeMapView | null>(null);
+  const landingPins = useRef(new Map<string, import('react-native-maps').MapMarker>());
+  const activeLanding = useRef<string | null>(null);
   const previousPointSignatureRef = useRef<string | null>(null);
   const didFitAllOnReadyRef = useRef(false);
   const initialRegion = initialViewport ?? regionFromBounds(bounds);
@@ -230,6 +232,11 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
       return;
     }
 
+    // A bubble centered on a landing can be clipped again when fitting the entire route.
+    if (activeLanding.current) {
+      landingPins.current.get(activeLanding.current)?.hideCallout();
+      activeLanding.current = null;
+    }
     const coordinates = [
       ...backgroundSpans.flat(),
       ...visiblePoints.flatMap((point) => routeSpanSegments(point, canonicalSpans).flat()),
@@ -348,7 +355,8 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
           initialRegion={initialRegion}
           onMapReady={handleNativeMapReady}
           onMapLoaded={onTilesLoaded}
-          moveOnMarkerPress={false}
+          // Let Google Maps center the tapped landing so its name fits even at the map edge.
+          moveOnMarkerPress={markerMode === 'pin'}
           onPanDrag={onPanDrag}
           // Region-based screen placement assumes a north-up, flat map.
           rotateEnabled={interactive && !declutterScores}
@@ -448,12 +456,19 @@ export const RoutePlotMap = forwardRef<RoutePlotMapHandle, RoutePlotMapProps>(fu
                 return (
                   <Marker
                     key={point.id}
+                    ref={Platform.OS === 'android' ? pin => {
+                      if (pin) landingPins.current.set(point.id, pin);
+                      else landingPins.current.delete(point.id);
+                    } : undefined}
                     coordinate={{ latitude: point.latitude, longitude: point.longitude }}
                     {...nativeMarkerLabelsForPoint(point, selected, Platform.OS)}
                     accessible
                     accessibilityRole="button"
                     accessibilityState={{ selected, disabled: !interactive }}
-                    onPress={() => selectPoint(point)}
+                    onPress={() => {
+                      if (Platform.OS === 'android') activeLanding.current = point.id;
+                      selectPoint(point);
+                    }}
                     {...markerLayer(Platform.OS, selected ? 10 : 1)}
                     pinColor={pinColor}
                     tracksViewChanges={false}
