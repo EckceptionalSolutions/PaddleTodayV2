@@ -8,6 +8,7 @@ export const coordinateWithheldRouteSlugs = [
   "androscoggin-river-hanover-mexico",
   "androscoggin-river-mexico-rumford",
   "androscoggin-river-turner-durham",
+  "ausable-west-branch-wilmington-ausable-forks",
   "baltimore-blueway-domino-sugar",
   "baraboo-river-rock-springs-north-freedom",
   "bayou-teche-arnaudville-poche-bridge",

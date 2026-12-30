@@ -1,4 +1,4 @@
-import { newYorkTrackHolds } from './new-york-track-holds.js';
+import { newYorkTrackHolds, wilmingtonNotice } from './new-york-track-holds.js';
 import { baxtervilleNotice, buttermilkNotice, piercefieldNotice } from './raquette-holds.js';
 import { forestportNotice, glenParkNotice } from './black-river-holds.js';
 import { middlevilleNotice } from './middleville-hold.js';
@@ -3895,7 +3895,7 @@ export const newYorkRoutes: River[] = [
     seasonMonths: [4, 5, 6, 9, 10],
     seasonNotes: 'American Whitewater describes this reach as most dependable in spring and after heavy rain. Summer low water, cold water, changing debris, and the steep Adirondack gradient can make the route unsuitable; check the downstream gauge and scout the actual reach before committing.',
     thresholdModel: 'minimum-only',
-    reach: 'Wilmington to Au Sable Forks',
+    reach: 'Wilmington to Au Sable Forks (withdrawn pending access review)',
     aliases: ['West Branch Ausable Wilmington to Ausable Forks', 'Ausable West Branch Class II–III+ reach', 'American Whitewater Ausable W. Branch section 6'],
     region: 'Essex and Clinton Counties / Adirondack Park',
     pageUrl: 'https://www.lakeplacid.com/paddling/ausable-west-wilmington-ausable-forks',
@@ -3909,35 +3909,25 @@ export const newYorkRoutes: River[] = [
     distanceMiles: 11,
     distanceLabel: '11 river miles, point-to-point',
     paddleTime: 'About 3–5 hours for a competent whitewater group, plus scouting, portage decisions, shuttle, and changing flow conditions',
-    summary: 'An advanced 11-mile West Branch Ausable whitewater route from Wilmington to Au Sable Forks. Lake Placid publishes the exact endpoint pins and Class I–III+ character; American Whitewater describes continuous Class II, later Class III features, spring/heavy-rain seasonality, and a named downstream USGS gauge. The card is planning-only because the gauge is downstream of the branch confluence and the public sources do not provide a numeric runnable band.',
-    statusText: 'Advanced whitewater only. American Whitewater describes Class I–III+ water, with continuous Class II below the Wilmington start and later Class III features, usually in spring or after heavy rain. Use USGS 04275500 near Au Sable Forks as downstream trend context and compare it with a local visual scout; no numeric threshold is published for this reach. NYSDEC warns that much of the West Branch is inaccessible, rocky, shallow, and unsuitable for general paddling. Confirm the exact public carry at both published pins, scout hazards, and do not launch without appropriate boat, helmet, rescue skills, group, and evacuation plan.',
+    summary: wilmingtonNotice,
+    statusText: wilmingtonNotice,
     latitude: 44.44137,
     longitude: -73.67545,
-    putIn: { name: 'Lake Placid-published Wilmington West Branch access pin', latitude: 44.3885, longitude: -73.8176 },
-    takeOut: { name: 'Lake Placid-published Au Sable Forks West Branch access pin', latitude: 44.44137, longitude: -73.67545 },
+    putIn: { name: 'Wilmington pin above dam (withdrawn)', latitude: 44.3885, longitude: -73.8176 },
+    takeOut: { name: 'Au Sable Forks pin (withdrawn)', latitude: 44.44137, longitude: -73.67545 },
     accessPoints: [
-      { id: 'ausable-west-branch-wilmington-ausable-forks-put-in', name: 'Lake Placid-published Wilmington West Branch access pin', latitude: 44.3885, longitude: -73.8176, mileFromStart: 0, note: 'Lake Placid publishes this coordinate as the route put-in; American Whitewater describes the start as river-right below the Wilmington dam. Confirm the legal public carry, parking, dam exclusion zone, and water entry in daylight. Do not launch from a highway shoulder or private bank merely because the coordinate is near Route 86.' },
-      { id: 'ausable-west-branch-wilmington-ausable-forks-take-out', name: 'Lake Placid-published Au Sable Forks West Branch access pin', latitude: 44.44137, longitude: -73.67545, mileFromStart: 11, note: 'Lake Placid publishes this coordinate as the Au Sable Forks take-out. Confirm the landing, parking, traffic, and downstream boundary before launching; the endpoint pin is a route-source access anchor, not permission to use an unmarked private shoreline.' },
+      { id: 'ausable-west-branch-wilmington-ausable-forks-put-in', name: 'Wilmington pin above dam (withdrawn)', latitude: 44.3885, longitude: -73.8176, mileFromStart: 0, note: wilmingtonNotice },
+      { id: 'ausable-west-branch-wilmington-ausable-forks-take-out', name: 'Au Sable Forks pin (withdrawn)', latitude: 44.44137, longitude: -73.67545, mileFromStart: 11, note: wilmingtonNotice },
     ],
     hazards: ['whitewater', 'low_water', 'fast_rise', 'cold_water', 'strainers', 'dam', 'mandatory_takeout', 'private_banks'],
     difficulty: 'hard',
     difficultyNotes: 'American Whitewater rates the reach Class I–III+ and describes continuous Class II near Wilmington with later Class III features. NYSDEC separately cautions that much of the West Branch is rocky, shallow, inaccessible, and unsuitable for general paddling. Treat it as advanced whitewater requiring scouting, rescue competence, and a conservative withdrawal plan.',
-    confidenceNotes: 'High confidence in the named 11-mile corridor, endpoint coordinates, class range, and gauge identity from Lake Placid and American Whitewater. Access confidence is conditional because the route pins are regional route-source coordinates and NYSDEC warns that much of the branch lacks suitable general paddling access. The downstream USGS gauge is live but not branch-local, and no numeric threshold is published; the card remains planning-only.',
-    safetyNotes: [
-      'This is not a beginner float. Use a whitewater-appropriate boat, fitted PFD, helmet, throw bag, rescue kit, cold-water clothing, reliable communication, and a group with current Class III rescue skills.',
-      'American Whitewater describes continuous Class II below the Wilmington start and later Class III features. Scout from legal land, identify strainers and evacuation points, and portage or turn around whenever the line, access, or rescue plan is uncertain.',
-      'The Wilmington start is below a dam and the river corridor includes steep gradient, boulders, shallow rock, bridges, and changing debris. Stay clear of dam infrastructure and never rely on a gauge to reveal a new hazard.',
-      'NYSDEC says most of this branch is not suitable for paddling because of inaccessibility, whitewater, rocks, and shallow water. Treat the Lake Placid pins as route-source access anchors that require current field confirmation, not blanket permission to use roadside or private-bank access.',
-    ],
-    shuttle: 'Stage the downstream vehicle at the confirmed Au Sable Forks endpoint, then drive to the confirmed Wilmington put-in. Allow time for access verification, river scouting, changing flow, and a conservative take-out before the branch joins the main Ausable system.',
+    confidenceNotes: wilmingtonNotice,
+    safetyNotes: [wilmingtonNotice],
+    shuttle: wilmingtonNotice,
     camping: 'No on-route camping is documented for this point-to-point whitewater reach. NYSDEC identifies nearby Wilmington Notch and Taylor Pond campgrounds and two primitive sites in the wider Wilmington Wild Forest; use only a separate current reservation or designated legal site, and do not camp at the put-in, take-out, dam, fishing-rights corridor, or private banks.',
     campingClassification: 'nearby_basecamp',
-    accessCaveats: [
-      'The Lake Placid route listing supplies exact put-in and take-out coordinates, but the source does not identify a full-service ramp or guarantee current parking. Verify the carry and legal water entry with current local/DEC information before departure.',
-      'NYSDEC public fishing rights are for fishing and walking the bank only; they do not authorize paddling access, camping, or crossing private land. Do not substitute a PFR path or an unmarked shoulder for the published access without permission.',
-      'The route begins below Wilmington dam and ends at an Au Sable Forks boundary. Keep the dam, bridge features, downstream confluence, and any additional main-stem water outside this route card unless separately researched.',
-      'USGS 04275500 is a downstream proxy after the branches join. Use it for trend context together with American Whitewater status, recent rain, local inspection, and a group-specific skill decision; do not infer a numeric go/no-go band.',
-    ],
+    accessCaveats: [wilmingtonNotice],
     watchFor: [
       'USGS 04275500 unavailable, rapidly rising, or materially inconsistent with the local scout; no numeric runnable threshold is published',
       'dam exclusion zone, Class II–III+ rapids, boulders, shallow rock, strainers, bridges, cold-water swims, and flash-rise debris',
@@ -3945,7 +3935,7 @@ export const newYorkRoutes: River[] = [
     ],
     evidenceNotes: [
       { label: 'Named New York corridor', value: 'Wilmington to Au Sable Forks; 11 miles; Class I–III+', note: 'Lake Placid publishes the named reach, exact put-in and take-out coordinates, 11-mile distance, and Class I–III+ whitewater designation.', sourceUrl: 'https://www.lakeplacid.com/paddling/ausable-west-wilmington-ausable-forks' },
-      { label: 'Public water access posture', value: 'Published Wilmington and Au Sable Forks water-entry pins with conditional field verification', note: 'The route listing supplies endpoint coordinates; the APA Wilmington guide identifies Route 86/River Road entry context, while NYSDEC warns that much of the branch is inaccessible or unsuitable for general paddling.', sourceUrl: 'https://apa.ny.gov/Documents/Flyers/WilmingtonVisitorsGuide.pdf' },
+      { label: 'Public water access posture', value: 'Withdrawn for launch review', note: wilmingtonNotice, sourceUrl: 'https://waterdata.usgs.gov/nwis/uv?agency_cd=USGS&legacy=1&site_no=04274200' },
       { label: 'Whitewater and flow posture', value: 'American Whitewater Class I–III+ reach; spring/heavy-rain guidance; no numeric band', note: 'American Whitewater describes the gradient, feature progression, recommended-level status, and seasonal flow posture, but does not publish a defensible numeric threshold in the route record.', sourceUrl: 'https://www.americanwhitewater.org/content/River/view/river-detail/1240/main' },
       { label: 'Same-system proxy gauge', value: 'USGS 04275500, Ausable River near Au Sable Forks, NY', note: 'USGS provides live stage and discharge downstream of the West/East Branch confluence; it is retained as a proxy rather than a route-local West Branch gauge.', sourceUrl: 'https://waterdata.usgs.gov/monitoring-location/USGS-04275500/' },
       { label: 'DEC hazard and camping context', value: 'Limited West Branch paddling; boulders, shallow water, inaccessibility; nearby campgrounds and primitive sites', note: 'NYSDEC describes the branch limitations and the wider Wilmington Wild Forest camping options; these do not create permission for route access or dispersed camping.', sourceUrl: 'https://dec.ny.gov/places/wilmington-wild-forest' },

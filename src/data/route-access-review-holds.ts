@@ -1,3 +1,4 @@
+import { wilmington, wilmingtonNotice } from './routes/new-york-track-holds.js';
 import { forestport, forestportNotice } from './routes/black-river-holds.js';
 import { hadley, hadleyNotice } from './routes/hadley-hold.js';
 import { ridgway, ridgwayNotice } from './routes/ridgway-hold.js';
@@ -17,6 +18,7 @@ const broadLockhartTransferHold = 'This combined Broad River itinerary crosses t
 
 export const routeAccessReviewHolds: Readonly<Record<string, string>> = {
   ...pascagoulaBridgeHolds,
+  [wilmington]: wilmingtonNotice,
   [forestport]: forestportNotice,
   [hadley]: hadleyNotice,
   [ridgway]: ridgwayNotice,

@@ -1,3 +1,4 @@
+import { wilmington } from './routes/new-york-track-holds.js';
 import { existsSync, readdirSync } from 'node:fs';
 import { expect, it } from 'vitest';
 import { hadley } from './routes/hadley-hold.js';
@@ -9,7 +10,7 @@ import photos from './reviewed-route-photos.json';
 it('keeps local photos credited and assigns each reviewed trip once', () => {
   const routes = new Map(listRivers().map(route => [route.slug, route]));
   // Keep the reviewed photos and attribution on the withdrawn study records.
-  const studies = new Set([hadley, middleville]);
+  const studies = new Set([hadley, middleville, wilmington]);
   const inventory = new Map(listAllRiversForAudit().map(route => [route.slug, route]));
   for (const slug of studies) {
     expect(routes.has(slug)).toBe(false);

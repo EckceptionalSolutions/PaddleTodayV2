@@ -3245,7 +3245,7 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('dam');
   });
 
-  it('publishes the West Branch Ausable as advanced planning-only whitewater', () => {
+  it('withholds the West Branch Ausable until a launch below Wilmington Dam is verified', () => {
     const route = newYorkRoutes.find((candidate) => candidate.id === 'ausable-west-branch-wilmington-ausable-forks');
 
     expect(route?.routeType).toBe('whitewater');
@@ -3260,7 +3260,8 @@ describe('New York strategic expansion', () => {
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('whitewater');
     expect(route?.safetyProfile?.hazards).toContain('dam');
-    expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
+    expect(route?.statusText).toContain('above Wilmington Dam');
+    expect(route?.accessPoints?.[0]?.name).toContain('withdrawn');
   });
 
   it('publishes the East Branch Ausable as advanced planning-only whitewater', () => {

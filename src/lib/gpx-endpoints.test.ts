@@ -149,7 +149,6 @@ it.each([
 it.each([
   ['broad-river-us281-us172', 'GA 281 to GA 172', 5.6],
   ['ausable-east-branch-keene-upper-jay', 'Keene to Upper Jay', 4.8],
-  ['ausable-west-branch-wilmington-ausable-forks', 'Wilmington to Au Sable Forks', 11],
 ] as const)('publishes corrected bridge references and a fresh download URL on %s', async (slug, reach, miles) => {
   const route = getRiverBySlug(slug)!;
   const [start, end] = routeAccessPoints(route);
@@ -256,7 +255,6 @@ it.each([
   ['truckee-river-lockwood-usa-parkway', true],
   ['broad-river-us281-us172', true],
   ['ausable-east-branch-keene-upper-jay', true],
-  ['ausable-west-branch-wilmington-ausable-forks', true],
   ['raquette-river-forked-lake-deerland', false],
   ['delaware-river-bulls-island-lambertville', true],
   ['delaware-river-firemens-eddy-washington-crossing', true],
@@ -826,6 +824,25 @@ it('follows the reviewed water corridors on current and legacy GPX links', async
       await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
       expect(status, slug).toBe(200);
       expect(body.match(/<trkpt /g), slug).toHaveLength(line.length);
+    }
+  }
+});
+
+it('rejects the Wilmington Dam trip across all published link versions', async () => {
+  const slug = 'ausable-west-branch-wilmington-ausable-forks';
+  expect(getRiverBySlug(slug)).toBeFalsy();
+  expect(acceptsRouteGeometry(slug, {})).toBe(false);
+  expect(await loadBuildRouteGeometry(slug)).toBeNull();
+  const pairs = ['', '-reviewed-20261229', '-reviewed-20261229-trace-20261230'].map(suffix =>
+    '?' + new URLSearchParams({ putin: slug + '-put-in' + suffix, takeout: slug + '-take-out' }));
+  for (const format of ['gpx', 'ics'] as const) {
+    for (const query of ['', ...pairs]) {
+      for (const includeBody of [true, false]) {
+        let status = 0;
+        const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;
+        await handleRiverTripPack(new URL('https://example.test/trip.' + format + query), response, 'fixture', includeBody, slug, format);
+        expect(status).toBe(404);
+      }
     }
   }
 });
