@@ -48,7 +48,7 @@ export function OutlookSection({
 
       <SectionCard spacious flush={isPlanningRoute}
         title={isStaleSnapshot ? "Weather in the saved update" : weatherView.reference ? 'Weather reference' : "Weather through today"}
-        subtitle={weatherView.reference ? "Reference weather. Refresh before timing your trip." : "Hourly weather for timing."}
+        subtitle={weatherView.reference ? "Reference weather. Refresh before timing your trip." : undefined}
       >
         <HourlyWeatherStrip view={weatherView} />
       </SectionCard>

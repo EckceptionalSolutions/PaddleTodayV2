@@ -49,7 +49,7 @@ import { useRecentRoute } from '../hooks/use-recent-route';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles, routeTabHeight } from '../river-detail/styles';
-import { verdictIconForDecision, DecisionSummary } from '../river-detail/decision';
+import { verdictIconForDecision, DecisionSummary, SavedRouteNotice } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
 import { RoutePhotoCard } from '../components/route-photo-card';
@@ -434,16 +434,15 @@ export default function RiverDetailScreen() {
           <View style={[styles.overview, height < 600 && styles.shortOverview]}
             onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
             <AlertPreferencesNotice />
-            <AppRefreshNotice
+            {!isStaleSnapshot ? <AppRefreshNotice
               isError={detailQuery.isError}
-              isStale={detailQuery.data?.snapshotStatus === 'stale'}
               retrying={detailQuery.isFetching}
               generatedAt={detailQuery.data?.generatedAt}
               dataUpdatedAt={detailQuery.dataUpdatedAt}
               label="Showing the last available route details. Check current conditions before launching."
               actionLabel="Retry route details"
               onRetry={() => void refreshRouteConditions()}
-            />
+            /> : null}
             {segmentLine ? (
               <Text style={styles.routeMetaLine}>
                 {isPlanningRoute ? 'Selected segment' : 'Selected segment · Score covers the full route'}
@@ -454,7 +453,7 @@ export default function RiverDetailScreen() {
             <View style={styles.heroMeta}>
               <View style={styles.decisionInfo}>
                 {!stackVerdict ? verdict : null}
-                {!isPlanningRoute ? <View style={styles.readings}>
+                {!isPlanningRoute && !isStaleSnapshot ? <View style={styles.readings}>
                   <Text style={styles.subtitle}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
                   {!currentScoreUnavailable && effectiveLiveData.overall === 'live'
                     ? <Text style={styles.subtitle}>Live readings</Text> : null}
@@ -476,10 +475,25 @@ export default function RiverDetailScreen() {
                 />
               </RouteActions>
             </View>
+            {isStaleSnapshot ? (
+              <SavedRouteNotice offline={!online} generatedAt={detailQuery.data?.generatedAt ?? detail.generatedAt}
+                failed={detailQuery.isError} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />
+            ) : null}
             {isPlanningRoute ? (
-              <Text style={styles.planningStatusText}>
-                Proxy gauge only. No same-day score or alerts. Verify conditions locally before launching.
-              </Text>
+              <View style={styles.decisionSummary}>
+                <Text style={styles.planningStatusText}>
+                  Proxy gauge only. No same-day score or alerts. Verify conditions locally before launching.
+                </Text>
+                {detail.winter?.reason ? (
+                  <View style={styles.decisionBullet}>
+                    <View style={[styles.decisionRule, styles.conditionWatch]} />
+                    <View style={styles.decisionBulletCopy}>
+                      <Text style={styles.decisionBulletLabel}>{isStaleSnapshot ? 'Last recorded winter caution' : 'Winter conditions'}</Text>
+                      <Text style={styles.decisionBulletText}>{normalizeApiText(detail.winter.reason)}</Text>
+                    </View>
+                  </View>
+                ) : null}
+              </View>
             ) : (
               <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
                 call={decisionPresentation.call} liveData={effectiveLiveData} />
@@ -487,7 +501,7 @@ export default function RiverDetailScreen() {
             <RouteSafetyPanel detail={detail} />
             {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
             {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
-            {!isPlanningRoute && effectiveLiveData.overall !== 'live' ? (
+            {!isPlanningRoute && !isStaleSnapshot && effectiveLiveData.overall !== 'live' ? (
               <View style={styles.heroFooter}>
                 <Text style={styles.heroFooterWarning}>{normalizeApiText(effectiveLiveData.summary)}</Text>
               </View>

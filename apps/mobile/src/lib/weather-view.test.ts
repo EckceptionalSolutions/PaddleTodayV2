@@ -7,21 +7,21 @@ function weather(times: string[]): WeatherSnapshot {
   return { ...fixture.result.weather, todayHourly: times.map(time => ({ ...fixture.result.weather.todayHourly[0], time })) } as WeatherSnapshot;
 }
 describe('weather presentation time boundaries', () => {
-  it('drops elapsed hours and only calls the actual current hour Now', () => {
+  it('drops elapsed hours and only labels the current forecast hour', () => {
     const source = weather(['2030-06-15T11:00:00Z', '2030-06-15T12:00:00Z', '2030-06-15T13:00:00Z']);
     const view = currentWeatherView(source, false, now);
     expect(view.reference).toBe(false);
     expect(view.weather?.todayHourly).toHaveLength(2);
     expect(source.todayHourly).toHaveLength(3);
-    expect(view.weather!.todayHourly[0].label).toBe('Now');
-    expect(weatherHourLabel(view.weather!.todayHourly[0].time, false, now)).toBe('Now');
-    expect(weatherHourLabel(view.weather!.todayHourly[1].time, false, now)).not.toBe('Now');
+    expect(view.weather!.todayHourly[0].label).toBe('This hour');
+    expect(weatherHourLabel(view.weather!.todayHourly[0].time, false, now)).toBe('This hour');
+    expect(weatherHourLabel(view.weather!.todayHourly[1].time, false, now)).not.toBe('This hour');
   });
   it('keeps old or unavailable data as dated reference even with a fresh outer response', () => {
     for (const [time, unavailable] of [['2020-06-15T12:00:00Z', false], ['2030-06-15T12:00:00Z', true], ['invalid', false], ['2030-06-15T13:00:00Z', false]] as const) {
       const view = currentWeatherView(weather([time]), unavailable, now);
       expect(view.reference).toBe(true);
-      expect(weatherHourLabel(time, true, now)).not.toBe('Now');
+      expect(weatherHourLabel(time, true, now)).not.toBe('This hour');
     }
     expect(weatherHourLabel('invalid', true, now)).toBe('Time unavailable');
   });

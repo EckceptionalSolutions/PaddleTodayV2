@@ -228,13 +228,11 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     textAlignVertical: 'top',
   },
   decisionSummary: { gap: spacing.xs },
-  decisionSummaryLabel: {
-    color: colors.textMuted,
-    fontSize: 11,
-    fontWeight: '700',
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
+  savedNotice: {
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm,
+    padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.fairSoft,
   },
+  savedNoticeCopy: { flexGrow: 1, flexBasis: 150, gap: 2 },
   scoreWhyCard: {
     borderRadius: radius.lg,
     borderWidth: 1,

@@ -1,14 +1,77 @@
 import Svg, { Circle, Line } from 'react-native-svg';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { hourlyWeatherConditionKind, buildHourlyWeatherTimingViewModel, type HourlyWeatherRisk, type HourlyWeatherTimingViewModel, type RiverDetailApiResult } from '@paddletoday/api-contract';
-import { useState } from 'react';
-import { ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { openExternalUrl } from '../lib/external-links';
 import { formatPercent, formatTemperature, normalizeApiText } from '../lib/format';
 import { temperatureTrace, weatherChanges, weatherHourLabel, type currentWeatherView } from '../lib/weather-view';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { AppButton } from './app-button';
+
+function ForecastHours({ reference, step, compact, children }: {
+  reference: boolean;
+  step: number;
+  compact?: boolean;
+  children: ReactNode;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  const reducedMotion = useReducedMotion();
+  const scroll = useRef<ScrollView>(null);
+  const offset = useRef(0);
+  const [width, setWidth] = useState(0);
+  const [content, setContent] = useState(0);
+  const [edges, setEdges] = useState({ first: true, last: false });
+  const limit = Math.max(0, content - width);
+
+  function track(x: number, end: number) {
+    offset.current = x;
+    const first = x <= 1, last = x >= end - 1;
+    setEdges(prev => prev.first === first && prev.last === last ? prev : { first, last });
+  }
+
+  useEffect(() => {
+    track(Math.min(offset.current, limit), limit);
+  }, [limit]);
+
+  function arrow(back: boolean) {
+    const disabled = back ? edges.first : edges.last;
+    const page = Math.max(1, Math.floor((width + spacing.sm) / step)) * step;
+    return (
+      <Pressable style={styles.hourControl} accessibilityRole="button"
+        accessibilityLabel={back ? 'Show earlier forecast hours' : 'Show later forecast hours'}
+        disabled={disabled} accessibilityState={{ disabled }}
+        onPress={() => scroll.current?.scrollTo({
+          x: Math.min(limit, Math.max(0, offset.current + (back ? -page : page))), animated: !reducedMotion,
+        })}>
+        <MaterialCommunityIcons name={back ? 'chevron-left' : 'chevron-right'} size={23}
+          color={disabled ? colors.textMuted : colors.accentDeep} style={disabled && { opacity: 0.4 }} />
+      </Pressable>
+    );
+  }
+
+  return (
+    <View style={styles.forecastHours}>
+      <View style={styles.hoursHeader}>
+        <View style={styles.hoursTitle}>
+          <Text accessibilityRole="header" style={styles.forecastLabel}>{reference ? 'Hourly reference' : 'Hourly forecast'}</Text>
+          {compact ? <Text style={styles.hoursKey}>Temperature · Precipitation · Wind</Text> : null}
+        </View>
+        {width > 0 && limit > 1 ? <View style={styles.hourArrows}>{arrow(true)}{arrow(false)}</View> : null}
+      </View>
+      <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator scrollEventThrottle={32}
+        contentContainerStyle={styles.weatherStrip} testID="forecast-hours"
+        onLayout={event => setWidth(event.nativeEvent.layout.width)}
+        onContentSizeChange={setContent}
+        onScroll={({ nativeEvent }) => track(nativeEvent.contentOffset.x, nativeEvent.contentSize.width - nativeEvent.layoutMeasurement.width)}>
+        {children}
+      </ScrollView>
+    </View>
+  );
+}
 
 export function HourlyWeatherStrip({ view }: { view: ReturnType<typeof currentWeatherView> }) {
   const styles = useThemedStyles(createStyles);
@@ -16,6 +79,7 @@ export function HourlyWeatherStrip({ view }: { view: ReturnType<typeof currentWe
   const [expandedTime, setExpandedTime] = useState<string | null>(null);
   const points = (view.weather?.todayHourly ?? []).slice(0, 10);
   const expanded = points.find(point => point.time === expandedTime);
+  const cellWidth = 148 * Math.max(1, fontScale);
 
   if (points.length === 0) {
     return <Text style={styles.emptyText}>Hourly weather is unavailable right now.</Text>;
@@ -23,11 +87,11 @@ export function HourlyWeatherStrip({ view }: { view: ReturnType<typeof currentWe
 
   return (
     <View style={{ gap: spacing.sm }}>
-      <ScrollView horizontal showsHorizontalScrollIndicator contentContainerStyle={styles.weatherStrip}>
+      <ForecastHours key={points[0].time} reference={view.reference} step={cellWidth + spacing.sm}>
         {points.map((point, index) => (
           <View key={`${point.time}-${index}`} style={[
             styles.weatherCard,
-            { width: 148 * Math.max(1, fontScale) },
+            { width: cellWidth },
             index === 0 && !view.reference ? styles.weatherCardCurrent : null,
           ]}>
             <Text style={styles.weatherHour}>{weatherHourLabel(point.time, view.reference, view.now)}</Text>
@@ -46,7 +110,7 @@ export function HourlyWeatherStrip({ view }: { view: ReturnType<typeof currentWe
               onPress={() => setExpandedTime(current => current === point.time ? null : point.time)} />
           </View>
         ))}
-      </ScrollView>
+      </ForecastHours>
       {expanded ? <Text style={styles.aboutRouteText} accessibilityLiveRegion="polite">
         {weatherHourLabel(expanded.time, view.reference, view.now)}: {normalizeApiText(expanded.conditionLabel || 'Mixed')}
       </Text> : null}
@@ -120,12 +184,11 @@ export function WeatherTrajectory({ view, model = buildHourlyWeatherTimingViewMo
   const cellWidth = view.reference ? 128 : Math.max(68, Math.min(100, (width - 56 - (columns - 1) * spacing.sm) / columns));
   const trace = view.reference ? [] : temperatureTrace(model.points);
   const step = cellWidth * Math.max(1, fontScale) + spacing.sm;
-  const twoLines = model.points.some(p => weatherHourLabel(p.time, false, view.now).length > 8);
+  const twoLines = model.points.some(p => weatherHourLabel(p.time, false, view.now).length > 9);
   const sky = colorScheme === 'dark' ? '#A8DBFF' : '#185D88';
   return (
     <View testID="weather-trajectory" style={{ gap: spacing.sm }}>
-      <Text style={styles.weatherDecisionKicker}>Temperature · Precipitation · Wind</Text>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weatherTimeline}>
+      <ForecastHours key={model.points[0].time} reference={view.reference} step={step} compact>
         {model.points.map((point, index) => {
           const sample = trace[index];
           const risk = point.risk;
@@ -139,7 +202,7 @@ export function WeatherTrajectory({ view, model = buildHourlyWeatherTimingViewMo
             <View
               key={point.time + '-' + index}
               accessible
-              accessibilityLabel={[hour, point.conditionLabel, formatTemperature(point.temperatureF, 'Temperature unavailable'),
+              accessibilityLabel={[view.reference ? 'Saved forecast' : 'Forecast', hour, point.conditionLabel, formatTemperature(point.temperatureF, 'Temperature unavailable'),
                 'Precipitation ' + precip, 'Wind ' + wind, !view.reference && risk.level !== 'clear' ? risk.level : null].filter(Boolean).join(', ')}
               style={[
                 styles.weatherTimelineCell,
@@ -169,7 +232,7 @@ export function WeatherTrajectory({ view, model = buildHourlyWeatherTimingViewMo
             </View>
           );
         })}
-      </ScrollView>
+      </ForecastHours>
       {changes ? <Text style={styles.weatherDecisionText}>{changes}</Text> : null}
     </View>
   );
@@ -177,7 +240,7 @@ export function WeatherTrajectory({ view, model = buildHourlyWeatherTimingViewMo
 
 export function WinterEvidence({ winter }: { winter: NonNullable<RiverDetailApiResult['winter']> }) {
   const styles = useThemedStyles(createStyles);
-  // DecisionSummary already shows the full winter warning above the tabs.
+  // The route overview already shows the full warning above the tabs.
   if (!winter.source && !winter.evidenceAt) return null;
   return (
     <View style={styles.weatherDecisionPanel}>
@@ -237,10 +300,14 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 20,
     fontWeight: '700',
   },
-  weatherStrip: {
-    gap: spacing.sm,
-    paddingRight: spacing.sm,
-  },
+  forecastHours: { gap: spacing.sm },
+  hoursHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  hoursTitle: { flex: 1, gap: 2 },
+  forecastLabel: { color: colors.text, fontWeight: '700', fontSize: 14 },
+  hoursKey: { color: colors.textMuted, fontSize: 12 },
+  hourArrows: { flexDirection: 'row', backgroundColor: colors.surfaceStrong, borderRadius: radius.pill },
+  hourControl: { width: 44, height: 44, justifyContent: 'center', alignItems: 'center' },
+  weatherStrip: { gap: spacing.sm },
   weatherCard: {
     width: 148,
     backgroundColor: colors.surface,
@@ -332,10 +399,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.onAccent,
     fontSize: 11,
     fontWeight: '700',
-  },
-  weatherTimeline: {
-    gap: spacing.sm,
-    paddingRight: spacing.sm,
   },
   weatherTimelineCell: {
     minHeight: 92,

@@ -1,3 +1,4 @@
+import { AppButton } from '../components/app-button';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { decisionCopy, observationTimes } from './decision-copy';
 import { useFreshnessClock } from '../hooks/use-freshness-clock';
@@ -87,6 +88,32 @@ export function conditionToneForStatus(status: DecisionChecklistItem['status'], 
   return styles.conditionSkip;
 }
 
+export function SavedRouteNotice({ generatedAt, failed, offline, refreshing, onRefresh }: {
+  generatedAt?: string | null;
+  failed: boolean;
+  offline: boolean;
+  refreshing: boolean;
+  onRefresh: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const time = generatedAt ? Date.parse(generatedAt) : NaN;
+  const saved = Number.isFinite(time) && time <= Date.now()
+    ? 'Saved ' + new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
+    : 'Saved update · time unavailable';
+  const message = offline ? 'Offline. Reconnect to check current conditions.'
+    : failed ? 'Refresh failed. Check conditions before launching.' : 'Refresh before relying on these readings.';
+  return (
+    <View style={styles.savedNotice} testID="saved-route-notice">
+      <View style={styles.savedNoticeCopy} accessibilityLiveRegion="polite">
+        <Text style={styles.decisionBulletLabel}>{saved}</Text>
+        <Text style={styles.decisionBulletText}>{message}</Text>
+      </View>
+      <AppButton label={failed ? 'Retry' : 'Refresh'} accessibilityLabel={failed ? 'Retry route details' : 'Refresh cached conditions'}
+        onPress={onRefresh} busy={refreshing} busyLabel={failed ? 'Retrying…' : 'Refreshing…'} />
+    </View>
+  );
+}
+
 export function DecisionSummary(props: DecisionSummaryProps) {
   const { detail, stale } = props;
   const { colors } = useAppTheme();
@@ -96,17 +123,21 @@ export function DecisionSummary(props: DecisionSummaryProps) {
   const now = useFreshnessClock();
   const times = observationTimes(detail.gauge?.observedAt, detail.weather?.observedAt, now,
     stale || expanded || props.liveData.overall !== 'live');
-  if (stale) return <View style={styles.decisionSummary}>
-    <Text style={styles.decisionSummaryLabel}>Saved conditions</Text>
-    <Text style={styles.decisionBulletText}>These observations are from an older snapshot. Refresh before relying on them.</Text>
-    {detail.readiness.status === 'skip' || detail.readiness.status === 'verify' ? <Text style={styles.decisionBulletText}>Last recorded caution: {decisionCopy(detail.readiness.reason)}</Text> : null}
-    <Text style={styles.conditionFreshness}>{times}</Text>
-    <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPrevious }} aria-expanded={showPrevious}
-      style={styles.decisionDisclosure} onPress={() => setShowPrevious(current => !current)}>
-      <Text style={styles.decisionBulletLabel}>{showPrevious ? 'Hide saved explanation' : 'Show saved explanation'}</Text>
-    </Pressable>
-    {showPrevious ? <Text style={styles.decisionBulletText}>{decisionCopy(detail.explanation)}</Text> : null}
-  </View>;
+  if (stale) {
+    const caution = detail.readiness.status === 'skip' || detail.readiness.status === 'verify'
+      ? decisionCopy(detail.readiness.reason) : '';
+    const winter = decisionCopy(detail.winter?.reason ?? '', [caution]);
+    const warning = [caution, winter].filter(Boolean).join(' ');
+    return <View style={styles.decisionSummary}>
+      {warning ? <Text style={styles.decisionBulletText}>Last recorded caution: {warning}</Text> : null}
+      <Text style={styles.conditionFreshness}>{times}</Text>
+      <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPrevious }} aria-expanded={showPrevious}
+        style={styles.decisionDisclosure} onPress={() => setShowPrevious(current => !current)}>
+        <Text style={styles.decisionBulletLabel}>{showPrevious ? 'Hide saved explanation' : 'Show saved explanation'}</Text>
+      </Pressable>
+      {showPrevious ? <Text style={styles.decisionBulletText}>{decisionCopy(detail.explanation)}</Text> : null}
+    </View>;
+  }
   const items = decisionSummaryItems(props, expanded, styles);
   const explanation = expanded ? decisionCopy(detail.explanation, items.map(item => item.text)) : '';
   return (
@@ -331,7 +362,7 @@ export function PlanningStatusCard({ detail, referenceWeather, children }: { det
     ? [
         formatTemperature(weather.temperatureF),
         weather.windMph !== null ? `${Math.round(weather.windMph)} mph wind` : null,
-        referenceWeather ? null : weather.rainTimingLabel,
+        referenceWeather || weather.rainTimingLabel === 'None' ? null : weather.rainTimingLabel,
       ].filter(Boolean).join(' · ')
     : 'Check the local forecast before launching.';
 
@@ -342,7 +373,7 @@ export function PlanningStatusCard({ detail, referenceWeather, children }: { det
           {referenceWeather ? 'Reference weather' : 'Local weather'}
         </Text>
         <Text style={styles.planningWeatherCondition}>{weather?.conditionLabel ?? 'Forecast unavailable'}</Text>
-        <Text style={styles.planningWeatherSummary}>{weatherSummary}</Text>
+        <Text style={styles.planningWeatherSummary}>{weather && !referenceWeather ? 'Observed · ' : ''}{weatherSummary}</Text>
         {referenceWeather ? <Text style={styles.planningWeatherSummary}>Refresh the forecast before timing your trip.</Text> : null}
         {children}
       </View>

@@ -91,6 +91,7 @@ export function TodaySection({
         </>
       ) : (
         <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference}>
+          {detail.winter ? <WinterEvidence winter={detail.winter} /> : null}
           <WeatherTrajectory view={weatherView} />
         </PlanningStatusCard>
       )}

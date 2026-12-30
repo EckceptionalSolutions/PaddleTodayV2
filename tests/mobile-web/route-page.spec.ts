@@ -62,7 +62,14 @@ test('a saved route snapshot does not advertise a fresh call', async ({ page }) 
   } }));
   await page.goto('/river/' + river.slug);
   await expect(page.getByText('Last recorded caution: Last recorded warning.', { exact: true })).toBeVisible();
-  await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByTestId('route-facts').getByText('None listed', { exact: true })).toBeVisible();
+  await expect(page.getByText('Call unavailable', { exact: true })).toBeVisible();
+  await expect(page.getByText(/^(Current score unavailable|Saved conditions|Update needed|Score [0-9]+)$/)).toHaveCount(0);
+  await expect(page.getByTestId('saved-route-notice')).toContainText('Saved ');
+  await expect(page.getByRole('button', { name: 'Refresh cached conditions' })).toBeVisible();
+  await expect(page.getByText(/^Gauge observed .*Weather observed /)).toBeVisible();
+  await page.getByRole('button', { name: 'Show saved explanation' }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Hide saved explanation' })).toBeVisible();
   await expect(page.getByText(/^(Watch closely|Paddle today|Live readings)$/)).toHaveCount(0);
   await page.getByRole('button', { name: 'Jump to route access' }).click();
   await expect(page.getByRole('button', { name: /Call unavailable, Put-in$/ })).toBeVisible();
@@ -317,7 +324,7 @@ test('withheld ratings keep distinct daily lows, shared warnings and full dated 
   await expect(page.getByText(explanation, { exact: true })).toBeVisible();
 });
 
-test('the actions menu leaves save visible and both secondary actions work from the keyboard', async ({ page }) => {
+test('the actions menu leaves save visible and reveals both secondary actions from the keyboard', async ({ page }) => {
   await page.route('**/api/rivers/' + fixture.result.river.slug + '.json', route => route.fulfill({ json: fixture }));
   await page.goto('/river/' + fixture.result.river.slug);
   const menu = page.getByRole('button', { name: 'More route actions' });
@@ -334,4 +341,65 @@ test('the actions menu leaves save visible and both secondary actions work from 
   await menu.press('Enter');
   await expect(alert).toBeHidden();
   await expect(share).toBeHidden();
+});
+
+for (const stale of [false, true]) {
+  test(`planning routes show ${stale ? 'recorded' : 'current'} winter cautions above the tabs without a score`, async ({ page }) => {
+    const { river } = fixture.result;
+    await page.clock.setFixedTime(new Date(fixture.generatedAt));
+    const reason = 'Possible ice. Check the channel and both access points before launch.';
+    const winter = { code: 'possible-ice', reason, exclude: true, cap: 74, source: 'https://example.org/ice' };
+    await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+      ...fixture, snapshotStatus: stale ? 'stale' : 'fresh',
+      result: { ...fixture.result, winter, river: { ...river, scoreEligibility: 'planning' } },
+    } }));
+    await page.setViewportSize({ width: 320, height: 640 });
+    await page.goto('/river/' + river.slug);
+    const warning = page.getByText(reason, { exact: true });
+    await expect(warning).toHaveCount(1);
+    await expect(warning).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText(stale ? 'Last recorded winter caution' : 'Winter conditions', { exact: true })).toBeVisible();
+    await expect(page.getByText(/^Score [0-9]|^Live readings$/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'View source report' })).toBeVisible();
+    await page.getByRole('button', { name: 'Show Access section' }).click();
+    await expect(warning).toBeAttached();
+    await expect(page.getByRole('button', { name: /Planning route, Put-in$/ })).toBeVisible();
+  });
+}
+
+test('hourly forecast separates observed readings and supports keyboard and swipe navigation', async ({ page }) => {
+  const { river, weather } = fixture.result;
+  const time = Date.parse(fixture.generatedAt);
+  await page.clock.setFixedTime(new Date(time));
+  const todayHourly = Array.from({ length: 8 }, (_, i) => ({
+    ...weather.todayHourly[0], time: new Date(time + i * 3600000).toISOString(), temperatureF: 61 + i,
+  }));
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, weather: { ...weather, temperatureF: 56, todayHourly } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await expect(page.getByText('Observed', { exact: true })).toBeVisible();
+  await expect(page.getByText('56°F', { exact: true })).toBeVisible();
+  const later = page.getByRole('button', { name: 'Show later forecast hours' });
+  const earlier = page.getByRole('button', { name: 'Show earlier forecast hours' });
+  const hours = page.getByTestId('forecast-hours');
+  for (const section of ['Today', 'Outlook']) {
+    await page.getByRole('button', { name: 'Show ' + section + ' section' }).click();
+    await expect(page.getByRole('heading', { name: 'Hourly forecast', exact: true })).toBeVisible();
+    await expect(hours.getByText('This hour', { exact: true })).toBeVisible();
+    await expect(hours.getByText('61°F', { exact: true })).toBeVisible();
+    await hours.evaluate(node => node.scrollIntoView({ block: 'center' }));
+    await expect(hours.getByText('61°F', { exact: true })).toBeInViewport();
+    await expect(earlier).toBeDisabled();
+    await expect(later).toBeEnabled();
+    await later.press('Enter');
+    await expect(earlier).toBeEnabled();
+    await expect.poll(() => hours.evaluate(node => node.scrollLeft)).toBeGreaterThan(0);
+    await earlier.press('Space');
+    await expect(earlier).toBeDisabled();
+    await hours.evaluate(node => { node.scrollLeft = node.scrollWidth; });
+    await expect(later).toBeDisabled();
+    await expect(earlier).toBeEnabled();
+    await expect(hours.getByText('68°F', { exact: true })).toBeInViewport();
+  }
 });
