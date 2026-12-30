@@ -1,4 +1,11 @@
+import { lowerDelawareHolds } from './lower-delaware-review.js';
 import type { River } from '../../lib/types';
+
+const trackNotices: Record<string, string> = {
+  ...lowerDelawareHolds,
+  'delaware-river-bulls-island-lambertville': 'Discard the old GPX and download the corrected river track. The old line left the Delaware. The new line ends midriver about 154 m from the New Jersey ramp. Locate the Lambertville exit above the wing dam before launching.',
+  'delaware-river-firemens-eddy-washington-crossing': 'Discard the old GPX and download the corrected track. The old line headed upstream and left the river. The new line runs downstream between the access areas. Verify the shore approaches at both ends.',
+};
 
 const lowerAccess = 'https://www.nps.gov/lode/planyourvisit/motorboating.htm';
 const park = 'https://dep.nj.gov/parksandforests/state-park/dr-canal-state-park/';
@@ -55,6 +62,7 @@ const accessNotes: Record<string, string> = {
  */
 export function applyDelawareNewJerseySourceReview(route: River): River {
   if (route.riverId !== 'delaware-river-new-jersey' || held.has(route.slug)) return route;
+  const trackNotice = trackNotices[route.slug];
   const useRiegelsville = riegelsvillePlans.has(route.slug);
   const siteId = useRiegelsville ? '01457500' : route.gaugeSource.siteId;
   const siteName = useRiegelsville ? 'Delaware River at Riegelsville, NJ' : route.gaugeSource.siteName;
@@ -109,10 +117,11 @@ export function applyDelawareNewJerseySourceReview(route: River): River {
     summary: guideSummaries[route.slug] ?? route.summary,
     scoreEligibility: 'planning',
     scoreEligibilityReason: kind === 'proxy' ? 'proxy_gauge' : undefined,
-    statusText: 'Planning only: confirm the exact river launch, landing, intervening hazards and current manager notices. Station observations are context; this trip has no same-day paddle score.',
+    statusText: (trackNotice ? trackNotice + ' ' : '') + 'Planning only: confirm the exact river launch, landing, intervening hazards and current manager notices. Station observations are context; this trip has no same-day paddle score.',
     gaugeSource: { ...route.gaugeSource, id: `usgs-${siteId}`, siteId, siteName, kind, detailUrl, hydrographUrl },
     profile: { ...route.profile, difficultyNotes: note, confidenceNotes: `${gaugeNote} Facility coordinates are access-area anchors, not surveyed water entries. Current launch access and passage still require a local check.` },
     safetyProfile: { ...route.safetyProfile!, hazards: [...new Set([...route.safetyProfile!.hazards, ...(whitewater ? ['whitewater' as const] : [])])], safetyNotes: [
+      ...(trackNotice ? [trackNotice] : []),
       'Wear a fitted PFD continuously and carry suitable rescue equipment, communication, spare layers and an offline plan. Current, cold water, wind, wood, bridge piers and motorboat traffic require a local check.',
       'Use the named New Jersey public accesses. Private banks, bridge shoulders, Pennsylvania facilities and the parallel canal are not automatic alternate landings.',
       note,

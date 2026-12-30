@@ -9,6 +9,23 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  ['delaware-river-bulls-island-lambertville', 6.89, 735, 40.36028, -74.94724],
+  ['delaware-river-firemens-eddy-washington-crossing', 5.17, 260, 40.29616, -74.86922],
+] as const)('keeps %s on the downstream Delaware rather than the parallel canal', async (slug, miles, maxStep, lat, lon) => {
+  const route = getRiverBySlug(slug)!;
+  const [a, b] = routeAccessPoints(route);
+  const feature = await loadBuildRouteGeometry(slug);
+  const line = gpxSegment(prepareGpxTrace(slug, feature), a, b)!.coordinates;
+  expect(trackMiles(line, maxStep)).toBeCloseTo(miles, 1);
+  expect(line.at(-1)![0]).toBeCloseTo(lon, 4);
+  expect(line.at(-1)![1]).toBeCloseTo(lat, 4);
+  if (slug.includes('firemens-eddy')) expect(Math.max(...line.map(p => p[1]))).toBeLessThan(40.3424);
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  expect(previousGpxPairs(slug)).toContainEqual({ putin: a.id, takeout: b.id });
+  expect(tripGpxPath(slug, a.id, b.id)).toContain('-reviewed-20261230');
+});
+
+it.each([
   ['north-branch-potomac-westernport-mccoole', 4.52, -79.019969, 39.467524],
   ['north-branch-potomac-mccoole-black-oak', 5.78, -78.956943, 39.447777],
 ] as const)('uses the reviewed North Branch channel for %s', async (slug, miles, lon, lat) => {
@@ -148,6 +165,10 @@ it.each([
   ['ausable-east-branch-keene-upper-jay', true],
   ['ausable-west-branch-wilmington-ausable-forks', true],
   ['raquette-river-forked-lake-deerland', false],
+  ['delaware-river-bulls-island-lambertville', true],
+  ['delaware-river-firemens-eddy-washington-crossing', true],
+  ['delaware-river-lambertville-firemens-eddy', false],
+  ['delaware-river-firemens-eddy-trenton', false],
   ['north-branch-potomac-westernport-mccoole', true],
   ['north-branch-potomac-mccoole-black-oak', true],
   ['north-branch-potomac-black-oak-fairgrounds', false],
@@ -210,7 +231,9 @@ it.each([
     for (const [point, vertex] of [[start, track[0]], [end, track.at(-1)!]] as const) {
       const dy = point.latitude! - Number(vertex[1]);
       const dx = (point.longitude! - Number(vertex[2])) * Math.cos(point.latitude! * Math.PI / 180);
-      expect(Math.hypot(dx, dy) * 69.1 * 5280).toBeLessThanOrEqual(500);
+      // Only the reviewed midriver finish at Lambertville is beyond 500 feet.
+      const lambertville = slug === 'delaware-river-bulls-island-lambertville' && point === end;
+      expect(Math.hypot(dx, dy) * 69.1 * 5280).toBeLessThanOrEqual(lambertville ? 505 : 500);
     }
   }
 });

@@ -93,6 +93,8 @@ const extendedAccessAreas = new Set([
 ]);
 
 export function routeEndpointLimitFeet(routeId: string) {
+  // The Lambertville ramp is 154 m from the reviewed mid-river line, across mapped water.
+  if (routeId === 'delaware-river-bulls-island-lambertville') return 505;
   if (routeId === 'horicon-marsh-greenhead-nebraska') return 1000;
   return extendedAccessAreas.has(routeId) ? 2000 : 500;
 }

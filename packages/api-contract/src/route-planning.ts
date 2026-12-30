@@ -155,6 +155,8 @@ const reviewedAccessPairs = new Map([
 
 // These reaches use the standard route-specific put-in and take-out IDs.
 const reviewedChannelPairs = new Set([
+  'delaware-river-bulls-island-lambertville',
+  'delaware-river-firemens-eddy-washington-crossing',
   'willimantic-river-river-park-eagleville-lake',
   'willimantic-river-eagleville-route-66',
   'tallapoosa-river-bibbys-germanys-ferry',
@@ -198,6 +200,7 @@ const correctedTracks = new Set([
   'snoqualmie-river-neal-tolt',
 ]);
 const reviewedLaunch = (slug: string, id: string) =>
+  slug.startsWith('delaware-river-') ? id + '-reviewed-20261230' :
   id + (accessCorrections.has(slug) || slug.startsWith('north-branch-potomac-') || slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
 
 const dargan = 'potomac-river-shepherdstown-dargan';
