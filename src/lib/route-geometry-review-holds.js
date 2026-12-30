@@ -1,4 +1,4 @@
-import { erieLockHolds } from '../data/routes/erie-lock-holds.js';
+import { newYorkTrackHolds } from '../data/routes/new-york-track-holds.js';
 import { gilaBoxRoute, gilaBoxNotice } from '../data/routes/gila-box-review.js';
 import { caveFallsRoute, caveFallsNotice } from '../data/routes/cave-falls-review.js';
 import { lowerDelawareHolds } from '../data/routes/lower-delaware-review.js';
@@ -35,7 +35,7 @@ export const routeGeometryReviewHolds = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
-  ...Object.entries(erieLockHolds),
+  ...Object.entries(newYorkTrackHolds),
   ...Object.entries(lowerDelawareHolds),
   ...Object.entries(northBranchPotomacHolds),
   ...Object.entries(raquetteGeometryHolds),

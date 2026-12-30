@@ -9,6 +9,8 @@ import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
 it.each([
+  'salmon-creek-ludlowville-cayuga-lake',
+  'anthony-kill-round-lake-mechanicville',
   'erie-canal-lyons-seneca-county-line',
   'erie-canal-st-johnsville-canajoharie',
   'erie-canal-canajoharie-fultonville',
@@ -18,7 +20,7 @@ it.each([
   'mohawk-river-freemans-bridge-lock-7',
   'erie-canal-lock-e7-waterford-flight',
   'erie-canal-waterford-flight',
-])('withholds the unverified lock approach for %s including cached and saved selections', async slug => {
+])('withholds the unverified passage for %s including cached and saved selections', async slug => {
   const route = getRiverBySlug(slug)!;
   const points = routeAccessPoints(route);
   const stale = {
