@@ -85,7 +85,8 @@ function compactHeroPaddleTime(value: string) {
   return compact;
 }
 
-export function RouteBar({ river, siblingRouteCount, compact }: {
+export function RouteBar({ river, siblingRouteCount, compact, children }: {
+  children: React.ReactNode;
   river: RiverDetailApiResult['river'];
   siblingRouteCount: number;
   compact: boolean;
@@ -97,7 +98,7 @@ export function RouteBar({ river, siblingRouteCount, compact }: {
   const reducedMotion = useReducedMotion();
   const availableWidth = width / Math.max(1, fontScale);
   const showCompare = riverId && siblingRouteCount > 1;
-  const showBackLabel = !compact && (!showCompare || availableWidth >= 260);
+  const showBackLabel = !compact && (!showCompare || availableWidth >= 380);
   return (
     <SafeAreaView edges={['top']} style={styles.routeBackground}>
       <View style={styles.routeBar} testID="route-bar">
@@ -117,13 +118,14 @@ export function RouteBar({ river, siblingRouteCount, compact }: {
             accessibilityLabel={`Compare ${siblingRouteCount} routes on ${name}`}
             onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId, reach: slug, compare: '1' } })}>
             <MaterialCommunityIcons name="sign-direction" color={routeInk} size={19} />
-            {!compact && availableWidth >= 190 ? (
+            {!compact && availableWidth >= 240 ? (
               <MotionReveal reducedMotion={reducedMotion}>
-                <Text style={styles.routeBarLabel}>{availableWidth >= 285 ? `Compare ${siblingRouteCount} routes` : 'Compare'}</Text>
+                <Text style={styles.routeBarLabel}>{availableWidth >= 350 ? `Compare ${siblingRouteCount} routes` : 'Compare'}</Text>
               </MotionReveal>
             ) : null}
           </Pressable>
         ) : null}
+        {children}
       </View>
     </SafeAreaView>
   );
@@ -198,7 +200,8 @@ function RouteFact({ icon, label, value, second, compact }: {
   );
 }
 
-export function RouteActions({ children, onAlert, onShare, sharePending }: {
+export function RouteActions({ children, onAlert, onShare, sharePending, feedback }: {
+  feedback: React.ReactNode;
   children: React.ReactNode;
   onAlert?: () => void;
   onShare?: () => void;
@@ -217,7 +220,7 @@ export function RouteActions({ children, onAlert, onShare, sharePending }: {
             accessibilityState={{ expanded }} aria-expanded={expanded}
             style={[styles.moreButton, expanded && styles.moreButtonOpen]}
             onPress={() => setExpanded(open => !open)} android_ripple={foregroundRipple}>
-            <MaterialCommunityIcons name={expanded ? 'close' : 'dots-horizontal'} size={24} color={colors.accentDeep} />
+            <MaterialCommunityIcons name={expanded ? 'close' : 'dots-horizontal'} size={24} color={routeInk} />
           </Pressable>
         ) : null}
       </View>
@@ -238,6 +241,7 @@ export function RouteActions({ children, onAlert, onShare, sharePending }: {
               <Text style={styles.menuLabel}>{sharePending ? 'Sharing…' : 'Share route'}</Text>
             </Pressable>
           ) : null}
+          {onShare ? feedback : null}
         </View>
       ) : null}
     </>

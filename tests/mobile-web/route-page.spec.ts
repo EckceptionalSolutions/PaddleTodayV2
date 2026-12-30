@@ -135,11 +135,18 @@ test('a narrow screen offers direct access without losing the reach or the selec
   }
   const row = (await tabs.boundingBox())!;
   expect(row.y).toBeGreaterThan((await page.getByRole('button', { name: 'More route actions' }).boundingBox())!.y);
-  expect(row.y + row.height).toBeLessThanOrEqual((await page.getByTestId('route-decision-summary').boundingBox())!.y);
+  const call = page.getByTestId('route-call');
+  await expect(call).toBeInViewport({ ratio: 1 });
+  const banner = (await call.boundingBox())!;
+  expect(row.y + row.height).toBeLessThanOrEqual(banner.y);
+  expect(banner.y + banner.height).toBeLessThanOrEqual((await page.getByTestId('route-decision-summary').boundingBox())!.y);
+  await expect(call.getByRole('heading')).toHaveCSS('font-size', '24px');
   const identity = page.getByTestId('route-identity');
   const compare = page.getByTestId('route-bar').getByRole('button', { name: 'Compare 2 routes on ' + name });
   await expect(compare).toBeInViewport({ ratio: 1 });
   expect((await compare.boundingBox())!.height).toEqual(44);
+  expect((await page.getByTestId('route-bar').boundingBox())!.height).toBe(48);
+  await expect(compare).toHaveText(/Compare/);
   const title = identity.getByTestId('route-detail-title');
   await expect(title).toHaveAccessibleName(river.reach);
   for (const point of river.reach.split(' to ')) {
@@ -159,6 +166,8 @@ test('a narrow screen offers direct access without losing the reach or the selec
   await expect(identity).toHaveCSS('background-color', 'rgb(22, 79, 66)');
   await access.press('Enter');
   await expect(access).toHaveCSS('background-color', 'rgb(131, 207, 174)');
+  await expect(call).toHaveCount(0);
+  await expect(page.getByTestId('route-bar').getByRole('button', { name: /^Bookmark route/ })).toBeInViewport();
   await expect(page.getByTestId('route-decision-summary')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Offline trip', exact: true })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Plan this route from Access' })).toBeVisible();
@@ -212,7 +221,11 @@ test('the header collapses and a single tab row stays pinned across long and sho
   await expectPinned();
   await expect(page.getByRole('button', { name: 'Show Reports section' })).toHaveCount(0);
   const today = page.getByRole('button', { name: 'Show Today section' });
+  await page.getByRole('button', { name: 'Show Outlook section' }).press('Enter');
+  await expect(page.getByTestId('route-call')).toHaveCount(0);
+  await expectPinned();
   await today.press('Enter');
+  await expect(page.getByTestId('route-call')).toBeInViewport({ ratio: 1 });
   await expect(today).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('heading', { name: 'Community updates' }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Add report', exact: true })).toBeInViewport();
@@ -352,7 +365,8 @@ test('the narrow route call keeps its warning once and switches from ages to exa
   await expect(summary.getByText('Gauge 42m ago · Weather 27m ago')).toBeVisible();
   const call = page.getByText('Skip today', { exact: true }).first();
   await expect(call).toBeVisible();
-  expect((await call.boundingBox())!.height).toBeLessThanOrEqual(25);
+  await expect(call).toHaveCSS('font-size', '24px');
+  expect((await call.boundingBox())!.height).toBeLessThanOrEqual(30);
   await summary.getByRole('button', { name: 'Show call details' }).click();
   await expect(summary.getByText(/^Gauge observed .*Weather observed /)).toBeVisible();
 });

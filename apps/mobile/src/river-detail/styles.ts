@@ -49,7 +49,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   routeBackground: { backgroundColor: routeGreen },
   routeBar: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
+    flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between',
     paddingHorizontal: spacing.sm, minHeight: 48, gap: spacing.xs,
   },
   routeBarAction: {
@@ -82,12 +82,13 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   factText: { flex: 1, minWidth: 0 },
   factLabel: { fontSize: 12, lineHeight: 15, fontWeight: '500', color: routeTint },
   factValue: { fontSize: 15, lineHeight: 19, fontWeight: '700', color: routeInk },
-  overview: { backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.lg, paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.sm },
+  overview: { backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.sm },
+  shortOverview: { paddingTop: spacing.xs, gap: spacing.xs },
+  shortIntro: { paddingTop: spacing.xs, gap: spacing.xs },
   todayIntro: {
     marginHorizontal: -spacing.md, paddingHorizontal: spacing.lg, paddingTop: spacing.sm,
     paddingBottom: spacing.md, gap: spacing.sm, backgroundColor: colors.surfaceStrong,
   },
-  shortOverview: { paddingTop: spacing.sm, gap: spacing.xs },
   heroCopy: {
     flex: 1,
     gap: 4,
@@ -105,16 +106,15 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     letterSpacing: 0.3,
   },
   heroActions: {
-    marginLeft: 'auto',
     flexDirection: 'row',
     alignItems: 'center',
     flexShrink: 0,
     gap: spacing.xs,
   },
   moreButton: {
-    width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24,
+    width: 44, height: 44, alignItems: 'center', justifyContent: 'center', borderRadius: 22,
   },
-  moreButtonOpen: { backgroundColor: colors.accentSoft },
+  moreButtonOpen: { backgroundColor: '#FFFFFF24' },
   routeMenu: {
     flexBasis: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end',
     borderRadius: radius.md, backgroundColor: colors.canvasMuted, paddingHorizontal: spacing.xs,
@@ -143,16 +143,17 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 18,
     fontWeight: '600',
   },
-  heroVerdictTitle: {
-    flexShrink: 1,
-    minWidth: 0,
-    fontSize: 19,
-    lineHeight: 24,
-    fontWeight: '800',
+  routeCall: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md, borderRadius: radius.md,
+    paddingHorizontal: spacing.md, paddingVertical: spacing.md,
   },
-  decisionInfo: { flexGrow: 1, flexShrink: 1, flexBasis: 116, gap: 2 },
-  verdictRow: { flexDirection: 'row', gap: spacing.xs, alignItems: 'center' },
-  readings: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.sm, flexWrap: 'wrap' },
+  shortCall: { paddingVertical: spacing.xs },
+  callIcon: { width: 40, height: 40, borderRadius: 20, alignItems: 'center', justifyContent: 'center' },
+  callCopy: { flex: 1, minWidth: 0 },
+  callTitle: { fontSize: 24, lineHeight: 30, fontWeight: '800' },
+  shortCallTitle: { fontSize: 22, lineHeight: 26 },
+  readings: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md, flexWrap: 'wrap' },
+  callReading: { color: colors.text, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   sectionStack: { gap: spacing.lg },
   sectionIntro: {
     padding: spacing.lg, marginHorizontal: -spacing.md, backgroundColor: colors.surfaceStrong, gap: spacing.md,
@@ -207,12 +208,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 17,
     fontWeight: '600',
   },
-  heroMeta: {
-    alignItems: 'center',
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: spacing.xs,
-  },
+  shareFeedback: { flexBasis: '100%', padding: spacing.sm, gap: spacing.xs },
   shareStatus: {
     color: colors.accentDeep,
     fontSize: 12,
