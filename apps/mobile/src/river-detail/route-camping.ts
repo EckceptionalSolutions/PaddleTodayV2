@@ -2,7 +2,7 @@ import type { CampingClassification, RiverRouteLogistics } from '@paddletoday/ap
 
 // A nearby base camp does not establish that camping is allowed on the route.
 const labels: Record<CampingClassification, string> = {
-  none: 'No camping listed',
+  none: 'None listed',
   unknown: 'Check locally',
   nearby_basecamp: 'Check nearby sites',
   endpoint_campground: 'Check endpoint sites',
@@ -12,5 +12,11 @@ const labels: Record<CampingClassification, string> = {
 };
 
 export function routeCampingLabel(logistics?: RiverRouteLogistics | null) {
-  return labels[logistics?.campingClassification ?? 'unknown'] ?? labels.unknown;
+  const classification = logistics?.campingClassification ?? 'unknown';
+  // A restriction may apply only to a launch or campground. Keep its scope in the full Access note.
+  if ((classification === 'none' || classification === 'unknown') &&
+    /\b(?:prohibits?|prohibited|not (?:permitted|allowed)|forbidden|do not camp|no camping allowed)\b/i.test(logistics?.camping ?? '')) {
+    return 'Check restrictions';
+  }
+  return labels[classification] ?? labels.unknown;
 }

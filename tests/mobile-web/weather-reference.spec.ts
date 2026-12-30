@@ -53,7 +53,7 @@ for (const scenario of ['old snapshot', 'old hours', 'unavailable source']) {
     const reference = page.getByText('Current paddle window unavailable', { exact: true });
     await expect(reference).toBeVisible();
     await expect(page.getByText('Good weather window', { exact: true })).toHaveCount(0);
-    await expect(page.getByText('Now', { exact: true })).toHaveCount(0);
+    await expect(page.getByText('This hour', { exact: true })).toHaveCount(0);
     if (scenario !== 'unavailable source') await expect(page.getByText(/2020/).first()).toBeVisible();
     await reference.scrollIntoViewIfNeeded();
     await page.screenshot({ path: `tmp/weather-reference-${scenario.replaceAll(' ', '-')}-${page.viewportSize()!.width}.png` });
@@ -61,7 +61,8 @@ for (const scenario of ['old snapshot', 'old hours', 'unavailable source']) {
     await page.getByRole('button', { name: 'Refresh weather', exact: true }).evaluate((button: HTMLElement) => { button.click(); button.click(); });
     await expect(reference).toBeHidden();
     await expect(page.getByText('Good weather window', { exact: true })).toBeVisible();
-    await expect(page.getByText('Now', { exact: true })).toBeVisible();
+    await expect(page.getByText('This hour', { exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Show later forecast hours' })).toHaveCount(0);
     expect(requests).toBe(2);
   });
 }

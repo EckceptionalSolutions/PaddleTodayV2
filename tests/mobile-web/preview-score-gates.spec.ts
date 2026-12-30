@@ -81,7 +81,10 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
     }
     await page.goto('/river/rice-creek-peltier-to-long-lake');
     if (scenario === 'ready') await expect(page.getByText('Score 95', { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    else await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
+    else {
+      await expect(page.getByText(scenario === 'expired' ? 'Call unavailable' : 'Current score unavailable', { exact: true })).toBeVisible();
+      await expect(page.getByText('Score 95', { exact: true })).toHaveCount(0);
+    }
     await page.getByRole('button', { name: 'More route actions' }).click();
     await page.getByRole('button', { name: 'Share route', exact: true }).click();
     const shared = await page.evaluate(() => (window as unknown as { sharedRoute: string }).sharedRoute);

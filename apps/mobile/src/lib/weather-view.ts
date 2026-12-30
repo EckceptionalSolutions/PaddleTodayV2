@@ -17,7 +17,7 @@ export function weatherHourLabel(time: string, reference: boolean, now: number) 
   const date = new Date(time);
   if (!Number.isFinite(date.getTime())) return 'Time unavailable';
   if (reference) return date.toLocaleString(undefined, { month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
-  if (date.getTime() <= now && date.getTime() + HOUR > now) return 'Now';
+  if (date.getTime() <= now && date.getTime() + HOUR > now) return 'This hour';
   return date.toLocaleString(undefined, { ...(date.toDateString() === new Date(now).toDateString() ? {} : { weekday: 'short' as const }), hour: 'numeric', minute: '2-digit' });
 }
 
@@ -38,7 +38,7 @@ export function weatherChanges(view: ReturnType<typeof currentWeatherView>) {
       peak = Math.round(value);
       time = weatherHourLabel(hour.time, false, view.now);
     }
-    if (time && time !== 'Now') lines.push(field === 'precipProbability'
+    if (time && time !== 'This hour') lines.push(field === 'precipProbability'
       ? 'Precipitation chance rises to ' + peak + '% at ' + time + '.'
       : 'Wind reaches ' + peak + ' mph at ' + time + '.');
   }
