@@ -16,7 +16,7 @@ test('unavailable community thumbnails keep their description, credit, and full-
   } }));
   await page.route('**/qa/community-photo.jpg', (route) => route.abort());
   await page.goto('/river/rice-creek-peltier-to-long-lake');
-  await page.getByRole('button', { name: 'Show Reports section', exact: true }).first().click();
+  await page.getByRole('heading', { name: 'Community updates' }).scrollIntoViewIfNeeded();
   const photo = page.getByRole('button', { name: 'Open community photo: Carry-in beside the footbridge', exact: true });
   await expect(photo.getByText('Photo unavailable', { exact: true })).toBeVisible();
   await expect(photo.getByText('Put-in from the parking area', { exact: true })).toBeVisible();

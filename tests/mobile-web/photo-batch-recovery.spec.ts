@@ -8,7 +8,7 @@ for (const form of ['photos', 'report']) {
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
     await page.goto(`/${form === 'photos' ? 'contribute-photo' : 'river'}/rice-creek-peltier-to-long-lake`);
     if (form === 'report') {
-      await page.getByRole('button', { name: 'Show Reports section', exact: true }).first().click();
+      await page.getByRole('heading', { name: 'Community updates' }).scrollIntoViewIfNeeded();
       await page.getByRole('button', { name: 'Add report', exact: true }).click();
     }
     const scope = form === 'report' ? page.getByRole('dialog') : page;

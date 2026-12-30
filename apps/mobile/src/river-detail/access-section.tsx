@@ -1,4 +1,6 @@
-import { compactPaddleTime } from '../lib/route-facts';
+import { useEffect, useState } from 'react';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { setStringAsync } from 'expo-clipboard';
 import { AccessPointSelector } from '../components/access-point-selector';
 import {
   routeAccessPoints,
@@ -19,9 +21,8 @@ import { trackAppEvent } from '../lib/observability';
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { AboutRouteCard, LogisticsPanel, LogisticsBulletList } from './route-facts';
-import { MetricPill } from './detail-header';
 import { routeCampingLabel } from './route-camping';
-import { capitalize, selectionLabels } from './detail-format';
+import { segmentMetrics } from './detail-format';
 import { DetailAccessMap } from './access-map';
 import { type useDetailAccess } from './use-detail-access';
 
@@ -86,10 +87,11 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
               ))}
               {accessPoints.length <= 2 ? (
                 <>
-                  <AccessCard label="Put-in" point={selectedPutIn} />
-                  <AccessCard label="Take-out" point={selectedTakeOut} />
+                  <View style={styles.itinerary}>
+                    <Landing label="Put-in" point={selectedPutIn} />
+                    <Landing label="Take-out" point={selectedTakeOut} />
+                  </View>
                   <RouteDirectionActions putIn={selectedPutIn} takeOut={selectedTakeOut} />
-                  <AccessMetrics detail={detail} distanceLabel={detail.river.distanceLabel || 'Check source'} />
                 </>
               ) : null}
             </View>
@@ -144,29 +146,29 @@ export function AccessSection({ detail, access, reviewAccess, setPrepareTripVisi
   );
 }
 
-function AccessCard({ label, point }: { label: string; point?: RiverAccessPoint }) {
+function Landing({ label, point, children }: {
+  label: 'Put-in' | 'Take-out';
+  point?: RiverAccessPoint;
+  children?: React.ReactNode;
+}) {
   const styles = useThemedStyles(createStyles);
+  const start = label === 'Put-in';
+  const url = mapUrlForAccessPoint(point);
+  const coordinates = url && point?.latitude != null && point.longitude != null
+    ? point.latitude.toFixed(4) + ', ' + point.longitude.toFixed(4) : null;
   return (
     <View style={styles.accessCard}>
-      <Text style={styles.accessLabel}>{label}</Text>
-      <Text style={styles.accessName}>{point?.name ?? label + ' not mapped yet.'}</Text>
-      <LandingDetails point={point} />
-    </View>
-  );
-}
-
-function LandingDetails({ point }: { point?: RiverAccessPoint }) {
-  const styles = useThemedStyles(createStyles);
-  const url = mapUrlForAccessPoint(point);
-  return (
-    <View>
+      <View style={[styles.landingLine, start ? styles.landingStart : styles.landingEnd]} />
+      <View style={[styles.landingDot, start ? styles.launchDot : styles.finishDot]} />
+      {children ?? <>
+        <Text style={styles.accessLabel}>{label}</Text>
+        <Text style={styles.accessName}>{point?.name ?? label + ' not mapped yet.'}</Text>
+      </>}
       {point?.note ? <Text style={styles.accessPlannerSummary}>{normalizeApiText(point.note)}</Text> : null}
       <View style={styles.landingActions}>
-        <Text style={styles.accessCoords}>
-          {url && point?.latitude != null && point.longitude != null
-            ? point.latitude.toFixed(4) + ', ' + point.longitude.toFixed(4)
-            : 'Coordinates unavailable'}
-        </Text>
+        {coordinates ? <CopyCoordinates key={coordinates} value={coordinates} label={label} /> : (
+          <Text style={styles.accessCoords}>Coordinates unavailable</Text>
+        )}
         {url ? (
           <Pressable
             style={styles.accessMapButton}
@@ -174,11 +176,38 @@ function LandingDetails({ point }: { point?: RiverAccessPoint }) {
             accessibilityRole="button"
             accessibilityLabel={`Open ${point?.name ?? 'access point'} in maps`}
           >
-            <Text style={styles.linkText}>Open in maps</Text>
+            <MaterialCommunityIcons name="directions" size={17} style={styles.landingIcon} />
+            <Text style={styles.linkText}>Directions</Text>
           </Pressable>
         ) : null}
       </View>
     </View>
+  );
+}
+
+function CopyCoordinates({ value, label }: { value: string; label: string }) {
+  const styles = useThemedStyles(createStyles);
+  const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
+  useEffect(() => {
+    if (status !== 'copied') return;
+    const timer = setTimeout(() => setStatus('idle'), 1800);
+    return () => clearTimeout(timer);
+  }, [status]);
+
+  async function copy() {
+    try {
+      setStatus(await setStringAsync(value) ? 'copied' : 'manual');
+    } catch {
+      setStatus('manual');
+    }
+  }
+  if (status === 'manual') return <Text selectable style={styles.accessCoords}>Select to copy: {value}</Text>;
+  return (
+    <Pressable accessibilityRole="button" style={styles.coordinatesButton} onPress={copy}
+      accessibilityLabel={'Copy ' + label.toLowerCase() + ' coordinates ' + value}>
+      <MaterialCommunityIcons name={status === 'copied' ? 'check' : 'content-copy'} size={15} style={styles.landingIcon} />
+      <Text accessibilityLiveRegion="polite" style={styles.accessCoords}>{status === 'copied' ? 'Copied' : value}</Text>
+    </Pressable>
   );
 }
 
@@ -205,7 +234,6 @@ function AccessPlanner({
   const selectedPutIn = points.find((point) => point.id === selectedPutInId) ?? points[0];
   const selectedTakeOut = points.find((point) => point.id === selectedTakeOutId) ?? points[points.length - 1];
   const facts = routeSelectionFacts(detail.river, routeAccessPoints(detail.river), selectedPutIn.id, selectedTakeOut.id);
-  const { distanceLabel, paddleTime } = selectionLabels(facts);
   const takeOutOptions = points.filter((point) => point.mileFromStart > selectedPutIn.mileFromStart);
 
   return (
@@ -216,47 +244,21 @@ function AccessPlanner({
           ? 'Choose your launch and landing. Verify conditions locally.'
           : 'Distance and access follow your selection. The score covers the full route.'}
       </Text>
-      <AccessPointSelector
-        label="Put-in"
-        points={points.slice(0, -1)}
-        selectedId={selectedPutIn.id}
-        onSelect={onPutInChange}
-      />
-      <LandingDetails point={selectedPutIn} />
-      <AccessPointSelector
-        label="Take-out"
-        points={takeOutOptions}
-        selectedId={selectedTakeOut.id}
-        onSelect={onTakeOutChange}
-      />
-      <LandingDetails point={selectedTakeOut} />
+      <View style={styles.itinerary}>
+        <Landing label="Put-in" point={selectedPutIn}>
+          <AccessPointSelector label="Put-in" points={points.slice(0, -1)} selectedId={selectedPutIn.id} onSelect={onPutInChange} />
+        </Landing>
+        <Landing label="Take-out" point={selectedTakeOut}>
+          <AccessPointSelector label="Take-out" points={takeOutOptions} selectedId={selectedTakeOut.id} onSelect={onTakeOutChange} />
+        </Landing>
+      </View>
+      {!facts.fullRoute ? <Text style={styles.accessName}>{segmentMetrics(facts)}</Text> : null}
       <RouteDirectionActions putIn={selectedPutIn} takeOut={selectedTakeOut} />
-      <AccessMetrics detail={detail} distanceLabel={distanceLabel} paddleTime={paddleTime} />
       {!facts.fullRoute && detail.river.estimatedPaddleTime ? (
         <Text style={styles.accessPlannerRoute}>
           Full route · {detail.river.distanceLabel || 'Distance unknown'} · {normalizeApiText(detail.river.estimatedPaddleTime)}
         </Text>
       ) : null}
-    </View>
-  );
-}
-
-function AccessMetrics({
-  detail,
-  distanceLabel,
-  paddleTime,
-}: {
-  detail: RiverDetailApiResult;
-  distanceLabel: string;
-  paddleTime?: string;
-}) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <View style={styles.accessMeta}>
-      <MetricPill label="Distance" value={distanceLabel} />
-      <MetricPill label="Paddle time" value={compactPaddleTime(paddleTime || detail.river.estimatedPaddleTime) || 'Not tracked'} />
-      <MetricPill label="Difficulty" value={capitalize(detail.river.profile.difficulty)} />
-      <MetricPill label="Camping" value={routeCampingLabel(detail.river.logistics)} />
     </View>
   );
 }

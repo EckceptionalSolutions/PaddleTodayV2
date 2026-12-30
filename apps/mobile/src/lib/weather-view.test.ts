@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WeatherSnapshot } from '@paddletoday/api-contract';
 import fixture from '../../../../tests/mobile-web/fixtures/route-detail.json';
-import { currentWeatherView, weatherHourLabel } from './weather-view';
+import { currentWeatherView, weatherChanges, weatherHourLabel } from './weather-view';
 const now = Date.parse('2030-06-15T12:30:00Z');
 function weather(times: string[]): WeatherSnapshot {
   return { ...fixture.result.weather, todayHourly: times.map(time => ({ ...fixture.result.weather.todayHourly[0], time })) } as WeatherSnapshot;
@@ -29,4 +29,18 @@ describe('weather presentation time boundaries', () => {
     expect(currentWeatherView(null, true, now).weather).toBeNull();
     expect(currentWeatherView(weather([]), false, now).weather?.todayHourly).toEqual([]);
   });
+});
+
+it('uses the forecast hour of each increase and ignores missing or reference readings', () => {
+  const data = weather(['2030-06-15T12:00:00Z', '2030-06-15T13:00:00Z', '2030-06-15T14:00:00Z']);
+  const [start, middle, end] = data.todayHourly!;
+  Object.assign(start, { precipProbability: 0, windMph: 3 });
+  Object.assign(middle, { precipProbability: 60, windMph: 5 });
+  Object.assign(end, { precipProbability: 30, windMph: 11 });
+  const changes = weatherChanges(currentWeatherView(data, false, now));
+  expect(changes).toContain('60% at ' + weatherHourLabel(middle.time, false, now));
+  expect(changes).toContain('11 mph at ' + weatherHourLabel(end.time, false, now));
+  expect(weatherChanges(currentWeatherView(data, true, now))).toBe('');
+  Object.assign(start, { precipProbability: null, windMph: 12 });
+  expect(weatherChanges(currentWeatherView(data, false, now))).toBe('');
 });

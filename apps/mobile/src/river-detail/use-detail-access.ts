@@ -35,11 +35,12 @@ export function useDetailAccess({
   const linkedTakeOut = accessPoints.find(point => point.id && point.id === params.takeout);
   const validDeepLink = linkedPutIn && linkedTakeOut && linkedPutIn.mileFromStart < linkedTakeOut.mileFromStart;
   const needsReview = hasSelection && !validDeepLink;
-  const segmentLine = useMemo(() => {
+  const segmentFacts = useMemo(() => {
     if (!detail || !validDeepLink) return null;
     const facts = routeSelectionFacts(detail.river, routePoints, linkedPutIn.id, linkedTakeOut.id);
-    return facts.fullRoute ? null : selectedSegmentLine(facts);
+    return facts.fullRoute ? null : facts;
   }, [detail, validDeepLink, routePoints, linkedPutIn, linkedTakeOut]);
+  const segmentLine = segmentFacts ? selectedSegmentLine(segmentFacts) : null;
   const selectedPutInAccess = needsReview ? undefined : linkedPutIn ?? accessPoints[0];
   const selectedTakeOutAccess = needsReview ? undefined : linkedTakeOut ?? accessPoints.at(-1);
   const selectedPutInId = selectedPutInAccess?.id ?? null;
@@ -76,7 +77,7 @@ export function useDetailAccess({
   }, [canWarmAccess, detail, geometry, selectedPutIn, selectedTakeOut, snapAccessSpan]);
 
   return {
-    routePoints, accessPoints, landmarks, hasSelection, validDeepLink, needsReview, segmentLine,
+    routePoints, accessPoints, landmarks, hasSelection, validDeepLink, needsReview, segmentLine, segmentFacts,
     selectedPutIn, selectedTakeOut, selectedPutInAccess, selectedTakeOutAccess, selectedPutInId, selectedTakeOutId,
     snapAccessSpan,
   };

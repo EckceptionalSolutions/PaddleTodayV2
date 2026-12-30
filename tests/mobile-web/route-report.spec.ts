@@ -8,7 +8,7 @@ test('route reports preserve drafts and show confirmation after retry', async ({
   let requests = 0;
   await page.route('**/api/route-contributions', (route) => { pending = route; requests++; });
   await page.goto('/river/rice-creek-peltier-to-long-lake');
-  await page.getByText('Reports', { exact: true }).click();
+  await page.getByRole('heading', { name: 'Community updates' }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'Add report', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const name = dialog.getByRole('textbox', { name: 'Contributor name or paddling handle' });

@@ -58,6 +58,7 @@ import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
 import { useRouteSharing } from '../river-detail/use-route-sharing';
 import { useRouteReport } from '../river-detail/use-route-report';
+import { useNearViewport } from '../hooks/use-near-viewport';
 import { ReportsSection } from '../river-detail/reports-section';
 import { OutlookSection } from '../river-detail/outlook-section';
 import { useDetailAccess } from '../river-detail/use-detail-access';
@@ -134,7 +135,7 @@ export default function RiverDetailScreen() {
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const {
     activeSection, setActiveSection, compact, showSection, scrollRef,
-    cameraViewportCheck, gaugeContextViewportCheck, overviewRef, titleHeight, handleDetailScroll,
+    cameraViewportCheck, gaugeContextViewportCheck, communityViewportCheck, overviewRef, titleHeight, handleDetailScroll,
   } = useSectionNavigation();
   function selectSection(section: Parameters<typeof showSection>[0]) {
     if (section === 'Access' && activeSection !== section) nativeTiming?.start('access', slug);
@@ -149,7 +150,9 @@ export default function RiverDetailScreen() {
   const [offlineFirst, setOfflineFirst] = useState(false);
   const showHistory = activeSection === 'Outlook' && detailQuery.data?.result.river.scoreEligibility !== 'planning';
   const historyQuery = useRiverHistoryQuery(slug, 7, showHistory);
-  const communityQuery = useRouteCommunityQuery(slug, activeSection === 'Reports' || reportSheetVisible);
+  const community = useNearViewport(communityViewportCheck);
+  const showCommunity = activeSection === 'Today' && community.nearViewport;
+  const communityQuery = useRouteCommunityQuery(slug, (focused && showCommunity) || reportSheetVisible);
   const communityRetry = useSectionRetry(communityQuery.refetch);
   const historyRetry = useSectionRetry(historyQuery.refetch);
   const summaryQuery = useRiverSummaryQuery(false);
@@ -419,13 +422,14 @@ export default function RiverDetailScreen() {
             onRefresh={() => Promise.all([
               refreshRouteConditions(),
               ...(showHistory ? [historyQuery.refetch()] : []),
-              ...(activeSection === 'Reports' ? [communityQuery.refetch()] : []),
+              ...(showCommunity ? [communityQuery.refetch()] : []),
             ])}
           />
         }
       >
         <View ref={overviewRef} collapsable={false}>
-          <RouteIdentity detail={detail} hasSelection={hasSelection}
+          <RouteIdentity detail={detail} segmentFacts={access.segmentFacts} needsReview={needsReview}
+            segmentEndpoints={segmentLine && selectedPutIn && selectedTakeOut ? [selectedPutIn.name, selectedTakeOut.name] : undefined}
             onTitleLayout={height => { titleHeight.current = height; }} />
           <RoutePhotoCard river={detail.river} header />
           <View style={[styles.overview, height < 600 && styles.shortOverview]}
@@ -442,10 +446,9 @@ export default function RiverDetailScreen() {
               onRetry={() => void refreshRouteConditions()}
             />
             {segmentLine ? (
-              <View>
-                <Text style={styles.subtitle}>{segmentLine}</Text>
-                <Text style={styles.routeMetaLine}>{selectedPutIn?.name} to {selectedTakeOut?.name}</Text>
-              </View>
+              <Text style={styles.routeMetaLine}>
+                {isPlanningRoute ? 'Selected segment' : 'Selected segment · Score covers the full route'}
+              </Text>
             ) : null}
             {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
             {stackVerdict ? verdict : null}
@@ -526,14 +529,14 @@ export default function RiverDetailScreen() {
         </View>
         <View style={[styles.sectionContent, { minHeight: Math.max(0, viewportHeight - routeTabHeight), paddingBottom: spacing.xl + bottomContentInset }]}>
           {activeSection === 'Today' ? (
-            <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
-              weatherView={weatherView} readiness={readiness}
-              refreshRouteConditions={refreshRouteConditions} />
-          ) : null}
-
-          {activeSection === 'Reports' ? (
-            <ReportsSection retry={communityRetry} communityQuery={communityQuery} riverSlug={riverSlug} reportSubmitting={reportSubmitting}
-              hasReportChanges={hasReportChanges} setReportSheetVisible={setReportSheetVisible} />
+            <View style={styles.sectionStack}>
+              <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
+                weatherView={weatherView} readiness={readiness} refreshRouteConditions={refreshRouteConditions} />
+              <View ref={community.anchor} onLayout={community.checkViewport} collapsable={false}>
+                <ReportsSection key={riverSlug} retry={communityRetry} communityQuery={communityQuery} riverSlug={riverSlug}
+                  reportSubmitting={reportSubmitting} hasReportChanges={hasReportChanges} setReportSheetVisible={setReportSheetVisible} />
+              </View>
+            </View>
           ) : null}
 
           {activeSection === 'Outlook' ? (

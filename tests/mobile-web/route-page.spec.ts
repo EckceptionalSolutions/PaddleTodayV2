@@ -43,7 +43,8 @@ test('multiday facts keep the full itinerary in About and preserve special sourc
   } }));
   await page.goto('/river/' + river.slug);
   const identity = page.getByTestId('route-identity');
-  await expect(identity).toContainText('About 30 mi · 3 days / 2 nights ·');
+  await expect(identity.getByText('About 30 mi', { exact: true })).toBeVisible();
+  await expect(identity.getByText('3 days / 2 nights', { exact: true })).toBeVisible();
   await expect(identity).not.toContainText('confirmed camps');
   await expect(page.getByText(summary, { exact: true }).first()).toBeVisible();
   await page.getByRole('button', { name: 'Jump to route access' }).click();
@@ -131,7 +132,7 @@ test('the header collapses and a single tab row stays pinned across long and sho
   const bar = page.getByTestId('route-bar');
   const compare = bar.getByRole('button', { name: 'Compare 2 routes on ' + river.name });
   await expect(compare).toHaveText(/Compare 2 routes/);
-  await expect(page.getByRole('heading', { name: 'Current conditions' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'River conditions' })).toBeVisible();
   await expect(page.getByText(fixture.result.liveData.summary, { exact: true })).toHaveCount(0);
   await expect(bar.getByText('Back', { exact: true })).toBeVisible();
   const access = page.getByRole('button', { name: 'Show Access section' });
@@ -146,9 +147,11 @@ test('the header collapses and a single tab row stays pinned across long and sho
   await expectPinned();
   await page.getByRole('heading', { name: 'Access notes' }).scrollIntoViewIfNeeded();
   await expectPinned();
-  const reports = page.getByRole('button', { name: 'Show Reports section' });
-  await reports.press('Enter');
-  await expect(reports).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Show Reports section' })).toHaveCount(0);
+  const today = page.getByRole('button', { name: 'Show Today section' });
+  await today.press('Enter');
+  await expect(today).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('heading', { name: 'Community updates' }).scrollIntoViewIfNeeded();
   await expect(page.getByRole('button', { name: 'Add report', exact: true })).toBeInViewport();
   await expectPinned();
   await identity.scrollIntoViewIfNeeded();
@@ -185,6 +188,9 @@ test('planning pages keep proxy limits above actions and weather and sources in 
 
 test('changing a landing keeps its note, map coordinates and shuttle direction together', async ({ page }) => {
   await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: {
+      writeText: async (text: string) => localStorage.setItem('qa:coordinates', text),
+    } });
     window.open = ((url: string | URL) => {
       localStorage.setItem('qa:opened', String(url));
       return null;
@@ -206,6 +212,17 @@ test('changing a landing keeps its note, map coordinates and shuttle direction t
   await expect(page.getByText(putIn.note, { exact: true })).toBeVisible();
   await expect(page.getByText(takeOut.note, { exact: true })).toBeVisible();
   await expect(button('Open ' + accessPoints[0].name + ' in maps')).toHaveCount(0);
+  const facts = page.getByTestId('route-facts');
+  await expect(facts.getByText('Segment distance')).toBeVisible();
+  await expect(facts.getByText('Segment time')).toBeVisible();
+  await expect(facts.getByText('15.2 mi')).toHaveCount(0);
+  for (const [label, point] of [['put-in', putIn], ['take-out', takeOut]] as const) {
+    const expected = point.latitude.toFixed(4) + ', ' + point.longitude.toFixed(4);
+    const copy = button('Copy ' + label + ' coordinates ' + expected);
+    await copy.press('Enter');
+    await expect(copy).toContainText('Copied');
+    await expect.poll(() => page.evaluate(() => localStorage.getItem('qa:coordinates'))).toBe(expected);
+  }
   const coords = (point: typeof putIn) => point.latitude + ',' + point.longitude;
   for (const point of [putIn, takeOut]) {
     await button('Open ' + point.name + ' in maps').click();

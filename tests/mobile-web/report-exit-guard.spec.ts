@@ -14,14 +14,15 @@ test('closed report drafts are discoverable and protected when leaving the route
   await back.click();
   await expect(page).not.toHaveURL(/\/river\//);
   await page.goto('/river/rice-creek-peltier-to-long-lake');
-  await page.getByRole('button', { name: 'Show Reports section', exact: true }).first().click();
+  await page.getByRole('heading', { name: 'Community updates' }).scrollIntoViewIfNeeded();
   await page.getByRole('button', { name: 'Add report', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'Route report', exact: true }).fill('Unsent notes about the landing.');
   await dialog.getByRole('button', { name: 'Close route report', exact: true }).click();
   await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
   await expect(page.getByRole('heading', { name: /^(Saved|Upcoming) outlook$/ })).toBeVisible();
-  await page.getByRole('button', { name: 'Show Reports section' }).first().click();
+  await page.getByRole('button', { name: 'Show Today section' }).click();
+  await page.getByRole('heading', { name: 'Community updates' }).scrollIntoViewIfNeeded();
   await expect(page.getByText('Your unsent report', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Continue route report', exact: true }).click();
   await expect(dialog.getByRole('textbox', { name: 'Route report', exact: true })).toHaveValue('Unsent notes about the landing.');

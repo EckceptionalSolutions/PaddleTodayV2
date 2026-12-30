@@ -1,14 +1,14 @@
-import { WeatherDecisionCard, WinterWeatherCard } from '../components/river-weather-cards';
+import { WeatherDecisionCard, WeatherTrajectory, WinterWeatherCard } from '../components/river-weather-cards';
 import { type currentWeatherView } from '../lib/weather-view';
 import {
   type buildRiverReadinessViewModel,
   type RiverDetailApiResult,
 } from '@paddletoday/api-contract';
-import { View } from 'react-native';
+import { Text, View } from 'react-native';
 import { type useRiverDetailQuery } from '../api/queries';
 import { SectionCard } from '../components/section-card';
-import { formatGaugeValue, normalizeApiText } from '../lib/format';
-import { useThemedStyles } from '../theme/theme-provider';
+import { formatGaugeValue, formatTemperature, normalizeApiText } from '../lib/format';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 import { trendValue, GaugeBandCard, GaugeSourceActions, trendSubvalue } from './gauges';
 import { checklistStatusForLabel, conditionToneForStatus, ConditionRow, PlanningStatusCard } from './decision';
@@ -26,6 +26,8 @@ export function TodaySection({
   refreshRouteConditions: () => Promise<void>;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { colorScheme } = useAppTheme();
+  const sky = colorScheme === 'dark' ? '#152F42' : '#EAF5FD';
   const isPlanningRoute = detail.river.scoreEligibility === 'planning';
   const effectiveLiveData = readiness.effectiveLiveData;
   const checklist = detail.checklist;
@@ -36,39 +38,62 @@ export function TodaySection({
   return (
     <View style={styles.sectionStack}>
       {!isPlanningRoute ? (
-        <SectionCard spacious flush title={isStaleSnapshot ? 'Saved conditions' : 'Current conditions'}
-          subtitle={routineSummary ? undefined : normalizeApiText(effectiveLiveData.summary)}>
-          <View style={styles.conditionList}>
-            <ConditionRow
-              icon="waves"
-              label={detail.river.gaugeSource.display.primaryMetricLabel || 'Gauge'}
-              value={detail.gauge ? formatGaugeValue(detail.gauge.current, detail.gauge.unit) : detail.gaugeBandLabel}
-              subvalue={detail.gauge ? detail.gaugeBandLabel : 'No current reading'}
-              detail={normalizeApiText(effectiveLiveData.gauge.detail)}
-              tone={conditionToneForStatus(checklistStatusForLabel(checklist, 'Gauge window'), styles)}
-            />
-            <GaugeBandCard detail={detail} />
-            <ConditionRow
-              icon="trending-up"
-              label="Trend"
-              value={trendValue(detail)}
-              subvalue={trendSubvalue(detail)}
-              detail=""
-              tone={conditionToneForStatus(checklistStatusForLabel(checklist, 'Trend check'), styles)}
-            />
+        <>
+          <SectionCard spacious flush title={isStaleSnapshot ? 'Saved river conditions' : 'River conditions'}
+            subtitle={routineSummary ? undefined : normalizeApiText(effectiveLiveData.summary)}>
+            <View style={styles.conditionList}>
+              <ConditionRow
+                icon="waves"
+                label={detail.river.gaugeSource.display.primaryMetricLabel || 'Gauge'}
+                value={detail.gauge ? formatGaugeValue(detail.gauge.current, detail.gauge.unit) : detail.gaugeBandLabel}
+                subvalue={detail.gauge ? detail.gaugeBandLabel : 'No current reading'}
+                detail={normalizeApiText(effectiveLiveData.gauge.detail)}
+                tone={conditionToneForStatus(checklistStatusForLabel(checklist, 'Gauge window'), styles)}
+              />
+              <GaugeBandCard detail={detail} />
+              <ConditionRow
+                icon="trending-up"
+                label="Trend"
+                value={trendValue(detail)}
+                subvalue={trendSubvalue(detail)}
+                detail=""
+                tone={conditionToneForStatus(checklistStatusForLabel(checklist, 'Trend check'), styles)}
+              />
+            </View>
+            <GaugeSourceActions detail={detail} />
+          </SectionCard>
+          <View style={[styles.weatherSection, { backgroundColor: sky }]}>
+            <Text accessibilityRole="header" style={styles.weatherHeading}>
+              {weatherView.reference ? 'Weather reference' : 'Weather today'}
+            </Text>
             <ConditionRow
               icon="weather-partly-cloudy"
-              label={weatherView.reference ? 'Weather reference' : 'Weather'}
-              value={readiness.weather.compactValue}
+              label={weatherView.reference ? 'Reference reading' : 'Observed'}
+              value={formatTemperature(readiness.weather.temperatureF, 'Temperature unavailable')}
               subvalue={readiness.weather.conditionLabel}
               detail={normalizeApiText(effectiveLiveData.weather.detail)}
               tone={conditionToneForStatus(checklistStatusForLabel(checklist, 'Weather window'), styles)}
             />
-            {detail.winter && !weatherView.reference ? <WinterWeatherCard winter={detail.winter} /> : <WeatherDecisionCard view={weatherView} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />}
+            {detail.weather ? (
+              <Text style={styles.weatherPeaks}>
+                {weatherView.reference ? 'Saved 12-hour peaks' : '12-hour peaks'} · {readiness.weather.summaryValue}
+              </Text>
+            ) : null}
+            {detail.winter && !weatherView.reference ? (
+              <>
+                <WinterWeatherCard winter={detail.winter} />
+                <WeatherTrajectory view={weatherView} />
+              </>
+            ) : (
+              <WeatherDecisionCard view={weatherView} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />
+            )}
           </View>
-          <GaugeSourceActions detail={detail} />
-        </SectionCard>
-      ) : <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference} />}
+        </>
+      ) : (
+        <PlanningStatusCard detail={detail} referenceWeather={weatherView.reference}>
+          <WeatherTrajectory view={weatherView} />
+        </PlanningStatusCard>
+      )}
 
       <View style={styles.sectionIntro}>
         <LogisticsBulletList

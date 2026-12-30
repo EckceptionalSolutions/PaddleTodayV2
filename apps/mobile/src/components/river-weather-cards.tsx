@@ -1,10 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { buildHourlyWeatherTimingViewModel, type HourlyWeatherRisk, type HourlyWeatherTimingViewModel, type RiverDetailApiResult } from '@paddletoday/api-contract';
+import { hourlyWeatherConditionKind, buildHourlyWeatherTimingViewModel, type HourlyWeatherRisk, type HourlyWeatherTimingViewModel, type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { useState } from 'react';
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { openExternalUrl } from '../lib/external-links';
 import { formatPercent, formatTemperature, normalizeApiText } from '../lib/format';
-import { weatherHourLabel, type currentWeatherView } from '../lib/weather-view';
+import { weatherChanges, weatherHourLabel, type currentWeatherView } from '../lib/weather-view';
 import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
@@ -61,8 +61,8 @@ function compactWeatherDescription(value: string) {
 }
 
 export function WeatherDecisionCard({ view, refreshing, onRefresh }: { view: ReturnType<typeof currentWeatherView>; refreshing: boolean; onRefresh: () => void }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
   const model = buildHourlyWeatherTimingViewModel(view.weather);
 
   if (!model) {
@@ -89,29 +89,72 @@ export function WeatherDecisionCard({ view, refreshing, onRefresh }: { view: Ret
       </View>
       <Text style={styles.weatherDecisionText}>{view.reference ? 'These weather values do not establish a current launch window. Refresh the forecast before timing your trip.' : model.summary}</Text>
       {view.reference ? <AppButton label="Refresh weather" variant="secondary" busy={refreshing} busyLabel="Refreshing weather…" onPress={onRefresh} /> : null}
+      <WeatherTrajectory view={view} model={model} />
+    </View>
+  );
+}
+
+type TimingPoint = HourlyWeatherTimingViewModel['points'][number];
+
+function forecastIcon(point: TimingPoint): keyof typeof MaterialCommunityIcons.glyphMap {
+  switch (hourlyWeatherConditionKind(point)) {
+    case 'storm': return 'weather-lightning';
+    case 'cold': return 'weather-snowy';
+    case 'rain': return 'weather-rainy';
+    case 'clear': return point.isDaytime === false ? 'weather-night' : 'weather-sunny';
+    default: return /fog|mist/i.test(point.conditionLabel || '') ? 'weather-fog' : 'weather-cloudy';
+  }
+}
+
+export function WeatherTrajectory({ view, model = buildHourlyWeatherTimingViewModel(view.weather) }: {
+  view: ReturnType<typeof currentWeatherView>;
+  model?: HourlyWeatherTimingViewModel | null;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { colors, colorScheme } = useAppTheme();
+  const { fontScale, width } = useWindowDimensions();
+  if (!model) return null;
+  const changes = weatherChanges(view);
+  const columns = width >= 360 ? 4 : 3;
+  const cellWidth = view.reference ? 128 : Math.max(68, Math.min(100, (width - 56 - (columns - 1) * spacing.sm) / columns));
+  const sky = colorScheme === 'dark' ? '#A8DBFF' : '#185D88';
+  return (
+    <View testID="weather-trajectory" style={{ gap: spacing.sm }}>
+      <Text style={styles.weatherDecisionKicker}>Temperature · Precipitation · Wind</Text>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.weatherTimeline}>
         {model.points.map((point, index) => {
           const risk = point.risk;
           const riskVisual = mobileHourlyWeatherRiskVisual(risk, colors);
+          const hour = weatherHourLabel(point.time, view.reference, view.now);
+          const temperature = formatTemperature(point.temperatureF, '—');
+          const precip = formatPercent(point.precipProbability, 'Rain chance unavailable');
+          const wind = typeof point.windMph === 'number' && Number.isFinite(point.windMph)
+            ? Math.round(point.windMph) + ' mph' : 'Wind unavailable';
           return (
             <View
-              key={`${point.time}-${index}`}
+              key={point.time + '-' + index}
+              accessible
+              accessibilityLabel={[hour, point.conditionLabel, formatTemperature(point.temperatureF, 'Temperature unavailable'),
+                'Precipitation ' + precip, 'Wind ' + wind, !view.reference && risk.level !== 'clear' ? risk.level : null].filter(Boolean).join(', ')}
               style={[
                 styles.weatherTimelineCell,
-                view.reference ? { width: 112 } : null,
+                { width: cellWidth * Math.max(1, fontScale) },
                 !view.reference && index === 0 ? styles.weatherTimelineCellCurrent : null,
                 !view.reference && risk.level === 'watch' ? styles.weatherTimelineCellWatch : null,
                 !view.reference && risk.level === 'skip' ? styles.weatherTimelineCellSkip : null,
               ]}
             >
-              <Text style={styles.weatherTimelineHour}>{weatherHourLabel(point.time, view.reference, view.now)}</Text>
-              <MaterialCommunityIcons name={riskVisual.icon} color={view.reference ? colors.textMuted : riskVisual.color} size={18} />
-              <Text style={styles.weatherTimelineRain}>{formatPercent(point.precipProbability, 'Rain chance unavailable')}</Text>
-              <Text style={styles.weatherTimelineWind}>{typeof point.windMph === 'number' && Number.isFinite(point.windMph) ? `${Math.round(point.windMph)} mph` : 'Wind unavailable'}</Text>
+              <Text style={styles.weatherTimelineHour}>{hour}</Text>
+              <MaterialCommunityIcons name={risk.kind === 'clear' ? forecastIcon(point) : riskVisual.icon}
+                color={view.reference ? colors.textMuted : risk.kind === 'clear' ? sky : riskVisual.color} size={21} />
+              <Text style={styles.timelineTemperature}>{temperature}</Text>
+              <Text style={styles.weatherTimelineRain}>{precip}</Text>
+              <Text style={styles.weatherTimelineWind}>{wind}</Text>
             </View>
           );
         })}
       </ScrollView>
+      {changes ? <Text style={styles.weatherDecisionText}>{changes}</Text> : null}
     </View>
   );
 }
@@ -279,13 +322,13 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     paddingRight: spacing.sm,
   },
   weatherTimelineCell: {
-    width: 72,
     minHeight: 92,
     borderRadius: radius.md,
     borderWidth: 1,
     borderColor: colors.border,
     backgroundColor: colors.surface,
-    padding: spacing.sm,
+    paddingVertical: spacing.sm,
+    paddingHorizontal: 4,
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 4,
@@ -307,6 +350,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
+  timelineTemperature: { color: colors.text, fontSize: 17, fontWeight: '700' },
   weatherTimelineRain: {
     color: colors.text,
     fontSize: 13,

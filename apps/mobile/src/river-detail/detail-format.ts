@@ -12,8 +12,12 @@ export function selectionLabels({ distanceMiles, minutes, timeLabel }: ReturnTyp
 }
 
 export function selectedSegmentLine(facts: ReturnType<typeof routeSelectionFacts>) {
+  return 'Selected segment · ' + segmentMetrics(facts);
+}
+
+export function segmentMetrics(facts: ReturnType<typeof routeSelectionFacts>) {
   const { distanceLabel, paddleTime } = selectionLabels(facts);
-  return `Selected segment · ${facts.distanceMiles ? distanceLabel : 'Distance unknown'} · ${compactPaddleTime(paddleTime)}`;
+  return `${facts.distanceMiles ? distanceLabel : 'Distance unknown'} · ${compactPaddleTime(paddleTime)}`;
 }
 
 export function ratingBackground(rating: string, colors: AppColors) {

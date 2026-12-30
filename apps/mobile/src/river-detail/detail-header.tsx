@@ -9,8 +9,10 @@ import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { foregroundRipple, spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
-import { createStyles, routeInk } from './styles';
-import { capitalize } from './detail-format';
+import { createStyles, routeInk, routeTint } from './styles';
+import { capitalize, selectionLabels } from './detail-format';
+import { routeCampingLabel } from './route-camping';
+import type { useDetailAccess } from './use-detail-access';
 
 export function RouteDetailLoadingState({ river, bottomInset }: {
   river?: RoutePreview;
@@ -132,17 +134,26 @@ export function RouteBar({ river, siblingRouteCount, compact, onAccess }: {
   );
 }
 
-export function RouteIdentity({ detail, hasSelection, onTitleLayout }: {
+export function RouteIdentity({ detail, segmentFacts, segmentEndpoints, needsReview, onTitleLayout }: {
   detail: RiverDetailApiResult;
-  hasSelection: boolean;
+  segmentFacts: ReturnType<typeof useDetailAccess>['segmentFacts'];
+  segmentEndpoints?: [string, string];
+  needsReview: boolean;
   onTitleLayout: (height: number) => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { name, reach } = detail.river;
+  const { name, logistics, profile } = detail.river;
+  const reach = segmentEndpoints ? segmentEndpoints.join(' to ') : detail.river.reach;
+  // Keep the first warning and safety labels in view on short phones.
+  const { height } = useWindowDimensions();
+  const compact = height < 600;
+  const selected = segmentFacts ? selectionLabels(segmentFacts) : null;
+  const distance = selected?.distanceLabel ?? compactRouteDistanceLabel(detail.river.distanceLabel);
+  const time = compactHeroPaddleTime(selected?.paddleTime ?? detail.river.estimatedPaddleTime);
   // Use the published reach, including qualifiers. Loop routes and ambiguous names stay intact.
-  const points = reach.split(' to ');
+  const points = segmentEndpoints ?? reach.split(' to ');
   return (
-    <View style={styles.routeIdentity} testID="route-identity">
+    <View style={[styles.routeIdentity, compact && styles.shortIdentity]} testID="route-identity">
       <Text accessibilityRole="header" style={styles.routeName}
         onLayout={event => onTitleLayout(event.nativeEvent.layout.height)}>{name}</Text>
       {points.length === 2 && points.every(point => point.trim()) ? (
@@ -158,17 +169,36 @@ export function RouteIdentity({ detail, hasSelection, onTitleLayout }: {
           </View>
         </View>
       ) : <Text accessibilityRole="header" testID="route-detail-title" style={styles.endpointLabel}>{reach}</Text>}
-      <Text style={styles.routeFacts}>{hasSelection ? 'Full route · ' : ''}{routeHeroLine(detail).replace(/ difficulty$/, '\u00a0difficulty')}</Text>
+      <View style={[styles.factGrid, compact && styles.shortGrid]} testID="route-facts">
+        {needsReview ? <Text style={styles.factLabel}>Full route</Text> : null}
+        <View style={styles.factRow}>
+          <RouteFact compact={compact} icon="map-marker-distance" label={selected ? 'Segment distance' : 'Distance'} value={distance || 'Unknown'} />
+          <RouteFact compact={compact} second icon="clock-outline" label={selected ? 'Segment time' : 'Paddle time'} value={time || 'Unknown'} />
+        </View>
+        <View style={styles.factRow}>
+          <RouteFact compact={compact} icon="signal-cellular-3" label="Difficulty" value={capitalize(profile.difficulty)} />
+          <RouteFact compact={compact} second icon="tent" label="Camping" value={routeCampingLabel(logistics)} />
+        </View>
+      </View>
     </View>
   );
 }
 
-export function MetricPill({ label, value }: { label: string; value: string }) {
+function RouteFact({ icon, label, value, second, compact }: {
+  compact: boolean;
+  icon: React.ComponentProps<typeof MaterialCommunityIcons>['name'];
+  label: string;
+  value: string;
+  second?: boolean;
+}) {
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.metricPill}>
-      <Text style={styles.metricPillLabel}>{label}</Text>
-      <Text style={styles.metricPillValue}>{value}</Text>
+    <View accessible accessibilityLabel={label + ', ' + value} style={[styles.factCell, second && styles.factDivider, compact && styles.shortCell]}>
+      <MaterialCommunityIcons name={icon} size={compact ? 14 : 17} color={routeTint} style={styles.factIcon} />
+      <View style={styles.factText}>
+        {!compact ? <Text style={styles.factLabel}>{label}</Text> : null}
+        <Text style={[styles.factValue, compact && styles.shortValue]}>{value}</Text>
+      </View>
     </View>
   );
 }

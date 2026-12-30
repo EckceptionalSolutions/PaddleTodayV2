@@ -321,8 +321,9 @@ function ForecastSummary({ outlook }: { outlook: RiverOutlook }) {
   );
 }
 
-export function PlanningStatusCard({ detail, referenceWeather }: { detail: RiverDetailApiResult; referenceWeather: boolean }) {
+export function PlanningStatusCard({ detail, referenceWeather, children }: { detail: RiverDetailApiResult; referenceWeather: boolean; children: React.ReactNode }) {
   const styles = useThemedStyles(createStyles);
+  const { colorScheme } = useAppTheme();
   const weather = detail.weather;
   const weatherSummary = weather
     ? [
@@ -334,13 +335,14 @@ export function PlanningStatusCard({ detail, referenceWeather }: { detail: River
 
   return (
     <View style={styles.sectionIntro}>
-      <View style={styles.planningWeatherBox}>
+      <View style={[styles.planningWeatherBox, { backgroundColor: colorScheme === 'dark' ? '#152F42' : '#EAF5FD' }]}>
         <Text accessibilityRole="header" style={styles.planningWeatherLabel}>
           {referenceWeather ? 'Reference weather' : 'Local weather'}
         </Text>
         <Text style={styles.planningWeatherCondition}>{weather?.conditionLabel ?? 'Forecast unavailable'}</Text>
         <Text style={styles.planningWeatherSummary}>{weatherSummary}</Text>
         {referenceWeather ? <Text style={styles.planningWeatherSummary}>Refresh the forecast before timing your trip.</Text> : null}
+        {children}
       </View>
       <Pressable
         style={styles.planningPrimaryAction}
