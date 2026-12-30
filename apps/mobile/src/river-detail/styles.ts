@@ -70,6 +70,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   endpointLabel: { color: routeInk, fontSize: 16, lineHeight: 23, fontWeight: '600' },
   routeFacts: { color: routeTint, fontSize: 13, lineHeight: 18, fontWeight: '600', marginTop: spacing.xs },
   overview: { backgroundColor: colors.surfaceStrong, padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.sm },
+  // Keep the first hazard row visible on short screens without shrinking type or buttons.
+  shortOverview: { paddingTop: spacing.sm, gap: spacing.xs },
   heroCopy: {
     flex: 1,
     gap: 4,

@@ -21,7 +21,7 @@ import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { StatusBar } from 'expo-status-bar';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   riverQueryKeys,
   EXPLORE_STALE_TIME,
@@ -52,6 +52,7 @@ import { createStyles, routeTabHeight } from '../river-detail/styles';
 import { verdictIconForDecision, DecisionSummary } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
+import { RoutePhotoCard } from '../components/route-photo-card';
 import { RouteDetailLoadingState, RouteBar, RouteIdentity, HeroIconButton } from '../river-detail/detail-header';
 import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
@@ -69,6 +70,7 @@ const ANDROID_NAV_CONTROL_MIN_INSET = 96;
 export default function RiverDetailScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const { height } = useWindowDimensions();
   const params = useLocalSearchParams<{
     slug?: string | string[];
     putin?: string | string[];
@@ -411,7 +413,9 @@ export default function RiverDetailScreen() {
         <View ref={overviewRef} collapsable={false}>
           <RouteIdentity detail={detail} hasSelection={hasSelection}
             onTitleLayout={height => { titleHeight.current = height; }} />
-          <View style={styles.overview} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
+          <RoutePhotoCard river={detail.river} header />
+          <View style={[styles.overview, height < 600 && styles.shortOverview]}
+            onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
             <AlertPreferencesNotice />
             <AppRefreshNotice
               isError={detailQuery.isError}
