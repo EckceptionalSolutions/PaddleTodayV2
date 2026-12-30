@@ -1,6 +1,7 @@
 // See docs/access-remediation/2026-12-30-{erie-locks,new-york-endpoints}.md.
 /** @type {Readonly<Record<string, string>>} */
 export const newYorkTrackHolds = {
+  'kinderhook-creek-east-nassau-valatie': 'Discard the old GPX. Seven points joined by straight lines cut across the bends between East Nassau and Valatie. The water route, legal landings and any required carries still need verification.',
   'salmon-creek-ludlowville-cayuga-lake': 'Discard the old GPX. The line starts in the whitewater at Ludlowville Falls and omits the carry to a launch below the falls. Stay out of the falls pool. Skip this trip unless you can confirm a legal carry and water entry downstream.',
   'anthony-kill-round-lake-mechanicville': 'Discard the old GPX. The line ends before the final bends and drop into the Hudson. It does not reach Mechanicville City Dock. Do not use the end of the line as a take-out. Verify the entire approach and dock access before launching.',
   'erie-canal-lyons-seneca-county-line': 'Discard the old GPX. The old line crosses the dam beside Lock E26 at Clyde and misses the lock gates. Verify the current lock passage or a legal carry with the operator.',

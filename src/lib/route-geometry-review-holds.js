@@ -83,6 +83,14 @@ export const routeGeometryReviewHolds = new Map([
   ['cahaba-river-old-overton-highway-280', 'The route line and GPX download are unavailable while we correct the map. The old line went past the Highway 280 take-out toward the dam. The take-out marker shows the manager’s access location; identify the landing upstream of the dam before launch.'],
 ]);
 
+// This source identifies access illustrations, including assets built before
+// a river trace was available. Other curated routes have separate sources.
+export const pendingTraceMarker = 'river trace pending';
+
+export function isAccessIllustration(feature) {
+  return feature?.properties?.source?.includes(pendingTraceMarker) === true;
+}
+
 export function isRouteGeometryHeld(routeId) {
   return routeGeometryReviewHolds.has(routeId);
 }

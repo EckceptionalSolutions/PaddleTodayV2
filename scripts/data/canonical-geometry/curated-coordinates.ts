@@ -1304,15 +1304,6 @@ export const officialCuratedRouteCoordinates: Record<string, Coordinate[]> = {
     [-77.0601, 42.9581],
     [-77.0569, 42.9603],
   ],
-  'kinderhook-creek-east-nassau-valatie': [
-    [-73.5078, 42.5063],
-    [-73.53, 42.493],
-    [-73.555, 42.478],
-    [-73.58, 42.463],
-    [-73.61, 42.449],
-    [-73.64, 42.435],
-    [-73.6742, 42.4133],
-  ],
   'wallkill-river-new-paltz-rosendale': [
     [-74.093218, 41.743408],
     [-74.0925, 41.754],

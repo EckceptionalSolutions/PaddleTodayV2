@@ -73,7 +73,7 @@ if (!slug) {
 // A guest link can disable the planner without invalidating the cache warning.
 void refreshCorrectedGpx(slug);
 const gpxHold = root.querySelector('[data-gpx-hold]');
-if (gpxHold && isRouteGeometryHeld(slug)) {
+if (gpxHold) {
   // Include bookmarks for intermediate trips. Use published IDs only.
   const path = '/api/rivers/' + slug + '/trip.gpx';
   const { putInId, takeOutId } = root.dataset;
