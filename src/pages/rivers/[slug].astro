@@ -7,7 +7,7 @@ import RiverOutfitters from '../../components/RiverOutfitters.astro';
 import RouteTripPlan from '../../components/RouteTripPlan.astro';
 import PaddlePlanningGuide from '../../components/PaddlePlanningGuide.astro';
 import { priorityRouteGuides } from '../../data/priority-paddle-guides';
-import { routeGeometryReviewHolds } from '../../lib/route-geometry-review-holds.js';
+import { isAccessIllustration, routeGeometryReviewHolds } from '../../lib/route-geometry-review-holds.js';
 import RouteAppHandoff from '../../components/RouteAppHandoff.astro';
 import { webFeatureFlags } from '../../lib/web-feature-flags';
 import { accessMapHref, accessDirectionsHref, shuttleDirections, tripActionLinks } from '../../lib/trip-actions';
@@ -45,7 +45,10 @@ export function getStaticPaths() {
 }
 
 const { river } = Astro.props;
-const geometryReviewReason = routeGeometryReviewHolds.get(river.slug);
+const routeGeometry = await loadBuildRouteGeometry(river.slug);
+const geometryReviewReason = routeGeometryReviewHolds.get(river.slug) ?? (isAccessIllustration(routeGeometry)
+  ? 'The map connects access points for planning only. The full water route and any required carries have not been verified.'
+  : undefined);
 const planningGuide = priorityRouteGuides[river.slug];
 const isPlanningRoute = river.scoreEligibility === 'planning';
 const isLittleMiamiKelleyMilford = river.slug === 'little-miami-river-kelley-milford';
@@ -167,7 +170,7 @@ const siteUrl = Astro.site?.href ?? 'https://paddletoday.com/';
 const homeUrl = new URL('/', siteUrl).href;
 const routeUrl = new URL(`/rivers/${river.slug}/`, siteUrl).href;
 const tripActions = tripActionLinks(river);
-const gpxSegments = availableGpxSegments(river, await loadBuildRouteGeometry(river.slug));
+const gpxSegments = availableGpxSegments(river, routeGeometry);
 const tripGpxHref = gpxSegments.some(([start, end]) => start === tripActions.putInId && end === tripActions.takeOutId)
   ? tripActions.gpx : undefined;
 const tripIcsHref = tripActions.calendar;

@@ -23,6 +23,7 @@ it('rejects the inland Dry Canyon pin and hides any saved Gila Box line', () => 
 });
 
 it.each([
+  ['kinderhook-creek-east-nassau-valatie', 'East Nassau', 18.7],
   ['salmon-creek-ludlowville-cayuga-lake', 'Ludlowville Falls', 1.6],
   ['anthony-kill-round-lake-mechanicville', 'Mechanicville City Dock', 7],
   ['erie-canal-lyons-seneca-county-line', 'Lock E26', 14.4],

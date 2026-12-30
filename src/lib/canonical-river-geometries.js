@@ -1,6 +1,6 @@
 import { endpointSnappedRiverGeometry, routeStitchTolerance, stitchRiverLines } from './endpoint-snapped-river-geometry.js';
 import { staticAssetUrl } from './static-asset-url.js';
-import { acceptsRouteGeometry, isRouteGeometryHeld } from './route-geometry-review-holds.js';
+import { acceptsRouteGeometry, isAccessIllustration, isRouteGeometryHeld } from './route-geometry-review-holds.js';
 
 const canonicalGeometryPromises = new Map();
 const canonicalRouteGeometryPromises = new Map();
@@ -90,7 +90,7 @@ export function canonicalRiverRouteLineFromFeature(feature, routePoints) {
     type: 'Feature',
     properties: {
       ...feature.properties,
-      traced: true,
+      traced: !isAccessIllustration(feature),
     },
     geometry: {
       type: 'LineString',

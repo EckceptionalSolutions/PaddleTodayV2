@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
-import { acceptsRouteGeometry } from './route-geometry-review-holds.js';
+import { acceptsRouteGeometry, pendingTraceSource } from './route-geometry-review-holds.js';
 import { previousGpxPair, previousGpxPairs, routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
@@ -8,7 +8,35 @@ import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segment
 import { loadBuildRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 
+it('keeps access illustrations out of GPX and distinguishes them from reviewed curated lines', async () => {
+  const slug = 'blackfoot-river-roundup-whitaker';
+  const route = getRiverBySlug(slug)!;
+  const points = routeAccessPoints(route);
+  const line = await loadBuildRouteGeometry(slug);
+  expect(line?.properties?.source).toBe(pendingTraceSource);
+  expect(canonicalRiverRouteLineFromFeature(line, points)?.properties.traced).toBe(false);
+  expect(availableGpxSegments(route, line)).toEqual([]);
+  for (const query of ['', '?' + new URLSearchParams({ putin: points[0].id, takeout: points.at(-1)!.id })]) {
+    for (const includeBody of [true, false]) {
+      let status = 0, body = '';
+      const response = {
+        writeHead(code: number) { status = code; },
+        end(data?: Buffer) { body = data?.toString() ?? ''; },
+      } as unknown as ServerResponse;
+      await handleRiverTripPack(new URL('https://example.test/trip.gpx' + query), response, 'fixture', includeBody, slug, 'gpx');
+      expect(status).toBe(409);
+      if (includeBody) expect(JSON.parse(body).error).toBe('geometry_not_found');
+      else expect(body).toBe('');
+    }
+  }
+  const reviewed = getRiverBySlug('erie-canal-little-falls-lock-e18-return')!;
+  const feature = await loadBuildRouteGeometry(reviewed.slug);
+  expect(feature?.properties?.traceMode).toBe('curated-access-fallback');
+  expect(availableGpxSegments(reviewed, feature)).toHaveLength(3);
+});
+
 it.each([
+  'kinderhook-creek-east-nassau-valatie',
   'salmon-creek-ludlowville-cayuga-lake',
   'anthony-kill-round-lake-mechanicville',
   'erie-canal-lyons-seneca-county-line',

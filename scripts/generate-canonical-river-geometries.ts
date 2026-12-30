@@ -6,7 +6,7 @@ import { listAllRiversForAudit, listRivers } from '../src/lib/rivers';
 import type { River } from '../src/lib/types';
 import { compactGeometryCoordinates } from './lib/compact-geometry';
 import { simplifyOverviewLine } from '../src/lib/explore-map-geometry.js';
-import { isRouteGeometryHeld, routeGeometryReviewHolds } from '../src/lib/route-geometry-review-holds.js';
+import { isRouteGeometryHeld, pendingTraceSource, routeGeometryReviewHolds } from '../src/lib/route-geometry-review-holds.js';
 import { officialNetworkWaypoints } from './data/canonical-geometry/network-waypoints';
 import { officialNamedRouteAliases } from './data/canonical-geometry/route-aliases';
 import { endpointBoundedNamedRoutes } from './data/canonical-geometry/endpoint-bounded-routes';
@@ -422,7 +422,7 @@ async function main() {
           ? 'Reviewed USGS NHD Flowline centerline sample with American Whitewater access anchors'
           : route.id === 'james-river-pony-pasture-reedy-creek'
           ? 'American Whitewater reach geometry assembled from named NHD channel segments and documented access anchors'
-          : 'Curated public-agency and American Whitewater access anchors with route-specific river trace pending named NHD coverage',
+          : pendingTraceSource,
         traceMode: 'curated-access-fallback',
         endpointSnapMaxFeet: 0,
         ...((route.riverId === 'charles-county-water-trails-maryland' || route.id === 'baltimore-blueway-inner-harbor-heritage' || route.id === 'baltimore-blueway-canton')
