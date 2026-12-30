@@ -34,8 +34,9 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   mapUnderSearchRow: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 3,
   },
-  compactViewToggle: { elevation: 0, shadowOpacity: 0, padding: 0, gap: 0, alignSelf: 'center' },
-  compactViewButton: { width: 44, justifyContent: 'center', paddingHorizontal: 0 },
+  searchRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  searchField: { flex: 1, minWidth: 0 },
+  planningLocation: { flex: 1, minWidth: 136 },
   areaButton: {
     minHeight: 44, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4,
     backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 8,
@@ -62,7 +63,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     minWidth: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: colors.noGo,
+    backgroundColor: colors.accentDeep,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 5,
@@ -99,9 +100,9 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     elevation: 3,
   },
   viewModeButton: {
-    minHeight: 44,
+    minHeight: 44, minWidth: 44, justifyContent: 'center',
     borderRadius: radius.pill,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 5,
@@ -111,7 +112,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   viewModeButtonText: {
     color: colors.accent,
-    fontSize: 11,
+    fontSize: 13,
     fontWeight: '900',
   },
   viewModeButtonTextSelected: {
@@ -128,49 +129,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
     marginBottom: spacing.md,
   },
-  exploreListTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-  },
-  exploreListTitleCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  exploreListTitle: {
-    color: colors.text,
-    fontSize: 24,
-    fontWeight: '900',
-  },
-  exploreListSubtitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-  },
-  listFilterButton: {
-    minHeight: 42,
-    alignSelf: 'flex-start',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceStrong,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
-  },
-  listFilterButtonActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  listFilterButtonText: {
-    color: colors.accent,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  listFilterButtonTextActive: {
-    color: colors.onAccent,
-  },
   exploreListSeparator: {
     height: spacing.md,
   },
@@ -184,19 +142,18 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
     maxWidth: 360,
   },
-  filterActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
   locationRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm,
   },
   originButton: {
     minHeight: 44, flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.pill, paddingHorizontal: 10, backgroundColor: colors.surfaceStrong,
+    borderRadius: radius.pill, paddingHorizontal: 4, backgroundColor: colors.surfaceStrong,
   },
   locateButton: {
     minHeight: 44, minWidth: 44, maxWidth: '60%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    gap: 5, borderRadius: radius.pill, paddingHorizontal: 12, backgroundColor: colors.surfaceStrong,
+    gap: 5, borderRadius: radius.pill, paddingHorizontal: 6, backgroundColor: colors.surfaceStrong,
   },
-  mapLocationDock: { position: 'absolute', left: spacing.md, right: spacing.md, gap: spacing.sm },
+  mapLocationDock: { position: 'absolute', right: spacing.md },
   selectionBar: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   selectionLocation: { flex: 1 },
   fullMapLocationText: {

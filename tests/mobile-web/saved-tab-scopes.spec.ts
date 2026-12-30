@@ -53,3 +53,26 @@ test('Offline skips conditions, Saved requests bookmarks and Alerts includes unb
   await expect(page.getByRole('button', { name: /^Open route: Rice Creek/ }).first()).toBeVisible();
   await expect(page.getByLabel('Current calls: 1/1', { exact: true })).toBeVisible();
 });
+
+test('Saved keeps the same section controls above a long list and after switching sections', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:saved-rivers', JSON.stringify(Array.from({ length: 10 }, (_, i) => ({
+      slug: 'creek-' + i, name: 'Creek ' + i, reach: 'Long reach', savedAt: '2026-12-01T12:00:00Z',
+    }))));
+  });
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.goto('/saved?tab=routes');
+  const tabs = page.getByRole('tablist', { name: 'Saved route sections' });
+  await expect(tabs).toBeVisible();
+  const top = (await tabs.boundingBox())!.y;
+  await page.getByRole('button', { name: /^Add personal note: Creek/ }).last().scrollIntoViewIfNeeded();
+  await expect(tabs).toBeInViewport({ ratio: 1 });
+  for (const name of ['Alerts', 'Offline', 'Saved routes']) {
+    const tab = tabs.getByRole('tab', { name, exact: true });
+    await tab.click();
+    await expect(tab).toHaveAttribute('aria-selected', 'true');
+    expect((await tabs.boundingBox())!.y).toBe(top);
+  }
+});

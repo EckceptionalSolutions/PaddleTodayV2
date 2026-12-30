@@ -11,25 +11,6 @@ import { PrivatePaddlePhoto as PrivatePhoto } from '../components/private-paddle
 import { readableTripDate } from '../components/trip-overview';
 import { createStyles } from './styles';
 
-export function TripsHero({ compact, showTitle = true, lastSync, pendingCount }: { compact: boolean; showTitle?: boolean; lastSync?: string | number | null; pendingCount: number }) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  const syncLabel = pendingCount
-    ? `${pendingCount} saved change${pendingCount === 1 ? '' : 's'} waiting to sync`
-    : lastSync
-      ? `Synced ${new Date(lastSync).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
-      : null;
-  if (!syncLabel) return showTitle ? <Text accessibilityRole="header" style={[styles.heroTitle, compact && styles.heroCompactTitle]}>My trips</Text> : null;
-
-  return <View style={[styles.hero, compact && styles.heroCompact]}>
-    <View style={styles.heroHeading}>{showTitle ? <Text accessibilityRole="header" style={[styles.heroTitle, compact && styles.heroCompactTitle]}>My trips</Text> : null}
-    <View style={styles.heroSync}>
-      <MaterialCommunityIcons name={pendingCount ? 'cloud-sync-outline' : 'cloud-check-outline'} size={15} color={colors.textMuted} />
-      <Text style={styles.heroSyncText}>{syncLabel}</Text>
-    </View></View>
-  </View>;
-}
-
 export function TripTabs({ tab, upcomingCount, pastCount, onSelect }: {
   tab: 'upcoming' | 'past';
   upcomingCount: number;

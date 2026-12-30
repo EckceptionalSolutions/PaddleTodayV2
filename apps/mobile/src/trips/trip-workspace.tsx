@@ -14,6 +14,7 @@ import { newTripPlan, tripPlan, historicalWaterSuggestion, normalizeSearchText, 
 import { saveEditorPlan } from '../lib/trip-editor-save';
 import { captureTripSession, tripSession, syncTrips, subscribeTripSession, TRIP_RETURN_KEY } from '../lib/trip-session';
 import { resolveApiBaseUrl, resolveWebUrl } from '../lib/api-base-url';
+import { boardGreen, BoardHeader } from '../components/board-design';
 import { AppButton } from '../components/app-button';
 import { SectionCard } from '../components/section-card';
 import { spacing } from '../theme/tokens';
@@ -42,12 +43,15 @@ import { tripSyncRecovery } from '../lib/trip-sync-recovery';
 import { createStyles } from './styles';
 import { PaddleRecap } from './paddle-recap';
 import { SharingCard } from './sharing-card';
-import { TripsHero, TripTabs, UpcomingTripCard, PastTripCard, PaddleLogCard, TripsEmptyState } from './library-cards';
+import { TripTabs, UpcomingTripCard, PastTripCard, PaddleLogCard, TripsEmptyState } from './library-cards';
 import { RecordingControls } from './recording-controls';
 import { InvitationCard } from './invitation-card';
 import { PlanFields } from './plan-fields';
 import { Field, ScheduleField } from './editor-fields';
 import { validatePlan } from './validate-plan';
+
+// The web account screen hands off to the website even in native guest-only builds.
+const canSignIn = Platform.OS === 'web' || process.env.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1';
 
 const emptyWater = () => ({ gaugeId: '', gaugeName: '', value: '', unit: '', measuredAt: '', source: '', note: '' });
 export function TripWorkspace({ params }: { params: { id?: string; invite?: string; shared?: string } }) {
@@ -199,8 +203,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       await syncTrips(repo.uid);
       if (tripSession() !== repo) return;
       setSyncFailed(false);
-      setMessage(repo.getSnapshot().pending.length ? 'Some changes are waiting to sync or need review.'
-        : editing || log || vehicleEdit ? 'Your open editor has not been saved to your trips yet.' : 'All changes saved.');
+      setMessage(editing || log || vehicleEdit ? 'Your open editor has not been saved to your trips yet.' : '');
     }
     catch (e) {
       if (tripSession() !== repo) return;
@@ -318,13 +321,15 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   }
   function startPlanning(route?: TripPlan['route'], picker?: 'search' | 'custom') {
     if (tracking) { setMessage('Finish your current recording before planning another trip.'); return; }
+    // A guest opening the chooser hasn't started an edit. Defer both autosave
+    // and the replace-draft prompt until a route is actually chosen.
+    if (picker === 'search') { setRouteQuery(''); setRouteSearchOpen(true); return; }
     withDraftGuard(() => {
       editingBaseline.current = undefined;
       setEditing({ ...newTripPlan(route), title: tripTitleForRoute(route?.name || '') });
       setEditId(''); setPlanStep('route'); setLog(null); setPanel(null); setPlanSection(null);
       setRoutePickerCustom(picker === 'custom');
       setRoutePickerKey(n => n + 1);
-      if (picker === 'search') { setRouteQuery(''); setRouteSearchOpen(true); }
     });
   }
   function chooseRoute(item: RiverSummaryApiItem) {
@@ -337,6 +342,11 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       putInId: river.putIn?.id || '', putInName: river.putIn?.name || '',
       takeOutId: river.takeOut?.id || '', takeOutName: river.takeOut?.name || '',
     };
+    if (!editing && !log) {
+      setRouteSearchOpen(false); setRouteQuery('');
+      startPlanning(selectedRoute);
+      return;
+    }
     setEditing(current => current ? {
       ...current,
       title: titleFollowsRoute(current.title, current.route.name) ? tripTitleForRoute(routeName) : current.title,
@@ -476,17 +486,33 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   const recordingCard = (onOpen?: () => void) => tracking ? <RecordingControls tracking={tracking}
     busy={busy} onOpen={onOpen} onPause={() => run(pauseRecording)} onResume={() => run(resumeRecording)}
     onFinish={() => run(finishRecording)} onDiscard={() => run(discardRecording)} /> : null;
-  const libraryVisible = repo && !editing && !log && !savedLog && !trip && (hasRecords || !overview);
+  const libraryVisible = repo && overview;
+  const syncLabel = state?.lastSync && !state.pending.length && !syncFailed
+    ? 'Synced ' + new Date(state.lastSync).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : undefined;
   const rows = !libraryVisible ? [] : tab === 'past' ? historyRows(filteredPaddleLogs, filteredPastTrips)
     : upcomingTripRows(filteredUpcoming, featuredTrip?.id, new Date(calendarNow));
   const header = <>
-    {overview ? <TripsHero compact={hasRecords || !!tracking} showTitle={!stackScreen} lastSync={state?.lastSync} pendingCount={state?.pending.length ?? 0} /> : <TripScreenHeader
+    {overview && stackScreen && syncLabel ? <Text style={styles.hint}>{syncLabel}</Text> : null}
+    {!overview ? <TripScreenHeader
       title={editing ? (editId ? 'Edit trip' : 'Plan a trip') : log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}
       context={editing ? (editId ? trip?.title : undefined) : log ? log.route.name : viewLogId ? savedLog?.route.name : panel ? trip?.title : undefined}
       backLabel={log && tracking ? 'Close recording' : editing || log ? 'Save draft & close' : vehicleFormOpen ? 'Shuttle' : panel || (viewLogId && trip) ? 'Trip overview' : 'All trips'}
       onBack={back} disabled={busy}
-    />}
+    /> : null}
     {tracking && !log && !editing ? recordingCard(() => openTrackingRecap()) : null}
+    {libraryVisible ? <>
+      <View style={styles.libraryTools}>
+        <TripTabs tab={tab} upcomingCount={upcomingTrips.length} pastCount={pastCount} onSelect={setTab} />
+        <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : 'Search trips and routes'} accessibilityState={{ expanded: searchOpen }} onPress={() => { setSearchOpen(value => !value); if (searchOpen) setSearch(''); }} style={styles.searchToggle}>
+          <MaterialCommunityIcons name={searchOpen ? 'close' : 'magnify'} size={22} color={colors.accentDeep} />
+        </Pressable>
+      </View>
+      {searchOpen ? <View style={styles.searchBox}>
+        <MaterialCommunityIcons name="magnify" size={20} color={colors.textMuted} />
+        <TextInput ref={searchRef} autoFocus editable={!busy} accessibilityLabel="Search trips and routes" value={search} onChangeText={setSearch} placeholder="River or trip name" placeholderTextColor={colors.textMuted} style={styles.searchInput} />
+        {search ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => { setSearch(''); searchRef.current?.focus(); }} style={styles.clearSearch}><MaterialCommunityIcons name="close-circle" size={20} color={colors.textMuted} /></Pressable> : null}
+      </View> : null}
+    </> : null}
     {editorStatus === 'unreadable' ? <View style={styles.startCard}>
       <Text accessibilityLiveRegion="polite" style={styles.body}>Couldn’t open your draft. Retry before editing so you don’t lose your changes.</Text>
       <AppButton label="Retry draft" disabled={busy} onPress={() => { setMessage(''); setEditor(null); }} />
@@ -497,34 +523,25 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       <Text style={styles.hint}>Your other draft will be available after you finish recording.</Text> : null}
     {overview && draft && !tracking ? <View style={styles.draftNotice}>
       <Pressable accessibilityRole="button" accessibilityLabel="Resume draft" disabled={busy} onPress={resumeDraft} style={({ pressed }) => [styles.draftResume, pressed && { opacity: 0.7 }]}>
-        <MaterialCommunityIcons name="file-document-edit-outline" size={22} color={colors.accentDeep} /><View style={styles.draftCopy}><Text style={styles.draftTitle}>Resume unfinished draft</Text><Text numberOfLines={2} style={styles.logPreviewMuted}>{draft.editing?.route.name || draft.log?.route.name || 'Continue where you left off.'}</Text></View><MaterialCommunityIcons name="chevron-right" size={20} color={colors.accentDeep} />
+        <MaterialCommunityIcons name="file-document-edit-outline" size={22} color={colors.accentDeep} /><View style={styles.draftCopy}><Text style={styles.draftTitle}>{draft.editing ? 'Resume trip draft' : 'Resume paddle log'}</Text><Text numberOfLines={2} style={styles.logPreviewMuted}>{draft.editing?.route.name || draft.log?.route.name || 'Continue where you left off.'}</Text></View><MaterialCommunityIcons name="chevron-right" size={20} color={colors.accentDeep} />
       </Pressable>
       <Pressable accessibilityRole="button" accessibilityLabel="Discard draft" disabled={busy} onPress={() => confirm('Discard this unfinished draft?', clearEditorDraft)} style={styles.draftDiscard}><MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.textMuted} /></Pressable>
     </View> : null}
-    {overview && repo && !tracking && !hasRecords ? <View style={styles.startCard}>
-      <View style={styles.startIcon}><MaterialCommunityIcons name="map-marker-path" size={26} color={colors.accentDeep} /></View>
-      <Text style={styles.startTitle}>Your next paddle starts with a route</Text>
-      <Text style={styles.startCopy}>Choose a river section and access points. Add a date or invite your crew when you’re ready, then keep notes and photos from the day here.</Text>
-      <View style={styles.primaryActions}><AppButton label="Plan a trip" icon="map-marker-plus-outline" onPress={() => startPlanning()} disabled={busy} style={styles.primaryAction} /><AppButton label="Record paddle" icon="record-rec" variant="secondary" disabled={busy} onPress={() => startLog(undefined, 'record')} style={styles.primaryAction} /></View>
-    </View> : null}
-    {overview && repo && !tracking && hasRecords ? <View style={styles.primaryActions}>
-      <AppButton label="Plan a trip" icon="map-marker-plus-outline" disabled={busy} onPress={() => startPlanning()} style={styles.primaryAction} />
-      <AppButton label="Record paddle" icon="record-rec" variant="secondary" disabled={busy} onPress={() => startLog(featuredTrip, 'record')} style={styles.primaryAction} />
-    </View> : null}
-    {overview && repo && !tracking ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => startLog()} style={styles.pastEntry}><MaterialCommunityIcons name="notebook-plus-outline" size={18} color={colors.accentDeep} /><Text style={styles.offlineLinkText}>Log a past paddle</Text></Pressable> : null}
     {message ? <View style={styles.notice} accessibilityLiveRegion="polite"><MaterialCommunityIcons name="information-outline" size={18} color={colors.accentDeep} /><Text style={styles.noticeText}>{message}</Text></View> : null}
     {!repo && overview ? <View style={styles.welcomeCard}>
       <Text accessibilityRole="header" style={styles.welcomeTitle}>Plan a trip</Text>
-      <Text style={styles.welcomeCopy}>Start with a route. Your draft stays on this device.</Text>
+      <Text style={styles.welcomeCopy}>Choose a route or enter your own. Your draft stays on this device.</Text>
       <View style={styles.welcomeActions}>
         <AppButton label="Choose a route" icon="magnify" onPress={() => startPlanning(undefined, 'search')} style={styles.welcomeAction} />
         <AppButton label="Custom route" variant="secondary" onPress={() => startPlanning(undefined, 'custom')} style={styles.welcomeAction} />
       </View>
-      <AppButton label="Sign in to sync trips" variant="secondary" icon="account-arrow-right-outline" onPress={() => run(signIn)} />
+      {canSignIn ? <Pressable accessibilityRole="button" style={styles.signIn} onPress={() => run(signIn)}>
+        <Text style={styles.linkText}>Sign in to sync trips</Text>
+      </Pressable> : null}
     </View> : null}
     {invitation && params.id && selected === params.id ? <InvitationCard
       invitePreview={invitePreview} inviteError={inviteError} joinError={joinError} hasAccess={!!state?.trips[selected]}
-      busy={busy} signedIn={!!repo} onRetry={() => setInviteAttempt(n => n + 1)} onSignIn={() => run(signIn)}
+      busy={busy} canSignIn={canSignIn} signedIn={!!repo} onRetry={() => setInviteAttempt(n => n + 1)} onSignIn={() => run(signIn)}
       onJoin={() => {
         if (!repo || !invitePreview) return;
         run(async () => {
@@ -566,7 +583,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       {routeFields(editing.route, updateEditingRoute)}
       <PlanFields editing={editing} setEditing={setEditing} busy={busy}
         planSection={planSection} setPlanSection={setPlanSection} />
-      <AppButton disabled={busy} label={repo ? (editId ? 'Save changes' : 'Save trip plan') : 'Save and sign in'} onPress={() => run(async () => {
+      {repo || canSignIn ? <AppButton disabled={busy} label={repo ? (editId ? 'Save changes' : 'Save trip plan') : 'Save and sign in'} onPress={() => run(async () => {
         validatePlan(editing);
         const saved = await saveEditorPlan({ repo, plan: editing, editId, baseline: editingBaseline.current, signInTarget });
         if (!ownsEditor()) return;
@@ -588,8 +605,9 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
         if (!ownsEditor()) return;
         await sync();
         if (!ownsEditor()) return;
-        setMessage(repo?.getSnapshot().pending.length ? 'Trip saved on this device. Changes are waiting to sync.' : 'Trip saved.');
-      })} /><AppButton disabled={busy} label="Save draft & close" variant="secondary" onPress={() => run(closeEditor)} />
+        setMessage(repo?.getSnapshot().pending.length ? '' : 'Trip saved.');
+      })} /> : null}
+      <AppButton disabled={busy} label="Save draft & close" variant={repo || canSignIn ? 'secondary' : 'primary'} onPress={() => run(closeEditor)} />
     </SectionCard> : log && logMode === 'record' && !tracking ? <SectionCard title="Choose your route" subtitle="Start a private GPS recording when you’re ready to launch.">
       {routeFields(log.route, route => setLog({ ...log, route }))}
       <Text style={styles.hint}>Location is used after you start and until you pause or finish. Recording can continue with your screen locked. Your track is private to your account.</Text>
@@ -620,7 +638,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       {(['value', 'unit', 'gaugeName', 'measuredAt', 'source', 'note'] as const).map(key => <Field disabled={busy} key={key} label={({ value: 'Level / flow', unit: 'Unit (ft, cfs, m³/s)', gaugeName: 'Gauge / location', measuredAt: 'Measurement date and time', source: 'Source', note: 'Observation notes' })[key]} value={log.water[0]?.[key] || ''} onChange={text => setLog({ ...log, water: [{ ...(log.water[0] || emptyWater()), [key]: text }] })} />)}
       </> : null}
       </> : null}
-      <AppButton disabled={busy} label="Save paddle" onPress={() => run(async () => { if (tracking) throw new Error('Finish the recording before saving this recap.'); const id = await repo!.saveLog(log, logId || undefined, logRevision.current); setLogId(id); logRevision.current = repo!.getSnapshot().logs[id]!.revision; setLog(null); setViewLogId(id); await clearEditorDraft(); await sync(); setMessage(repo!.getSnapshot().pending.length ? 'Recap saved on this device. Changes are waiting to sync.' : 'Paddle recap saved.'); })} />
+      <AppButton disabled={busy} label="Save paddle" onPress={() => run(async () => { if (tracking) throw new Error('Finish the recording before saving this recap.'); const id = await repo!.saveLog(log, logId || undefined, logRevision.current); setLogId(id); logRevision.current = repo!.getSnapshot().logs[id]!.revision; setLog(null); setViewLogId(id); await clearEditorDraft(); await sync(); setMessage(repo!.getSnapshot().pending.length ? '' : 'Paddle recap saved.'); })} />
       {state?.logs[logId] ? <><Text style={styles.heading}>Photos</Text><AppButton disabled={busy} label="Add photos to recap" variant="secondary" onPress={() => run(addPhotos)} />{state.logs[logId]!.photos.map(p => <View key={p.id}><PrivatePhoto repo={repo!} logId={logId} id={p.id} /><AppButton disabled={busy} label="Remove photo" variant="secondary" onPress={() => confirm('Remove this photo?', async () => { await repo!.client.removePhoto(logId, p.id); await sync(); logRevision.current = repo!.getSnapshot().logs[logId]?.revision ?? logRevision.current; })} /></View>)}{!tracking ? <AppButton disabled={busy} label="Delete paddle" variant="secondary" onPress={() => confirm('Delete this log and its photos?', async () => { await repo!.deleteLog(logId); setLog(null); setViewLogId(''); await clearEditorDraft(); await sync(); })} /> : null}</> : <Text style={styles.hint}>Save the recap to add photos.</Text>}
       <AppButton disabled={busy} label="Save draft & close" variant="secondary" onPress={() => run(closeEditor)} />
     </SectionCard> : savedLog && repo ? <>
@@ -689,50 +707,54 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
         onPlanAgain={() => startPlanning(trip.route)} />
       {state?.recovery[trip.id] ? <SectionCard title="Recovered plan"><Text style={styles.hint}>Confirm the time zone before sharing.</Text><Text selectable style={styles.hint}>{state.recovery[trip.id]}</Text></SectionCard> : null}
     </> : libraryVisible ? <>
-      <View style={styles.libraryTools}>
-        <TripTabs tab={tab} upcomingCount={upcomingTrips.length} pastCount={pastCount} onSelect={setTab} />
-        <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : 'Search trips and routes'} accessibilityState={{ expanded: searchOpen }} onPress={() => { setSearchOpen(value => !value); if (searchOpen) setSearch(''); }} style={styles.searchToggle}>
-          <MaterialCommunityIcons name={searchOpen ? 'close' : 'magnify'} size={22} color={colors.accentDeep} />
-        </Pressable>
-      </View>
-      {searchOpen ? <View style={styles.searchBox}>
-        <MaterialCommunityIcons name="magnify" size={20} color={colors.textMuted} />
-        <TextInput ref={searchRef} autoFocus editable={!busy} accessibilityLabel="Search trips and routes" value={search} onChangeText={setSearch} placeholder="River or trip name" placeholderTextColor={colors.textMuted} style={styles.searchInput} />
-        {search ? <Pressable accessibilityRole="button" accessibilityLabel="Clear search" onPress={() => { setSearch(''); searchRef.current?.focus(); }} style={styles.clearSearch}><MaterialCommunityIcons name="close-circle" size={20} color={colors.textMuted} /></Pressable> : null}
+      {!tracking && !hasRecords && !search && tab === 'upcoming' ? <View style={styles.startCard}>
+        <View style={styles.startIcon}><MaterialCommunityIcons name="map-marker-path" size={26} color={colors.accentDeep} /></View>
+        <Text style={styles.startTitle}>Your next paddle starts with a route</Text>
+        <Text style={styles.startCopy}>Choose a river section and access points. Add a date or invite your crew when you’re ready, then keep notes and photos from the day here.</Text>
+        <View style={styles.primaryActions}><AppButton label="Plan a trip" icon="map-marker-plus-outline" onPress={() => startPlanning()} disabled={busy} style={styles.primaryAction} /><AppButton label="Record paddle" icon="record-rec" variant="secondary" disabled={busy} onPress={() => startLog(undefined, 'record')} style={styles.primaryAction} /></View>
       </View> : null}
+      {!tracking && tab === 'past' && visiblePastCount > 0 ? <Pressable accessibilityRole="button" disabled={busy} onPress={() => startLog()} style={styles.pastEntry}><MaterialCommunityIcons name="notebook-plus-outline" size={18} color={colors.accentDeep} /><Text style={styles.offlineLinkText}>Log a past paddle</Text></Pressable> : null}
       {tab === 'upcoming' ? <>
         {featuredTrip ? <NextPaddleCard trip={featuredTrip} disabled={busy} unread={(state?.viewed[featuredTrip.id] ?? 0) < featuredTrip.revision} onOpen={() => { setSelected(featuredTrip.id); void repo.markViewed(featuredTrip.id); }} /> : null}
-        {!filteredUpcoming.length ? <TripsEmptyState
+        {!filteredUpcoming.length && (hasRecords || search) ? <TripsEmptyState
           icon={search ? 'text-search' : 'calendar-plus-outline'}
           title={search ? 'No plans found' : 'Your next paddle starts here'}
           body={search ? 'Try another river or trip name.' : 'Save a route and add a date, launch time, and crew details when you’re ready.'}
-          actionLabel={search ? 'Clear search' : 'Choose a route'}
-          onAction={search ? () => setSearch('') : () => startPlanning()}
+          actionLabel={search ? 'Clear search' : undefined}
+          onAction={search ? () => setSearch('') : undefined}
         /> : null}
       </> : <>
         {!visiblePastCount ? <TripsEmptyState
           icon={search ? 'text-search' : 'notebook-plus-outline'}
           title={search ? 'No paddles found' : 'Your paddle log starts here'}
           body={search ? 'Try another river or trip name.' : 'Add a past outing to save notes, photos, and water observations.'}
-          actionLabel={search ? 'Clear search' : 'Log a paddle'}
-          onAction={search ? () => setSearch('') : () => startLog()}
+          actionLabel={search ? 'Clear search' : tracking ? undefined : 'Log a paddle'}
+          onAction={search ? () => setSearch('') : tracking ? undefined : () => startLog()}
         /> : null}
       </>}
+      {!tracking && tab === 'upcoming' && hasRecords ? <View style={styles.primaryActions}>
+        <AppButton label="Plan a trip" icon="map-marker-plus-outline" disabled={busy} onPress={() => startPlanning()} style={styles.primaryAction} />
+        <AppButton label="Record paddle" icon="record-rec" variant="secondary" disabled={busy} onPress={() => startLog(featuredTrip, 'record')} style={styles.primaryAction} />
+      </View> : null}
     </> : null}
-  </>;
-  const footer = overview ? <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/saved', params: { tab: 'offline' } })} style={styles.offlineLink}>
+    {overview ? <Pressable accessibilityRole="button" onPress={() => router.push({ pathname: '/saved', params: { tab: 'offline' } })} style={styles.offlineLink}>
       <MaterialCommunityIcons name="download-box-outline" size={19} color={colors.accentDeep} />
-      <Text style={styles.offlineLinkText}>Offline downloads & local drafts</Text>
+      <Text style={styles.offlineLinkText}>Offline downloads &amp; local drafts</Text>
       <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />
-    </Pressable> : null;
-  const pageStyle = { marginTop: stackScreen ? 0 : insets.top, backgroundColor: colors.canvas };
+    </Pressable> : null}
+  </>;
+  const showBoard = overview && !stackScreen;
+  const pageStyle = { marginTop: stackScreen || showBoard ? 0 : insets.top, backgroundColor: colors.canvas };
   const contentStyle = [styles.page, { paddingTop: spacing.md, paddingBottom: 32 + bottomContentInset }];
   return <>
   <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={headerHeight}>
+  {showBoard ? <View style={{ paddingTop: insets.top, backgroundColor: boardGreen }}>
+    <BoardHeader title="My trips" subtitle={syncLabel} />
+  </View> : null}
   {libraryVisible ? <FlatList<TripLibraryRow>
     ref={listRef} style={pageStyle} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled"
     data={rows} keyExtractor={tripLibraryKey} initialNumToRender={6} windowSize={5}
-    ListHeaderComponent={<View style={styles.libraryHeader}>{header}</View>} ListFooterComponent={footer}
+    ListHeaderComponent={<View style={styles.libraryHeader}>{header}</View>}
     renderItem={({ item }) => {
       if (item.kind === 'heading') return <Text accessibilityRole="header" style={styles.groupHeading}>{item.title}</Text>;
       if (item.kind === 'log') return <PaddleLogCard log={item.log} repo={repo}
@@ -743,7 +765,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
         onOpen={() => { setSelected(rowTrip.id); void repo.markViewed(rowTrip.id); }} />;
     }}
   /> : <ScrollView ref={scrollRef} style={pageStyle} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">
-    {header}{footer}
+    {header}
   </ScrollView>}
   </KeyboardAvoidingView>
   <RouteSearchModal

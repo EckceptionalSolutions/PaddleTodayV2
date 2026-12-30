@@ -1,5 +1,6 @@
+import { CallBand } from './board-design';
 import type { WeekendSummaryApiItem } from '@paddletoday/api-contract';
-import { formatRouteSegmentLabel, routeSegmentSummary } from '@paddletoday/api-contract';
+import { callStateForRating, formatRouteSegmentLabel, routeSegmentSummary } from '@paddletoday/api-contract';
 import { ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
 import { callForRating, normalizeApiText } from '../lib/format';
 import { routeFactItems } from '../lib/route-facts';
@@ -26,71 +27,65 @@ export function WeekendRiverCard({
   onPress: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
-  const riskExplanation = cardRiskExplanation(river);
+  const explanation = cardRiskExplanation(river);
+  const rated = Boolean(river.weekend.rating) && Number.isFinite(river.weekend.score);
+  const call = rated ? callStateForRating(river.weekend.rating) : 'unavailable';
+  const callLabel = rated ? callForRating(river.weekend.rating, 'weekend') : 'Forecast unavailable';
+  const scoreLabel = rated ? ', weekend estimate, score ' + river.weekend.score : '';
+  const duration = river.river.estimatedPaddleTime;
   const segment = routeSegmentSummary(river.river);
 
   return (
-    <Pressable
-      style={styles.card}
-      onPress={onPress}
-      android_ripple={foregroundRipple}
-      accessibilityRole="button"
-      accessibilityLabel={`${river.river.name}, ${river.river.reach}, ${isStale ? 'saved forecast, update needed, ' : ''}${callForRating(river.weekend.rating, 'weekend')}, score ${river.weekend.score}`}
-      accessibilityHint="Opens the weekend route details."
-    >
-      <WeekendPhoto river={river.river}>
-        <View style={[styles.scoreBlock, isStale && styles.savedScore]}>
-          <Text style={[styles.callLabel, isStale && styles.savedScoreText]}>{isStale ? 'Saved' : callForRating(river.weekend.rating, 'weekend', true)}</Text>
-          <Text style={[styles.score, isStale && styles.savedScoreText]}>{river.weekend.score}</Text>
-        </View>
-        {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
-      </WeekendPhoto>
-
-      {isStale ? <View style={styles.savedNotice}>
-        <Text style={styles.savedNoticeTitle}>Saved forecast · update needed</Text>
-        <Text style={styles.savedNoticeBody}>This score and outlook are from an older update. Refresh before planning.</Text>
-      </View> : null}
-
-      <View style={styles.header}>
-        <View style={styles.copy}>
-          <View style={styles.topRow}>
-            <Text style={styles.name}>{river.river.name}</Text>
-          </View>
+    <View style={styles.card}>
+      <Pressable
+        onPress={onPress}
+        android_ripple={foregroundRipple}
+        accessibilityRole="button"
+        accessibilityLabel={`${river.river.name}, ${river.river.reach}, ${isStale ? 'saved forecast, update needed, ' : ''}${callLabel}${scoreLabel}`}
+        accessibilityHint="Opens the weekend outlook for this route."
+        style={styles.content}
+      >
+        <View style={styles.header}>
+          <Text style={styles.name}>{river.river.name}</Text>
           <Text style={styles.reach}>{river.river.reach}</Text>
-          {segment ? (
-            <Text style={styles.segmentLabel} numberOfLines={1}>
-              {formatRouteSegmentLabel(segment, null)}
-            </Text>
-          ) : null}
-          {!riskExplanation ? <Text style={styles.summary}>{normalizeApiText(river.weekend.summary)}</Text> : null}
+          {segment ? <Text style={styles.segmentLabel}>{formatRouteSegmentLabel(segment, null)}</Text> : null}
         </View>
-      </View>
-
-      {riskExplanation ? (
-        <View style={[styles.riskPanel, !isStale && riskToneStyle(river, styles)]}>
-          <Text style={styles.riskLabel}>{isStale ? 'Previous outlook' : planRiskLabel(river)}</Text>
-          <Text style={styles.explanation}>{riskExplanation}</Text>
+        <CallBand call={isStale ? 'unavailable' : call}
+          label={isStale ? 'Saved forecast · update needed' : rated ? callForRating(river.weekend.rating, 'weekend', true) : callLabel}
+          score={isStale || !rated ? null : river.weekend.score}
+          caption={isStale ? (rated ? 'Previous estimate ' + river.weekend.score + '/100' : undefined) : rated ? 'Weekend estimate' : undefined} />
+        <View style={styles.times}>
+          {travelLabel ? <View style={styles.timing}>
+            <Text style={styles.timeLabel}>Drive</Text>
+            <Text style={styles.time}>{travelLabel}</Text>
+          </View> : null}
+          {duration ? <View style={styles.timing}>
+            <Text style={styles.timeLabel}>Paddle time</Text>
+            <Text style={styles.time}>{duration}</Text>
+          </View> : null}
         </View>
-      ) : null}
-
-      <View style={styles.metaRow}>
-        {weekendFactItems(river, travelLabel).map((fact) => (
-          <Text key={fact} style={styles.factChip}>{fact}</Text>
-        ))}
-      </View>
-
-      {river.river.region ? <View style={styles.footer}>
-        <Text style={styles.footerText} numberOfLines={1}>
-          {river.river.region}
-        </Text>
+        {explanation ? (
+          <View style={styles.riskPanel}>
+            <Text style={styles.riskLabel}>{isStale ? 'Previous outlook' : planRiskLabel(river)}</Text>
+            <Text style={styles.explanation}>{explanation}</Text>
+          </View>
+        ) : <Text style={styles.explanation}>{normalizeApiText(river.weekend.summary)}</Text>}
+        <View style={styles.metaRow}>
+          {routeFactItems(river.river).map(fact => <Text key={fact} style={styles.factChip}>{fact}</Text>)}
+        </View>
+        <WeekendPhoto river={river.river} />
+        {river.river.region ? <Text style={styles.footerText}>{river.river.region}</Text> : null}
+      </Pressable>
+      {onToggleSaved ? <View style={styles.bookmark}>
+        <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} />
       </View> : null}
-    </Pressable>
+    </View>
   );
 }
 
 // A late fallback must not resize a row that FlatList already measured.
 // Keep photo retries local so they do not rebuild the facts and forecast.
-function WeekendPhoto({ river, children }: { river: WeekendSummaryApiItem['river']; children: React.ReactNode }) {
+function WeekendPhoto({ river }: { river: WeekendSummaryApiItem['river'] }) {
   const styles = useThemedStyles(createStyles);
   const { photo, unavailable, onError } = useRoutePhoto(river);
   return (
@@ -101,7 +96,6 @@ function WeekendPhoto({ river, children }: { river: WeekendSummaryApiItem['river
       onError={unavailable ? undefined : onError}
       style={styles.media}
     >
-      {children}
       {unavailable || photo.isPlaceholder ? <Text style={styles.illustrativeLabel}>Illustrative photo</Text> : null}
     </ImageBackground>
   );
@@ -113,69 +107,22 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.text, backgroundColor: colors.surfaceStrong, fontSize: 11,
     paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.sm,
   },
-  savedScore: { backgroundColor: colors.canvasMuted },
-  savedScoreText: { color: colors.textMuted },
-  savedNotice: { marginHorizontal: spacing.md, padding: spacing.sm, gap: 4, borderRadius: radius.sm, backgroundColor: colors.canvasMuted },
-  savedNoticeTitle: { color: colors.text, fontSize: 13, fontWeight: '800' },
-  savedNoticeBody: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
   card: {
     backgroundColor: colors.surfaceStrong,
     borderRadius: radius.lg,
     borderWidth: 1,
     borderColor: colors.border,
     overflow: 'hidden',
-    gap: spacing.sm,
   },
-  media: {
-    height: 142,
-    backgroundColor: colors.canvasMuted,
-    padding: spacing.md,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-  },
-  header: {
-    flexDirection: 'row',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-  },
-  scoreBlock: {
-    minWidth: 52,
-    minHeight: 48,
-    padding: spacing.xs,
-    borderRadius: 12,
-    backgroundColor: colors.accentSoft,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  score: {
-    color: colors.accentDeep,
-    fontSize: 20,
-    fontWeight: '800',
-  },
-  callLabel: {
-    color: colors.accentDeep,
-    fontSize: 9,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  copy: {
-    flex: 1,
-    gap: 4,
-  },
-  topRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: spacing.sm,
-  },
-  name: {
-    flex: 1,
-    color: colors.text,
-    fontSize: 16,
-    fontWeight: '800',
-  },
+  content: { gap: spacing.sm, padding: spacing.md },
+  media: { height: 82, backgroundColor: colors.canvasMuted, borderRadius: radius.md, overflow: 'hidden' },
+  header: { gap: 3, minHeight: 44, paddingRight: 48, justifyContent: 'center' },
+  bookmark: { position: 'absolute', top: spacing.sm, right: spacing.sm },
+  name: { color: colors.text, fontSize: 20, fontWeight: '800', lineHeight: 25 },
+  times: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  timing: { flexBasis: 105, flexGrow: 1, gap: 2 },
+  timeLabel: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
+  time: { fontSize: 14, color: colors.accentDeep, fontWeight: '700' },
   reach: {
     color: colors.textMuted,
     fontSize: 14,
@@ -185,18 +132,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
   },
-  summary: {
-    color: colors.text,
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: '700',
-  },
   metaRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     gap: 6,
     alignItems: 'center',
-    paddingHorizontal: spacing.md,
   },
   factChip: {
     maxWidth: '100%',
@@ -213,16 +153,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.surface,
     padding: spacing.md,
     gap: 4,
-    marginHorizontal: spacing.md,
-  },
-  riskStable: {
-    backgroundColor: colors.strongSoft,
-  },
-  riskWeather: {
-    backgroundColor: colors.fairSoft,
-  },
-  riskUncertain: {
-    backgroundColor: colors.noGoSoft,
   },
   riskLabel: {
     color: colors.text,
@@ -236,29 +166,15 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 13,
     lineHeight: 18,
   },
-  footer: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    paddingHorizontal: spacing.md,
-    paddingBottom: spacing.md,
-  },
   footerText: {
     color: colors.textMuted,
     fontSize: 12,
-    flex: 1,
-    minWidth: 0,
   },
 });
 
-function weekendFactItems(river: WeekendSummaryApiItem, travelLabel?: string | null) {
-  const facts = routeFactItems(river.river, { includePaddleTime: true }).slice(0, travelLabel ? 3 : 4);
-  return travelLabel ? [travelLabel, ...facts] : facts;
-}
-
 function planRiskLabel(river: WeekendSummaryApiItem) {
   if (river.weekend.confidence === 'High' && river.weekend.rating === river.current.rating) {
-    return 'Looks steady';
+    return river.weekend.rating === 'No-go' ? 'Unfavorable conditions persist' : 'Looks steady';
   }
 
   const explanation = normalizeApiText(`${river.weekend.explanation} ${river.weekend.signalLine}`).toLowerCase();
@@ -280,11 +196,4 @@ function cardRiskExplanation(river: WeekendSummaryApiItem) {
   }
 
   return cleaned;
-}
-
-function riskToneStyle(river: WeekendSummaryApiItem, styles: ReturnType<typeof createStyles>) {
-  const label = planRiskLabel(river);
-  if (label === 'Looks steady') return styles.riskStable;
-  if (label === 'Recheck the forecast' || label === 'Recheck before launch') return styles.riskWeather;
-  return styles.riskUncertain;
 }

@@ -40,6 +40,7 @@ for (const located of [false, true]) {
     await page.getByRole('tab', { name: 'Camping, 1 routes', exact: true }).press('Space');
     await expect(campingRoute).toBeVisible();
     await expect(watchRoute).toHaveCount(0);
+    await expect(campingRoute.getByText('Camp nearby', { exact: true })).toBeVisible();
     await page.getByRole('tab', { name: 'Watch, 1 routes', exact: true }).press('Space');
     await expect(watchRoute).toBeVisible();
     await expect(campingRoute).toHaveCount(0);
@@ -94,7 +95,11 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     await page.goto('/weekend');
     const card = page.getByRole('button', { name: /^Rice Creek,.*score 80$/ });
     await expect(card.getByText('Rice Creek', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(card.getByText(route.river.reach, { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(card.getByText('Paddle', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(card.getByLabel('Score 80 out of 100')).toBeInViewport({ ratio: 1 });
+    await expect(card.getByText('Weekend estimate')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByText('Best in range', { exact: true })).toBeVisible();
     await expect(card.getByText('Recheck the forecast', { exact: true })).toBeVisible();
     await expect(page.getByText('Weekend (Dec 12–Dec 13)')).toBeVisible();
     await expect(page.getByRole('radiogroup')).toHaveCount(0);
@@ -193,3 +198,58 @@ test('Weekend photo failures keep the next card in place', async ({ page }) => {
     image.src.includes('welcome-river') && image.complete && image.naturalWidth > 0))).toBe(true);
   expect((await second.boundingBox())!.y).toBeCloseTo(before!.y, 0);
 });
+
+test('a steady Skip keeps the negative call, forecast reason and separate bookmark', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const river = weekendRoute('High Water Creek', 'No-go');
+  river.weekend.explanation = 'The river is above its preferred range.';
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/weekend.json**', route => fulfill(route, { json: {
+    generatedAt: river.generatedAt, label: 'Weekend (Dec 12–Dec 13)', rivers: [river],
+  } }));
+  await page.goto('/weekend');
+  const card = page.getByRole('button', { name: /^High Water Creek,.*score 20$/ });
+  await expect(card.getByText('Skip', { exact: true })).toBeVisible();
+  await expect(card.getByText('Looks steady')).toHaveCount(0);
+  await expect(card.getByText(river.weekend.explanation)).toBeVisible();
+  await page.getByRole('button', { name: /^Bookmark route: High Water Creek/ }).click();
+  await expect(page.getByRole('button', { name: /^Remove saved route: High Water Creek/ })).toBeVisible();
+  await expect(page).toHaveURL('/weekend');
+});
+
+for (const entry of ['card', 'map'] as const) {
+  test('opening a Weekend ' + entry + ' keeps the selected forecast first and preserves the shortlist on Back', async ({ page }) => {
+    await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+    const generatedAt = new Date().toISOString();
+    const row = weekendRoute('Rice Creek', 'Good', true);
+    row.river.slug = fixture.result.river.slug;
+    const label = 'Weekend (Jan 2–Jan 3)';
+    if (entry === 'map') row.weekend.label = label;
+    const fulfill = await installMobileBoardFixtures(page);
+    await page.route('**/api/mobile/weekend.json**', request => fulfill(request, { json: {
+      generatedAt, label: entry === 'map' ? 'Weekend' : label, rivers: [row],
+    } }));
+    const outlooks = fixture.result.outlooks.map(item => item.id === 'weekend'
+      ? { ...item, label: 'Weekend (Jan 2-Jan 3)', score: 80, rating: 'Good', scoreRange: { min: 74, max: 86 } } : item);
+    await page.route('**/api/rivers/' + row.river.slug + '.json', request => request.fulfill({ json: {
+      ...fixture, generatedAt, result: { ...fixture.result, generatedAt, outlooks },
+    } }));
+    await page.goto('/weekend');
+    await page.getByRole('button', { name: 'Filters', exact: true }).click();
+    await page.getByRole('tab', { name: 'Camping, 1 routes', exact: true }).click();
+    await page.getByRole('button', { name: 'Done', exact: true }).click();
+    if (entry === 'map') await page.getByRole('button', { name: 'Map', exact: true }).click();
+    const target = page.getByRole('button', { name: entry === 'map' ? /^Rice Creek,.*weekend score 80$/ : /^Rice Creek,.*score 80$/ });
+    await target.click();
+    await expect(page.getByRole('button', { name: 'Show Outlook section' })).toHaveAttribute('aria-pressed', 'true');
+    expect(new URL(page.url()).searchParams.get('weekendLabel')).toBe(label);
+    const dates = page.getByRole('heading', { name: /^(Tomorrow|Weekend [(])/ });
+    await expect(dates.first()).toHaveText('Weekend (Jan 2-Jan 3)');
+    await expect(dates.last()).toHaveText('Tomorrow');
+    await expect(page.getByText('74–86', { exact: true })).toBeVisible();
+    await expect(page.getByText(/The weekend you selected is no longer available/)).toHaveCount(0);
+    await page.getByRole('link', { name: 'Go back' }).click();
+    await expect(page.getByText(/1 shortlisted camping-friendly route/)).toBeVisible();
+    await expect(target).toBeVisible();
+  });
+}

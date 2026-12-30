@@ -78,6 +78,7 @@ export default function RiverDetailScreen() {
     takeout?: string | string[];
     prepare?: string | string[];
     source?: string | string[];
+    weekendLabel?: string | string[];
   }>();
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -87,6 +88,7 @@ export default function RiverDetailScreen() {
   const prepareRequest = firstParamValue(params.prepare);
   const handledPrepareRequest = useRef<string | null>(null);
   const routeSource = firstParamValue(params.source);
+  const fromWeekend = routeSource === 'weekend' && !prepareRequest;
   const detailQuery = useRiverDetailQuery(slug);
   const online = useOnlineStatus();
   const focused = useIsFocused();
@@ -136,7 +138,7 @@ export default function RiverDetailScreen() {
   const {
     activeSection, setActiveSection, compact, showSection, scrollRef,
     cameraViewportCheck, gaugeContextViewportCheck, communityViewportCheck, overviewRef, titleHeight, handleDetailScroll,
-  } = useSectionNavigation();
+  } = useSectionNavigation(fromWeekend ? 'Outlook' : 'Today');
   function selectSection(section: Parameters<typeof showSection>[0]) {
     if (section === 'Access' && activeSection !== section) nativeTiming?.start('access', slug);
     showSection(section);
@@ -551,7 +553,8 @@ export default function RiverDetailScreen() {
           ) : null}
 
           {activeSection === 'Outlook' ? (
-            <OutlookSection retry={historyRetry} detail={detail} historyQuery={historyQuery} isStaleSnapshot={isStaleSnapshot}
+            <OutlookSection weekendLabel={fromWeekend ? firstParamValue(params.weekendLabel) ?? '' : undefined}
+              retry={historyRetry} detail={detail} historyQuery={historyQuery} isStaleSnapshot={isStaleSnapshot}
               currentScoreUnavailable={currentScoreUnavailable} weatherView={weatherView} alertStatus={alertStatus}
               setAlertSheetVisible={setAlertSheetVisible}
               cameraViewportCheck={cameraViewportCheck} gaugeContextViewportCheck={gaugeContextViewportCheck} />

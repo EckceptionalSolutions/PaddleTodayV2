@@ -7,11 +7,14 @@ import { useRoutePhoto } from '../hooks/use-route-photo';
 import { routeDecisionLine, routeFactItems } from '../lib/route-facts';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
-import { QualityPill } from './rating-pill';
+import { CallBand } from './board-design';
+import { boardReason } from '../lib/board-reason';
 import { SaveToggleButton } from './save-toggle-button';
 
 export function RiverCard({
   river,
+  compact = false,
+  rowAction,
   travelLabel,
   changes,
   saved = false,
@@ -25,6 +28,8 @@ export function RiverCard({
   routeCount = 1,
 }: {
   river: RiverSummaryApiItem;
+  compact?: boolean;
+  rowAction?: React.ReactNode;
   travelLabel?: string;
   changes?: string[];
   saved?: boolean;
@@ -44,39 +49,38 @@ export function RiverCard({
     includePaddleTime: showFullRouteEstimates,
     includeNoCamping: true,
   }).filter((fact) => fact !== river.summary.gaugeNow);
+  const reason = boardReason(river, decision.call === 'unavailable'
+    ? river.readiness.reason : routeDecisionLine(river.summary.shortExplanation));
   const showDataWarning = river.liveData.overall !== 'live';
 
   return (
     <Pressable
-      style={({ pressed }) => [styles.card, pressed ? { opacity: 0.75 } : null]}
+      style={({ pressed }) => [styles.card, compact && styles.compact, pressed ? { opacity: 0.75 } : null]}
       onPress={onPress}
       onPressIn={onPressIn}
       accessibilityRole="button"
       accessibilityLabel={`${routeCount > 1 ? `See all ${routeCount} routes` : 'Open route'}: ${river.river.name}, ${river.river.reach}`}
+      accessibilityHint={[decision.description, reason].filter(Boolean).join('. ')}
       android_ripple={foregroundRipple}
     >
       <View style={styles.topRow}>
-        <View style={styles.actions}>
-          {decision.call !== 'unavailable' && <QualityPill rating={river.rating} readiness={decision.readiness} />}
-          <Text style={styles.scoreLabel}>{decision.scoreLabel}</Text>
-        </View>
-        {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
-      </View>
-      <View style={styles.header}>
         <View style={styles.copy}>
           <Text style={styles.name}>{river.river.name}</Text>
           <Text style={styles.reach}>
             {routeCount > 1 ? `Best matching route: ${river.river.reach}` : river.river.reach}
           </Text>
-          {segmentLabel ? (
-            <View style={styles.segmentContext}>
-              <Text style={styles.segmentLabel}>{segmentLabel}</Text>
-              {segmentEndpointLabel ? <Text style={styles.segmentEndpoint} numberOfLines={2}>{segmentEndpointLabel}</Text> : null}
-            </View>
-          ) : null}
-          <Text style={styles.explanation}>{decision.call === 'unavailable' ? river.readiness.reason : routeDecisionLine(river.summary.shortExplanation)}</Text>
         </View>
+        {rowAction}
+        {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
       </View>
+      <CallBand label={decision.label} call={decision.call} score={decision.score} compact />
+      {segmentLabel ? (
+        <View style={styles.segmentContext}>
+          <Text style={styles.segmentLabel}>{segmentLabel}</Text>
+          {segmentEndpointLabel ? <Text style={styles.segmentEndpoint} numberOfLines={2}>{segmentEndpointLabel}</Text> : null}
+        </View>
+      ) : null}
+      <Text style={styles.explanation}>{reason}</Text>
 
       {showPhoto ? <RouteCardPhoto river={river} /> : null}
       <View style={styles.factRow}>
@@ -91,7 +95,11 @@ export function RiverCard({
           {changes.map((change) => <Text key={change} style={styles.changeText}>{change}</Text>)}
         </View>
       ) : null}
-      <View style={styles.metaRow}>
+      {compact ? (
+        <Text style={styles.metaPillValue}>
+          Gauge · {river.summary.gaugeNow || river.gaugeBandLabel}  ·  Evidence · {river.confidence.label}
+        </Text>
+      ) : <View style={styles.metaRow}>
         <View style={styles.metaPill}>
           <Text style={styles.metaPillLabel}>Gauge</Text>
           <Text style={styles.metaPillValue} numberOfLines={1}>{river.summary.gaugeNow || river.gaugeBandLabel}</Text>
@@ -100,7 +108,7 @@ export function RiverCard({
           <Text style={styles.metaPillLabel}>Evidence</Text>
           <Text style={styles.metaPillValue} numberOfLines={1}>{river.confidence.label}</Text>
         </View>
-      </View>
+      </View>}
 
       {showDataWarning ? (
         <View style={styles.warningRow}>
@@ -109,9 +117,10 @@ export function RiverCard({
         </View>
       ) : null}
 
-      <View style={styles.footer}>
+      {!compact ? <View style={styles.footer}>
         <Text style={styles.footerText}>{travelLabel ?? river.river.region}</Text>
-      </View>
+        {routeCount > 1 ? <Text style={styles.groupLink}>See all {routeCount} routes ›</Text> : null}
+      </View> : null}
     </Pressable>
   );
 }
@@ -176,16 +185,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     textTransform: 'uppercase',
     letterSpacing: 0.2,
   },
-  header: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-  },
-  scoreLabel: {
-    color: colors.textMuted,
-    fontSize: 11,
-    textTransform: 'uppercase',
-    letterSpacing: 0.4,
-  },
+  compact: { gap: 6, padding: spacing.md },
+  groupLink: { color: colors.accentDeep, fontWeight: '700', fontSize: 14 },
   copy: {
     flex: 1,
     gap: 4,
@@ -195,13 +196,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'flex-start',
     gap: spacing.sm,
-  },
-  actions: {
-    flex: 1,
-    flexWrap: 'wrap',
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.xs,
   },
   name: {
     color: colors.text,

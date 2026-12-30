@@ -82,6 +82,8 @@ test('Today explains a winter Watch before opt-in and keeps its warning after op
   await expect(page.getByRole('button', { name: 'Search for a river or route' })).toBeInViewport({ ratio: 1 });
   await expect(summaryTitle).toBeInViewport({ ratio: 1 });
   await expect(page.getByRole('button', { name: 'Check Weekend' })).toBeInViewport({ ratio: 1 });
+  await expect(hero.getByText('Rice Creek', { exact: true })).toBeInViewport({ ratio: 1 });
+  await expect(hero.getByText('Conditions only', { exact: true })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'tmp/today-watch-320.png' });
   await page.setViewportSize({ width: 390, height: 844 });
   const shortcuts = page.getByRole('button', { name: 'Find a different trip' });

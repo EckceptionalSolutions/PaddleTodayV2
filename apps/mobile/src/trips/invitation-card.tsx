@@ -6,13 +6,14 @@ import { SectionCard } from '../components/section-card';
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 
-export function InvitationCard({ invitePreview, inviteError, joinError, hasAccess, busy, signedIn, onRetry, onJoin, onSignIn }: {
+export function InvitationCard({ invitePreview, inviteError, joinError, hasAccess, busy, signedIn, canSignIn, onRetry, onJoin, onSignIn }: {
   invitePreview: { title: string; date: string; route: TripRoute } | null;
   inviteError: 'offline' | 'unavailable' | null;
   joinError: string;
   hasAccess: boolean;
   busy: boolean;
   signedIn: boolean;
+  canSignIn: boolean;
   onRetry: () => void;
   onJoin: () => void;
   onSignIn: () => void;
@@ -36,6 +37,7 @@ export function InvitationCard({ invitePreview, inviteError, joinError, hasAcces
       </> : null}
       {joinError && !hasAccess ? <Text accessibilityLiveRegion="polite" style={styles.body}>{joinError}</Text> : null}
       {invitePreview && hasAccess ? <Text style={styles.hint}>You already have access to this trip.</Text>
+        : invitePreview && !signedIn && !canSignIn ? <Text style={styles.hint}>Joining a trip requires sign-in, which is unavailable in this build.</Text>
         : invitePreview ? <AppButton disabled={busy} label={signedIn ? 'Join trip' : 'Sign in to join'}
           onPress={signedIn ? onJoin : onSignIn} /> : null}
     </SectionCard>;

@@ -375,9 +375,32 @@ function AccountContent() {
   if (!authChecked) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas }}><ActivityIndicator color={colors.accent} accessibilityLabel="Checking account" /></View>;
 
   return <ScrollView contentContainerStyle={styles.page}>
-    <SectionCard title="Account & backup" subtitle="Keep saved rivers, personal notes, and trip plans when you move to another phone.">
-      {user ? <>
+    {user ? <>
+      <SectionCard title="Backup status">
         <Text style={styles.body}>Signed in{user.email ? ' as ' + user.email : ''}.</Text>
+        {busy ? <ActivityIndicator color={colors.accent} /> : null}
+        {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
+        {deletionPending ? <AppButton label="Finish account deletion" variant="secondary" disabled={busy} onPress={() => void deleteAccount()} /> : <>
+          {backup ? <Text style={styles.body}>{backup.routes} saved routes and {backup.drafts} trip plans. {backup.pending ? 'Changes are waiting to sync. ' : ''}{backup.conflicts ? backup.conflicts + ' changes need review. ' : ''}{backup.lastSyncedAt ? `Last fully synced on this phone ${new Date(backup.lastSyncedAt).toLocaleString()}.` : ''}</Text> : null}
+          {backup?.localOnlyDrafts ? <Text style={styles.body}>Review trip drafts in Saved. Keep boat and vehicle details to 120 characters each, group size to 30 and notes to 2,000. Then sync again.</Text> : null}
+          {conflicts.map((conflict) => <View key={conflict.key} style={styles.conflict}>
+            <Text style={styles.body}>This phone and your backup both changed the same {conflict.kind.startsWith('route') ? 'saved route' : 'trip plan'}. Choose which copy to keep.</Text>
+            <Text style={styles.conflictLabel}>This phone</Text>
+            <Text selectable style={styles.conflictValue}>{describeConflictValue(conflict.local, conflict.kind.startsWith('route'))}</Text>
+            <Text style={styles.conflictLabel}>Account backup</Text>
+            <Text selectable style={styles.conflictValue}>{describeConflictValue(conflict.cloud, conflict.kind.startsWith('route'))}</Text>
+            <View style={styles.actions}>
+              <AppButton label="Keep backed up copy" variant="secondary" disabled={busy} onPress={() => void resolve(conflict, 'cloud')} />
+              <AppButton label="Keep this phone's copy" disabled={busy} onPress={() => void resolve(conflict, 'local')} />
+            </View>
+          </View>)}
+          <AppButton label="Sync now" busyLabel="Syncing…" busy={busy} onPress={() => void backupNow()} />
+        </>}
+        <Text style={styles.privacy}>Backup includes saved routes, personal notes and trip plans. Offline downloads stay on this phone.</Text>
+      </SectionCard>
+      {!deletionPending && (methods.apple && !user.providerData.some(item => item.providerId === 'apple.com')
+        || GOOGLE_SIGN_IN_ENABLED && !user.providerData.some(item => item.providerId === 'google.com')
+        || !user.providerData.some(item => item.providerId === 'password')) ? <SectionCard title="Sign-in methods">
         <Text style={styles.body}>Connect another sign-in method so you can recover your account if you lose access to one.</Text>
         {methods.apple && !user.providerData.some((item) => item.providerId === 'apple.com') ? <AppleSignInButton busy={busy} onPress={() => void runLogin(signInApple)} /> : null}
         {GOOGLE_SIGN_IN_ENABLED && !user.providerData.some((item) => item.providerId === 'google.com') ? <AppButton label="Connect Google" variant="secondary" disabled={busy} onPress={() => void runLogin(signInGoogle)} /> : null}
@@ -388,27 +411,15 @@ function AccountContent() {
           <AppButton label="Back to account options" variant="secondary" disabled={busy} onPress={() => setEmailEntryVisible(false)} />
         </> : <AppButton label="Connect email with a sign-in link" variant="secondary" busy={busy} onPress={() => { setEmailEntryVisible(true); setMessage(''); }} /> : null}
         {sentLinkForCurrentEmail ? <AppButton label="Use a different email" variant="secondary" disabled={busy} onPress={() => { setEmail(''); setEmailSent(false); setSentEmail(''); setMessage('Enter a different address. A new link will be sent to that address.'); }} /> : null}
-        <AppButton label="Sync now" busyLabel="Syncing…" busy={busy} onPress={() => void backupNow()} />
-        {backup ? <Text style={styles.body}>{backup.routes} saved routes and {backup.drafts} trip plans. {backup.pending ? 'Changes are waiting to sync. ' : ''}{backup.conflicts ? backup.conflicts + ' changes need review. ' : ''}{backup.lastSyncedAt ? `Last fully synced on this phone ${new Date(backup.lastSyncedAt).toLocaleString()}.` : ''}</Text> : null}
-        {backup?.localOnlyDrafts ? <Text style={styles.body}>Review trip drafts in Saved. Keep boat and vehicle details to 120 characters each, group size to 30 and notes to 2,000. Then sync again.</Text> : null}
-        {conflicts.map((conflict) => <View key={conflict.key} style={styles.conflict}>
-          <Text style={styles.body}>This phone and your backup both changed the same {conflict.kind.startsWith('route') ? 'saved route' : 'trip plan'}. Choose which copy to keep.</Text>
-          <Text style={styles.conflictLabel}>This phone</Text>
-          <Text selectable style={styles.conflictValue}>{describeConflictValue(conflict.local, conflict.kind.startsWith('route'))}</Text>
-          <Text style={styles.conflictLabel}>Account backup</Text>
-          <Text selectable style={styles.conflictValue}>{describeConflictValue(conflict.cloud, conflict.kind.startsWith('route'))}</Text>
-          <View style={styles.actions}>
-            <AppButton label="Keep backed up copy" variant="secondary" disabled={busy} onPress={() => void resolve(conflict, 'cloud')} />
-            <AppButton label="Keep this phone's copy" disabled={busy} onPress={() => void resolve(conflict, 'local')} />
-          </View>
-        </View>)}
+      </SectionCard> : null}
+      <SectionCard title="Account actions">
         <AppButton label="Sign out" variant="secondary" disabled={busy} onPress={confirmSignOut} />
-        <AppButton label={deletionPending ? 'Finish account deletion' : 'Delete account'} variant="secondary" disabled={busy} onPress={() => void deleteAccount()} />
-      </> : closingForDeletion.current ? <AppButton label="Return home" onPress={() => router.replace('/')} /> : <ActivityIndicator accessibilityLabel="Opening sign in" color={colors.accent} />}
-      {busy ? <ActivityIndicator color={colors.accent} /> : null}
+        {!deletionPending ? <AppButton label="Delete account" variant="secondary" disabled={busy} onPress={() => void deleteAccount()} /> : null}
+      </SectionCard>
+    </> : closingForDeletion.current ? <>
       {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
-      <Text style={styles.privacy}>Your account backs up only saved routes, personal notes, and trip plans.</Text>
-    </SectionCard>
+      <AppButton label="Return home" onPress={() => router.replace('/')} />
+    </> : <ActivityIndicator accessibilityLabel="Opening sign in" color={colors.accent} />}
   </ScrollView>;
 }
 

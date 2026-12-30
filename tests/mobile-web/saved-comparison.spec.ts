@@ -54,8 +54,13 @@ for (const stale of [false, true]) {
     await expect(sheet).toHaveAccessibleName('Your route comparison');
     await expect(sheet.getByText('River 1', { exact: true })).toBeVisible();
     await expect(sheet.getByText('River 2', { exact: true })).toBeAttached();
-    await expect(sheet.getByText('Difficulty: Moderate', { exact: true })).toHaveCount(3);
-    await expect(sheet.getByText(stale ? 'Score: Current score unavailable' : 'Score: 95', { exact: true })).toHaveCount(3);
+    const shared = sheet.getByRole('button', { name: /^Same on all three/ });
+    await expect(shared).toHaveAttribute('aria-expanded', 'false');
+    await shared.click();
+    await expect(sheet.getByText('Difficulty: Moderate', { exact: true })).toHaveCount(1);
+    await shared.click();
+    await sheet.getByTestId('comparison-header-0').scrollIntoViewIfNeeded();
+    await expect(stale ? sheet.getByText('Current score unavailable', { exact: true }) : sheet.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(3);
     const [gaugeTime, weatherTime] = await page.evaluate(times => times.map(value =>
       new Date(value).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })), [gaugeObservedAt, weatherObservedAt]);
     await expect(sheet.getByTestId('comparison-observed-0')).toContainText(gaugeTime);
@@ -79,8 +84,8 @@ for (const stale of [false, true]) {
     if (!stale) {
       await select(4).click();
       await page.getByRole('button', { name: 'Compare 3 selected saved routes', exact: true }).click();
-      await expect(sheet.getByText('Score: Current score unavailable', { exact: true })).toHaveCount(1);
-      await expect(sheet.getByText('Score: 95', { exact: true })).toHaveCount(2);
+      await expect(sheet.getByText('Current score unavailable', { exact: true })).toHaveCount(1);
+      await expect(sheet.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(2);
       await sheet.getByRole('button', { name: 'Remove from comparison: River 4: Park to bridge', exact: true }).click();
       await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
       await compareTwo.click();

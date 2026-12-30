@@ -47,7 +47,15 @@ for (const width of [320, 390]) {
     await expect(pager.getByText('Rice Creek')).toHaveCount(0);
     await expect(closest.getByText('Closest', { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(previous).toBeDisabled();
-    await expect(page.getByText(first.summary.shortExplanation)).toHaveCount(0);
+    await expect(recommended.getByText(first.summary.shortExplanation)).toBeVisible();
+    await expect(recommended.getByText('Paddle today', { exact: true })).toBeInViewport({ ratio: 1 });
+    await expect(recommended.getByLabel('Score ' + first.score + ' out of 100')).toBeInViewport({ ratio: 1 });
+    const drive = recommended.getByText(/^Drive · /);
+    const paddle = recommended.getByText(/^Paddle · /);
+    await expect(drive).toBeVisible();
+    await expect(paddle).toBeVisible();
+    expect((await paddle.boundingBox())!.y).toBeGreaterThan((await drive.boundingBox())!.y);
+    await expect(closest).toContainText('Princeton to Cambridge');
     await expect(page.getByTestId('today-board')).toHaveCSS('opacity', '1');
     await page.screenshot({ path: 'tmp/today-feature-' + width + '.png', animations: 'disabled' });
     const start = await recommended.boundingBox();

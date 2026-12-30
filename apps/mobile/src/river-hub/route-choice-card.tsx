@@ -7,12 +7,12 @@ import {
   type RiverDetailApiResult,
   type ScoreBreakdown,
 } from '@paddletoday/api-contract';
-import { ImageBackground, Pressable, Text, View } from 'react-native';
-import { QualityPill, decisionColors } from '../components/rating-pill';
+import { Pressable, Text, View } from 'react-native';
+import { CallBand } from '../components/board-design';
 import { SaveToggleButton } from '../components/save-toggle-button';
 import { StatusPill } from '../components/status-pill';
-import { callForDecision, normalizeApiText } from '../lib/format';
-import { useRoutePhoto } from '../hooks/use-route-photo';
+import { normalizeApiText } from '../lib/format';
+import { boardReason } from '../lib/board-reason';
 import { mapDecision } from '../lib/map-decision';
 import { routePreviewFactLine } from '../lib/route-facts';
 import { foregroundRipple, type AppColors } from '../theme/tokens';
@@ -24,7 +24,6 @@ export function RouteChoiceCard({
   isStale,
   groupedReachCount,
   comparisonActions, comparisonAvailable, compared, comparisonFull, onToggleComparison,
-  rank,
   recommended = false,
   selected,
   saved,
@@ -38,7 +37,6 @@ export function RouteChoiceCard({
   groupedReachCount: number;
   comparisonActions: ComparisonActions;
   comparisonAvailable: boolean; compared: boolean; comparisonFull: boolean; onToggleComparison: () => void;
-  rank?: number;
   recommended?: boolean;
   selected: boolean;
   saved: boolean;
@@ -47,53 +45,33 @@ export function RouteChoiceCard({
   onToggleSaved: () => void;
   onOpen: () => void;
 }) {
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const image = useRoutePhoto(route.river);
   const decision = mapDecision(route);
-  const tone = decisionColors(route.rating, route.river.scoreEligibility === 'planning' ? 'withheld' : route.readiness.status, colors);
+  const planning = route.river.scoreEligibility === 'planning';
+  const caution = !isStale && !planning && route.readiness.status !== 'ready'
+    ? boardReason(route, route.readiness.reason) : '';
   return (
     <View style={[styles.routeCard, recommended ? styles.routeCardRecommended : null, selected ? styles.routeCardSelected : null]}>
       <View style={styles.routeBadgeRow}>
-        {recommended ? <Text style={styles.recommendedBadge}>Recommended today</Text> : null}
-        {rank ? <Text style={styles.routeRank}>Rank #{rank}</Text> : null}
+        <Pressable accessibilityRole="button" accessibilityLabel={`View route: ${route.river.name}, ${route.river.reach}`}
+          accessibilityHint={[decision.description, routeMetaLine(route)].filter(Boolean).join('. ')}
+          style={styles.routeMainRow} onPress={onOpen} android_ripple={foregroundRipple}>
+          {recommended ? <Text style={styles.recommendedBadge}>Recommended today</Text> : null}
+          <Text style={styles.routeName}>{route.river.reach}</Text>
+        </Pressable>
         <SaveToggleButton routeSlug={route.river.slug} routeLabel={`${route.river.name}: ${route.river.reach}`} compact saved={saved} onPress={onToggleSaved} />
       </View>
-      <Pressable accessibilityRole="button" accessibilityLabel={`View route: ${route.river.name}, ${route.river.reach}`} style={styles.routeMainRow} onPress={onOpen} android_ripple={foregroundRipple}>
-        <View style={styles.routeThumb}>
-          <ImageBackground
-            source={image.unavailable ? undefined : { uri: image.photo.uri }}
-            onError={image.onError}
-            style={styles.routeThumbImage}
-            imageStyle={styles.routeThumbRadius}
-          >
-            <View style={[styles.routeThumbScore, { backgroundColor: tone.backgroundColor }]}>
-              <Text style={[styles.routeThumbScoreValue, { color: tone.textColor }]}>{decision.score ?? '—'}</Text>
-              <Text style={[styles.routeThumbScoreLabel, { color: tone.textColor }]}>{route.river.scoreEligibility === 'planning' ? 'Planning' : decision.call === 'unavailable' ? 'No call' : 'Score'}</Text>
-            </View>
-          </ImageBackground>
-        </View>
-
-        <View style={styles.routeCopy}>
-          {recommended ? <Text style={styles.recommendationReason}>{recommendationReason(route)}</Text> : null}
-          <View style={styles.routeCallRow}>
-            <Text style={styles.routeVerdict}>{route.river.scoreEligibility === 'planning' ? 'Planning only' : callForDecision(route.rating, route.readiness.status)}</Text>
-            {route.river.scoreEligibility !== 'planning' ? <QualityPill rating={route.rating} readiness={route.readiness.status} /> : null}
-          </View>
-          <Text style={styles.routeName}>{route.river.reach}</Text>
-        </View>
-      </Pressable>
-      <Text style={styles.routeMeta}>
-        {groupedReachCount} {groupedReachCount === 1 ? 'route uses' : 'routes share'} these conditions · {routeMetaLine(route)}
-      </Text>
-
+      <CallBand compact label={decision.label} call={decision.call} score={decision.score} />
+      <Text style={styles.routeMeta}>{routeMetaLine(route)}</Text>
+      {caution ? <Text style={styles.routeReason}>{caution}</Text> : null}
+      {groupedReachCount > 1 ? <Text style={styles.recommendationReason}>{groupedReachCount} routes share these conditions</Text> : null}
       {isStale ? <Text style={styles.savedConditionsNotice}>Saved conditions · update needed</Text> : null}
       <View style={styles.reasonChips}>
         {route.river.scoreEligibility !== 'planning' ? <StatusPill status={route.liveData.overall} /> : null}
         <ReasonChip label={`${isStale ? 'Previous water level: ' : ''}${normalizeApiText(route.gaugeBandLabel)}`} />
-        {route.river.scoreEligibility !== 'planning' ? <ReasonChip label={`${isStale ? 'Previous ' : ''}${route.confidence.label} confidence`} /> : null}
-        <ReasonChip label={buildSourceStrengthViewModel(route.river.profile.thresholdSourceStrength).waterLevelLabel} />
-        {route.weather?.windMph ? <ReasonChip label={`${isStale ? 'Previous wind: ' : ''}${Math.round(route.weather.windMph)} mph${isStale ? '' : ' wind'}`} /> : null}
+        {expanded && !planning ? <ReasonChip label={`${isStale ? 'Previous ' : ''}${route.confidence.label} confidence`} /> : null}
+        {expanded || planning ? <ReasonChip label={buildSourceStrengthViewModel(route.river.profile.thresholdSourceStrength).waterLevelLabel} /> : null}
+        {(expanded || planning) && route.weather?.windMph ? <ReasonChip label={`${isStale ? 'Previous wind: ' : ''}${Math.round(route.weather.windMph)} mph${isStale ? '' : ' wind'}`} /> : null}
       </View>
 
       {expanded && route.river.scoreEligibility !== 'planning' ? <ScoreBreakdownPanel route={route} isStale={isStale} /> : null}
@@ -168,14 +146,6 @@ function ReasonChip({ label }: { label: string }) {
 
 function routeMetaLine(route: RiverDetailApiResult) {
   return routePreviewFactLine(route.river);
-}
-
-function recommendationReason(route: RiverDetailApiResult) {
-  return [
-    route.gaugeBandLabel ? normalizeApiText(route.gaugeBandLabel) : null,
-    route.weather?.windMph ? `${Math.round(route.weather.windMph)} mph wind` : null,
-    route.confidence?.label ? `${route.confidence.label} confidence` : null,
-  ].filter(Boolean).join(' · ');
 }
 
 function scoreBreakdownRows(breakdown: ScoreBreakdown) {

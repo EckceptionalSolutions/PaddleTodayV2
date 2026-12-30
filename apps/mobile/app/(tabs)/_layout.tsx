@@ -10,7 +10,10 @@ export default function TabLayout() {
   const reducedMotion = useReducedMotion();
   const insets = useSafeAreaInsets();
   const bottomInset = insets.bottom;
-  const { fontScale } = useWindowDimensions();
+  const { width, fontScale } = useWindowDimensions();
+  // Reserve extra width for the two longest destinations on narrow screens.
+  const tight = Platform.OS !== 'web' && width / fontScale < 310;
+  const itemStyle = { flex: 1, minWidth: 0, paddingHorizontal: 0 };
 
   return (
     <Tabs
@@ -28,14 +31,14 @@ export default function TabLayout() {
           paddingTop: 6,
           paddingBottom: Math.max(bottomInset, 4),
         },
-        tabBarItemStyle: { flex: 1, minWidth: 0, paddingHorizontal: 0 },
+        tabBarItemStyle: itemStyle,
         tabBarIconStyle: { width: 28, alignItems: 'center' },
         tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: {
           // The navigator pads each side by 5 dp. Use that space for Weekend.
           maxWidth: '120%',
           marginHorizontal: -5,
-          fontSize: 11,
+          fontSize: tight ? 10.5 : 11,
           lineHeight: 14,
           flexShrink: 0,
           fontWeight: '700',
@@ -55,6 +58,7 @@ export default function TabLayout() {
         name="explore"
         options={{
           title: 'Explore',
+          tabBarItemStyle: tight ? { ...itemStyle, flex: 1.18 } : itemStyle,
           tabBarAccessibilityLabel: 'Explore',
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="map-search-outline" color={color} size={size} />
@@ -65,6 +69,7 @@ export default function TabLayout() {
         name="weekend"
         options={{
           title: 'Weekend',
+          tabBarItemStyle: tight ? { ...itemStyle, flex: 1.4 } : itemStyle,
           tabBarAccessibilityLabel: 'Weekend',
           tabBarIcon: ({ color, size }) => (
             <MaterialCommunityIcons name="calendar-weekend-outline" color={color} size={size} />
