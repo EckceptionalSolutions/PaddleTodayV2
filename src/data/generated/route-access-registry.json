@@ -240003,6 +240003,86 @@
       ]
     },
     {
+      "id": "new-york--au-sable-forks-pin-withdrawn",
+      "state": "New York",
+      "name": "Au Sable Forks pin (withdrawn)",
+      "aliases": [
+        "Au Sable Forks pin (withdrawn)"
+      ],
+      "sourceIds": [
+        "ausable-west-branch-wilmington-ausable-forks-take-out"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.44137,
+        "longitude": -73.67545
+      },
+      "accessCoordinate": {
+        "latitude": 44.44137,
+        "longitude": -73.67545
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.44137,-73.67545",
+          "coordinate": {
+            "latitude": 44.44137,
+            "longitude": -73.67545
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "ausable-west-branch-wilmington-ausable-forks"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "ausable-west-branch-wilmington-ausable-forks",
+          "routeName": "West Branch Ausable River",
+          "state": "New York",
+          "endpoint": "accessPoint",
+          "sourceId": "ausable-west-branch-wilmington-ausable-forks-take-out",
+          "name": "Au Sable Forks pin (withdrawn)",
+          "latitude": 44.44137,
+          "longitude": -73.67545,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "ausable-west-branch-wilmington-ausable-forks",
+          "routeName": "West Branch Ausable River",
+          "state": "New York",
+          "endpoint": "takeOut",
+          "sourceId": null,
+          "name": "Au Sable Forks pin (withdrawn)",
+          "latitude": 44.44137,
+          "longitude": -73.67545,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
       "id": "new-york--avon-ny-route-5-20-dec-hand-launch",
       "state": "New York",
       "name": "Avon NY Route 5/20 DEC hand launch",
@@ -262839,86 +262919,6 @@
       ]
     },
     {
-      "id": "new-york--lake-placid-published-au-sable-forks-west-branch-access-pin",
-      "state": "New York",
-      "name": "Lake Placid-published Au Sable Forks West Branch access pin",
-      "aliases": [
-        "Lake Placid-published Au Sable Forks West Branch access pin"
-      ],
-      "sourceIds": [
-        "ausable-west-branch-wilmington-ausable-forks-take-out"
-      ],
-      "storedAccessCoordinate": {
-        "latitude": 44.44137,
-        "longitude": -73.67545
-      },
-      "accessCoordinate": {
-        "latitude": 44.44137,
-        "longitude": -73.67545
-      },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
-      "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": null,
-      "waterEntryConsensusRouteCount": 0,
-      "waterEntryExactOnRiver": false,
-      "waterEntryWaterbodyConfirmed": false,
-      "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "unverified",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 2,
-      "routeCount": 1,
-      "coordinateVariants": [
-        {
-          "key": "44.44137,-73.67545",
-          "coordinate": {
-            "latitude": 44.44137,
-            "longitude": -73.67545
-          },
-          "occurrenceCount": 2,
-          "routeCount": 1,
-          "routes": [
-            "ausable-west-branch-wilmington-ausable-forks"
-          ]
-        }
-      ],
-      "occurrences": [
-        {
-          "routeId": "ausable-west-branch-wilmington-ausable-forks",
-          "routeName": "West Branch Ausable River",
-          "state": "New York",
-          "endpoint": "accessPoint",
-          "sourceId": "ausable-west-branch-wilmington-ausable-forks-take-out",
-          "name": "Lake Placid-published Au Sable Forks West Branch access pin",
-          "latitude": 44.44137,
-          "longitude": -73.67545,
-          "auditSeverity": null,
-          "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": null,
-          "coordinateEvidenceRole": null
-        },
-        {
-          "routeId": "ausable-west-branch-wilmington-ausable-forks",
-          "routeName": "West Branch Ausable River",
-          "state": "New York",
-          "endpoint": "takeOut",
-          "sourceId": null,
-          "name": "Lake Placid-published Au Sable Forks West Branch access pin",
-          "latitude": 44.44137,
-          "longitude": -73.67545,
-          "auditSeverity": null,
-          "distanceFeetToMatchedRiver": null,
-          "endpointOnWaterbody": null,
-          "coordinateEvidenceRole": null
-        }
-      ]
-    },
-    {
       "id": "new-york--lake-placid-published-beaver-meadow-brook-boquet-access-pin",
       "state": "New York",
       "name": "Lake Placid-published Beaver Meadow Brook Boquet access pin",
@@ -263742,89 +263742,6 @@
           "longitude": -73.77491,
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": 165.12893735854934,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
-        }
-      ]
-    },
-    {
-      "id": "new-york--lake-placid-published-wilmington-west-branch-access-pin",
-      "state": "New York",
-      "name": "Lake Placid-published Wilmington West Branch access pin",
-      "aliases": [
-        "Lake Placid-published Wilmington West Branch access pin"
-      ],
-      "sourceIds": [
-        "ausable-west-branch-wilmington-ausable-forks-put-in"
-      ],
-      "storedAccessCoordinate": {
-        "latitude": 44.3885,
-        "longitude": -73.8176
-      },
-      "accessCoordinate": {
-        "latitude": 44.3885,
-        "longitude": -73.8176
-      },
-      "accessCoordinateSource": "stored-route-consensus",
-      "authoritativeAccess": null,
-      "authoritativeFacilityAnchor": null,
-      "authoritativeAreaAnchor": null,
-      "storedCoordinateIsAreaAnchor": false,
-      "authoritativeAccessIdentityMismatch": false,
-      "authoritativeAccessMismatchFeet": null,
-      "waterEntryCoordinate": {
-        "latitude": 44.3885,
-        "longitude": -73.8176
-      },
-      "waterEntryConsensusRouteCount": 1,
-      "waterEntryExactOnRiver": true,
-      "waterEntryWaterbodyConfirmed": true,
-      "authoritativeResolvesDistinctLocation": false,
-      "coordinateStatus": "consistent",
-      "verificationStatus": "derived-consensus",
-      "maximumSeparationFeet": 0,
-      "occurrenceCount": 2,
-      "routeCount": 1,
-      "coordinateVariants": [
-        {
-          "key": "44.38850,-73.81760",
-          "coordinate": {
-            "latitude": 44.3885,
-            "longitude": -73.8176
-          },
-          "occurrenceCount": 2,
-          "routeCount": 1,
-          "routes": [
-            "ausable-west-branch-wilmington-ausable-forks"
-          ]
-        }
-      ],
-      "occurrences": [
-        {
-          "routeId": "ausable-west-branch-wilmington-ausable-forks",
-          "routeName": "West Branch Ausable River",
-          "state": "New York",
-          "endpoint": "accessPoint",
-          "sourceId": "ausable-west-branch-wilmington-ausable-forks-put-in",
-          "name": "Lake Placid-published Wilmington West Branch access pin",
-          "latitude": 44.3885,
-          "longitude": -73.8176,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 57.91896636274109,
-          "endpointOnWaterbody": true,
-          "coordinateEvidenceRole": "authoritative-water-entry"
-        },
-        {
-          "routeId": "ausable-west-branch-wilmington-ausable-forks",
-          "routeName": "West Branch Ausable River",
-          "state": "New York",
-          "endpoint": "putIn",
-          "sourceId": null,
-          "name": "Lake Placid-published Wilmington West Branch access pin",
-          "latitude": 44.3885,
-          "longitude": -73.8176,
-          "auditSeverity": "ok",
-          "distanceFeetToMatchedRiver": 57.91896636274109,
           "endpointOnWaterbody": true,
           "coordinateEvidenceRole": "authoritative-water-entry"
         }
@@ -313022,6 +312939,86 @@
           "auditSeverity": "review",
           "distanceFeetToMatchedRiver": null,
           "endpointOnWaterbody": true,
+          "coordinateEvidenceRole": null
+        }
+      ]
+    },
+    {
+      "id": "new-york--wilmington-pin-above-dam-withdrawn",
+      "state": "New York",
+      "name": "Wilmington pin above dam (withdrawn)",
+      "aliases": [
+        "Wilmington pin above dam (withdrawn)"
+      ],
+      "sourceIds": [
+        "ausable-west-branch-wilmington-ausable-forks-put-in"
+      ],
+      "storedAccessCoordinate": {
+        "latitude": 44.3885,
+        "longitude": -73.8176
+      },
+      "accessCoordinate": {
+        "latitude": 44.3885,
+        "longitude": -73.8176
+      },
+      "accessCoordinateSource": "stored-route-consensus",
+      "authoritativeAccess": null,
+      "authoritativeFacilityAnchor": null,
+      "authoritativeAreaAnchor": null,
+      "storedCoordinateIsAreaAnchor": false,
+      "authoritativeAccessIdentityMismatch": false,
+      "authoritativeAccessMismatchFeet": null,
+      "waterEntryCoordinate": null,
+      "waterEntryConsensusRouteCount": 0,
+      "waterEntryExactOnRiver": false,
+      "waterEntryWaterbodyConfirmed": false,
+      "authoritativeResolvesDistinctLocation": false,
+      "coordinateStatus": "consistent",
+      "verificationStatus": "unverified",
+      "maximumSeparationFeet": 0,
+      "occurrenceCount": 2,
+      "routeCount": 1,
+      "coordinateVariants": [
+        {
+          "key": "44.38850,-73.81760",
+          "coordinate": {
+            "latitude": 44.3885,
+            "longitude": -73.8176
+          },
+          "occurrenceCount": 2,
+          "routeCount": 1,
+          "routes": [
+            "ausable-west-branch-wilmington-ausable-forks"
+          ]
+        }
+      ],
+      "occurrences": [
+        {
+          "routeId": "ausable-west-branch-wilmington-ausable-forks",
+          "routeName": "West Branch Ausable River",
+          "state": "New York",
+          "endpoint": "accessPoint",
+          "sourceId": "ausable-west-branch-wilmington-ausable-forks-put-in",
+          "name": "Wilmington pin above dam (withdrawn)",
+          "latitude": 44.3885,
+          "longitude": -73.8176,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
+          "coordinateEvidenceRole": null
+        },
+        {
+          "routeId": "ausable-west-branch-wilmington-ausable-forks",
+          "routeName": "West Branch Ausable River",
+          "state": "New York",
+          "endpoint": "putIn",
+          "sourceId": null,
+          "name": "Wilmington pin above dam (withdrawn)",
+          "latitude": 44.3885,
+          "longitude": -73.8176,
+          "auditSeverity": null,
+          "distanceFeetToMatchedRiver": null,
+          "endpointOnWaterbody": null,
           "coordinateEvidenceRole": null
         }
       ]

@@ -97,7 +97,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["ausable-river-ausable-chasm-us9",3.3],
   ["ausable-west-branch-adirondak-loj-route-73",6.6],
   ["ausable-west-branch-monument-high-falls",3.5],
-  ["ausable-west-branch-wilmington-ausable-forks",11],
   ["badger-mill-creek-old-county-pb-highway-69",5.8],
   ["balsam-pond-carry-south-branch-grass-river",2.1],
   ["baltimore-blueway-baltimore-peninsula",1.5],
