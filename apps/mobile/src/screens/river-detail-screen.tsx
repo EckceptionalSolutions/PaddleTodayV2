@@ -21,7 +21,7 @@ import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { StatusBar } from 'expo-status-bar';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { AppState, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, View } from 'react-native';
+import { AppState, Platform, Pressable, RefreshControl, ScrollView, Text, TextInput, useWindowDimensions, View } from 'react-native';
 import {
   riverQueryKeys,
   EXPLORE_STALE_TIME,
@@ -70,6 +70,7 @@ const ANDROID_NAV_CONTROL_MIN_INSET = 96;
 export default function RiverDetailScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const { height } = useWindowDimensions();
   const params = useLocalSearchParams<{
     slug?: string | string[];
     putin?: string | string[];
@@ -413,7 +414,8 @@ export default function RiverDetailScreen() {
           <RouteIdentity detail={detail} hasSelection={hasSelection}
             onTitleLayout={height => { titleHeight.current = height; }} />
           <RoutePhotoCard river={detail.river} header />
-          <View style={styles.overview} onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
+          <View style={[styles.overview, height < 600 && styles.shortOverview]}
+            onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
             <AlertPreferencesNotice />
             <AppRefreshNotice
               isError={detailQuery.isError}
