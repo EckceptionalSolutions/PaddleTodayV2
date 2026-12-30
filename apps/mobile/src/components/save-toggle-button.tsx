@@ -15,14 +15,14 @@ export function SaveToggleButton({
   routeSlug,
   onPress,
   compact = false,
-  primary = false,
+  header = false,
 }: {
   saved: boolean;
   routeLabel: string;
   routeSlug: string;
   onPress: () => void;
   compact?: boolean;
-  primary?: boolean;
+  header?: boolean;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -55,9 +55,10 @@ export function SaveToggleButton({
   }
 
   if (compact) {
+    const iconColor = header ? colors.onImage : saved ? colors.onAccent : colors.textMuted;
     return (
       <AnimatedPressable
-        style={[styles.compactButton, primary ? styles.compactButtonPrimary : null, saved ? styles.compactButtonSaved : null, motion.style]}
+        style={[styles.compactButton, saved && styles.compactButtonSaved, header && styles.headerButton, motion.style]}
         onPressIn={motion.onPressIn} onPressOut={motion.onPressOut}
         onPress={handlePress}
         accessibilityRole="button"
@@ -70,10 +71,10 @@ export function SaveToggleButton({
         android_ripple={foregroundRipple}
       >
         <Animated.View style={{ transform: [{ scale: iconScale }] }} pointerEvents="none">
-        {busy ? <ActivityIndicator size="small" color={saved ? colors.onAccent : colors.accent} /> : <MaterialCommunityIcons
+        {busy ? <ActivityIndicator size="small" color={iconColor} /> : <MaterialCommunityIcons
           name={saved ? 'bookmark' : 'bookmark-outline'}
           size={20}
-          color={saved ? colors.onAccent : primary ? colors.accent : colors.textMuted}
+          color={iconColor}
         />}
         </Animated.View>
       </AnimatedPressable>
@@ -134,8 +135,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderWidth: 1,
     borderColor: colors.border,
   },
-  compactButtonPrimary: {
-    borderColor: colors.accent,
+  headerButton: {
+    width: 44, height: 44, borderWidth: 0, backgroundColor: 'transparent',
   },
   compactButtonSaved: {
     backgroundColor: colors.accent,

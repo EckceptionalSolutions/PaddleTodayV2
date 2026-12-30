@@ -71,7 +71,7 @@ const ANDROID_NAV_CONTROL_MIN_INSET = 96;
 export default function RiverDetailScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const { height, width, fontScale } = useWindowDimensions();
+  const { height } = useWindowDimensions();
   const params = useLocalSearchParams<{
     slug?: string | string[];
     putin?: string | string[];
@@ -306,19 +306,30 @@ export default function RiverDetailScreen() {
   const effectiveLiveData = readiness.effectiveLiveData;
   // Keep source limitations available beside the map and outlook, even without Today's explanation.
   const showSourceWarning = !isStaleSnapshot && effectiveLiveData.overall !== 'live';
-  const verdictColor = isPlanningRoute || isStaleSnapshot ? colors.textMuted
-    : decisionColors(detail.rating, decisionReadiness, colors).textColor;
-  const stackVerdict = width / Math.max(1, fontScale) < 320;
+  const tone = isPlanningRoute || isStaleSnapshot
+    ? { backgroundColor: colors.canvasMuted, textColor: colors.textMuted }
+    : decisionColors(detail.rating, decisionReadiness, colors);
   const verdict = (
-    <View style={styles.verdictRow}>
-      <MaterialCommunityIcons
-        name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
-        color={verdictColor}
-        size={21}
-      />
-      <Text style={[styles.heroVerdictTitle, { color: verdictColor }]}>
-        {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
-      </Text>
+    <View testID="route-call" style={[styles.routeCall, height < 600 && styles.shortCall, { backgroundColor: tone.backgroundColor }]}>
+      <View style={[styles.callIcon, { backgroundColor: tone.textColor }]}>
+        <MaterialCommunityIcons
+          name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
+          color={colors.onAccent}
+          size={26}
+        />
+      </View>
+      <View style={styles.callCopy}>
+        <Text accessibilityRole="header" style={[styles.callTitle, height < 600 && styles.shortCallTitle, { color: tone.textColor }]}>
+          {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
+        </Text>
+        {!isPlanningRoute && !isStaleSnapshot ? (
+          <View style={styles.readings}>
+            <Text style={styles.callReading}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
+            {!currentScoreUnavailable && effectiveLiveData.overall === 'live'
+              ? <Text style={styles.callReading}>Live readings</Text> : null}
+          </View>
+        ) : null}
+      </View>
     </View>
   );
   const canRecommend = !currentScoreUnavailable && decisionPresentation.call === 'paddle'
@@ -401,7 +412,29 @@ export default function RiverDetailScreen() {
       <Stack.Screen options={{ title: detail.river.name, headerShown: false }} />
       {/* Android paints the themed canvas behind its status icons in the root layout. */}
       {focused && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
-      <RouteBar river={detail.river} siblingRouteCount={siblingRouteCount} compact={compact} />
+      <RouteBar river={detail.river} siblingRouteCount={siblingRouteCount} compact={compact}>
+        <RouteActions key={riverSlug} sharePending={sharePending}
+          feedback={shareStatus || shareCopy ? (
+            <View style={styles.shareFeedback}>
+              {shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
+              {shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
+            </View>
+          ) : null}
+          onAlert={isPlanningRoute ? undefined : () => {
+            trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
+            setAlertSheetVisible(true);
+          }}
+          onShare={needsReview ? undefined : shareRouteCall}>
+          <SaveToggleButton
+            routeSlug={detail.river.slug}
+            routeLabel={`${detail.river.name}: ${detail.river.reach}`}
+            compact
+            header
+            saved={isSaved(detail.river.slug)}
+            onPress={() => void toggleSavedRiver(bookmark)}
+          />
+        </RouteActions>
+      </RouteBar>
       <FormExitGuard title="Leave this unsent report?" hasChanges={hasReportChanges} busy={reportSubmitting}
         message="Your route report has not been sent. Leaving this route will discard its entries and photos."
         stayLabel={reportSubmitting ? 'Stay on this route' : 'Keep report'} />
@@ -450,35 +483,6 @@ export default function RiverDetailScreen() {
                 {isPlanningRoute ? 'Selected segment' : 'Selected segment · Score covers the full route'}
               </Text>
             ) : null}
-            {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
-            {stackVerdict ? verdict : null}
-            <View style={styles.heroMeta}>
-              <View style={styles.decisionInfo}>
-                {!stackVerdict ? verdict : null}
-                {!isPlanningRoute && !isStaleSnapshot ? <View style={styles.readings}>
-                  <Text style={styles.subtitle}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
-                  {!currentScoreUnavailable && effectiveLiveData.overall === 'live'
-                    ? <Text style={styles.subtitle}>Live readings</Text> : null}
-                </View> : null}
-              </View>
-              <RouteActions key={riverSlug} sharePending={sharePending}
-                onAlert={isPlanningRoute ? undefined : () => {
-                  trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
-                  setAlertSheetVisible(true);
-                }}
-                onShare={needsReview ? undefined : shareRouteCall}>
-                <SaveToggleButton
-                  routeSlug={detail.river.slug}
-                  routeLabel={`${detail.river.name}: ${detail.river.reach}`}
-                  compact
-                  primary
-                  saved={isSaved(detail.river.slug)}
-                  onPress={() => void toggleSavedRiver(bookmark)}
-                />
-              </RouteActions>
-            </View>
-            {!needsReview && shareStatus ? <Text accessibilityLiveRegion="polite" style={styles.shareStatus}>{shareStatus}</Text> : null}
-            {!needsReview && shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
           </View>
         </View>
         <View style={styles.sectionTabsSticky}>
@@ -486,7 +490,9 @@ export default function RiverDetailScreen() {
         </View>
         <View style={[styles.sectionContent, { minHeight: Math.max(0, viewportHeight - routeTabHeight), paddingBottom: spacing.xl + bottomContentInset }]}>
           {activeSection === 'Today' || isStaleSnapshot || isPlanningRoute || showSourceWarning ? (
-            <View style={styles.todayIntro}>
+            <View style={[styles.todayIntro, height < 600 && styles.shortIntro]}>
+              {activeSection === 'Today' ? verdict : null}
+              {activeSection === 'Today' && recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
               {isStaleSnapshot ? (
                 <SavedRouteNotice offline={!online} generatedAt={detailQuery.data?.generatedAt ?? detail.generatedAt}
                   failed={detailQuery.isError} refreshing={detailQuery.isFetching} onRefresh={() => void refreshRouteConditions()} />

@@ -21,6 +21,7 @@ describe('theme readability', () => {
         ...[colors.strongSoft, colors.fairSoft, colors.noGoSoft].map(tile => [colors.text, tile]),
         [colors.strong, colors.strongSoft], [colors.good, colors.goodSoft],
         [colors.fair, colors.fairSoft], [colors.noGo, colors.noGoSoft],
+        [colors.fair, colors.fairSoft], [colors.noGo, colors.noGoSoft],
       ];
       for (const [foreground, background] of pairs) {
         const a = luminance(foreground), b = luminance(background);
