@@ -2,9 +2,10 @@ import { expect, test } from '@playwright/test';
 import fixture from '../mobile-web/fixtures/route-detail.json' with { type: 'json' };
 
 test('Weekend distinguishes traced river paths from access connections in the native renderer', async ({ page }) => {
-  const rivers = [0, 1].map(index => {
+  const held = 'kinderhook-creek-east-nassau-valatie';
+  const rivers = [0, 1, 2].map(index => {
     const river = structuredClone(fixture.result.river);
-    river.slug = `weekend-line-test-${index}`;
+    river.slug = index === 2 ? held : `weekend-line-test-${index}`;
     river.riverId = river.slug;
     river.longitude += index * 0.25;
     river.putIn.longitude += index * 0.25;
@@ -28,7 +29,7 @@ test('Weekend distinguishes traced river paths from access connections in the na
     } });
   });
   await page.route('**/api/weekend/summary.json*', route => route.fulfill({ json: {
-    generatedAt: new Date().toISOString(), label: 'This weekend', riverCount: 2, withheldCount: 0, rivers,
+    generatedAt: new Date().toISOString(), label: 'This weekend', riverCount: rivers.length, withheldCount: 0, rivers,
   } }));
   await page.route('**/data/canonical-river-geometries/routes/*.json', route => {
     if (!route.request().url().includes('weekend-line-test-0')) return route.fulfill({ status: 404, json: {} });
@@ -52,6 +53,11 @@ test('Weekend distinguishes traced river paths from access connections in the na
       [...new Set(map.queryRenderedFeatures({ layers: [id] }).map((feature: any) => feature.properties.traced))]);
   })).toEqual([[true], [false]]);
   expect(await page.evaluate(() => (window as any).weekendLineMap.getPaintProperty('weekend-route-spans-connections', 'line-dasharray'))).toEqual([2, 2]);
+  const slugs = await page.evaluate(async () => {
+    const source = (window as any).weekendLineMap.getSource('weekend-route-spans');
+    return (await source.getData()).features.map((feature: any) => feature.properties.slug);
+  });
+  expect(slugs.sort()).toEqual(['weekend-line-test-0', 'weekend-line-test-1']);
   await expect(page.locator('.weekend-map-line-key')).toBeVisible();
   await page.locator('.summary-map-frame').screenshot({ path: test.info().outputPath('traced-and-fallback-lines.png') });
 });

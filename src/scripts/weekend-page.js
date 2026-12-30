@@ -29,6 +29,7 @@ import {
 import { createRequestGuard, isAbortError } from './request-guard.js';
 import { createBoardLocationService } from './board-location-service.js';
 import { formatRouteSegmentLabel, routeSegmentSummary } from '../lib/route-segments.ts';
+import { isRouteGeometryHeld } from '../lib/route-geometry-review-holds.js';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';
 import {
   buildWeekendPlan,
@@ -974,52 +975,21 @@ function renderWeekendResults(routes) {
   restoreFocus();
 }
 
-function weekendFallbackRouteLine(point) {
-  if (point.span.length < 2) {
-    return null;
-  }
+async function weekendRouteLine({ id, span, rating }) {
+  // Never replace a withdrawn route with a straight line between landings.
+  if (span.length < 2 || isRouteGeometryHeld(id)) return null;
 
+  const line = await loadCanonicalRiverRouteLine(id, span).catch(error => {
+    console.warn('Weekend route outline unavailable.', error);
+  });
   return {
     type: 'Feature',
-    properties: {
-      slug: point.id,
-      rating: point.rating,
-      traced: false,
-    },
-    geometry: {
+    properties: { slug: id, rating, traced: line?.properties.traced ?? false },
+    geometry: line?.geometry ?? {
       type: 'LineString',
-      coordinates: point.span.map((coordinate) => [
-        coordinate.longitude,
-        coordinate.latitude,
-      ]),
+      coordinates: span.map(point => [point.longitude, point.latitude]),
     },
   };
-}
-
-async function weekendRouteLine(item, point) {
-  if (point.span.length < 2) {
-    return null;
-  }
-
-  try {
-    const routeLine = await loadCanonicalRiverRouteLine(point.id, point.span, {
-      stateName: item.river.state,
-    });
-    if (routeLine) {
-      return {
-        ...routeLine,
-        properties: {
-          ...routeLine.properties,
-          slug: point.id,
-          rating: point.rating,
-        },
-      };
-    }
-  } catch (error) {
-    console.warn(`Canonical river geometry unavailable for weekend route ${point.id}; using access coordinates.`, error);
-  }
-
-  return weekendFallbackRouteLine(point);
 }
 
 function syncWeekendRouteLines(features) {
@@ -1264,10 +1234,7 @@ async function renderWeekendMap(routes) {
       label: weekendFilterLabel(selectedWeekendFilter),
     });
     // Route outlines are optional detail; keep markers usable while they load.
-    void Promise.all(points.map((point) => {
-      const item = routesBySlug.get(point.id);
-      return item ? weekendRouteLine(item, point) : null;
-    })).then((routeLines) => {
+    void Promise.all(points.filter(point => routesBySlug.has(point.id)).map(weekendRouteLine)).then((routeLines) => {
       if (renderVersion !== weekendMapRenderVersion) return;
       syncWeekendRouteLines(routeLines.filter(Boolean));
     }).catch((error) => {

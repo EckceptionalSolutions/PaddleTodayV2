@@ -1,6 +1,6 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
-import { acceptsRouteGeometry, pendingTraceSource } from './route-geometry-review-holds.js';
+import { acceptsRouteGeometry, pendingTraceMarker } from './route-geometry-review-holds.js';
 import { previousGpxPair, previousGpxPairs, routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
@@ -13,7 +13,7 @@ it('keeps access illustrations out of GPX and distinguishes them from reviewed c
   const route = getRiverBySlug(slug)!;
   const points = routeAccessPoints(route);
   const line = await loadBuildRouteGeometry(slug);
-  expect(line?.properties?.source).toBe(pendingTraceSource);
+  expect(line?.properties?.source).toContain(pendingTraceMarker);
   expect(canonicalRiverRouteLineFromFeature(line, points)?.properties.traced).toBe(false);
   expect(availableGpxSegments(route, line)).toEqual([]);
   for (const query of ['', '?' + new URLSearchParams({ putin: points[0].id, takeout: points.at(-1)!.id })]) {

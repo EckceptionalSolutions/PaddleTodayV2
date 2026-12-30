@@ -85,10 +85,10 @@ export const routeGeometryReviewHolds = new Map([
 
 // This source identifies access illustrations, including assets built before
 // a river trace was available. Other curated routes have separate sources.
-export const pendingTraceSource = 'Curated public-agency and American Whitewater access anchors with route-specific river trace pending named NHD coverage';
+export const pendingTraceMarker = 'river trace pending';
 
 export function isAccessIllustration(feature) {
-  return feature?.properties?.source === pendingTraceSource;
+  return feature?.properties?.source?.includes(pendingTraceMarker) === true;
 }
 
 export function isRouteGeometryHeld(routeId) {
