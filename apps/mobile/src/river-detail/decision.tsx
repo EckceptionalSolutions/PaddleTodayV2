@@ -1,3 +1,4 @@
+import { pastWindowDriver } from '../lib/board-reason';
 import { AppButton } from '../components/app-button';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { decisionCopy, observationTimes } from './decision-copy';
@@ -58,18 +59,7 @@ function decisionSummaryItems({ detail, call, liveData }: DecisionSummaryProps, 
   };
   const items = [conditionItem];
   if (past && !conditionItem.text && liveData.overall === 'live' && call !== 'unavailable') {
-    const { scoreBreakdown: score } = detail;
-    const limiting = detail.checklist.find(item => item.status !== 'go' && decisionCopy(item.detail, [timing]));
-    if (limiting) {
-      conditionItem.text = decisionCopy(limiting.detail, [timing]);
-    } else if (score.finalScore === detail.winter?.cap && score.rawTripScore > score.finalScore) {
-      conditionItem.text = 'The paddle window limits today’s score to ' + score.finalScore + '.';
-    } else {
-      const factors = buildScoreBreakdownViewModel(score, { includeLimit: false }).rows;
-      const largest = factors.filter(row => row.value < 0 && row.explanation.trim())
-        .sort((a, b) => a.value - b.value)[0];
-      conditionItem.text = decisionCopy(largest?.explanation || score.riverQualityExplanation, [timing]);
-    }
+    conditionItem.text = pastWindowDriver(detail, timing);
   }
   const winterReason = decisionCopy(detail.winter?.reason ?? '', [conditionItem.text]);
   if (winterReason) {
@@ -309,13 +299,30 @@ export function ConditionRow({
   );
 }
 
-export function OutlookRows({ outlooks, isStale }: { outlooks: RiverOutlook[]; isStale: boolean }) {
-  const styles = useThemedStyles(createStyles);
-  if (!outlooks.length) return <Text style={styles.emptyText}>No forecasts are available for this route yet.</Text>;
+function dateKey(label: string) {
+  return label.toLowerCase().replace(/weekend|[\s()–—-]/g, '');
+}
 
+export function OutlookRows({ outlooks, isStale, weekendLabel }: {
+  outlooks: RiverOutlook[];
+  isStale: boolean;
+  weekendLabel?: string;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const weekend = outlooks.find(row => row.id === 'weekend');
+  const weekendFirst = weekendLabel !== undefined;
+  const requested = dateKey(weekendLabel ?? '');
+  const preferred = weekendFirst ? 'weekend' : 'tomorrow';
+  const changed = weekendFirst && (!weekend || (requested && requested !== dateKey(weekend.label)));
   return (
     <View style={styles.outlookList}>
-      {[...outlooks].sort((a, b) => Number(b.id === 'tomorrow') - Number(a.id === 'tomorrow')).map(outlook => (
+      {changed ? (
+        <Text accessibilityLiveRegion="polite" style={styles.heroFooterWarning}>
+          The weekend you selected is no longer available. Check the dates before planning.
+        </Text>
+      ) : null}
+      {!outlooks.length && !weekendFirst ? <Text style={styles.emptyText}>No forecasts are available for this route yet.</Text> : null}
+      {[...outlooks].sort((a, b) => Number(b.id === preferred) - Number(a.id === preferred)).map(outlook => (
         <ForecastSummary key={outlook.id} outlook={outlook} isStale={isStale} />
       ))}
     </View>

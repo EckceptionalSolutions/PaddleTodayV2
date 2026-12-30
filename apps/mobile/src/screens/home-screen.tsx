@@ -1,3 +1,5 @@
+import { BoardHeader, boardInk, boardTint } from '../components/board-design';
+import { boardReason } from '../lib/board-reason';
 import { nativeTiming } from '../lib/native-timing';
 import { TodayPager } from '../components/today-pager';
 import { todaySlides, watchExplanation, type TodaySlide } from '../lib/today-slides';
@@ -17,6 +19,7 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  useWindowDimensions,
   View,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -163,6 +166,21 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
         /> : undefined}
     >
       <View style={styles.headerStack}>
+        <View style={styles.banner}>
+          <BoardHeader title="Today" actions={location ? (
+            <Pressable accessibilityRole="button" accessibilityLabel="Search for a river or route"
+              style={styles.searchButton} onPress={() => setSearchOpen(true)}>
+              <MaterialCommunityIcons name="magnify" size={26} color={boardInk} />
+            </Pressable>
+          ) : undefined}>
+            {location ? <Pressable accessibilityRole="button" accessibilityLabel="Change planning location"
+              accessibilityHint={snapshotContext} onPress={() => setLocationSearchOpen(true)} style={styles.snapshotContextRow}>
+              <MaterialCommunityIcons name="map-marker-outline" size={18} color={boardTint} />
+              <Text style={styles.snapshotContext}>{snapshotContext}</Text>
+              <MaterialCommunityIcons name="chevron-down" size={18} color={boardTint} />
+            </Pressable> : null}
+          </BoardHeader>
+        </View>
         <LocationStorageNotice />
         {location ? (
           <BoardRefreshNotice query={summaryQuery} />
@@ -174,12 +192,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
               refreshNotice={summaryQuery.isRefetchError || summaryQuery.data?.snapshotStatus === 'stale'}
               slides={slides}
               snapshot={snapshot}
-              snapshotContext={snapshotContext}
               onOpen={openBoardRoute}
               onOpenStatus={(statusIntent) => openExploreIntent(statusIntent)}
-              onSetLocation={() => setLocationSearchOpen(true)}
               onWeekend={() => router.push('/weekend')}
-              onSearch={() => setSearchOpen(true)}
             />
           </MotionReveal>
           {showNextSteps && (
@@ -257,52 +272,32 @@ function BoardHero({
   refreshNotice,
   slides,
   snapshot,
-  snapshotContext,
   onOpen,
   onOpenStatus,
-  onSetLocation,
   onWeekend,
-  onSearch,
 }: {
   refreshNotice: boolean;
   emptyHeadline?: { title: string; reason: string };
   slides: TodaySlide[];
   snapshot: ReturnType<typeof buildBoardSnapshot>;
-  snapshotContext: string;
   onOpen: (river: NearbyRiverPick) => void;
   onOpenStatus: (intent: ExploreIntentId) => void;
-  onSetLocation: () => void;
   onWeekend: () => void;
-  onSearch: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const stackCounts = width / fontScale < 305;
   const hasCalls = snapshot.paddleable + snapshot.watch + snapshot.skip > 0;
   const watchOnly = slides.length > 0 && snapshot.paddleable === 0;
 
   return (
     <View style={styles.heroShell}>
-      <View>
-        <View style={styles.heroTitleRow}>
-          <Text accessibilityRole="header" style={styles.appName}>Today</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Search for a river or route"
-            style={styles.searchButton} onPress={onSearch}>
-            <MaterialCommunityIcons name="magnify" size={26} color={colors.text} />
-          </Pressable>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change planning location"
-          accessibilityHint={snapshotContext} onPress={onSetLocation} style={styles.snapshotContextRow}>
-          <MaterialCommunityIcons name="map-marker-outline" size={17} color={colors.accent} />
-          <Text style={styles.snapshotContext}>{snapshotContext}</Text>
-          <MaterialCommunityIcons name="chevron-down" size={17} color={colors.accent} />
-        </Pressable>
-      </View>
       {emptyHeadline && <View style={styles.emptySummary}>
         <Text accessibilityRole="header" style={styles.emptyTitle}>{emptyHeadline.title}</Text>
         {(!refreshNotice || snapshot.skip > 0) && <Text style={styles.emptyText}>{emptyHeadline.reason}</Text>}
       </View>}
       {watchOnly && <View style={styles.watchPanel}>
-        <MaterialCommunityIcons name="alert-outline" size={23} color={colors.fair} />
         <Text accessibilityRole="header" style={styles.watchTitle}>No recommended trips nearby{'\u00a0'}today</Text>
         <Text style={styles.watchReason}>{watchExplanation(slides)}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Check Weekend" style={styles.weekendLink} onPress={onWeekend}>
@@ -314,7 +309,7 @@ function BoardHero({
       {(hasCalls || snapshot.unavailable > 0) && (
         <View style={styles.snapshotSummary}>
           <Text accessibilityRole="header" style={styles.snapshotTitle}>All nearby routes</Text>
-          <View style={styles.snapshotRow}>
+          <View style={[styles.snapshotRow, stackCounts && styles.stackedCounts]}>
             <SnapshotPill label="Recommended" value={hasCalls ? snapshot.paddleable : null} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
             <SnapshotPill label="Watch" value={hasCalls ? snapshot.watch : null} tone={styles.snapshotFair} onPress={() => onOpenStatus('watch')} />
             <SnapshotPill label="Skip" value={hasCalls ? snapshot.skip : null} tone={styles.snapshotNoGo} onPress={() => onOpenStatus('skip')} />
@@ -482,7 +477,7 @@ function emptyBoardHeadline(snapshot: ReturnType<typeof buildBoardSnapshot>, rou
   if (snapshot.skip && !snapshot.watch && !snapshot.paddleable) {
     const example = selectSkipExample(routes);
     const reason = example && (example.winter?.reason || example.readiness?.reason || example.summary.shortExplanation);
-    if (example && reason) return { title: 'Skip paddling nearby today', reason: `${example.river.name}: ${normalizeApiText(reason)}` };
+    if (example && reason) return { title: 'Skip paddling nearby today', reason: `${example.river.name}: ${boardReason(example, normalizeApiText(reason))}` };
   }
   return { title: 'Current conditions need a recheck', reason: 'Check the latest readings before choosing a nearby route.' };
 }
@@ -493,7 +488,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.canvas,
   },
   listContent: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
     gap: spacing.sm,
     paddingBottom: spacing.xl,
   },
@@ -520,7 +515,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.fairSoft, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.warningBorder,
     padding: spacing.md, paddingBottom: spacing.xs, gap: spacing.xs,
   },
-  watchTitle: { color: colors.text, fontSize: 22, lineHeight: 27, fontWeight: '800' },
+  watchTitle: { color: colors.text, fontSize: 19, lineHeight: 23, fontWeight: '800' },
   watchReason: { color: colors.text, fontSize: 14, lineHeight: 20 },
   weekendLink: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   weekendLabel: { color: colors.accentDeep, fontSize: 15, fontWeight: '800' },
@@ -580,19 +575,18 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  heroTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  banner: { marginHorizontal: -spacing.md },
   searchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  appName: { flex: 1, color: colors.text, fontSize: 28, lineHeight: 33, fontWeight: '900' },
   snapshotSummary: { gap: spacing.sm, paddingBottom: spacing.sm },
   snapshotTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
-  snapshotContext: { flexShrink: 1, color: colors.textMuted, fontSize: 14, fontWeight: '600' },
+  snapshotContext: { flexShrink: 1, color: boardInk, fontSize: 15, fontWeight: '600' },
   snapshotContextRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: spacing.xs },
   snapshotRow: { flexDirection: 'row', gap: spacing.sm },
-  snapshotPill: { flex: 1, minWidth: 0, borderRadius: radius.md, padding: spacing.sm, minHeight: 52 },
+  stackedCounts: { flexDirection: 'column' },
+  snapshotPill: { flexGrow: 1, minWidth: 0, borderRadius: radius.md, padding: spacing.sm, minHeight: 52 },
   snapshotArrow: { position: 'absolute', top: spacing.sm, right: spacing.xs },
   snapshotCopy: { gap: 2 },
   snapshotStrong: {
-    flex: 1.55,
     backgroundColor: colors.strongSoft,
   },
   snapshotFair: {

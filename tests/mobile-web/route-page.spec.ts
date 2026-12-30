@@ -543,3 +543,19 @@ test('an expired window keeps the score driver visible and separates timing from
   await page.getByRole('button', { name: 'Show call details' }).click();
   await expect(summary.getByText(reason, { exact: true })).toHaveCount(1);
 });
+
+test('a changed weekend is identified explicitly and leaves Today reachable', async ({ page }) => {
+  const { river, outlooks } = fixture.result;
+  const label = 'Weekend (Jan 9-Jan 10)';
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, outlooks: outlooks.map(row => row.id === 'weekend' ? { ...row, label } : row) },
+  } }));
+  const params = new URLSearchParams({ source: 'weekend', weekendLabel: 'Weekend (Jan 2-Jan 3)' });
+  await page.goto('/river/' + river.slug + '?' + params);
+  await expect(page.getByRole('button', { name: 'Show Outlook section' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByText(/The weekend you selected is no longer available/)).toBeVisible();
+  await expect(page.getByText(label, { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Show Today section' }).click();
+  await expect(page.getByTestId('route-call')).toBeVisible();
+  await expect(page.getByText(/The weekend you selected is no longer available/)).toHaveCount(0);
+});

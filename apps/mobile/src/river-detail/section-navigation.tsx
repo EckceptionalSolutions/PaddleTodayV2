@@ -8,7 +8,7 @@ import { createStyles } from './styles';
 const DETAIL_SECTIONS = ['Today', 'Access', 'Outlook'] as const;
 export type DetailSection = (typeof DETAIL_SECTIONS)[number];
 
-export function useSectionNavigation() {
+export function useSectionNavigation(initialSection: DetailSection = 'Today') {
   const reducedMotion = useReducedMotion();
   const scrollRef = useRef<ScrollView | null>(null);
   const cameraViewportCheck = useRef<(() => void) | null>(null);
@@ -18,7 +18,7 @@ export function useSectionNavigation() {
   const titleHeight = useRef(0);
   const [compact, setCompact] = useState(false);
   const pendingSectionScrollRef = useRef<DetailSection | null>(null);
-  const [activeSection, setActiveSection] = useState<DetailSection>('Today');
+  const [activeSection, setActiveSection] = useState<DetailSection>(initialSection);
 
   // Measure at selection time so changes to the route photo or title cannot shift the target.
   const scrollToTabs = useCallback(() => {

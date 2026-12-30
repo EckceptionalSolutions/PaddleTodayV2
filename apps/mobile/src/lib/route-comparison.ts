@@ -1,3 +1,4 @@
+import { boardReason } from './board-reason';
 import { notesOnly, type OfflineReview } from './offline-trip-review';
 import { routeRestrictionNow, routeHazardLabels, type RiverDetailApiResult, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { distanceMiles, estimateTravelMinutes, formatTravelTime, hasValidLocationCoordinates, type StoredLocation } from './location';
@@ -67,7 +68,7 @@ export function comparisonDecision(route: ComparableRoute, isStale: boolean, now
     ...(stored ? { score: null, scoreLabel: 'Current score unavailable', description: label } : {}),
     reason: access || (stored ? 'Refresh conditions before relying on this route.'
       : planning ? 'This route has no current score. Check local conditions.'
-      : route.readiness?.reason?.trim() || (decision.call !== 'unavailable' && route.explanation?.trim()) || 'Check the route for current conditions.'),
+      : boardReason(route, route.readiness?.reason?.trim() || (decision.call !== 'unavailable' && route.explanation?.trim()) || 'Check the route for current conditions.')),
     hazards: hazards || (profile?.reviewStatus === 'reviewed' ? 'None listed' : 'Review needed'),
   };
 }
@@ -81,7 +82,8 @@ export function routeComparisonFacts(route: ComparableRoute, location: StoredLoc
     : route.weatherObservedAt;
   const reading = gauge ? formatGaugeValue(gauge.current, gauge.unit)
     : 'summary' in route ? route.summary?.gaugeNow || 'No reading' : 'No reading';
-  const gaugeValue = route.gaugeContext ? reading + ' (context only)' : reading;
+  const gaugeValue = route.gaugeContext ? reading + ' (context only)'
+    : reading === 'No reading' && route.gaugeBandLabel ? 'No reading supplied · ' + route.gaugeBandLabel : reading;
   const shuttle = route.river.logistics && 'shuttle' in route.river.logistics ? route.river.logistics.shuttle : null;
   const difficulty = 'difficulty' in route.river ? route.river.difficulty : route.river.profile?.difficulty;
   const drive = location && hasValidLocationCoordinates(location) && hasValidLocationCoordinates(route.river)

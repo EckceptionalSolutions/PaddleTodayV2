@@ -1,3 +1,5 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { BoardHeader, boardInk, boardTint } from '../components/board-design';
 import { weekendShortlist } from '../lib/weekend-shortlist';
 import { coverageCenter, routeAccessSpan } from '@paddletoday/geo';
 import { LocationStorageNotice } from '../components/location-storage-notice';
@@ -17,8 +19,8 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, View } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useWeekendSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
@@ -92,7 +94,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
       if (weekendFilter !== 'all' && weekendFilter !== filter) return;
       routes.forEach((river, index) => result.push(index ? { river } : { river, title, subtitle }));
     }
-    add('day-trips', topPicks, isStale ? 'Top routes in the saved forecast' : location ? 'Best near you' : 'Best weekend',
+    add('day-trips', topPicks, isStale ? 'Top routes in the saved forecast' : location ? 'Best in range' : 'Best weekend',
       isStale ? 'Previous rankings, awaiting a current forecast.' : undefined);
     add('day-trips', lowerCommitment, 'Shorter or easier routes',
       location ? 'Easier or shorter options after the top nearby picks.' : 'Shorter, easier routes.');
@@ -109,6 +111,13 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const weekendMapRoutes = useMemo(() => uniqueWeekendRoutes(rows.map(row => row.river)), [rows]);
   const weekendMapPoints = useMemo(() => showMap ? weekendRouteMapPoints(weekendMapRoutes, isStale) : [], [showMap, weekendMapRoutes, isStale]);
   const weekendMapSpans = useMemo(() => weekendMapPoints.flatMap((point) => point.spanSegments ?? []), [weekendMapPoints]);
+  const boardLabel = weekendQuery.data?.label || '';
+  const openWeekend = useCallback((river: WeekendSummaryApiItem) => {
+    // A local forecast can differ from the board's first route near a weekend boundary.
+    const label = river.weekend.label;
+    const weekendLabel = label && label !== 'Weekend' ? label : boardLabel || label || '';
+    router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug, source: 'weekend', weekendLabel } });
+  }, [boardLabel, router]);
   const locationLabel = location ? locationDescription(location, status) : null;
 
   useEffect(() => {
@@ -144,24 +153,32 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const browse = <AppButton label="Browse all routes in Explore" variant="secondary" onPress={() => router.push('/explore')} />;
   const header = (
     <View style={styles.list}>
+      <View style={styles.banner}>
+        <BoardHeader title={isStale ? 'Saved weekend outlook' : boardLabel || 'Plan the weekend'}
+          subtitle={isStale && boardLabel ? boardLabel : undefined}>
+          <Pressable accessibilityRole="button" style={styles.cityButton}
+            accessibilityLabel={locationLabel ? 'Planning from ' + locationLabel : 'Set weekend location'}
+            accessibilityState={{ expanded: openPanel === 'location' }} aria-expanded={openPanel === 'location'}
+            onPress={() => setOpenPanel(openPanel === 'location' ? null : 'location')}>
+            <MaterialCommunityIcons name="map-marker-outline" color={boardTint} size={18} />
+            <Text style={styles.cityTitle}>{locationLabel ?? 'Set location'}</Text>
+            <MaterialCommunityIcons name={openPanel === 'location' ? 'chevron-up' : 'chevron-down'} color={boardTint} size={19} />
+          </Pressable>
+        </BoardHeader>
+      </View>
       <LocationStorageNotice />
       <BoardRefreshNotice query={weekendQuery} />
       <View style={styles.hero}>
-        <Text accessibilityRole="header" style={styles.title}>{isStale ? 'Saved weekend outlook' : 'Plan the weekend'}</Text>
-        {weekendQuery.data?.label ? <Text style={styles.subtitle}>{weekendQuery.data.label}</Text> : null}
         {isStale ? <Text style={styles.emptyText}>These forecasts need a fresh update before you make a plan.</Text> : null}
         <View style={styles.controls}>
-          <AppButton label={locationLabel ?? 'Set location'} accessibilityLabel={locationLabel ? 'Planning from ' + locationLabel : 'Set weekend location'}
-            icon="map-marker-outline" variant="secondary" expanded={openPanel === 'location'}
-            onPress={() => setOpenPanel(openPanel === 'location' ? null : 'location')} />
+          <Text style={styles.resultCount} accessibilityLiveRegion="polite">
+            {location ? rangeFreshnessLabel(distanceLimit) : 'Nationwide'} · {weekendMapRoutes.length} shortlisted {weekendFilterLabel(weekendFilter)} {weekendMapRoutes.length === 1 ? 'route' : 'routes'}
+          </Text>
           <AppButton label={filtersOpen ? 'Done' : 'Filters'} variant={filtersOpen ? 'primary' : 'secondary'}
             expanded={filtersOpen} onPress={() => setOpenPanel(filtersOpen ? null : 'filters')} />
           {weekendMapRoutes.length > 0 ? <AppButton label={showMap ? 'Done with map' : 'Map'} variant={showMap ? 'primary' : 'secondary'}
             expanded={showMap} onPress={() => setOpenPanel(showMap ? null : 'map')} /> : null}
         </View>
-        <Text style={styles.resultCount} accessibilityLiveRegion="polite">
-          {location ? rangeFreshnessLabel(distanceLimit) : 'Nationwide'} · {weekendMapRoutes.length} shortlisted {weekendFilterLabel(weekendFilter)} {weekendMapRoutes.length === 1 ? 'route' : 'routes'}
-        </Text>
         {weekendFilter !== 'all' || (location && distanceLimit !== DEFAULT_WEEKEND_DISTANCE_LIMIT) ? (
           <AppButton label="Reset weekend filters" variant="secondary" onPress={() => {
             setWeekendFilter('all');
@@ -225,7 +242,10 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
               showFooter={false}
               fitToAllOnReady
               fullBleed
-              onSelectPoint={(point) => { setOpenPanel(null); router.push({ pathname: '/river/[slug]', params: { slug: point.id } }); }}
+              onSelectPoint={(point) => {
+                const route = weekendMapRoutes.find(item => item.river.slug === point.id);
+                if (route) openWeekend(route);
+              }}
             />
           </View>
         </SectionCard>
@@ -281,7 +301,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
               <Text accessibilityRole="header" style={styles.sectionTitle}>{item.title}</Text>
               {item.subtitle && <Text style={styles.subtitle}>{item.subtitle}</Text>}
             </View>}
-            <WeekendRoute river={item.river} isStale={isStale} />
+            <WeekendRoute river={item.river} isStale={isStale} onOpen={openWeekend} />
             {/* Don't flash the end of the list while variable-height rows are still being measured. */}
             {index === rows.length - 1 && browse}
           </View>
@@ -296,8 +316,11 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   );
 });
 
-const WeekendRoute = memo(function WeekendRoute({ river, isStale }: { river: RankedWeekendRoute; isStale: boolean }) {
-  const router = useRouter();
+const WeekendRoute = memo(function WeekendRoute({ river, isStale, onOpen }: {
+  river: RankedWeekendRoute;
+  isStale: boolean;
+  onOpen: (river: WeekendSummaryApiItem) => void;
+}) {
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   return (
     <WeekendRiverCard
@@ -313,7 +336,7 @@ const WeekendRoute = memo(function WeekendRoute({ river, isStale }: { river: Ran
           reach: river.river.reach,
         })
       }
-      onPress={() => router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug } })}
+      onPress={() => onOpen(river)}
     />
   );
 });
@@ -452,9 +475,10 @@ function WeekendFilters({
 
 function RouteTypeChip({ label, value, active, onPress, index, onSelectIndex }: { label: string; value: number; active: boolean; onPress: () => void; index: number; onSelectIndex: (index: number) => void }) {
   const styles = useThemedStyles(createStyles);
+  const { width, fontScale } = useWindowDimensions();
   return (
     <Pressable
-      style={[styles.routeTypeChip, active ? styles.routeTypeChipActive : null]}
+      style={[styles.routeTypeChip, width / fontScale < 310 && styles.wideChip, active ? styles.routeTypeChipActive : null]}
       onPress={onPress}
       android_ripple={foregroundRipple}
       accessibilityRole="tab"
@@ -464,7 +488,7 @@ function RouteTypeChip({ label, value, active, onPress, index, onSelectIndex }: 
       accessibilityLabel={`${label}, ${value} routes`}
     >
       <Text style={[styles.routeTypeCount, active ? styles.routeTypeTextActive : null]}>{value}</Text>
-      <Text style={[styles.routeTypeLabel, active ? styles.routeTypeTextActive : null]} numberOfLines={1}>{label}</Text>
+      <Text style={[styles.routeTypeLabel, active ? styles.routeTypeTextActive : null]}>{label}</Text>
     </Pressable>
   );
 }
@@ -572,17 +596,14 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.canvas,
   },
   content: {
-    padding: spacing.md,
+    paddingHorizontal: spacing.md,
   },
   hero: {
     gap: spacing.sm,
   },
-  title: {
-    color: colors.text,
-    fontSize: 26,
-    lineHeight: 31,
-    fontWeight: '800',
-  },
+  banner: { marginHorizontal: -spacing.md },
+  cityButton: { flexDirection: 'row', gap: spacing.xs, minHeight: 44, alignItems: 'center' },
+  cityTitle: { color: boardInk, fontWeight: '600', fontSize: 15, flexShrink: 1 },
   subtitle: {
     color: colors.textMuted,
     fontSize: 14,
@@ -741,6 +762,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   routeTypeRow: {
     flexDirection: 'row',
+    flexWrap: 'wrap',
     gap: spacing.xs,
   },
   routeTypeChip: {
@@ -757,6 +779,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: 1,
     overflow: 'hidden',
   },
+  wideChip: { flexBasis: '40%' },
   routeTypeChipActive: {
     borderColor: colors.accent,
     backgroundColor: colors.accent,
@@ -774,8 +797,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   routeTypeTextActive: {
     color: colors.onAccent,
   },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  resultCount: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  resultCount: { flexGrow: 1, flexBasis: 112, color: colors.textMuted, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   mapFrame: {
     minHeight: 270,
     borderRadius: radius.md,
