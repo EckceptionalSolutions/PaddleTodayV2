@@ -257,7 +257,7 @@ export default function RiverDetailScreen() {
     return (
       <AppErrorState
         title="Route details unavailable offline"
-        body="Weâ€™ll retry when you reconnect. Downloaded trips are still available in Saved."
+        body="We’ll retry when you reconnect. Downloaded trips are still available in Saved."
         secondaryAction={{ label: 'View offline trips', onPress: () => router.push('/saved?tab=offline') }}
         actionLabel="Check connection"
         onRetry={() => void refreshRouteConditions()}
@@ -335,10 +335,10 @@ export default function RiverDetailScreen() {
   };
   const landmarkLink = landmarks.some(point => point.id === params.putin || point.id === params.takeout);
   const accessWarning = prepareRequest
-    ? 'This draftâ€™s access points are no longer available. Your draft is still saved.'
+    ? 'This draft’s access points are no longer available. Your draft is still saved.'
     : landmarkLink
       ? 'This link uses a navigation landmark. It cannot be used as a launch or landing.'
-      : 'We couldnâ€™t match both access points. Confirm the launch and landing with your group.';
+      : 'We couldn’t match both access points. Confirm the launch and landing with your group.';
   const reviewAccess = (
     <View style={styles.accessBlock}>
       <Text accessibilityRole="alert" style={styles.heroFooterWarning}>{accessWarning}</Text>
@@ -447,7 +447,7 @@ export default function RiverDetailScreen() {
             /> : null}
             {segmentLine ? (
               <Text style={styles.routeMetaLine}>
-                {isPlanningRoute ? 'Selected segment' : 'Selected segment Â· Score covers the full route'}
+                {isPlanningRoute ? 'Selected segment' : 'Selected segment · Score covers the full route'}
               </Text>
             ) : null}
             {recommendationSourceLabel ? <Text style={styles.todayRecommendationLabel}>{recommendationSourceLabel}</Text> : null}
@@ -557,7 +557,7 @@ export default function RiverDetailScreen() {
           {activeSection === 'Access' ? (
             <AccessSection markerCall={isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable'
               : currentScoreUnavailable ? decisionPresentation.label
-              : (segmentLine ? 'Full route Â· ' : '') + readiness.verdictLabel + ' Â· ' + decisionPresentation.scoreLabel}
+              : (segmentLine ? 'Full route · ' : '') + readiness.verdictLabel + ' · ' + decisionPresentation.scoreLabel}
               detail={detail} access={access} reviewAccess={reviewAccess}
               setPrepareTripVisible={setPrepareTripVisible} />
           ) : null}
