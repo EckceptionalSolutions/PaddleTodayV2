@@ -15,6 +15,7 @@ for (const both of [false, true]) {
     await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
     await page.route(`**/api/rivers/${slug}.json`, route => route.fulfill({ json: fixture }));
     await page.goto(`/river/${slug}`);
+    await page.getByRole('button', { name: 'More route actions' }).click();
     await page.getByRole('button', { name: 'Set route alert', exact: true }).click();
     const dialog = page.getByRole('dialog');
     const good = dialog.getByRole('button', { name: 'Phone alert at Good', exact: true });
@@ -41,6 +42,7 @@ test('unreadable preferences can be recovered inside the route alert sheet', asy
   });
   await page.route(`**/api/rivers/${slug}.json`, route => route.fulfill({ json: fixture }));
   await page.goto(`/river/${slug}`);
+  await page.getByRole('button', { name: 'More route actions' }).click();
   await page.getByRole('button', { name: 'Set route alert', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const retry = dialog.getByRole('button', { name: 'Retry loading local preferences', exact: true });

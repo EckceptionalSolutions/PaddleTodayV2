@@ -81,7 +81,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   factText: { flex: 1, minWidth: 0 },
   factLabel: { fontSize: 12, lineHeight: 15, fontWeight: '500', color: routeTint },
   factValue: { fontSize: 15, lineHeight: 19, fontWeight: '700', color: routeInk },
-  overview: { backgroundColor: colors.surfaceStrong, padding: spacing.lg, gap: spacing.sm, marginBottom: spacing.sm },
+  overview: { backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, gap: spacing.sm, marginBottom: spacing.xs },
   // Keep the first hazard row visible on short screens without shrinking type or buttons.
   shortOverview: { paddingTop: spacing.sm, gap: spacing.xs },
   heroCopy: {
@@ -107,20 +107,19 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     flexShrink: 0,
     gap: spacing.xs,
   },
-  heroIconButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.surface,
-    borderWidth: 1,
-    borderColor: colors.border,
+  moreButton: {
+    width: 48, height: 48, alignItems: 'center', justifyContent: 'center', borderRadius: 24,
   },
-  heroIconButtonSelected: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
+  moreButtonOpen: { backgroundColor: colors.accentSoft },
+  routeMenu: {
+    flexBasis: '100%', flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'flex-end',
+    borderRadius: radius.md, backgroundColor: colors.canvasMuted, paddingHorizontal: spacing.xs,
   },
+  routeMenuItem: {
+    flexGrow: 1, minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 6, paddingHorizontal: spacing.sm,
+  },
+  menuLabel: { flexShrink: 1, color: colors.accentDeep, fontSize: 14, fontWeight: '600' },
   kicker: {
     color: colors.accentDeep,
     fontSize: 12,
@@ -309,15 +308,12 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '700',
   },
   decisionHeadingRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.xs,
-    marginTop: -spacing.xs,
+    minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs,
+    marginTop: -spacing.sm, alignSelf: 'flex-start', paddingRight: spacing.sm,
   },
   decisionHeading: {
     flexShrink: 1,
-    color: colors.text,
+    color: colors.accentDeep,
     fontSize: 16,
     lineHeight: 21,
     fontWeight: '700',
@@ -574,6 +570,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 16,
     fontWeight: '600',
   },
+  mandatoryTakeout: { backgroundColor: colors.noGo, color: colors.onAccent, fontWeight: '800' },
   safetyChipTextCaution: {
     color: colors.fair,
   },
@@ -626,14 +623,13 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
   },
-  outlookList: { gap: spacing.lg },
-  outlookCard: { gap: spacing.sm },
-  outlookDivider: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.lg },
+  outlookList: { gap: spacing.md },
+  outlookCard: {
+    gap: spacing.xs, padding: spacing.md, backgroundColor: colors.surface,
+    borderWidth: 1, borderColor: colors.border, borderRadius: radius.md,
+  },
   outlookHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.md,
+    minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: spacing.sm,
   },
   outlookTitleWrap: {
     flex: 1,
@@ -644,17 +640,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 16,
     fontWeight: '700',
   },
-  outlookAvailability: {
-    color: colors.textMuted,
-    fontSize: 12,
-    fontWeight: '700',
-  },
   outlookScore: {
-    minWidth: 58,
-    maxWidth: '50%',
-    borderRadius: radius.md,
-    paddingHorizontal: spacing.sm,
-    paddingVertical: spacing.sm,
+    maxWidth: '46%', borderRadius: radius.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs,
     alignItems: 'center',
   },
   outlookScoreMuted: {
@@ -677,12 +664,16 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 20,
   },
   outlookMeta: {
+    marginTop: spacing.xs,
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: '600',
   },
+  expandMap: {
+    minHeight: 44, marginVertical: -8, flexDirection: 'row', alignItems: 'center', gap: 3, paddingHorizontal: 4,
+  },
   accessBlock: { gap: spacing.lg },
-  overviewActions: { marginTop: spacing.sm },
+  overviewActions: { marginTop: spacing.xs },
   tripActions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   tripAction: {
     flexGrow: 1, flexBasis: 130, minHeight: 48, borderRadius: radius.pill, borderWidth: 1,

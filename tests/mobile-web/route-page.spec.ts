@@ -18,6 +18,7 @@ test('route pages retain every published note and agree on camping and hazard la
     ...fixture, result: { ...fixture.result, river: { ...river, logistics, safetyProfile } },
   } }));
   await page.goto('/river/' + river.slug);
+  await expect(page.getByText('Route hazards', { exact: true })).toBeVisible();
   await expect(page.getByText('Advanced hazards', { exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Expand safety details, Advanced hazards', exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: 'About this route' })).toHaveCount(0);
@@ -63,6 +64,9 @@ test('a saved route snapshot does not advertise a fresh call', async ({ page }) 
   await expect(page.getByText('Last recorded caution: Last recorded warning.', { exact: true })).toBeVisible();
   await expect(page.getByText('Current score unavailable', { exact: true })).toBeVisible();
   await expect(page.getByText(/^(Watch closely|Paddle today|Live readings)$/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Jump to route access' }).click();
+  await expect(page.getByRole('button', { name: /Call unavailable, Put-in$/ })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Score \d+.*Take-out$/ })).toHaveCount(0);
 });
 
 test('a narrow screen offers direct access without losing the reach or the selected section', async ({ page }) => {
@@ -175,12 +179,14 @@ test('planning pages keep proxy limits above actions and weather and sources in 
   } }));
   await page.goto('/river/' + river.slug);
   await expect(page.getByText(/Proxy gauge only.*Verify conditions locally/)).toBeInViewport();
+  await page.getByRole('button', { name: 'More route actions' }).click();
   await expect(page.getByRole('button', { name: 'Set route alert' })).toHaveCount(0);
   await expect(page.getByText(/^Score [0-9]/)).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Open source gauge' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Why proxy routes are not scored' })).toBeVisible();
   await page.getByRole('button', { name: 'Jump to route access' }).click();
   await expect(page.getByText('Paddle time: ' + estimatedPaddleTime, { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: /Planning route, Take-out$/ })).toBeVisible();
   await page.getByRole('button', { name: 'Show Outlook section' }).first().click();
   await expect(page.getByRole('heading', { name: 'Proxy gauge trend' })).toBeVisible();
   await expect(page.getByText(/^(Upcoming outlook|Saved outlook|Score history|Set a rating alert)$/)).toHaveCount(0);
@@ -309,4 +315,23 @@ test('withheld ratings keep distinct daily lows, shared warnings and full dated 
   await expect(page.getByText('Freezing air. Water temperature unknown.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Show full forecast for Weekend' }).press('Enter');
   await expect(page.getByText(explanation, { exact: true })).toBeVisible();
+});
+
+test('the actions menu leaves save visible and both secondary actions work from the keyboard', async ({ page }) => {
+  await page.route('**/api/rivers/' + fixture.result.river.slug + '.json', route => route.fulfill({ json: fixture }));
+  await page.goto('/river/' + fixture.result.river.slug);
+  const menu = page.getByRole('button', { name: 'More route actions' });
+  const alert = page.getByRole('button', { name: 'Set route alert' });
+  const share = page.getByRole('button', { name: 'Share route' });
+  await expect(page.getByRole('button', { name: /^Bookmark route/ })).toBeVisible();
+  await expect(menu).toHaveAttribute('aria-expanded', 'false');
+  await expect(alert).toBeHidden();
+  await expect(share).toBeHidden();
+  await menu.press('Space');
+  await expect(menu).toHaveAttribute('aria-expanded', 'true');
+  await expect(alert).toBeVisible();
+  await expect(share).toBeVisible();
+  await menu.press('Enter');
+  await expect(alert).toBeHidden();
+  await expect(share).toBeHidden();
 });

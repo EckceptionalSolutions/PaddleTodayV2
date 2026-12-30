@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { WeatherSnapshot } from '@paddletoday/api-contract';
 import fixture from '../../../../tests/mobile-web/fixtures/route-detail.json';
-import { currentWeatherView, weatherChanges, weatherHourLabel } from './weather-view';
+import { temperatureTrace, currentWeatherView, weatherChanges, weatherHourLabel } from './weather-view';
 const now = Date.parse('2030-06-15T12:30:00Z');
 function weather(times: string[]): WeatherSnapshot {
   return { ...fixture.result.weather, todayHourly: times.map(time => ({ ...fixture.result.weather.todayHourly[0], time })) } as WeatherSnapshot;
@@ -43,4 +43,25 @@ it('uses the forecast hour of each increase and ignores missing or reference rea
   expect(weatherChanges(currentWeatherView(data, true, now))).toBe('');
   Object.assign(start, { precipProbability: null, windMph: 12 });
   expect(weatherChanges(currentWeatherView(data, false, now))).toBe('');
+});
+
+describe('hourly temperature trace', () => {
+  const hour = (h: number, temperatureF: number | null) => ({
+    time: new Date(Date.UTC(2026, 11, 31, h)).toISOString(), temperatureF,
+  });
+
+  it('uses a shared scale, connected midpoints and a modest slope for small changes', () => {
+    const [a, b, c] = temperatureTrace([hour(0, -2), hour(1, -1), hour(2, -1)]);
+    expect(a.y).toBeGreaterThan(b.y!);
+    expect(a.y! - b.y!).toBeLessThan(3);
+    expect(a.right).toBe(b.left);
+    expect(b.y).toBe(c.y);
+  });
+
+  it('breaks at missing measurements and skipped hours', () => {
+    const points = temperatureTrace([hour(0, 5), hour(1, null), hour(2, 9), hour(4, 21)]);
+    expect(points[1].y).toBeNull();
+    expect(points.every(p => p.left == null && p.right == null)).toBe(true);
+    expect(temperatureTrace([hour(0, NaN), hour(1, 10)])).toEqual([]);
+  });
 });

@@ -44,3 +44,21 @@ export function weatherChanges(view: ReturnType<typeof currentWeatherView>) {
   }
   return lines.join(' ');
 }
+
+// Share an axis across the strip, with a minimum range so a single degree
+// does not look like a dramatic change. Never bridge an absent hour.
+export function temperatureTrace(points: readonly { time: string; temperatureF?: number | null }[]) {
+  const temps = points.map(p => p.temperatureF).filter((t): t is number => t != null && Number.isFinite(t));
+  if (temps.length < 2) return [];
+  const low = Math.min(...temps);
+  const high = Math.max(...temps);
+  const scale = 18 / Math.max(8, high - low);
+  const y = points.map(({ temperatureF: t }) => t == null || !Number.isFinite(t)
+    ? null : 13 - (t - (low + high) / 2) * scale);
+  function between(index: number) {
+    const a = y[index], b = y[index + 1];
+    if (a == null || b == null || Date.parse(points[index + 1].time) - Date.parse(points[index].time) !== HOUR) return null;
+    return (a + b) / 2;
+  }
+  return y.map((value, i) => ({ y: value, left: between(i - 1), right: between(i) }));
+}

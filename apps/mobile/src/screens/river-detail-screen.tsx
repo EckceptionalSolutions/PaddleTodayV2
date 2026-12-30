@@ -53,7 +53,7 @@ import { verdictIconForDecision, DecisionSummary } from '../river-detail/decisio
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
 import { RoutePhotoCard } from '../components/route-photo-card';
-import { RouteDetailLoadingState, RouteBar, RouteIdentity, HeroIconButton } from '../river-detail/detail-header';
+import { RouteDetailLoadingState, RouteBar, RouteIdentity, RouteActions } from '../river-detail/detail-header';
 import { nativeTiming } from '../lib/native-timing';
 import { useSectionNavigation, DetailSectionTabs } from '../river-detail/section-navigation';
 import { useRouteSharing } from '../river-detail/use-route-sharing';
@@ -306,8 +306,7 @@ export default function RiverDetailScreen() {
   const effectiveLiveData = readiness.effectiveLiveData;
   const verdictColor = isPlanningRoute || isStaleSnapshot ? colors.textMuted
     : decisionColors(detail.rating, decisionReadiness, colors).textColor;
-  // Planning routes have only two actions and no score beneath the title.
-  const stackVerdict = width / Math.max(1, fontScale) < (isPlanningRoute ? 320 : 360);
+  const stackVerdict = width / Math.max(1, fontScale) < 320;
   const verdict = (
     <View style={styles.verdictRow}>
       <MaterialCommunityIcons
@@ -461,24 +460,12 @@ export default function RiverDetailScreen() {
                     ? <Text style={styles.subtitle}>Live readings</Text> : null}
                 </View> : null}
               </View>
-              <View style={styles.heroActions}>
-                {!isPlanningRoute ? (
-                  <HeroIconButton
-                    icon="bell-outline"
-                    selected={alertSheetVisible}
-                    accessibilityLabel="Set route alert"
-                    onPress={() => {
-                      trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
-                      setAlertSheetVisible(true);
-                    }}
-                  />
-                ) : null}
-                {!needsReview ? <HeroIconButton
-                  icon="share-variant-outline"
-                  accessibilityLabel="Share route"
-                  pending={sharePending}
-                  onPress={() => void shareRouteCall()}
-                /> : null}
+              <RouteActions key={riverSlug} sharePending={sharePending}
+                onAlert={isPlanningRoute ? undefined : () => {
+                  trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
+                  setAlertSheetVisible(true);
+                }}
+                onShare={needsReview ? undefined : shareRouteCall}>
                 <SaveToggleButton
                   routeSlug={detail.river.slug}
                   routeLabel={`${detail.river.name}: ${detail.river.reach}`}
@@ -487,7 +474,7 @@ export default function RiverDetailScreen() {
                   saved={isSaved(detail.river.slug)}
                   onPress={() => void toggleSavedRiver(bookmark)}
                 />
-              </View>
+              </RouteActions>
             </View>
             {isPlanningRoute ? (
               <Text style={styles.planningStatusText}>
@@ -547,7 +534,10 @@ export default function RiverDetailScreen() {
           ) : null}
 
           {activeSection === 'Access' ? (
-            <AccessSection detail={detail} access={access} reviewAccess={reviewAccess}
+            <AccessSection markerCall={isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable'
+              : currentScoreUnavailable ? decisionPresentation.label
+              : (segmentLine ? 'Full route · ' : '') + readiness.verdictLabel + ' · ' + decisionPresentation.scoreLabel}
+              detail={detail} access={access} reviewAccess={reviewAccess}
               setPrepareTripVisible={setPrepareTripVisible} />
           ) : null}
         </View>

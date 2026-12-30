@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { compactPaddleTime } from '../lib/route-facts';
 import type { RoutePreview } from './route-preview';
@@ -203,33 +204,48 @@ function RouteFact({ icon, label, value, second, compact }: {
   );
 }
 
-export function HeroIconButton({
-  icon,
-  pending = false,
-  selected = false,
-  accessibilityLabel,
-  onPress,
-}: {
-  icon: string;
-  pending?: boolean;
-  selected?: boolean;
-  accessibilityLabel: string;
-  onPress: () => void;
+export function RouteActions({ children, onAlert, onShare, sharePending }: {
+  children: React.ReactNode;
+  onAlert?: () => void;
+  onShare?: () => void;
+  sharePending: boolean;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const [expanded, setExpanded] = useState(false);
+  const available = onAlert || onShare;
   return (
-    <Pressable
-      style={[styles.heroIconButton, selected ? styles.heroIconButtonSelected : null]}
-      onPress={onPress}
-      disabled={pending}
-      aria-busy={pending}
-      accessibilityState={{ disabled: pending, busy: pending }}
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      android_ripple={foregroundRipple}
-    >
-      <MaterialCommunityIcons name={icon as never} size={20} color={selected ? colors.onAccent : colors.accent} />
-    </Pressable>
+    <>
+      <View style={styles.heroActions}>
+        {children}
+        {available ? (
+          <Pressable accessibilityRole="button" accessibilityLabel="More route actions"
+            accessibilityState={{ expanded }} aria-expanded={expanded}
+            style={[styles.moreButton, expanded && styles.moreButtonOpen]}
+            onPress={() => setExpanded(open => !open)} android_ripple={foregroundRipple}>
+            <MaterialCommunityIcons name={expanded ? 'close' : 'dots-horizontal'} size={24} color={colors.accentDeep} />
+          </Pressable>
+        ) : null}
+      </View>
+      {available && expanded ? (
+        <View style={styles.routeMenu}>
+          {onAlert ? (
+            <Pressable style={styles.routeMenuItem} accessibilityRole="button" accessibilityLabel="Set route alert"
+              onPress={() => { setExpanded(false); onAlert(); }}>
+              <MaterialCommunityIcons name="bell-outline" color={colors.accentDeep} size={18} />
+              <Text style={styles.menuLabel}>Set alert</Text>
+            </Pressable>
+          ) : null}
+          {onShare ? (
+            <Pressable style={styles.routeMenuItem} accessibilityRole="button" accessibilityLabel="Share route"
+              disabled={sharePending} aria-busy={sharePending} accessibilityState={{ disabled: sharePending, busy: sharePending }}
+              onPress={onShare}>
+              <MaterialCommunityIcons name="share-variant-outline" color={colors.accentDeep} size={18} />
+              <Text style={styles.menuLabel}>{sharePending ? 'Sharing…' : 'Share route'}</Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ) : null}
+    </>
   );
 }
