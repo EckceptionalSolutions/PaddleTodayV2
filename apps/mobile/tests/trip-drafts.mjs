@@ -18,7 +18,7 @@ try {
     await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'Test offline' } }));
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
     const open = async () => {
-      await page.getByRole('button', { name: 'Jump to route access', exact: true }).click();
+      await page.getByRole('button', { name: 'Show Access section', exact: true }).click();
       await page.getByRole('button', { name: 'Plan this route from Access', exact: true }).click();
     };
     await page.goto(new URL('/river/rice-creek-peltier-to-long-lake', process.argv[2] ?? 'http://127.0.0.1:4391').href);

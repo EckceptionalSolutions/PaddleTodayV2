@@ -17,7 +17,7 @@ try {
       return route.fulfill({ status: 200, body: '' });
     });
     await page.goto(new URL('/river/rice-creek-peltier-to-long-lake', process.argv[2] ?? 'http://127.0.0.1:4391').href);
-    await page.getByRole('button', { name: 'Jump to route access', exact: true }).click();
+    await page.getByRole('button', { name: 'Show Access section', exact: true }).click();
     await page.getByRole('button', { name: 'Plan this route from Access', exact: true }).click();
     const dialog = page.getByRole('dialog');
     const launch = dialog.getByLabel('Launch date and time', { exact: true });
