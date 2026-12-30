@@ -152,7 +152,12 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   callCopy: { flex: 1, minWidth: 0 },
   callTitle: { fontSize: 24, lineHeight: 30, fontWeight: '800' },
   shortCallTitle: { fontSize: 22, lineHeight: 26 },
-  readings: { flexDirection: 'row', alignItems: 'center', columnGap: spacing.md, flexWrap: 'wrap' },
+  narrowCall: { gap: spacing.sm, paddingHorizontal: spacing.sm },
+  smallCallIcon: { width: 34, height: 34 },
+  callScore: { alignItems: 'center', flexShrink: 0 },
+  callScoreValue: { fontSize: 30, lineHeight: 34, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  smallCallScoreValue: { fontSize: 28, lineHeight: 30 },
+  callScoreScale: { fontSize: 12, lineHeight: 14, fontWeight: '500' },
   callReading: { color: colors.text, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   sectionStack: { gap: spacing.lg },
   sectionIntro: {

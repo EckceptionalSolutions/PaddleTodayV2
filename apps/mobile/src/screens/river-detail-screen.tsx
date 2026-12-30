@@ -71,7 +71,7 @@ const ANDROID_NAV_CONTROL_MIN_INSET = 96;
 export default function RiverDetailScreen() {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const { height } = useWindowDimensions();
+  const { height, width, fontScale } = useWindowDimensions();
   const params = useLocalSearchParams<{
     slug?: string | string[];
     putin?: string | string[];
@@ -302,34 +302,41 @@ export default function RiverDetailScreen() {
   const readiness = buildRiverReadinessViewModel(detail);
   const decisionReadiness: DecisionReadinessStatus = readiness.verdict === 'go' ? 'ready' : readiness.verdict === 'watch' ? 'verify' : readiness.verdict;
   const decisionPresentation = routeDecisionPresentation({ ...detail, readiness: { ...detail.readiness, status: decisionReadiness } });
-  const currentScoreUnavailable = isStaleSnapshot || decisionPresentation.score === null;
+  const score = isStaleSnapshot || isPlanningRoute ? null : decisionPresentation.score;
+  const currentScoreUnavailable = score === null;
   const effectiveLiveData = readiness.effectiveLiveData;
   // Keep source limitations available beside the map and outlook, even without Today's explanation.
   const showSourceWarning = !isStaleSnapshot && effectiveLiveData.overall !== 'live';
   const tone = isPlanningRoute || isStaleSnapshot
     ? { backgroundColor: colors.canvasMuted, textColor: colors.textMuted }
     : decisionColors(detail.rating, decisionReadiness, colors);
+  const textWidth = width / Math.max(1, fontScale);
+  const compactScore = score !== null && (textWidth < 360 || height < 600);
   const verdict = (
-    <View testID="route-call" style={[styles.routeCall, height < 600 && styles.shortCall, { backgroundColor: tone.backgroundColor }]}>
-      <View style={[styles.callIcon, { backgroundColor: tone.textColor }]}>
-        <MaterialCommunityIcons
-          name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
-          color={colors.onAccent}
-          size={26}
-        />
-      </View>
+    <View testID="route-call" style={[styles.routeCall, height < 600 && styles.shortCall,
+      compactScore && styles.narrowCall, { backgroundColor: tone.backgroundColor }]}>
+      {score === null || textWidth >= 300 ? (
+        <View style={[styles.callIcon, compactScore && styles.smallCallIcon, { backgroundColor: tone.textColor }]}>
+          <MaterialCommunityIcons
+            name={isPlanningRoute ? 'map-outline' : isStaleSnapshot ? 'history' : verdictIconForDecision(detail.rating, decisionReadiness)}
+            color={colors.onAccent}
+            size={compactScore ? 23 : 26}
+          />
+        </View>
+      ) : null}
       <View style={styles.callCopy}>
         <Text accessibilityRole="header" style={[styles.callTitle, height < 600 && styles.shortCallTitle, { color: tone.textColor }]}>
           {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
         </Text>
-        {!isPlanningRoute && !isStaleSnapshot ? (
-          <View style={styles.readings}>
-            <Text style={styles.callReading}>{currentScoreUnavailable ? 'Current score unavailable' : decisionPresentation.scoreLabel}</Text>
-            {!currentScoreUnavailable && effectiveLiveData.overall === 'live'
-              ? <Text style={styles.callReading}>Live readings</Text> : null}
-          </View>
-        ) : null}
+        {score !== null && effectiveLiveData.overall === 'live' ? <Text style={styles.callReading}>Live readings</Text> : null}
       </View>
+      {score !== null ? (
+        <View testID="route-call-score" accessible accessibilityRole="text"
+          accessibilityLabel={`Score ${score} out of 100`} style={styles.callScore}>
+          <Text style={[styles.callScoreValue, compactScore && styles.smallCallScoreValue, { color: tone.textColor }]}>{score}</Text>
+          <Text style={[styles.callScoreScale, { color: tone.textColor }]}>/100</Text>
+        </View>
+      ) : null}
     </View>
   );
   const canRecommend = !currentScoreUnavailable && decisionPresentation.call === 'paddle'

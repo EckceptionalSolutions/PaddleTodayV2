@@ -80,10 +80,16 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
       await expect(card).not.toContainText('A favorable old explanation.');
     }
     await page.goto('/river/rice-creek-peltier-to-long-lake');
-    if (scenario === 'ready') await expect(page.getByText('Score 95', { exact: true }).filter({ visible: true }).first()).toBeVisible();
-    else {
-      await expect(page.getByText(scenario === 'expired' ? 'Call unavailable' : 'Current score unavailable', { exact: true })).toBeVisible();
-      await expect(page.getByText('Score 95', { exact: true })).toHaveCount(0);
+    const call = page.getByTestId('route-call');
+    const score = call.getByTestId('route-call-score');
+    if (scenario === 'ready') {
+      await expect(score).toHaveAccessibleName('Score 95 out of 100');
+      await expect(score.getByText('95', { exact: true })).toBeVisible();
+      await expect(score.getByText('/100', { exact: true })).toBeVisible();
+    } else {
+      await expect(call.getByRole('heading', { name: 'Call unavailable' })).toBeVisible();
+      await expect(score).toHaveCount(0);
+      await expect(call).not.toContainText('95');
     }
     await page.getByRole('button', { name: 'More route actions' }).click();
     await page.getByRole('button', { name: 'Share route', exact: true }).click();
