@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decisionCopy, observationTimes } from './decision-copy';
+import { decisionCopy, observationTimes, routeConditionText } from './decision-copy';
 
 describe('decision summaries', () => {
   it('keeps the first rise warning and the distinct 24-hour change', () => {
@@ -30,4 +30,13 @@ describe('decision summaries', () => {
     expect(observationTimes(null, 'invalid', now, false)).toBe('Gauge time unavailable · Weather time unavailable');
     expect(observationTimes(gauge, weather, Date.parse(gauge), false)).toMatch(/Gauge just now · Weather observed /);
   });
+});
+
+it('uses plain gauge language without losing units, rapid changes or local cautions', () => {
+  expect(routeConditionText('-0.25 ft over the last 24h. Still in range, but keep an eye on whether it keeps dropping.'))
+    .toBe('Water levels have dropped 0.25 ft in 24 hours. Still within the preferred range, but watch for further declines.');
+  expect(routeConditionText('Launch closed. +1,200 cfs over the last 24h. This is a rapid change relative to the configured river range.'))
+    .toBe('Launch closed. Flow has risen 1,200 cfs in 24 hours. That’s a rapid change for this river.');
+  const other = 'Recent rise from 300 to 740 cfs in 3h. +0 ft over the last 24h.';
+  expect(routeConditionText(other)).toBe(other);
 });

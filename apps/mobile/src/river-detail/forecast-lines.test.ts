@@ -1,6 +1,6 @@
 import type { RiverOutlook } from '@paddletoday/api-contract';
 import { expect, it } from 'vitest';
-import { forecastCopy, forecastDates, forecastLines } from './forecast-lines';
+import { forecastCopy, forecastDates, forecastLines, weekendRatingReason } from './forecast-lines';
 
 const outlook: RiverOutlook = {
   id: 'tomorrow', label: 'Tomorrow', availability: 'available',
@@ -52,4 +52,20 @@ it('keeps each day’s warnings and makes winter forecast wording readable in bo
   ]);
   expect(forecastCopy(explanation)).not.toContain('winter cap');
   expect(forecastCopy(explanation)).toContain('Assessed window: 10 a.m. to 4 p.m. local time. Landing closed.');
+});
+
+it('explains known rating gaps and preserves additional or unfamiliar warnings', () => {
+  const hidden = { ...outlook, score: null, scoreRange: null, availability: 'withheld' as const };
+  const explanation = 'Tomorrow is hidden because a current river reading is unavailable.';
+  expect(forecastLines({ ...hidden, explanation })).toEqual(['A current river reading is needed to rate this trip.']);
+  const warning = explanation + ' Landing closed.';
+  expect(forecastLines({ ...hidden, explanation: warning })).toEqual([warning]);
+  expect(forecastLines({ ...hidden, explanation: "Tomorrow is hidden because today's evidence strength is only 40/100." }))
+    .toEqual(['There isn’t enough reliable information to rate this trip.']);
+  const days = '2027-01-02 — Freezing air. 2027-01-03 — No winter cap indicated.';
+  const weekend = { ...hidden, id: 'weekend' as const, explanation: days };
+  expect(weekendRatingReason(weekend)).toContain('Conditions differ by day');
+  expect(weekendRatingReason({ ...weekend, explanation: days.replace('No winter cap indicated.', 'Freezing air.') })).toBeNull();
+  expect(weekendRatingReason({ ...weekend, explanation: warning })).toBeNull();
+  expect(weekendRatingReason({ ...outlook, id: 'weekend', explanation: days })).toBeNull();
 });

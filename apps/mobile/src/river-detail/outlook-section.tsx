@@ -1,3 +1,4 @@
+import { routeConditionText } from './decision-copy';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { HourlyWeatherStrip } from '../components/river-weather-cards';
 import { type currentWeatherView } from '../lib/weather-view';
@@ -50,7 +51,7 @@ export function OutlookSection({
       >
         <OutlookRows outlooks={detail.outlooks} isStale={isStaleSnapshot} weekendLabel={weekendLabel} />
         {fromWeekend && currentCaution ? (
-          <Text style={styles.decisionBulletText}>Today · {currentCaution}</Text>
+          <Text style={styles.decisionBulletText}>Today · {routeConditionText(currentCaution)}</Text>
         ) : null}
       </SectionCard> : null}
 

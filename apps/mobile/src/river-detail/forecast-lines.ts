@@ -13,6 +13,33 @@ export function forecastCopy(text: string) {
   return forecastDates(text).replaceAll('No winter cap indicated.', 'Winter conditions don’t limit the rating.');
 }
 
+// The API can withhold a single weekend score when its daily winter assessments
+// differ. Do not infer a cause from the absence of a score or from the season.
+export function weekendRatingReason(outlook: RiverOutlook) {
+  if (outlook.availability !== 'withheld' || outlook.id !== 'weekend') return null;
+  const days = normalizeApiText(outlook.explanation).split(/\s+(?=\d{4}-\d{2}-\d{2} [—–-] )/);
+  const reasons = days.map(day => /^\d{4}-\d{2}-\d{2} [—–-] (.+)$/.exec(day)?.[1]);
+  if (reasons.length !== 2 || !reasons[0] || !reasons[1] || reasons[0] === reasons[1]) return null;
+  return 'Conditions differ by day, so there’s no single weekend rating.';
+}
+
+function withheldLines(text: string, label: string) {
+  const prefix = label + ' is hidden because ';
+  if (!text.startsWith(prefix)) return datedAdvisories(text);
+  const reason = text.slice(prefix.length);
+  const messages: Record<string, string> = {
+    'a current river reading is unavailable.': 'A current river reading is needed to rate this trip.',
+    'the direct gauge is unavailable right now.': 'The route’s gauge is unavailable right now.',
+    'this reach lacks a confirmed preferred range.': 'The preferred water range hasn’t been confirmed for this section.',
+    'this reach only has a low-water mark, not a full working range.': 'Only the low-water mark is known. A rating needs the full paddling range.',
+    'forecast coverage for that window is unavailable. Check dates, air temperature, wind, rain and storm risk.':
+      'The forecast doesn’t cover this window. Check dates, air temperature, wind, rain and storm risk.',
+  };
+  const evidence = /^today's evidence strength is only (\d+)\/100\.$/.exec(reason);
+  if (evidence) return ['There isn’t enough reliable information to rate this trip.'];
+  return [Object.hasOwn(messages, reason) ? messages[reason] : text];
+}
+
 // Group identical dated advisories, keeping each day's low attached to its date.
 // If any other wording differs, keep the days separate.
 function datedAdvisories(text: string) {
@@ -40,7 +67,7 @@ export function forecastLines(outlook: RiverOutlook) {
 function summaryLines(outlook: RiverOutlook) {
   const text = normalizeApiText(outlook.explanation);
   if (outlook.availability !== 'available') {
-    return datedAdvisories(text);
+    return withheldLines(text, normalizeApiText(outlook.label));
   }
 
   const timing = outlook.id === 'tomorrow'

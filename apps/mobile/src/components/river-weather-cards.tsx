@@ -1,6 +1,6 @@
 import Svg, { Circle, Line } from 'react-native-svg';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { hourlyWeatherConditionKind, buildHourlyWeatherTimingViewModel, type HourlyWeatherRisk, type HourlyWeatherTimingViewModel, type RiverDetailApiResult } from '@paddletoday/api-contract';
+import { hourlyWeatherConditionKind, buildHourlyWeatherTimingViewModel, type HourlyWeatherPoint, type HourlyWeatherRisk, type HourlyWeatherTimingViewModel, type RiverDetailApiResult } from '@paddletoday/api-contract';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type ViewStyle } from 'react-native';
 import { openExternalUrl } from '../lib/external-links';
@@ -76,11 +76,50 @@ function ForecastHours({ reference, step, compact, children }: {
   );
 }
 
+function TemperatureLine({ sample, step, color }: {
+  sample?: ReturnType<typeof temperatureTrace>[number];
+  step: number;
+  color: string;
+}) {
+  if (!sample) return null;
+  const y = (position: number) => position * 36 / 26;
+  return (
+    <View accessible={false} pointerEvents="none" style={{ alignSelf: 'center', width: step, height: 36 }}>
+      <Svg width={step} height={36}>
+        {sample.y != null ? <>
+          {sample.left != null ? <Line x1={0} y1={y(sample.left)} x2={step / 2} y2={y(sample.y)} stroke={color} strokeWidth={3} /> : null}
+          {sample.right != null ? <Line x1={step / 2} y1={y(sample.y)} x2={step} y2={y(sample.right)} stroke={color} strokeWidth={3} /> : null}
+          <Circle cx={step / 2} cy={y(sample.y)} r={4.5} fill={color} />
+        </> : null}
+      </Svg>
+    </View>
+  );
+}
+
+function PrecipitationBar({ chance, color }: { chance?: number | null; color: string }) {
+  const width = chance != null && Number.isFinite(chance) ? Math.max(0, Math.min(100, chance)) : null;
+  return (
+    <View accessible={false} pointerEvents="none" style={{ width: '100%', height: 5 }}>
+      {width != null ? <>
+        <View style={{ ...StyleSheet.absoluteFillObject, backgroundColor: color, opacity: 0.16, borderRadius: 3 }} />
+        <View testID="precipitation-bar" style={{ backgroundColor: color, borderRadius: 3, height: 5, width: `${width}%` }} />
+      </> : null}
+    </View>
+  );
+}
+
+function useForecastColor(reference: boolean) {
+  const { colors, colorScheme } = useAppTheme();
+  return reference ? colors.textMuted : colorScheme === 'dark' ? '#A8DBFF' : '#185D88';
+}
+
 export function HourlyWeatherStrip({ view }: { view: ReturnType<typeof currentWeatherView> }) {
   const styles = useThemedStyles(createStyles);
   const { fontScale } = useWindowDimensions();
   const [expandedTime, setExpandedTime] = useState<string | null>(null);
   const points = (view.weather?.todayHourly ?? []).slice(0, 10);
+  const sky = useForecastColor(view.reference);
+  const trace = view.reference ? [] : temperatureTrace(points);
   const expanded = points.find(point => point.time === expandedTime);
   const cellWidth = 148 * Math.max(1, fontScale);
 
@@ -98,10 +137,15 @@ export function HourlyWeatherStrip({ view }: { view: ReturnType<typeof currentWe
             index === 0 && !view.reference ? styles.weatherCardCurrent : null,
           ]}>
             <Text style={styles.weatherHour}>{weatherHourLabel(point.time, view.reference, view.now)}</Text>
-            <Text style={styles.weatherTemp}>{formatTemperature(point.temperatureF, '--')}</Text>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: spacing.sm }}>
+              <MaterialCommunityIcons name={forecastIcon(point)} accessible={false} color={sky} size={26} />
+              <Text style={styles.weatherTemp}>{formatTemperature(point.temperatureF, '--')}</Text>
+            </View>
+            <TemperatureLine sample={trace[index]} step={cellWidth + spacing.sm} color={sky} />
             <Text style={styles.weatherCondition} accessibilityLabel={normalizeApiText(point.conditionLabel || 'Mixed')} textBreakStrategy="simple">
               {compactWeatherDescription(point.conditionLabel || 'Mixed')}
             </Text>
+            <PrecipitationBar chance={point.precipProbability} color={sky} />
             <Text style={styles.weatherMeta}>
               {typeof point.precipProbability === 'number' && Number.isFinite(point.precipProbability) ? `${formatPercent(point.precipProbability)} rain` : 'Rain chance unavailable'}
             </Text>
@@ -162,10 +206,12 @@ export function WeatherDecisionCard({ view, refreshing, onRefresh }: { view: Ret
   );
 }
 
-type TimingPoint = HourlyWeatherTimingViewModel['points'][number];
-
-function forecastIcon(point: TimingPoint): keyof typeof MaterialCommunityIcons.glyphMap {
-  switch (hourlyWeatherConditionKind(point)) {
+function forecastIcon(point: HourlyWeatherPoint): keyof typeof MaterialCommunityIcons.glyphMap {
+  const kind = hourlyWeatherConditionKind(point);
+  if ((kind === 'clear' || kind === 'mixed') && /partly|mostly sunny/i.test(point.conditionLabel || '')) {
+    return point.isDaytime === false ? 'weather-night-partly-cloudy' : 'weather-partly-cloudy';
+  }
+  switch (kind) {
     case 'storm': return 'weather-lightning';
     case 'cold': return 'weather-snowy';
     case 'rain': return 'weather-rainy';
@@ -179,7 +225,8 @@ export function WeatherTrajectory({ view, model = buildHourlyWeatherTimingViewMo
   model?: HourlyWeatherTimingViewModel | null;
 }) {
   const styles = useThemedStyles(createStyles);
-  const { colors, colorScheme } = useAppTheme();
+  const sky = useForecastColor(view.reference);
+  const { colors } = useAppTheme();
   const { fontScale, width } = useWindowDimensions();
   if (!model) return null;
   const changes = weatherChanges(view);
@@ -188,7 +235,6 @@ export function WeatherTrajectory({ view, model = buildHourlyWeatherTimingViewMo
   const trace = view.reference ? [] : temperatureTrace(model.points);
   const step = cellWidth * Math.max(1, fontScale) + spacing.sm;
   const twoLines = model.points.some(p => weatherHourLabel(p.time, false, view.now).length > 9);
-  const sky = colorScheme === 'dark' ? '#A8DBFF' : '#185D88';
   return (
     <View testID="weather-trajectory" style={{ gap: spacing.sm }}>
       <ForecastHours key={model.points[0].time} reference={view.reference} step={step} compact>
@@ -217,19 +263,10 @@ export function WeatherTrajectory({ view, model = buildHourlyWeatherTimingViewMo
             >
               <Text style={[styles.weatherTimelineHour, twoLines && { minHeight: 32 * Math.max(1, fontScale) }]}>{hour}</Text>
               <MaterialCommunityIcons name={risk.kind === 'clear' ? forecastIcon(point) : riskVisual.icon}
-                color={view.reference ? colors.textMuted : risk.kind === 'clear' ? sky : riskVisual.color} size={21} />
+                color={view.reference ? colors.textMuted : risk.kind === 'clear' ? sky : riskVisual.color} size={25} />
               <Text style={styles.timelineTemperature}>{temperature}</Text>
-              {sample ? (
-                <View accessible={false} pointerEvents="none" style={{ width: step, height: 26 }}>
-                  <Svg width={step} height={26}>
-                    {sample.y != null ? <>
-                      {sample.left != null ? <Line x1={0} y1={sample.left} x2={step / 2} y2={sample.y} stroke={sky} strokeWidth={2} /> : null}
-                      {sample.right != null ? <Line x1={step / 2} y1={sample.y} x2={step} y2={sample.right} stroke={sky} strokeWidth={2} /> : null}
-                      <Circle cx={step / 2} cy={sample.y} r={3.5} fill={sky} />
-                    </> : null}
-                  </Svg>
-                </View>
-              ) : null}
+              <TemperatureLine sample={sample} step={step} color={sky} />
+              <PrecipitationBar chance={point.precipProbability} color={sky} />
               <Text style={styles.weatherTimelineRain}>{precip}</Text>
               <Text style={styles.weatherTimelineWind}>{wind}</Text>
             </View>
@@ -432,7 +469,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
   },
-  timelineTemperature: { color: colors.text, fontSize: 17, fontWeight: '700' },
+  timelineTemperature: { color: colors.text, fontSize: 18, fontWeight: '700' },
   weatherTimelineRain: {
     color: colors.text,
     fontSize: 13,

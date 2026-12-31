@@ -1,7 +1,7 @@
 import { pastWindowDriver } from '../lib/board-reason';
 import { AppButton } from '../components/app-button';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { decisionCopy, observationTimes } from './decision-copy';
+import { decisionCopy, observationTimes, routeConditionText } from './decision-copy';
 import { useFreshnessClock } from '../hooks/use-freshness-clock';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { MotionReveal } from '../components/motion-reveal';
@@ -26,12 +26,13 @@ import { qualityForRating, formatTemperature, normalizeApiText } from '../lib/fo
 import { openExternalUrl } from '../lib/external-links';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
-import { forecastCopy, forecastDates, forecastLines } from './forecast-lines';
+import { forecastCopy, forecastDates, forecastLines, weekendRatingReason } from './forecast-lines';
 import { ratingBackground } from './detail-format';
 
 type DecisionSummaryProps = {
   detail: RiverDetailApiResult;
   stale: boolean;
+  onOutlook: () => void;
   call: DecisionCallState;
   liveData: LiveDataStatus;
 };
@@ -125,6 +126,19 @@ export function SavedRouteNotice({ generatedAt, failed, offline, refreshing, onR
   );
 }
 
+export function PaddleWindowNotice({ text, onOutlook }: { text: string; onOutlook?: () => void }) {
+  const styles = useThemedStyles(createStyles);
+  const prompt = 'Check the next outlook.';
+  if (!onOutlook || !text.endsWith(prompt)) return <Text style={styles.decisionBulletText}>{text}</Text>;
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={text} onPress={onOutlook} style={styles.outlookLinkTarget}>
+      <Text style={styles.decisionBulletText}>
+        {text.slice(0, -prompt.length)}<Text style={styles.outlookLink}>{prompt}</Text>
+      </Text>
+    </Pressable>
+  );
+}
+
 export function DecisionSummary(props: DecisionSummaryProps) {
   const { detail, stale } = props;
   const { colors } = useAppTheme();
@@ -140,13 +154,13 @@ export function DecisionSummary(props: DecisionSummaryProps) {
     const winter = decisionCopy(detail.winter?.reason ?? '', [caution]);
     const warning = [caution, winter].filter(Boolean).join(' ');
     return <View style={styles.decisionSummary}>
-      {warning ? <Text style={styles.decisionBulletText}>Last recorded caution: {warning}</Text> : null}
+      {warning ? <Text style={styles.decisionBulletText}>Last recorded caution: {routeConditionText(warning)}</Text> : null}
       <Text style={styles.conditionFreshness}>{times}</Text>
       <Pressable accessibilityRole="button" accessibilityState={{ expanded: showPrevious }} aria-expanded={showPrevious}
         style={styles.decisionDisclosure} onPress={() => setShowPrevious(current => !current)}>
         <Text style={styles.decisionBulletLabel}>{showPrevious ? 'Hide saved explanation' : 'Show saved explanation'}</Text>
       </Pressable>
-      {showPrevious ? <Text style={styles.decisionBulletText}>{decisionCopy(detail.explanation)}</Text> : null}
+      {showPrevious ? <Text style={styles.decisionBulletText}>{routeConditionText(decisionCopy(detail.explanation))}</Text> : null}
     </View>;
   }
   const items = decisionSummaryItems(props, expanded, styles);
@@ -165,7 +179,9 @@ export function DecisionSummary(props: DecisionSummaryProps) {
             <View style={[styles.decisionRule, item.tone]} />
             <View style={styles.decisionBulletCopy}>
               {item.label ? <Text style={styles.decisionBulletLabel}>{item.label}</Text> : null}
-              <Text style={styles.decisionBulletText}>{item.text}</Text>
+              {item.label === 'Paddle window'
+                ? <PaddleWindowNotice text={item.text} onOutlook={props.onOutlook} />
+                : <Text style={styles.decisionBulletText}>{routeConditionText(item.text)}</Text>}
             </View>
           </View>
         ))}
@@ -174,7 +190,7 @@ export function DecisionSummary(props: DecisionSummaryProps) {
         <>
           <ScoreExplanationCard inline breakdown={detail.scoreBreakdown} isStale={false}
             unavailable={props.call === 'unavailable'} shownWarnings={items.map(item => item.text)} />
-          {explanation ? <Text style={styles.decisionBulletText}>{explanation}</Text> : null}
+          {explanation ? <Text style={styles.decisionBulletText}>{routeConditionText(explanation)}</Text> : null}
         </>
       ) : null}
       <Text style={styles.conditionFreshness}>{times}</Text>
@@ -257,7 +273,7 @@ export function ScoreExplanationCard({ breakdown, isStale, unavailable, inline, 
             </View>
           ) : null}
           {[...reasons].map(reason => (
-            <Text key={reason} style={styles.scoreCapText}>{reason}</Text>
+            <Text key={reason} style={styles.scoreCapText}>{routeConditionText(reason)}</Text>
           ))}
           {!isStale && !unavailable ? (
             <View style={[styles.scoreWhyRow, styles.scoreTotal]}>
@@ -353,6 +369,7 @@ function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale:
   const explanation = forecastCopy(normalizeApiText(outlook.explanation));
   const label = forecastDates(outlook.label);
   const lines = forecastLines(outlook);
+  const reason = weekendRatingReason(outlook);
   const direction = { improving: 'Rating improving', worsening: 'Rating worsening', stable: 'Rating steady', uncertain: 'Trend uncertain' };
   const evidence = [
     outlook.availability === 'available' ? direction[outlook.direction] : null,
@@ -395,6 +412,7 @@ function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale:
           {header}
         </Pressable>
       ) : <View style={styles.outlookHeader}>{header}</View>}
+      {reason ? <Text style={styles.outlookText}>{reason}</Text> : null}
       {expanded ? <Text style={styles.outlookText}>{explanation}</Text> : lines.map((line, i) => {
         const day = /^([A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}) [—–-] (.+)$/.exec(line);
         if (day) return (
