@@ -1,5 +1,4 @@
 import { formatTravelDuration } from '@paddletoday/api-contract';
-import { CallBand } from './board-design';
 import { boardReason } from '../lib/board-reason';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRef, useState } from 'react';
@@ -92,6 +91,7 @@ function RouteCard({ slide, featured = false, active, loadPhoto, onOpen }: {
   slide: TodaySlide; featured?: boolean; active: boolean; loadPhoto: boolean; onOpen: Props['onOpen'];
 }) {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const { route, label } = slide;
   const { slug, riverId, name, reach, state } = route.river;
@@ -103,39 +103,44 @@ function RouteCard({ slide, featured = false, active, loadPhoto, onOpen }: {
   const drive = formatTravelDuration(route.travelMinutes);
   const duration = compactPaddleTime(route.river.estimatedPaddleTime);
   const journey = [drive && 'Drive ' + drive, duration && 'Paddle ' + duration].filter(Boolean).join(', ');
-  const displayPhoto = (featured || watch) && loadPhoto && !image.unavailable && !image.photo.isPlaceholder;
+  const displayPhoto = loadPhoto && !image.unavailable && !image.photo.isPlaceholder;
   const stateLabel = stateAbbreviation(state);
 
+  const cover = featured && displayPhoto;
+  const badge = <Text style={[styles.badge, featured && styles.best, watch && styles.watch]}>{category}</Text>;
+
   return (
-    <View style={styles.card}>
+    <View style={cover ? styles.feature : styles.card}>
       <Pressable accessibilityRole="button" focusable={active} tabIndex={active ? 0 : -1}
         accessibilityLabel={`View conditions for ${name}: ${reach}. ${featured ? category : label}. ${decision.label}. ${decision.scoreLabel}. ${journey}. ${reason}`}
         onLayout={active && nativeTiming ? () => nativeTiming?.finish('home') : undefined}
         style={styles.content} onPress={() => onOpen(route)} android_ripple={foregroundRipple}>
-        {featured && displayPhoto ? (
-          <ImageBackground style={styles.cover} onError={image.onError} resizeMethod="resize" fadeDuration={0} source={{ uri: image.photo.uri }}>
-            <Text style={[styles.badge, styles.best]}>{category}</Text>
-          </ImageBackground>
-        ) : (
-          <View style={styles.categoryRow}>
-            <Text style={[styles.badge, featured && styles.best, watch && styles.watch]}>{category}</Text>
-          </View>
-        )}
-        <View style={styles.identity}>
-          <Text style={featured ? styles.featureName : styles.name}>{name}</Text>
-          <Text style={styles.reach}>{[reach, stateLabel].filter(Boolean).join(' · ')}</Text>
-        </View>
-        <CallBand compact={!featured} call={decision.call} score={decision.score}
-          label={watch ? 'Watch' : decision.label} />
-        {reason && (featured || watch || route.winter?.reason) ? (
-          <Text style={watch || route.winter?.reason ? styles.warning : styles.reason}>{reason}</Text>
+        {displayPhoto ? (
+          <ImageBackground style={featured ? styles.cover : styles.thumb} onError={image.onError}
+            resizeMethod="resize" fadeDuration={0} source={{ uri: image.photo.uri }} />
         ) : null}
-        <View style={styles.times}>
-          {drive ? <Text style={styles.time}>Drive · {drive}</Text> : null}
-          {duration ? <Text style={styles.time}>Paddle · {duration}</Text> : null}
+        <View style={cover ? styles.overlay : displayPhoto ? styles.thumbnailLabel : styles.noPhotoLabel}>
+          {badge}
         </View>
-        {watch && displayPhoto ? <ImageBackground style={styles.thumb} onError={image.onError}
-          resizeMethod="resize" fadeDuration={0} source={{ uri: image.photo.uri }} /> : null}
+        <View style={cover ? styles.featureCopy : styles.copy}>
+          <View style={styles.row}>
+            <Text style={cover ? styles.featureName : styles.name}>{name}</Text>
+            {cover && <MaterialCommunityIcons name="chevron-right" color={colors.onImage} size={26} />}
+          </View>
+          <Text style={cover ? styles.reach : styles.meta}>{[reach, stateLabel].filter(Boolean).join(' · ')}</Text>
+          <View style={styles.details}>
+            <Text style={cover ? styles.score : watch ? styles.warning : styles.call}>{watch ? 'Watch' : decision.label}</Text>
+            {decision.score !== null && <Text style={cover ? styles.score : styles.meta}
+              accessibilityLabel={'Score ' + decision.score + ' out of 100'}>{decision.score}/100</Text>}
+          </View>
+          <View style={featured ? styles.times : styles.details}>
+            {drive ? <Text style={cover ? styles.score : styles.meta}>Drive · {drive}</Text> : null}
+            {duration ? <Text style={cover ? styles.score : styles.meta}>Paddle · {duration}</Text> : null}
+          </View>
+          {reason && (featured || watch || route.winter?.reason) ? (
+            <Text style={cover ? styles.reach : watch || route.winter?.reason ? styles.warning : styles.meta}>{reason}</Text>
+          ) : null}
+        </View>
       </Pressable>
       {active && <View style={styles.bookmark}>
         <SaveToggleButton routeSlug={slug} routeLabel={name + ': ' + reach} compact saved={isSaved(slug)}
@@ -146,32 +151,36 @@ function RouteCard({ slide, featured = false, active, loadPhoto, onOpen }: {
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
+  feature: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.canvasMuted },
   card: {
-    flexGrow: 1, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceStrong,
+    flexGrow: 1, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surfaceStrong,
     borderWidth: 1, borderColor: colors.border,
   },
-  content: { flexGrow: 1, padding: spacing.md, gap: spacing.sm },
-  cover: {
-    minHeight: 72, backgroundColor: colors.canvasMuted, marginHorizontal: -spacing.md, marginTop: -spacing.md,
-    padding: spacing.md, paddingRight: 60, justifyContent: 'center',
-  },
-  thumb: { height: 56, backgroundColor: colors.canvasMuted, borderRadius: radius.sm, overflow: 'hidden' },
-  categoryRow: { minHeight: 36, paddingRight: 44, justifyContent: 'center' },
+  content: { flexGrow: 1 },
+  cover: { ...StyleSheet.absoluteFillObject },
+  thumb: { height: 92, backgroundColor: colors.canvasMuted },
+  overlay: { backgroundColor: 'rgba(15, 25, 22, 0.43)', minHeight: 90, padding: spacing.md, paddingRight: 64 },
+  thumbnailLabel: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: 64 },
+  noPhotoLabel: { paddingHorizontal: 12, paddingTop: 8, minHeight: 44, paddingRight: 60 },
+  details: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.sm, alignItems: 'center' },
+  times: { gap: 2 },
+  call: { color: colors.text, fontSize: 13, fontWeight: '700' },
   badge: {
     alignSelf: 'flex-start', color: colors.accentDeep, backgroundColor: colors.surfaceStrong, borderRadius: radius.pill,
-    fontWeight: '800', fontSize: 13,
+    paddingVertical: 6, paddingHorizontal: 10, fontWeight: '800', fontSize: 12,
   },
-  best: { backgroundColor: colors.strongSoft, paddingVertical: 5, paddingHorizontal: 10 },
-  watch: { color: colors.fair },
+  best: { backgroundColor: colors.strongSoft, textTransform: 'uppercase', letterSpacing: 0.6 },
+  watch: { backgroundColor: colors.fairSoft, color: colors.fair },
   bookmark: { position: 'absolute', top: spacing.sm, right: spacing.sm },
-  identity: { gap: 3 },
-  featureName: { color: colors.text, fontSize: 23, lineHeight: 27, fontWeight: '800' },
-  name: { color: colors.text, fontSize: 18, lineHeight: 22, fontWeight: '800' },
-  reach: { color: colors.textMuted, fontSize: 14, lineHeight: 19 },
-  reason: { color: colors.text, fontSize: 14, lineHeight: 19 },
-  warning: { color: colors.text, borderLeftWidth: 3, borderColor: colors.warningBorder, paddingLeft: spacing.sm, fontSize: 14, lineHeight: 19 },
-  times: { gap: 2 },
-  time: { color: colors.accentDeep, fontSize: 14, fontWeight: '600', lineHeight: 18 },
+  featureCopy: { backgroundColor: colors.photoScrim, padding: spacing.md, gap: 4 },
+  copy: { padding: 12, gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
+  featureName: { flex: 1, color: colors.onImage, fontSize: 27, lineHeight: 32, fontWeight: '900' },
+  name: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 21, fontWeight: '800' },
+  reach: { color: colors.onImage, fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  score: { color: colors.onImage, fontSize: 13, fontWeight: '600' },
+  meta: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
+  warning: { color: colors.fair, fontSize: 13, lineHeight: 18, fontWeight: '600' },
   section: { borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.xs, gap: spacing.xs },
   headingRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
   heading: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '800' },
