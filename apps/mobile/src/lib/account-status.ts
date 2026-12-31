@@ -31,10 +31,10 @@ export function setAccountBackupStatus(uid: string, backup: AccountStatus['backu
 export function accountSupportSubtitle(value: AccountStatus) {
   if (value.auth === 'loading') return 'Checking account status…';
   if (value.auth === 'unavailable') return 'Account sign-in is unavailable in this build.';
-  if (value.auth === 'signed-out') return 'Sign in to back up saved routes and trip plans.';
+  if (value.auth === 'signed-out') return 'Sign in to back up routes and trips.';
   if (value.backup === 'attention') return 'Signed in · Backup needs attention.';
   if (value.backup === 'pending') return 'Signed in · Backup pending.';
-  if (value.backup === 'complete') return 'Signed in · Saved routes and trip drafts backed up.';
+  if (value.backup === 'complete') return 'Signed in · Routes and drafts backed up.';
   if (value.backup === 'paused') return 'Signed in · Backup paused.';
-  return 'Signed in · Manage saved routes and trip plans.';
+  return 'Signed in · Manage your backup.';
 }
