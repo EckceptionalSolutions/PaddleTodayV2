@@ -3,12 +3,12 @@ import { accessCoordinate } from '@paddletoday/geo';
 import { isRouteLanding, type RiverDetailApiResult } from '@paddletoday/api-contract';
 import type { RoutePlotPoint } from '../components/route-plot-map';
 import { mapDecision, routeGroupMarkerDetails } from '../lib/map-decision';
-import { conditionScoreKey, coverageAnchorForRoute, groupRoutesByConditionScore } from '../lib/river-coverage';
+import { coverageAnchorForRoute, groupRoutesByConditionScore } from '../lib/river-coverage';
 
 export type MapCoordinate = { latitude: number; longitude: number };
 type HubAccessPoint = NonNullable<RiverDetailApiResult['river']['accessPoints']>[number];
 
-export function routeMapPoints(routes: RiverDetailApiResult[], zoomLevel = 5): RoutePlotPoint[] {
+export function routeMapPoints(routes: RiverDetailApiResult[], zoomLevel = 5, selectedSlug?: string | null): RoutePlotPoint[] {
   routes = routes.filter((route) => route.river.scoreEligibility !== 'planning');
   if (zoomLevel >= 8.5) {
     return routes.map((route) => {
@@ -26,13 +26,14 @@ export function routeMapPoints(routes: RiverDetailApiResult[], zoomLevel = 5): R
         markerAccessibilityLabel: `${route.river.reach}, ${decision.description}`,
         routeCount: 1,
         spanSegments: span ? [span] : [],
-        meta: [route.river.reach, decision.description].filter(Boolean).join(' - '),
+        meta: [decision.description, accessPointCountLabel(route)].filter(Boolean).join(' · '),
       };
     });
   }
 
   return groupRoutesByConditionScore(routes).map((group) => {
-    const route = group.representative;
+    // A grouped marker must still open the reach selected by a deep link or a closer zoom.
+    const route = group.routes.find(item => item.river.slug === selectedSlug) ?? group.representative;
     const decision = mapDecision(route);
     const spanSegments = group.routes
       .map(routeSpanCoordinates)
@@ -40,7 +41,7 @@ export function routeMapPoints(routes: RiverDetailApiResult[], zoomLevel = 5): R
     const markerCoordinate = coverageAnchorForRoute(route, routeSpanCoordinates(route)) ?? mapMarkerCoordinate(route, routeSpanCoordinates(route));
     return {
       id: route.river.slug,
-      label: group.regions.join(', ') || route.river.reach,
+      label: route.river.reach,
       latitude: markerCoordinate.latitude,
       longitude: markerCoordinate.longitude,
       score: decision.score,
@@ -50,27 +51,11 @@ export function routeMapPoints(routes: RiverDetailApiResult[], zoomLevel = 5): R
       routeCount: group.routes.length,
       spanSegments,
       meta: [
-        `${group.routes.length} ${group.routes.length === 1 ? 'route' : 'routes'}`,
-        accessPointCountLabel(route),
         decision.description,
-      ]
-        .filter(Boolean)
-        .join(' - '),
+        group.routes.length > 1 ? `${group.routes.length} routes here` : accessPointCountLabel(route),
+      ].filter(Boolean).join(' · '),
     };
   });
-}
-
-export function mapPointIdForRoute(
-  route: RiverDetailApiResult | null,
-  routes: RiverDetailApiResult[]
-) {
-  if (!route) return null;
-  const direct = routes.find((candidate) => candidate.river.slug === route.river.slug);
-  if (direct) return direct.river.slug;
-  const group = groupRoutesByConditionScore(routes).find((candidate) => (
-    candidate.key === conditionScoreKey(route)
-  ));
-  return group?.representative.river.slug ?? route.river.slug;
 }
 
 function mapMarkerCoordinate(route: RiverDetailApiResult, spanCoordinates: MapCoordinate[] | null): MapCoordinate {

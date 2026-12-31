@@ -16,35 +16,40 @@ export function RouteMapFooter({
   const styles = useThemedStyles(createStyles);
   const legendItems = legendItemsForPoints(points, colors);
 
+  const legend = (
+    <View style={onViewSelected ? styles.hubLegend : styles.legend}>
+      {legendItems.map(item => <LegendDot key={item.label} color={item.color} label={item.label} />)}
+    </View>
+  );
+
   return (
-    <View style={styles.footer}>
-      <View style={styles.footerCopy}>
-        <Text style={styles.footerLabel}>Map view</Text>
-        <Text style={styles.footerTitle} numberOfLines={1}>
-          {selectedPoint?.label ?? 'No routes to show'}
-        </Text>
-        {selectedPoint?.meta ? (
-          <Text style={styles.footerMeta} numberOfLines={1}>
-            {selectedPoint.meta}
+    <View>
+      {onViewSelected ? legend : null}
+      <View style={styles.footer}>
+        <View style={styles.footerCopy}>
+          {onViewSelected ? null : <Text style={styles.footerLabel}>Map view</Text>}
+          <Text style={styles.footerTitle} numberOfLines={onViewSelected ? undefined : 1}>
+            {selectedPoint?.label ?? 'No routes to show'}
           </Text>
-        ) : null}
-      </View>
-      <View style={styles.footerActions}>
-        <View style={styles.legend}>
-          {legendItems.map((item) => (
-            <LegendDot key={item.label} color={item.color} label={item.label} />
-          ))}
+          {selectedPoint?.meta ? (
+            <Text style={styles.footerMeta} numberOfLines={onViewSelected ? undefined : 1}>
+              {selectedPoint.meta}
+            </Text>
+          ) : null}
         </View>
-        {selectedPoint && onViewSelected ? (
-          <Pressable
-            style={styles.viewCardButton}
-            onPress={() => onViewSelected(selectedPoint)}
-            accessibilityRole="button"
-            accessibilityLabel={`View card for ${selectedPoint.label}`}
-          >
-            <Text style={styles.viewCardButtonText}>View card</Text>
-          </Pressable>
-        ) : null}
+        <View style={styles.footerActions}>
+          {onViewSelected ? null : legend}
+          {selectedPoint && onViewSelected ? (
+            <Pressable
+              style={styles.viewCardButton}
+              onPress={() => onViewSelected(selectedPoint)}
+              accessibilityRole="button"
+              accessibilityLabel={`View card for ${selectedPoint.label}`}
+            >
+              <Text style={styles.viewCardButtonText}>View card</Text>
+            </Pressable>
+          ) : null}
+        </View>
       </View>
     </View>
   );
@@ -94,7 +99,13 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   legend: {
     gap: spacing.xs,
   },
+  hubLegend: {
+    flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', columnGap: spacing.md, rowGap: spacing.xs,
+    padding: spacing.sm, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border,
+  },
   viewCardButton: {
+    minHeight: 48,
+    justifyContent: 'center',
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     borderRadius: radius.pill,
@@ -102,7 +113,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   viewCardButtonText: {
     color: colors.onAccent,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '900',
   },
   legendItem: {

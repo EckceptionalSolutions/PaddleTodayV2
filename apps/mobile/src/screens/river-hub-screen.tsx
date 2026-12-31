@@ -11,12 +11,12 @@ import type { RiverDetailApiResult } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, RefreshControl, Text, View } from 'react-native';
+import { FlatList, type NativeScrollEvent, type NativeSyntheticEvent, Platform, Pressable, RefreshControl, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRiverGeometryQuery, useRiverGroupQuery } from '../api/queries';
 import { AppErrorState, AppLoadingState, AppRefreshNotice } from '../components/app-state';
 import { RoutePlotMap } from '../components/route-plot-map';
-import { SectionCard } from '../components/section-card';
+import { comparisonNeedsUpdate } from '../lib/cached-snapshot';
 import { BoardHeader } from '../components/board-design';
 import { mapDecision } from '../lib/map-decision';
 import { endpointSnappedRouteCoordinates } from '../lib/river-geometry';
@@ -42,11 +42,10 @@ import {
   sortIcon,
   groupedReachCountForRoute,
 } from '../river-hub/route-ranking';
-import { DIFFICULTY_FILTERS, PaddleLengthOptions, FilterChip } from '../river-hub/filter-controls';
+import { DISTANCE_FILTERS, DIFFICULTY_FILTERS, PaddleLengthOptions, FilterChip } from '../river-hub/filter-controls';
 import {
   type MapCoordinate,
   routeMapPoints,
-  mapPointIdForRoute,
   routeSpanCoordinates,
 } from '../river-hub/map-model';
 import { RouteChoiceCard } from '../river-hub/route-choice-card';
@@ -62,6 +61,7 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
+  const { width, fontScale } = useWindowDimensions();
   const { location } = useStoredLocation();
   const [session] = useState(() => readRiverHubSession(riverId));
   const [comparison, setComparison] = useState({ riverId, slugs: session.slugs });
@@ -121,8 +121,10 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
   const comparedRoutes = comparison.riverId === riverId
     ? comparison.slugs.map(slug => allRoutes.find(route => route.river.slug === slug)).filter((route): route is RiverDetailApiResult => Boolean(route)) : [];
   const comparisonActions = useComparisonActions(comparedRoutes.length ? <View style={styles.comparisonActions}>
-    <AppButton label={comparedRoutes.length < 2 ? 'Compare' : `Compare ${comparedRoutes.length} routes`} accessibilityLabel={`Compare ${comparedRoutes.length} selected routes`} disabled={comparedRoutes.length < 2} onPress={() => setComparisonOpenFor(riverId)} />
-    <AppButton label="Clear comparison" variant="secondary" onPress={() => setComparison({ riverId, slugs: [] })} />
+    <AppButton style={styles.comparePrimary} label={comparedRoutes.length < 2 ? 'Compare' : `Compare ${comparedRoutes.length} routes`}
+      accessibilityLabel={`Compare ${comparedRoutes.length} selected routes`} disabled={comparedRoutes.length < 2}
+      onPress={() => setComparisonOpenFor(riverId)} />
+    <AppButton label="Clear" accessibilityLabel="Clear comparison" variant="secondary" onPress={() => setComparison({ riverId, slugs: [] })} />
   </View> : null);
 
   function toggleComparedRoute(slug: string) {
@@ -149,18 +151,19 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
     if (routeCardScrollTimerRef.current !== null) clearTimeout(routeCardScrollTimerRef.current);
     routeCardScrollTimerRef.current = null;
   }, [routes, reducedMotion]);
-  const routePoints = useMemo(() => showMap ? routeMapPoints(routes, mapZoomLevel) : [], [showMap, routes, mapZoomLevel]);
+  const routePoints = useMemo(
+    () => showMap ? routeMapPoints(routes, mapZoomLevel, selectedRouteSlug) : [],
+    [showMap, routes, mapZoomLevel, selectedRouteSlug]
+  );
   const coverageSpans = useMemo(
     () => showMap ? routes.map(routeSpanCoordinates).filter((span): span is MapCoordinate[] => Boolean(span && span.length >= 2)) : [],
     [showMap, routes]
   );
   const selectedGeometryQuery = useRiverGeometryQuery(selectedRouteSlug ?? '', showMap);
   const selectedRoute = allRoutes.find((route) => route.river.slug === selectedRouteSlug) ?? null;
-  const selectedMapPointId = useMemo(
-    () => mapPointIdForRoute(selectedRoute, routes),
-    [routes, selectedRoute]
-  );
+  const selectedMapPointId = routePoints.some(point => point.id === selectedRouteSlug) ? selectedRouteSlug : null;
   const filterCount = activeRiverHubFilterCount(filters);
+  const stackTools = width / fontScale < 340 || ((sortMode !== 'Best' || panel === 'sort') && width / fontScale < 405);
   const regions = result?.group.regions
     ?? [...new Set(allRoutes.map((route) => route.river.region))].sort();
   const selectedCanonicalSpan = useMemo(
@@ -266,6 +269,11 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
   }
 
   const summary = routeStatusSummary(allRoutes);
+  const appliedFilters = [
+    distanceFilter !== 'all' && DISTANCE_FILTERS.find(option => option.value === distanceFilter)?.label,
+    difficultyFilter !== 'all' && DIFFICULTY_FILTERS.find(option => option.value === difficultyFilter)?.label,
+    regionFilter,
+  ].filter(Boolean).join(' · ');
   const bottomContentInset = androidBottomInset(insets.bottom);
 
   function toggleExpandedRoute(slug: string) {
@@ -308,17 +316,18 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
   }
 
   function renderRoute({ item: route }: { item: RiverDetailApiResult }) {
+    const stale = comparisonNeedsUpdate(groupQuery.data, route.river.slug) || route.liveData.overall === 'offline';
     return (
       <RouteChoiceCard
         route={route}
-        isStale={groupQuery.data?.snapshotStatus === 'stale'}
+        isStale={stale}
         groupedReachCount={groupedReachCountForRoute(route, allRoutes)}
         comparisonActions={comparisonActions}
         comparisonAvailable={allRoutes.length > 1}
         compared={comparedRoutes.some(item => item.river.slug === route.river.slug)}
         comparisonFull={comparedRoutes.length >= ROUTE_COMPARISON_LIMIT}
         onToggleComparison={() => toggleComparedRoute(route.river.slug)}
-        recommended={route.river.slug === bestRoute?.river.slug && mapDecision(route).call === 'paddle'}
+        recommended={!stale && route.river.slug === bestRoute?.river.slug && mapDecision(route).call === 'paddle'}
         selected={route.river.slug === selectedRouteSlug}
         saved={isSaved(route.river.slug)}
         expanded={expandedRoutes.has(route.river.slug)}
@@ -391,7 +400,9 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
             <View style={styles.board}>
               <BoardHeader title={result.group.name}
                 subtitle={[`${allRoutes.length} ${allRoutes.length === 1 ? 'route' : 'routes'}`, result.group.stateSummary].filter(Boolean).join(' · ')}>
-                <Text style={styles.routeCalls}>{hubStatusLine(summary, result.group.routeCount)}</Text>
+                {allRoutes.length > 0 && groupQuery.data?.snapshotStatus !== 'stale' ? (
+                  <Text style={styles.routeCalls}>{hubStatusLine(summary)}</Text>
+                ) : null}
               </BoardHeader>
             </View>
             <AppRefreshNotice
@@ -404,51 +415,38 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
               onRetry={() => void refreshRouteConditions()}
             />
             <View style={styles.listIntro} ref={routeSelectionRef} testID="hub-route-selection" tabIndex={Platform.OS === 'web' ? -1 : undefined}>
-              <View style={styles.viewToggle} accessibilityRole="tablist" accessibilityLabel="River view">
-                {['Routes', 'Map'].map((label, index) => {
-                  const selected = showMap === Boolean(index);
-                  return <Pressable key={label} accessibilityRole="tab" accessibilityLabel={label}
-                    {...tabKeyboardProps(index, selected, 2, next => setShowMap(Boolean(next)))}
-                    accessibilityState={{ selected }} aria-selected={selected} onPress={() => setShowMap(Boolean(index))}
-                    style={[styles.viewButton, selected && styles.viewSelected]}>
-                    <Text style={[styles.viewText, selected && styles.viewSelectedText]}>{label}</Text>
-                  </Pressable>;
-                })}
-              </View>
-              <View style={styles.filterActions}>
-                <Pressable
-                  style={[styles.moreFiltersButton, showMoreFilters ? styles.moreFiltersButtonActive : null]}
-                  onPress={() => setPanel(showMoreFilters ? null : 'filters')}
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: showMoreFilters }}
-                  accessibilityLabel="More river filters"
-                  aria-expanded={showMoreFilters}
-                >
-                  <MaterialCommunityIcons name="tune-variant" color={colors.accent} size={16} />
-                  <Text style={styles.moreFiltersButtonText}>
-                    Filters{filterCount > 0 ? ` (${filterCount})` : ''}
-                  </Text>
-                </Pressable>
-                <Pressable accessibilityRole="button" accessibilityLabel="Sort routes"
-                  accessibilityState={{ expanded: panel === 'sort' }} aria-expanded={panel === 'sort'}
-                  style={[styles.moreFiltersButton, panel === 'sort' && styles.moreFiltersButtonActive]}
-                  onPress={() => setPanel(panel === 'sort' ? null : 'sort')}>
-                  <MaterialCommunityIcons name="sort" color={colors.accent} size={16} />
-                  <Text style={styles.moreFiltersButtonText}>Sort · {sortMode}</Text>
-                </Pressable>
-                {filterCount > 0 ? (
+              <View style={[styles.tools, stackTools && styles.toolsStacked]}>
+                <View style={[styles.viewToggle, !stackTools && styles.tabsInline]} accessibilityRole="tablist" accessibilityLabel="River view">
+                  {['Routes', 'Map'].map((label, index) => {
+                    const selected = showMap === Boolean(index);
+                    return <Pressable key={label} accessibilityRole="tab" accessibilityLabel={label}
+                      {...tabKeyboardProps(index, selected, 2, next => setShowMap(Boolean(next)))}
+                      accessibilityState={{ selected }} aria-selected={selected} onPress={() => setShowMap(Boolean(index))}
+                      style={[styles.viewButton, selected && styles.viewSelected]}>
+                      <Text style={[styles.viewText, selected && styles.viewSelectedText]}>{label}</Text>
+                    </Pressable>;
+                  })}
+                </View>
+                <View style={[styles.filterActions, !stackTools && styles.filtersInline]}>
                   <Pressable
-                    style={styles.clearFiltersButton}
-                    onPress={() => {
-                      setDistanceFilter('all');
-                      setDifficultyFilter('all');
-                      setRegionFilter(null);
-                    }}
+                    style={[styles.moreFiltersButton, showMoreFilters || filterCount > 0 ? styles.moreFiltersButtonActive : null]}
+                    onPress={() => setPanel(showMoreFilters ? null : 'filters')}
                     accessibilityRole="button"
+                    accessibilityState={{ expanded: showMoreFilters }}
+                    accessibilityLabel="More river filters"
+                    aria-expanded={showMoreFilters}
                   >
-                    <Text style={styles.clearFiltersText}>Clear</Text>
+                    <MaterialCommunityIcons name="tune-variant" color={colors.accent} size={19} accessible={false} />
+                    <Text style={styles.moreFiltersButtonText}>Filters</Text>
                   </Pressable>
-                ) : null}
+                  <Pressable accessibilityRole="button" accessibilityLabel="Sort routes" accessibilityHint={`Sorted by ${sortMode}`}
+                    accessibilityState={{ expanded: panel === 'sort' }} aria-expanded={panel === 'sort'}
+                    style={[styles.moreFiltersButton, panel === 'sort' && styles.moreFiltersButtonActive]}
+                    onPress={() => setPanel(panel === 'sort' ? null : 'sort')}>
+                    <MaterialCommunityIcons name="sort" color={colors.accent} size={19} accessible={false} />
+                    <Text style={styles.moreFiltersButtonText}>{sortMode}</Text>
+                  </Pressable>
+                </View>
               </View>
               {showMoreFilters ? (
                 <View style={styles.moreFiltersPanel}>
@@ -494,10 +492,6 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
                   ) : null}
                 </View>
               ) : null}
-              {filterCount > 0 ? <Text accessibilityLiveRegion="polite" style={styles.resultCount}>
-                Showing {routes.length} of {allRoutes.length} routes
-                {` · ${filterCount} active ${filterCount === 1 ? 'filter' : 'filters'}`}
-              </Text> : null}
               {panel === 'sort' ? <View accessibilityRole="radiogroup" accessibilityLabel="Sort river routes" style={styles.sortTabs}>
                 {SORT_MODES.map((mode, index) => (
                   <Pressable
@@ -515,29 +509,49 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
                   </Pressable>
                 ))}
               </View> : null}
+              {filterCount > 0 ? <View style={styles.applied}>
+                <View style={styles.filterCopy}>
+                  <Text accessibilityLiveRegion="polite" style={styles.resultCount}>Showing {routes.length} of {allRoutes.length} routes</Text>
+                  <Text style={styles.filterSummary}>{appliedFilters}</Text>
+                </View>
+                <Pressable
+                  style={styles.clearFiltersButton}
+                  onPress={() => {
+                    setDistanceFilter('all');
+                    setDifficultyFilter('all');
+                    setRegionFilter(null);
+                  }}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.clearFiltersText}>Clear</Text>
+                </Pressable>
+              </View> : null}
             </View>
 
             {showMap && routes.length > 0 ? (
-              <View style={styles.mapSection}>
-                <SectionCard title="Compare on the map" subtitle="Tap a marker to focus its route, then choose when to view the card.">
-                  <View style={styles.mapFrame}>
-                    <RoutePlotMap
-                      points={routePoints}
-                      selectedId={selectedMapPointId}
-                      backgroundSpanSegments={coverageSpans}
-                      canonicalSpans={canonicalSpans}
-                      height={260}
-                      fitToAllOnReady
-                      fitToAllEdgePadding={24}
-                      focusOnSelect
-                      showAllControl
-                      fullBleed
-                      onSelectPoint={(point) => selectRouteFromMap(point.id)}
-                      onViewSelected={(point) => viewRouteCard(point.id)}
-                      onZoomLevelChange={setMapZoomLevel}
-                    />
-                  </View>
-                </SectionCard>
+              <View style={styles.mapFrame}>
+                {routePoints.length ? (
+                  <RoutePlotMap
+                    points={routePoints}
+                    selectedId={selectedMapPointId}
+                    backgroundSpanSegments={coverageSpans}
+                    canonicalSpans={canonicalSpans}
+                    height={290}
+                    fitToAllOnReady
+                    fitToAllEdgePadding={24}
+                    focusOnSelect
+                    showAllControl
+                    fullBleed
+                    onSelectPoint={(point) => selectRouteFromMap(point.id)}
+                    onViewSelected={(point) => {
+                      selectRouteFromMap(point.id);
+                      viewRouteCard(point.id);
+                    }}
+                    onZoomLevelChange={setMapZoomLevel}
+                  />
+                ) : (
+                  <Text style={styles.mapEmpty}>These routes have no current map markers. See the route details below.</Text>
+                )}
               </View>
             ) : null}
           </View>
@@ -552,7 +566,9 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
       />
       {comparedRoutes.length ? <View onLayout={event => setComparisonBarHeight(Math.round(event.nativeEvent.layout.height))}
         style={[styles.comparisonBar, { paddingBottom: bottomContentInset + spacing.sm }]}>
-        <Text accessibilityLiveRegion="polite" style={styles.comparisonCount}>{comparedRoutes.length} of {ROUTE_COMPARISON_LIMIT} routes selected{comparedRoutes.length === 1 ? ' · Choose one more' : ''}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.comparisonCount}>{comparedRoutes.length === 1
+          ? '1 selected · Choose one more'
+          : `${comparedRoutes.length} of ${ROUTE_COMPARISON_LIMIT} routes selected`}</Text>
         {comparisonActions.toolbar}
       </View> : null}
       <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonOpenFor === riverId} routes={comparedRoutes} location={location}
