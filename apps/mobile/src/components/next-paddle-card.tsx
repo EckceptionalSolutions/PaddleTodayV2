@@ -6,7 +6,7 @@ import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { tripCoordinationSummary } from '../lib/trip-dashboard';
 import { useRoutePhoto } from '../hooks/use-route-photo';
-import { readableTripDate } from './trip-overview';
+import { nextPaddleSchedule } from '../lib/trip-library-rows';
 import { AppButton } from './app-button';
 
 const river = require('../../assets/images/welcome-river.jpg');
@@ -27,18 +27,18 @@ export function PlanPaddleCard({ children, guest = false }: { children: ReactNod
   return <View style={styles.card}>
     <Image source={river} resizeMethod="resize" style={styles.image} accessible={false} />
     <View style={styles.body}>
-      <Text accessibilityRole="header" style={styles.title}>{guest ? 'Plan a trip' : 'Plan your next paddle'}</Text>
-      <Text style={styles.hint}>{guest ? 'Choose a route or enter your own. Your draft stays on this device.' : 'No upcoming trips scheduled. Choose a route or create your own.'}</Text>
+      <Text accessibilityRole="header" style={styles.title}>Where will you paddle next?</Text>
+      {guest && <Text style={styles.hint}>Choose a route or enter your own. Your draft stays on this device.</Text>}
       {children}
     </View>
   </View>;
 }
 
-export function NextPaddleCard({ trip, onOpen, disabled, unread = false }: { trip: Trip; onOpen: () => void; disabled: boolean; unread?: boolean }) {
+export function NextPaddleCard({ trip, onOpen, disabled, update, now }: { trip: Trip; onOpen: () => void; disabled: boolean; update?: string; now: Date }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const coordination = tripCoordinationSummary(trip);
-  const weekday = new Date(trip.date + 'T12:00:00').toLocaleDateString(undefined, { weekday: 'short' });
+  const { countdown, when } = nextPaddleSchedule(trip, now);
   const crew = [trip.members.length > 1 ? coordination.crew : null, trip.shuttle.length ? coordination.shuttle : null].filter(Boolean).join(' · ');
   return <View style={styles.card}>
     <TripBanner slug={trip.route.slug} />
@@ -46,14 +46,14 @@ export function NextPaddleCard({ trip, onOpen, disabled, unread = false }: { tri
       <View style={styles.topline}>
         <View style={styles.kicker}>
           <MaterialCommunityIcons name="calendar-arrow-right" size={17} color={colors.accentDeep} />
-          <Text style={styles.kickerText}>Next paddle · {weekday}, {readableTripDate(trip.date)}</Text>
+          <Text style={styles.kickerText}>Next paddle · {countdown}</Text>
         </View>
-        {unread && <Text style={styles.updated}>New update</Text>}
+        {update && <Text style={styles.updated}>{update}</Text>}
       </View>
       <Text accessibilityRole="header" style={styles.title}>{trip.title}</Text>
       {!!trip.route.name && trip.title !== trip.route.name && <Text style={styles.hint}>{trip.route.name}</Text>}
       <Text style={styles.route}>{trip.route.putInName || 'Put-in to be decided'} → {trip.route.takeOutName || 'Take-out to be decided'}</Text>
-      <Text style={styles.hint}>{trip.launch ? 'Launch at ' + trip.launch + ' · ' + trip.timeZone : 'Launch time to be decided'}</Text>
+      <Text style={styles.hint}>{when}</Text>
       {!!crew && <Text style={styles.hint}>{crew}</Text>}
       <AppButton label="Open trip" icon="arrow-right" onPress={onOpen} disabled={disabled} />
     </View>
