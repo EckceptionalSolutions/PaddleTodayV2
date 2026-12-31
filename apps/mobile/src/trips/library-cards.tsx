@@ -1,12 +1,13 @@
 import { type ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { type Trip, type PaddleLogInput } from '@paddletoday/api-contract';
+import { type Trip, type PaddleLog } from '@paddletoday/api-contract';
+import { tripRowTitle } from '../lib/trip-library-rows';
 import { tripSession } from '../lib/trip-session';
 import { AppButton } from '../components/app-button';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { PaddleTrackDiagram } from '../components/paddle-track-diagram';
-import { PaddleStats } from '../components/paddle-stats';
+import { paddleStats } from '../components/paddle-stats';
 import { PrivatePaddlePhoto as PrivatePhoto } from '../components/private-paddle-photo';
 import { readableTripDate } from '../components/trip-overview';
 import { createStyles } from './styles';
@@ -38,79 +39,72 @@ export function TripTabs({ tab, upcomingCount, pastCount, onSelect }: {
   </View>;
 }
 
-export function UpcomingTripCard({ trip, unread, onOpen }: { trip: Trip; unread: boolean; onOpen: () => void }) {
+function DateTile({ date }: { date: string }) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  const value = new Date(date + 'T12:00:00');
+  return <View style={styles.tile}>
+    {Number.isNaN(value.getTime())
+      ? <MaterialCommunityIcons name="calendar-question" size={24} color={colors.accentDeep} />
+      : <>
+        <Text style={styles.month}>{value.toLocaleDateString(undefined, { month: 'short' })}</Text>
+        <Text style={styles.day}>{value.getDate()}</Text>
+      </>}
+  </View>;
+}
+
+export function TripRow({ trip, unread, onOpen, onLog }: {
+  trip: Trip; unread?: boolean; onOpen: () => void; onLog?: () => void;
+}) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const status = trip.status === 'planned' ? null : trip.status === 'cancelled' ? 'Cancelled' : 'Completed';
+  const details = [status, trip.date ? trip.date.slice(0, 4) : 'Date undecided', trip.launch,
+    trip.members.length + (trip.members.length === 1 ? ' paddler' : ' paddlers')].filter(Boolean).join(' · ');
+  const { title, subtitle } = tripRowTitle(trip);
   return <View style={styles.tripCard}>
-    <View style={styles.cardTopline}>
-      <MetaPill icon="calendar-month-outline" label={`${readableTripDate(trip.date)}${trip.launch ? ` · ${trip.launch}` : ''}`} />
-      {unread ? <View style={styles.updatedPill}><Text style={styles.updatedText}>New update</Text></View> : null}
-    </View>
-    <Text style={styles.tripCardTitle}>{trip.title}</Text>
-    {trip.title !== trip.route.name ? <Text style={styles.tripRiverName}>{trip.route.name}</Text> : null}
-    <View style={styles.routeLine}>
-      <MaterialCommunityIcons name="map-marker-path" size={17} color={colors.accentDeep} />
-      <Text style={styles.routeLineText}>{trip.route.putInName || 'Put-in to be decided'} <Text style={styles.routeArrow}>→</Text> {trip.route.takeOutName || 'Take-out to be decided'}</Text>
-    </View>
-    <View style={styles.tripCardFooter}>
-      <View style={styles.memberMeta}>
-        <MaterialCommunityIcons name="account-group-outline" size={17} color={colors.textMuted} />
-        <Text style={styles.memberMetaText}>{trip.members.length} {trip.members.length === 1 ? 'paddler' : 'paddlers'}</Text>
+    <Pressable accessibilityRole="button" onPress={onOpen} style={styles.entry}
+      accessibilityLabel={['Open trip', title, subtitle, readableTripDate(trip.date), trip.launch, status, unread && 'New update'].filter(Boolean).join(', ')}>
+      <DateTile date={trip.date} />
+      <View style={styles.entryCopy}>
+        <View style={styles.cardTopline}>
+          <Text style={styles.entryName}>{title}</Text>
+          {unread && <View style={styles.updatedPill}><Text style={styles.updatedText}>New update</Text></View>}
+        </View>
+        {!!subtitle && <Text style={styles.logPreviewMuted}>{subtitle}</Text>}
+        <Text style={styles.meta}>{details}</Text>
       </View>
-      <AppButton label="Open trip" icon="arrow-right" onPress={onOpen} style={styles.tripCardButton} />
-    </View>
+      <MaterialCommunityIcons name="chevron-right" size={20} color={colors.accentDeep} />
+    </Pressable>
+    {onLog && <Pressable accessibilityRole="button" accessibilityLabel={'Add recap for ' + trip.title}
+      onPress={onLog} style={styles.addRecap}><Text style={styles.linkText}>Add recap</Text></Pressable>}
   </View>;
 }
 
-export function PastTripCard({ trip, onOpen, onLog }: { trip: Trip; onOpen: () => void; onLog: () => void }) {
+export function PaddleLogCard({ log, repo, onOpen }: {
+  log: PaddleLog; repo: NonNullable<ReturnType<typeof tripSession>>; onOpen: () => void;
+}) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const status = trip.status === 'cancelled' ? 'Cancelled' : 'Completed';
-  return <View style={styles.tripCard}>
-    <View style={styles.cardTopline}>
-      <MetaPill icon="check-circle-outline" label={status} />
-      {trip.date ? <Text style={styles.pastDate}>{readableTripDate(trip.date)}</Text> : null}
+  const stats = log.track && paddleStats(log.track.distanceMeters, log.track.elapsedSeconds);
+  const distance = stats && (stats.miles > 0 && stats.miles < 0.05 ? '<0.1 mi' : stats.miles.toFixed(1) + ' mi');
+  const photo = log.photos[0];
+  const name = log.route.name || 'Paddle log';
+  const summary = [readableTripDate(log.date), stats?.duration, distance,
+    photo && log.photos.length + (log.photos.length === 1 ? ' photo' : ' photos')].filter(Boolean).join(' · ');
+  return <Pressable accessibilityRole="button" style={[styles.tripCard, styles.entry]} onPress={onOpen}
+    accessibilityLabel={'View recap, ' + name + ', ' + summary}>
+    <View style={styles.tile}>
+      {photo ? <PrivatePhoto repo={repo} logId={log.id} id={photo.id} height={52} thumbnail />
+        : log.track ? <PaddleTrackDiagram track={log.track} height={52} thumbnail />
+        : <MaterialCommunityIcons name="notebook-outline" size={23} color={colors.accentDeep} />}
     </View>
-    <Text style={styles.tripCardTitle}>{trip.title}</Text>
-    {trip.title !== trip.route.name ? <Text style={styles.tripRiverName}>{trip.route.name}</Text> : null}
-    <View style={styles.routeLine}>
-      <MaterialCommunityIcons name="map-marker-path" size={17} color={colors.accentDeep} />
-      <Text style={styles.routeLineText}>{trip.route.putInName || 'Put-in to be decided'} <Text style={styles.routeArrow}>→</Text> {trip.route.takeOutName || 'Take-out to be decided'}</Text>
+    <View style={styles.entryCopy}>
+      <Text style={styles.entryName}>{name}</Text>
+      <Text style={styles.meta}>{summary}</Text>
     </View>
-    <View style={styles.tripCardFooter}>
-      <AppButton label="Open plan" icon="arrow-right" variant="secondary" onPress={onOpen} style={styles.tripCardButton} />
-      <AppButton label="Add recap" icon="notebook-plus-outline" onPress={onLog} style={styles.tripCardButton} />
-    </View>
-  </View>;
-}
-
-export function PaddleLogCard({ log, repo, onOpen, onPlanAgain }: { log: PaddleLogInput & { id: string; photos: { id: string }[] }; repo: NonNullable<ReturnType<typeof tripSession>>; onOpen: () => void; onPlanAgain: () => void }) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  return <View style={styles.tripCard}>
-    <View style={styles.cardTopline}>
-      <MetaPill icon="notebook-outline" label={readableTripDate(log.date)} />
-      {log.paddleAgain === 'yes' ? <View style={styles.updatedPill}><Text style={styles.updatedText}>Would paddle again</Text></View> : null}
-    </View>
-    <Text style={styles.tripCardTitle}>{log.route.name || 'Paddle log'}</Text>
-    {log.photos[0] ? <PrivatePhoto repo={repo} logId={log.id} id={log.photos[0].id} height={132} thumbnail /> : log.track ? <PaddleTrackDiagram track={log.track} height={132} /> : null}
-    {log.notes ? <Text numberOfLines={3} style={styles.logPreview}>{log.notes}</Text> : <Text style={styles.logPreviewMuted}>Add a note or photos to remember this day.</Text>}
-    {log.track ? <PaddleStats distanceMeters={log.track.distanceMeters} elapsedSeconds={log.track.elapsedSeconds} /> : null}
-    <View style={styles.recapPrivacy}><MaterialCommunityIcons name="lock-outline" size={14} color={colors.textMuted} /><Text style={styles.logPreviewMuted}>Private recap{log.photos?.length ? ` · ${log.photos.length} ${log.photos.length === 1 ? 'photo' : 'photos'}` : ''}</Text></View>
-    <View style={styles.tripCardFooter}>
-      <AppButton label="View recap" icon="arrow-right" onPress={onOpen} style={styles.tripCardButton} />
-      <AppButton label="Plan again" icon="replay" variant="secondary" onPress={onPlanAgain} style={styles.tripCardButton} />
-    </View>
-  </View>;
-}
-
-function MetaPill({ icon, label }: { icon: ComponentProps<typeof MaterialCommunityIcons>['name']; label: string }) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  return <View style={styles.metaPill}>
-    <MaterialCommunityIcons name={icon} size={15} color={colors.accentDeep} />
-    <Text style={styles.metaPillText}>{label}</Text>
-  </View>;
+    <MaterialCommunityIcons name="chevron-right" size={20} color={colors.accentDeep} />
+  </Pressable>;
 }
 
 export function TripsEmptyState({ icon, title, body, actionLabel, onAction }: {

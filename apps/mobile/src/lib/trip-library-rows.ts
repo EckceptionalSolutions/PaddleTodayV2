@@ -6,6 +6,13 @@ export type TripLibraryRow =
   | { kind: 'upcoming' | 'past'; trip: Trip }
   | { kind: 'log'; log: PaddleLog };
 
+/** Keep custom plan titles intact. Catalog labels use a middle dot before the reach. */
+export function tripRowTitle({ title, route }: Pick<Trip, 'title' | 'route'>) {
+  if (title !== route.name) return { title, subtitle: route.name };
+  const split = title.indexOf(' · ');
+  return split > 0 ? { title: title.slice(0, split), subtitle: title.slice(split + 3) } : { title, subtitle: '' };
+}
+
 export function upcomingTripRows(trips: Trip[], featuredId: string | undefined, now: Date): TripLibraryRow[] {
   const scheduled: Trip[] = [], undated: Trip[] = [], earlier: Trip[] = [];
   const dates = new Map<string, string>();
@@ -17,7 +24,7 @@ export function upcomingTripRows(trips: Trip[], featuredId: string | undefined, 
     (trip.date >= today ? scheduled : earlier).push(trip);
   }
   const rows: TripLibraryRow[] = [];
-  for (const [title, group] of [['Scheduled plans', scheduled], ['Choose a date later', undated], ['Earlier plans · review when ready', earlier]] as const) {
+  for (const [title, group] of [['Scheduled plans', scheduled], ['Choose a date later', undated], ['Earlier plans', earlier]] as const) {
     if (!group.length) continue;
     rows.push({ kind: 'heading', title });
     for (const trip of group) rows.push({ kind: 'upcoming', trip });

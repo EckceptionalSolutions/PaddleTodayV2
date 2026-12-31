@@ -82,6 +82,8 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   await offline.getByRole('button', { name: 'Close offline trip', exact: true }).click();
   await page.getByRole('tab', { name: /Trips|My trips/ }).click();
   await page.context().setOffline(true);
+  await expect(page.getByRole('button', { name: /Offline downloads & local drafts/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'More trip options' }).click();
   await page.getByRole('button', { name: /Offline downloads & local drafts/ }).click();
   await page.getByRole('button', { name: /Open offline trip for Rice Creek:/ }).click();
   await expect(offline.getByText('Updated offline meeting note', { exact: false })).toBeVisible();
