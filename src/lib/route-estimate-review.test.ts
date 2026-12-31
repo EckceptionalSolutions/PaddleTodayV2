@@ -92,3 +92,25 @@ it('never substitutes an on-water turnaround for the return landing', () => {
     expect(fullRouteDistanceMiles(route)).toBeNull();
   }
 });
+
+it.each([
+  'east-branch-delaware-river-downsville-shinhopple',
+  'salmon-river-pineville-compactor',
+  'chemung-river-elmira-chemung',
+])('keeps the trace but omits conflicting mileage and time for %s', async slug => {
+  const route = listRivers().find(r => r.slug === slug)!;
+  expect(distanceReview.has(slug)).toBe(true);
+  expect(route.logistics?.estimatedPaddleTime).toContain('Time unknown');
+  const oldEstimate = /\b(?:six|6|3\.6|10|12\.5)[- ](?:planning )?(?:river )?miles?\b/i;
+  expect(JSON.stringify([route.summary, route.logistics, route.accessPoints, route.evidenceNotes])).not.toMatch(oldEstimate);
+  let status = 0;
+  let body = '';
+  const response = {
+    writeHead(code: number) { status = code; },
+    end(chunk: unknown) { body = String(chunk); },
+  } as unknown as ServerResponse;
+  await handleRiverTripPack(new URL('https://example.test/trip.gpx'), response, 'fixture', true, slug, 'gpx');
+  expect(status).toBe(200);
+  expect(body).toContain('<trkpt');
+  expect(body).not.toMatch(oldEstimate);
+});

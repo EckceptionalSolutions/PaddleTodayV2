@@ -1,6 +1,11 @@
-// Reviewed exceptions from the December 12 route audit. Retain raw source
+// Reviewed exceptions from route audits. Retain raw source
 // data for rechecks. Remove a hold only after verifying the exact access pair.
 export const distanceReview = new Set([
+  // See docs/access-remediation/2026-12-31-new-york-mileage.md.
+  'east-branch-delaware-river-downsville-shinhopple',
+  'salmon-river-pineville-compactor',
+  'chemung-river-elmira-chemung',
+
   'russian-river-cloverdale-del-rio',
   'merrimack-river-sewalls-falls-everett-arena',
   'merrimack-river-bow-lambert-park',
