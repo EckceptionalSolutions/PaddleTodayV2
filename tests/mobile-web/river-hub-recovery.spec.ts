@@ -107,3 +107,61 @@ test('a missing river hub offers Explore without repeating its request', async (
   await page.getByRole('button', { name: 'Explore routes', exact: true }).press('Enter');
   await expect(page).toHaveURL(/\/explore$/);
 });
+
+test('river hub keeps two decisions in view and names the active filters and map reach', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const generatedAt = new Date().toISOString();
+  const routes = ['Mill Landing to North Park', 'North Park to West Landing'].map((reach, index) => ({
+    ...fixture.result, generatedAt, score: 90 - index * 5, rating: 'Strong',
+    readiness: { status: 'ready', label: 'Ready', reason: 'Current conditions' },
+    river: { ...fixture.result.river, reach, slug: 'choice-' + index, distanceLabel: index ? '7 mi' : '4 mi' },
+  }));
+  const { group } = hubResponse().result;
+  await page.route('**/api/river-groups/rice-creek.json', route => route.fulfill({ json: {
+    generatedAt, result: { group: { ...group, routeCount: 2 }, routes },
+  } }));
+  await page.goto('/river-hub/rice-creek');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  for (const route of routes) {
+    const compare = button('Add to comparison: ' + route.river.reach);
+    await expect(compare).toBeInViewport({ ratio: 1 });
+    expect((await compare.boundingBox())!.height).toBeGreaterThanOrEqual(48);
+  }
+  const filters = button('More river filters');
+  await filters.click();
+  const length = button('Under 5 mi');
+  const initialY = (await length.boundingBox())!.y;
+  await length.click();
+  await expect(length).toHaveAttribute('aria-pressed', 'true');
+  expect((await length.boundingBox())!.y).toBe(initialY);
+  await expect(page.getByText('Today · 2 paddle', { exact: true })).toBeVisible();
+  await filters.click();
+  await expect(page.getByText('Showing 1 of 2 routes')).toBeVisible();
+  await expect(page.getByText('Under 5 mi', { exact: true })).toBeVisible();
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.getByRole('tab', { name: 'Map', exact: true }).click();
+  await expect(button('View card for ' + routes[0].river.reach)).toBeVisible();
+  await expect(page.getByText(/Paddle today, score 90/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await button('Clear').click();
+  await expect(button('Add to comparison: ' + routes[1].river.reach)).toBeAttached();
+});
+
+test('a grouped marker keeps the selected reach even when it sorts after another reach', async ({ page }) => {
+  const generatedAt = new Date().toISOString();
+  const routes = ['A landing', 'West landing'].map((reach, index) => ({
+    ...fixture.result, generatedAt, score: 95, rating: 'Strong',
+    readiness: { status: 'ready', label: 'Ready', reason: 'Current conditions' },
+    river: { ...fixture.result.river, reach, slug: 'grouped-' + index },
+  }));
+  const { group } = hubResponse().result;
+  await page.route('**/api/river-groups/rice-creek.json', route => route.fulfill({ json: {
+    generatedAt, result: { group: { ...group, routeCount: 2 }, routes },
+  } }));
+  await page.goto('/river-hub/rice-creek?reach=grouped-1');
+  await page.getByRole('tab', { name: 'Map', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'View card for West landing', exact: true })).toBeVisible();
+  await expect(page.getByText(/2 routes here/)).toBeVisible();
+  await page.getByRole('button', { name: 'View card for West landing', exact: true }).click();
+  await expect(page.getByRole('button', { name: /View route: .*West landing/ })).toBeInViewport();
+});

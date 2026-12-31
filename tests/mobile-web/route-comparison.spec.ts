@@ -41,6 +41,12 @@ test('a mixed snapshot only hides calls for expired routes in the comparison', a
     group: { riverId: 'rice-creek', name: 'Rice Creek', routeCount: routes.length, stateSummary: 'Minnesota', regions: ['Twin Cities'] }, routes,
   } } }));
   await page.goto('/river-hub/rice-creek');
+  await expect(page.getByText('Saved conditions · update needed', { exact: true })).toHaveCount(1);
+  const details = page.getByRole('button', { name: 'Score details: Reach 3', exact: true });
+  await details.click();
+  await expect(page.getByText(/The saved calculation started/)).toHaveCount(1);
+  await expect(page.getByText(/Weather shifts it to .* today/)).toHaveCount(0);
+  await details.click();
   const choose = (n: number) => page.getByRole('button', { name: 'Add to comparison: Reach ' + n, exact: true }).click();
   const compare = (n: number) => page.getByRole('button', { name: 'Compare ' + n + ' selected routes', exact: true }).click();
   const sheet = page.getByRole('dialog');

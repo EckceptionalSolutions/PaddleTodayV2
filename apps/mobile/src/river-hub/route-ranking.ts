@@ -1,4 +1,5 @@
 import { callStateForDecision, type RiverDetailApiResult } from '@paddletoday/api-contract';
+import { routeDecisionCall } from '../lib/map-decision';
 import { routeDistanceMiles } from '../lib/river-hub-filters';
 
 export const SORT_MODES = ['Best', 'Shortest', 'Easiest', 'Confidence'] as const;
@@ -17,7 +18,7 @@ export function routeStatusSummary(routes: RiverDetailApiResult[]) {
         summary.planning += 1;
         return summary;
       }
-      const call = callStateForDecision(route.rating, route.readiness.status);
+      const call = routeDecisionCall(route);
       if (call === 'paddle') {
         summary.paddleable += 1;
       } else if (call === 'watch') {
@@ -33,10 +34,15 @@ export function routeStatusSummary(routes: RiverDetailApiResult[]) {
   );
 }
 
-export function hubStatusLine(summary: { paddleable: number; watch: number; unavailable: number; skip: number; planning: number }, _total: number) {
-  const planning = summary.planning > 0 ? ` · ${summary.planning} planning` : '';
-  const unavailable = summary.unavailable > 0 ? ` · ${summary.unavailable} no call` : '';
-  return `Today: ${summary.paddleable} paddle · ${summary.watch} watch${unavailable} · ${summary.skip} skip${planning}`;
+export function hubStatusLine(summary: ReturnType<typeof routeStatusSummary>) {
+  const counts = [
+    summary.paddleable && `${summary.paddleable} paddle`,
+    summary.watch && `${summary.watch} watch`,
+    summary.skip && `${summary.skip} skip`,
+    summary.unavailable && `${summary.unavailable} no call`,
+    summary.planning && `${summary.planning} planning only`,
+  ].filter(Boolean);
+  return `Today · ${counts.join(' · ')}`;
 }
 
 export function compareBestRoute(left: RiverDetailApiResult, right: RiverDetailApiResult) {

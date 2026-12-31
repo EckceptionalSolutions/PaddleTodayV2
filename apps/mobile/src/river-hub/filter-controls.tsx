@@ -3,7 +3,7 @@ import type { HubDifficultyFilter, HubDistanceFilter } from '../lib/river-hub-fi
 import { useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 
-const DISTANCE_FILTERS: Array<{ value: HubDistanceFilter; label: string }> = [
+export const DISTANCE_FILTERS: Array<{ value: HubDistanceFilter; label: string }> = [
   { value: 'all', label: 'Any length' },
   { value: 'under-5', label: 'Under 5 mi' },
   { value: '5-10', label: '5–10 mi' },
