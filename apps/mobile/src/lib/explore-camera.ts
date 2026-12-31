@@ -35,3 +35,19 @@ export function exploreCameraAction(
   if (previous?.context === next.context) return null;
   return hasFilters || !hasLocation ? 'all' : 'user';
 }
+
+export interface ExplorePreviewFrame {
+  slug: string;
+  top: number;
+  bottom: number;
+  hasOutline: boolean;
+}
+
+// A cached outline can arrive before the selected drawer has been measured.
+// Only refine a frame that this selection started. A pan or viewport restore
+// leaves no active frame, so subsequent layout events cannot move the map.
+export function needsPreviewFit(previous: ExplorePreviewFrame | null, next: ExplorePreviewFrame, changedSelection: boolean) {
+  return changedSelection || (previous?.slug === next.slug && (
+    previous.top !== next.top || previous.bottom !== next.bottom || (!previous.hasOutline && next.hasOutline)
+  ));
+}
