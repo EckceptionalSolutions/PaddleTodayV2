@@ -2,7 +2,7 @@ import type { OfflineAccess } from './offline-trips';
 
 type OutlineMarker = Pick<OfflineAccess, 'id' | 'latitude' | 'longitude'>;
 
-export function projectOfflineOutline(lines: number[][][], putIn: OutlineMarker, takeOut: OutlineMarker, width: number, height: number) {
+export function projectOfflineOutline(lines: number[][][], putIn: OutlineMarker, takeOut: OutlineMarker, width: number, height: number, thumbnail = false) {
   const cos = Math.cos((putIn.latitude + takeOut.latitude) * Math.PI / 360);
   let minX = Math.min(putIn.longitude, takeOut.longitude) * cos;
   let maxX = Math.max(putIn.longitude, takeOut.longitude) * cos;
@@ -28,11 +28,22 @@ export function projectOfflineOutline(lines: number[][][], putIn: OutlineMarker,
   });
   const stride = Math.max(1, Math.ceil(count / 700));
   const commands: string[] = [];
+  const xy = (p: { x: number; y: number }) => `${p.x.toFixed(2)} ${p.y.toFixed(2)}`;
   for (const line of lines) {
     for (let index = 0; index < line.length; index++) {
       if (index % stride && index !== line.length - 1) continue;
       const point = project(line[index][0], line[index][1]);
-      commands.push(`${index === 0 ? 'M' : 'L'}${point.x.toFixed(2)} ${point.y.toFixed(2)}`);
+      // Soften only miniature previews. Each segment starts and ends on its actual GPS fix.
+      if (!index) commands.push('M' + xy(point));
+      else if (thumbnail && index < line.length - 1) {
+        const inset = (other: number[]) => {
+          const next = project(other[0], other[1]);
+          const dx = next.x - point.x, dy = next.y - point.y;
+          const fraction = Math.min(0.5, 8 / Math.hypot(dx, dy));
+          return xy({ x: point.x + dx * fraction, y: point.y + dy * fraction });
+        };
+        commands.push(`L${inset(line[index - stride])} Q${xy(point)} ${inset(line[Math.min(index + stride, line.length - 1)])}`);
+      } else commands.push('L' + xy(point));
     }
   }
   const markers = [putIn, takeOut].map(point => ({ id: point.id, ...project(point.longitude, point.latitude) }));
@@ -42,7 +53,7 @@ export function projectOfflineOutline(lines: number[][][], putIn: OutlineMarker,
 type TrackPoint = { latitude: number; longitude: number };
 
 /** Draw recorded segments independently so a pause never becomes a straight crossing. */
-export function projectTrackOutline(segments: TrackPoint[][], width: number, height: number) {
+export function projectTrackOutline(segments: TrackPoint[][], width: number, height: number, thumbnail = false) {
   const lines = segments.filter(segment => segment.length);
   if (!lines.length) return null;
   const first = lines[0][0];
@@ -50,6 +61,6 @@ export function projectTrackOutline(segments: TrackPoint[][], width: number, hei
   const last = lastLine[lastLine.length - 1];
   return projectOfflineOutline(
     lines.map(line => line.map(point => [point.longitude, point.latitude])),
-    { ...first, id: 'start' }, { ...last, id: 'finish' }, width, height,
+    { ...first, id: 'start' }, { ...last, id: 'finish' }, width, height, thumbnail,
   );
 }
