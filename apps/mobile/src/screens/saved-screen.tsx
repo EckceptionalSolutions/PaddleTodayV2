@@ -561,6 +561,10 @@ function SavedAlertRow({
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
   const [confirm, setConfirm] = useState<SavedRouteAlertRecord | null>(null);
+  const { fontScale } = useWindowDimensions();
+  // Reserve label space before wrapping. Android can clip the last word
+  // when the button is sized solely from its text's intrinsic width.
+  const confirmButton = { flexGrow: 1, flexBasis: 116 * Math.max(1, fontScale) };
   const summary = recordedAlertSummary(alerts);
   const hasPhone = alerts.some(alert => alert.deliveryMethod === 'push');
   const canAdd = !!river && river.river.scoreEligibility !== 'planning';
@@ -586,8 +590,8 @@ function SavedAlertRow({
       {expanded && preferencesReady && <View style={styles.savedAlertActions}>
         {confirm && alerts.includes(confirm) ? <>
           <Text style={styles.alertPrompt}>Turn off {alertThresholdLabel(confirm.threshold)} alerts on this phone for {name}?</Text>
-          <AppButton label="Keep alert" variant="secondary" disabled={!!pendingAlertKey} onPress={() => setConfirm(null)} />
-          <AppButton label="Turn off" disabled={!!pendingAlertKey} onPress={() => { onTurnOff(confirm); setConfirm(null); }} />
+          <AppButton label="Keep alert" style={confirmButton} variant="secondary" disabled={!!pendingAlertKey} onPress={() => setConfirm(null)} />
+          <AppButton label="Turn off" style={confirmButton} disabled={!!pendingAlertKey} onPress={() => { onTurnOff(confirm); setConfirm(null); }} />
         </> : <>
           {(canAdd || hasPhone) && <Text style={styles.alertPrompt}>
             {hasPhone ? 'Tap a saved phone alert for removal options.' : 'Choose one or both phone alerts.'}
