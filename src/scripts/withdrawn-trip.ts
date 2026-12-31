@@ -1,3 +1,4 @@
+import { rancocasHolds } from '../data/routes/rancocas-holds.js';
 import { pawcatuckHolds } from '../data/routes/pawcatuck-holds.js';
 import { wilmington, wilmingtonNotice } from '../data/routes/new-york-track-holds.js';
 import { forestport, forestportNotice, forestportPair } from '../data/routes/black-river-holds.js';
@@ -11,11 +12,24 @@ import { refreshLegacyGpx } from './legacy-gpx-cache';
 
 export function showWithdrawnTrip() {
   const path = location.pathname.replace(/\/$/, '');
-  const slug = [...Object.keys(pawcatuckHolds), wilmington, forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
+  const slug = [...Object.keys(rancocasHolds), ...Object.keys(pawcatuckHolds), wilmington, forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
   if (!slug) return;
   const title = document.querySelector('#not-found-title');
   const message = document.querySelector('[data-missing-description]');
   if (!title || !message) return;
+  if (Object.hasOwn(rancocasHolds, slug)) {
+    title.textContent = 'Rancocas Creek trip withdrawn';
+    document.title = title.textContent + ' | Paddle Today';
+    message.textContent = rancocasHolds[slug];
+    const download = '/api/rivers/' + slug + '/trip.gpx';
+    const stops = slug === 'rancocas-creek-iron-works-hainesport'
+      ? ['rancocas-iron-works', 'rancocas-mount-holly', 'rancocas-hainesport']
+      : ['rancocas-hainesport', 'rancocas-mount-holly'];
+    const pairs = stops.flatMap((putin, i) => stops.slice(i + 1).map(takeout =>
+      download + '?' + new URLSearchParams({ putin, takeout })));
+    void refreshLegacyGpx([download, ...pairs], message, 'withdrawn');
+    return;
+  }
   if (slug === wilmington) {
     title.textContent = 'Wilmington to Au Sable Forks trip withdrawn';
     document.title = title.textContent + ' | Paddle Today';

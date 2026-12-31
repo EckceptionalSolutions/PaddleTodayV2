@@ -1,3 +1,4 @@
+import { rancocasHolds } from '../../../../src/data/routes/rancocas-holds.js';
 import { pawcatuckHolds } from '../../../../src/data/routes/pawcatuck-holds.js';
 import { newYorkTrackHolds } from '../../../../src/data/routes/new-york-track-holds.js';
 import { gilaBoxRoute, gilaBoxNotice } from '../../../../src/data/routes/gila-box-review.js';
@@ -28,6 +29,7 @@ const notices = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
+  ...Object.entries(rancocasHolds),
   ...Object.entries(pawcatuckHolds),
   ...Object.entries(newYorkTrackHolds),
   ...Object.entries(lowerDelawareHolds),

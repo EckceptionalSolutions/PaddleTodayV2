@@ -602,7 +602,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["quaboag-river-lucy-stone-route-67",5.3],
   ["ramapo-river-tuxedo-pierson-mapes",6],
   ["ramshorn-livingston-sanctuary-dutchmans",2],
-  ["rancocas-creek-iron-works-hainesport",8.5],
   ["rappahannock-river-motts-run-old-mill",4.5],
   ["raquette-river-axton-crusher",9],
   ["raquette-river-forked-lake-deerland",4.5],

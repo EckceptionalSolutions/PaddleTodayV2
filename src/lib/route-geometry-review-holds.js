@@ -1,3 +1,4 @@
+import { rancocasHolds } from '../data/routes/rancocas-holds.js';
 import { pawcatuckHolds } from '../data/routes/pawcatuck-holds.js';
 import { newYorkTrackHolds } from '../data/routes/new-york-track-holds.js';
 import { gilaBoxRoute, gilaBoxNotice } from '../data/routes/gila-box-review.js';
@@ -36,6 +37,7 @@ export const routeGeometryReviewHolds = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
+  ...Object.entries(rancocasHolds),
   ...Object.entries(pawcatuckHolds),
   ...Object.entries(newYorkTrackHolds),
   ...Object.entries(lowerDelawareHolds),

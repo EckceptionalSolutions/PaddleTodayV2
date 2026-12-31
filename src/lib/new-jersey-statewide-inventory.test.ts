@@ -132,7 +132,7 @@ describe('New Jersey statewide inventory and route package', () => {
     ))).toBe(true);
   });
 
-  it('keeps every published NJ route fully qualified for planning-only publication', () => {
+  it('keeps the NJ inventory and flags both Hainesport trips for access review', () => {
     expect(newJerseyRoutes).toHaveLength(36);
     expect(inventory.reconciliation.currentNewJerseyRouteCount).toBe(36);
     expect(newJerseyRoutes.map((route) => route.id)).toEqual(expect.arrayContaining([
@@ -171,7 +171,8 @@ describe('New Jersey statewide inventory and route package', () => {
       expect(route.takeOut?.longitude).toEqual(expect.any(Number));
       expect(route.accessPoints?.length).toBeGreaterThan(0);
       expect(route.logistics).toBeTruthy();
-      expect(route.safetyProfile?.reviewStatus).toBe('reviewed');
+      const hainesport = route.accessPoints?.some(point => point.id === 'rancocas-hainesport');
+      expect(route.safetyProfile?.reviewStatus).toBe(hainesport ? 'needs_review' : 'reviewed');
       expect(route.evidenceNotes?.length).toBeGreaterThanOrEqual(4);
       expect(route.sourceLinks?.length).toBeGreaterThanOrEqual(3);
       expect(route.evidenceNotes?.some((note) => (

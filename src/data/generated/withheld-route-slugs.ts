@@ -168,6 +168,8 @@ export const coordinateWithheldRouteSlugs = [
   "portneuf-river-lava-hot-springs-pvc",
   "potlatch-river-frog-pond-kendrick",
   "potomac-river-oldtown-paw-paw",
+  "rancocas-creek-hainesport-mount-holly",
+  "rancocas-creek-iron-works-hainesport",
   "raquette-river-dead-creek-jamestown",
   "redbank-creek-new-bethlehem-climax",
   "rio-grande-rio-grande-village-heath-canyon",
