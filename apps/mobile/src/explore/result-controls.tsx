@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { AppButton } from '../components/app-button';
 import type { ExploreFilters } from '../components/explore-filter-sheet';
 import { tabKeyboardProps } from '../lib/selection-keyboard';
@@ -47,14 +47,16 @@ export function ExploreViewToggle({
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const { width, fontScale } = useWindowDimensions();
+  const iconsOnly = compact && width / fontScale < 365;
   return (
-    <View style={[styles.viewModeToggle, compact && styles.compactViewToggle]} accessibilityRole="tablist" accessibilityLabel="Explore view">
+    <View style={[styles.viewModeToggle, iconsOnly && styles.compactViewToggle]} accessibilityRole="tablist" accessibilityLabel="Explore view">
       {(['map', 'list'] as const).map((option, index) => {
         const selected = mode === option;
         return (
           <Pressable
             key={option}
-            style={[styles.viewModeButton, compact && styles.compactViewButton, selected ? styles.viewModeButtonSelected : null]}
+            style={[styles.viewModeButton, iconsOnly && styles.compactViewButton, selected ? styles.viewModeButtonSelected : null]}
             onPress={() => onChange(option)}
             accessibilityRole="tab"
             accessibilityLabel={`${option} view`}
@@ -65,9 +67,9 @@ export function ExploreViewToggle({
             <MaterialCommunityIcons
               name={option === 'map' ? 'map-outline' : 'format-list-bulleted'}
               color={selected ? colors.onAccent : colors.accent}
-              size={compact ? 20 : 16}
+              size={iconsOnly ? 20 : 16}
             />
-            {!compact && <Text style={[styles.viewModeButtonText, selected ? styles.viewModeButtonTextSelected : null]}>
+            {!iconsOnly && <Text style={[styles.viewModeButtonText, selected ? styles.viewModeButtonTextSelected : null]}>
               {option === 'map' ? 'Map' : 'List'}
             </Text>}
           </Pressable>
@@ -84,5 +86,36 @@ export function ResetExploreFilters({ onReset }: { onReset: () => void }) {
       style={styles.resetFilters}>
       <Text style={styles.areaText}>Reset</Text>
     </Pressable>
+  );
+}
+
+export function QuickCalls({ status, onChange, onReset }: {
+  status: ExploreFilters['status'];
+  onChange: (value: ExploreFilters['status']) => void;
+  onReset?: () => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const options: ExploreFilters['status'][] = ['any', 'clean', 'watch'];
+  if (!options.includes(status)) options.push(status);
+  return (
+    <View pointerEvents="box-none" style={styles.callRow}>
+      <View style={styles.quickCalls}>
+        {options.map(option => {
+          const selected = option === status;
+          return (
+            <Pressable key={option} accessibilityRole="button" aria-pressed={selected}
+              accessibilityState={{ selected }}
+              accessibilityLabel={option === 'any' ? 'Show all calls' : 'Show ' + callFilterLabel(option) + ' calls'}
+              style={[styles.quickCall, selected && styles.viewModeButtonSelected]}
+              onPress={() => onChange(option)}>
+              <Text style={[styles.areaText, selected && styles.viewModeButtonTextSelected]}>
+                {option === 'any' ? 'All' : callFilterLabel(option)}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+      {onReset && <ResetExploreFilters onReset={onReset} />}
+    </View>
   );
 }

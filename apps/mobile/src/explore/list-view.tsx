@@ -3,16 +3,16 @@ import { LocationStorageNotice } from '../components/location-storage-notice';
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { ExploreSearchBar } from '../components/explore-controls';
 import { ActiveFilterStrip, type ExploreFilters } from '../components/explore-filter-sheet';
-import { RiverCard } from '../components/river-card';
+import { ExploreCard } from './explore-card';
 import type { ExploreRiver } from '../lib/explore-map-model';
 import { routeGroupMetaForRoute } from '../lib/route-groups';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { segmentEndpointLabel } from './filters';
-import { type CallRecovery, filterButtonLabel, ResetExploreFilters, ExploreEmptyResults, ExploreViewToggle } from './result-controls';
+import { type CallRecovery, filterButtonLabel, ExploreEmptyResults, ExploreViewToggle } from './result-controls';
 import { createStyles } from './styles';
 
 export function ExploreListView({
@@ -26,7 +26,7 @@ export function ExploreListView({
   bottomInset,
   filters,
   searchQuery,
-  searchArea, onRemoveFilter, onResetFilters,
+  searchArea, onRemoveFilter, calls, previewControl,
   onSearchSubmit,
   refreshNotice,
   groupedResults,
@@ -53,7 +53,8 @@ export function ExploreListView({
   filters: ExploreFilters;
   searchQuery: string;
   searchArea: ReactNode;
-  onResetFilters: () => void;
+  calls: ReactNode;
+  previewControl: ReactNode;
   onRemoveFilter: (key: keyof ExploreFilters) => void;
   onSearchSubmit: () => void;
   refreshNotice: ReactNode;
@@ -70,6 +71,8 @@ export function ExploreListView({
   onViewModeChange: (mode: 'map' | 'list') => void;
   isSaved: (slug: string) => boolean;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 384;
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -103,15 +106,16 @@ export function ExploreListView({
             {refreshNotice}
             <View style={styles.exploreListTitleRow}>
               <View style={styles.exploreListTitleCopy}>
-                <Text accessibilityRole="header" style={styles.exploreListTitle}>Explore routes</Text>
+                <Text accessibilityRole="header" style={[styles.exploreListTitle, narrow && { fontSize: 19 }]}>Explore routes</Text>
                 <Text style={styles.exploreListSubtitle} accessibilityLiveRegion="polite">{resultLabel}</Text>
               </View>
               <ExploreViewToggle mode="list" onChange={onViewModeChange} />
             </View>
-            {locationControl}
             <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
             {searchArea}
+            {previewControl}
             <View style={styles.filterActions}>
+              <View style={styles.listLocation}>{locationControl}</View>
               <Pressable
                 style={[styles.listFilterButton, activeFilterCount > 0 ? styles.listFilterButtonActive : null]}
                 onPress={onFilterPress}
@@ -119,14 +123,16 @@ export function ExploreListView({
                 accessibilityLabel={filterButtonLabel(activeFilterCount)}
               >
                 <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={18} />
-                <Text style={[styles.listFilterButtonText, activeFilterCount > 0 ? styles.listFilterButtonTextActive : null]}>
-                  {activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
-                </Text>
+                {(!narrow || activeFilterCount > 0) && (
+                  <Text style={[styles.listFilterButtonText, activeFilterCount > 0 && styles.listFilterButtonTextActive]}>
+                    {narrow ? activeFilterCount : activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
+                  </Text>
+                )}
               </Pressable>
               {scopeControl}
-              {activeFilterCount > 0 && <ResetExploreFilters onReset={onResetFilters} />}
             </View>
-            <ActiveFilterStrip filters={hasRadius ? { ...filters, distance: 'any' } : filters} onRemove={onRemoveFilter} locationReady={locationReady} />
+            {calls}
+            <ActiveFilterStrip filters={{ ...filters, status: 'any', distance: hasRadius ? 'any' : filters.distance }} onRemove={onRemoveFilter} locationReady={locationReady} />
           </View>
         )}
         ListEmptyComponent={(
@@ -135,10 +141,8 @@ export function ExploreListView({
           </View>
         )}
         renderItem={({ item }) => (
-          <RiverCard
+          <ExploreCard
             river={item}
-            travelLabel={item.travelLabel ?? undefined}
-            showPhoto
             saved={isSaved(item.river.slug)}
             onToggleSaved={() => onToggleSaved(item)}
             onPress={() => openRoute(item)}

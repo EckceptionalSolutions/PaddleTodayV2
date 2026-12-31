@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { routeSpanCoordinatesForRiver, buildExploreMapPoints, type ExploreRiver } from './explore-map-model';
+import { routeSpanCoordinatesForRiver, buildExploreMapPoints, nearbyRouteSlugs, type ExploreRiver } from './explore-map-model';
 import { buildRouteGroupMeta } from './route-groups';
 
 function route(slug: string, riverId: string, zone: string, score = 80): ExploreRiver {
@@ -14,6 +14,17 @@ function route(slug: string, riverId: string, zone: string, score = 80): Explore
 }
 
 describe('Explore map grouping', () => {
+  it('orders other filtered map pins from the tapped route without disturbing marker order', () => {
+    const inputs = ['far', 'same', 'start', 'near'].map(slug => route(slug, 'river', 'zone'));
+    const points = buildExploreMapPoints(inputs, new Map(), inputs, true)
+      .map((point, index) => ({ ...point, latitude: [43, 45, 45, 45.1][index] }));
+    expect(nearbyRouteSlugs(points, 'start')).toEqual(['start', 'same', 'near', 'far']);
+    expect(points[0].routeSlug).toBe('far');
+    expect(nearbyRouteSlugs(points, null)).toEqual([]);
+    expect(nearbyRouteSlugs(points, 'filtered-out')).toEqual([]);
+    expect(nearbyRouteSlugs([points[0]], 'far')).toEqual([]);
+  });
+
   it('reuses unchanged individual markers and refreshes calls and corrected metadata', () => {
     const input = route('first', 'river', 'zone');
     const plot = (value: ExploreRiver) => {

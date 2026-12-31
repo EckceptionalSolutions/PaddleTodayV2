@@ -16,6 +16,7 @@ export function SaveToggleButton({
   onPress,
   compact = false,
   header = false,
+  borderless = false,
 }: {
   saved: boolean;
   routeLabel: string;
@@ -23,6 +24,7 @@ export function SaveToggleButton({
   onPress: () => void;
   compact?: boolean;
   header?: boolean;
+  borderless?: boolean;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -55,10 +57,10 @@ export function SaveToggleButton({
   }
 
   if (compact) {
-    const iconColor = header ? colors.onImage : saved ? colors.onAccent : colors.textMuted;
+    const iconColor = header ? colors.onImage : saved ? (borderless ? colors.accent : colors.onAccent) : colors.textMuted;
     return (
       <AnimatedPressable
-        style={[styles.compactButton, saved && styles.compactButtonSaved, header && styles.headerButton, motion.style]}
+        style={[styles.compactButton, saved && styles.compactButtonSaved, (header || borderless) && styles.headerButton, motion.style]}
         onPressIn={motion.onPressIn} onPressOut={motion.onPressOut}
         onPress={handlePress}
         accessibilityRole="button"

@@ -24,24 +24,30 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     right: spacing.md,
     gap: spacing.sm,
   },
-  originCopy: { flexShrink: 1, alignItems: 'center', paddingVertical: 4 },
+  originCopy: { flexShrink: 1, alignItems: 'center', paddingVertical: 5 },
   fixTime: { color: colors.textMuted, fontSize: 11, fontWeight: '600', textAlign: 'center' },
-  mapToolbar: {
-    borderRadius: radius.lg, backgroundColor: colors.surfaceStrong, borderWidth: 1, borderColor: colors.border,
-    paddingHorizontal: 6, paddingTop: 5, paddingBottom: 2, elevation: 3,
-    shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 8,
+  mapToolbar: { gap: 6 },
+  floating: {
+    backgroundColor: colors.surfaceStrong, elevation: 3,
+    shadowColor: '#000', shadowOpacity: 0.13, shadowRadius: 7, shadowOffset: { width: 0, height: 2 },
   },
+  callRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
+  quickCalls: {
+    flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.surfaceStrong, borderRadius: radius.pill,
+    padding: 3, elevation: 3, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6,
+  },
+  quickCall: { minHeight: 44, minWidth: 44, borderRadius: radius.pill, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center' },
   mapUnderSearchRow: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 3,
   },
-  compactViewToggle: { elevation: 0, shadowOpacity: 0, padding: 0, gap: 0, alignSelf: 'center' },
+  compactViewToggle: { gap: 0, alignSelf: 'center' },
   compactViewButton: { width: 44, justifyContent: 'center', paddingHorizontal: 0 },
   areaButton: {
     minHeight: 44, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4,
     backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 8,
   },
   areaText: { fontSize: 12, fontWeight: '800', color: colors.accentDeep },
-  resetFilters: { minHeight: 44, paddingHorizontal: 9, alignItems: 'center', justifyContent: 'center' },
+  resetFilters: { minHeight: 44, borderRadius: radius.pill, backgroundColor: colors.surfaceStrong, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
   mapFilterButton: {
     minHeight: 44, borderRadius: radius.pill, backgroundColor: colors.accentSoft, paddingHorizontal: 8,
     flexDirection: 'row', alignItems: 'center', gap: 4,
@@ -74,16 +80,6 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 11,
     fontWeight: '900',
   },
-  mapSummary: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  mapStatusChip: {
-    minHeight: 44, flexShrink: 1, paddingHorizontal: 7, alignItems: 'center', flexDirection: 'row', gap: 5,
-  },
-  mapStatusChipText: {
-    flexShrink: 1,
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '900',
-  },
   viewModeToggle: {
     alignSelf: 'flex-start',
     flexDirection: 'row',
@@ -101,10 +97,10 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   viewModeButton: {
     minHeight: 44,
     borderRadius: radius.pill,
-    paddingHorizontal: 10,
+    paddingHorizontal: 8,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 5,
+    gap: 4,
   },
   viewModeButtonSelected: {
     backgroundColor: colors.accent,
@@ -142,24 +138,17 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   exploreListTitle: {
     color: colors.text,
-    fontSize: 24,
+    fontSize: 22,
     fontWeight: '900',
   },
   exploreListSubtitle: {
     color: colors.textMuted,
     fontSize: 13,
   },
+  listLocation: { flexGrow: 1, flexBasis: 148, minWidth: 148 },
   listFilterButton: {
-    minHeight: 44,
-    alignSelf: 'flex-start',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceStrong,
-    paddingHorizontal: 14,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 7,
+    minHeight: 44, minWidth: 44, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.accentSoft, paddingHorizontal: 8,
+    flexDirection: 'row', alignItems: 'center', gap: 4,
   },
   listFilterButtonActive: {
     backgroundColor: colors.accent,
@@ -174,7 +163,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.onAccent,
   },
   exploreListSeparator: {
-    height: spacing.md,
+    height: 10,
   },
   exploreListEmpty: {
     alignItems: 'center',
@@ -192,10 +181,10 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   originButton: {
     minHeight: 44, flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.pill, paddingHorizontal: 10, backgroundColor: colors.surfaceStrong,
+    borderRadius: radius.pill, paddingHorizontal: 6, backgroundColor: colors.surfaceStrong,
   },
   locateButton: {
-    minHeight: 44, minWidth: 44, maxWidth: '60%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    minHeight: 44, minWidth: 44, maxWidth: '52%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 5, borderRadius: radius.pill, paddingHorizontal: 12, backgroundColor: colors.surfaceStrong,
   },
   mapLocationDock: { position: 'absolute', left: spacing.md, right: spacing.md, gap: spacing.sm },
