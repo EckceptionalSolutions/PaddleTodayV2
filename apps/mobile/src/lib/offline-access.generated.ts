@@ -771,7 +771,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["waterford-hudson-confluence-lansingburgh",1],
   ["weiser-river-midvale-galloway",22],
   ["west-branch-delaware-river-airport-hale-eddy",3.9],
-  ["west-branch-delaware-river-delhi-walton",18.7],
   ["west-branch-oswegatchie-jerden-kimballs",5.5],
   ["west-branch-sacandaga-chub-lake-shaker-place",8],
   ["west-branch-sacandaga-whitehouse-campsite",7.6],

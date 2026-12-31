@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { expect, it } from 'vitest';
-import { boundedPaddleTimeHours, fullRouteDistanceMiles, paddleTimeBucketForRoute, routeAccessPoints, routeMatchesPaddleFilters } from '@paddletoday/api-contract';
+import { distanceMiles, boundedPaddleTimeHours, fullRouteDistanceMiles, paddleTimeBucketForRoute, routeAccessPoints, routeMatchesPaddleFilters } from '@paddletoday/api-contract';
 import { routeAccessReviewHolds } from '../data/route-access-review-holds';
 import { listAllRiversForAudit, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 import { distanceReview } from './route-estimate-review';
@@ -132,4 +132,29 @@ it('uses the West End Beach and Milford Beach river miles for the plan and GPX',
   expect(status).toBe(200);
   expect(body).toContain('Planned distance: 9.1 mi. Paddle time: About 4 hours');
   expect(body).toContain('<trkpt');
+});
+
+it.each([
+  [0, 2, 16.9], [0, 1, 8.4], [1, 2, 8.5],
+])('matches Delhi–Walton plan %i to %i to its exported river line', async (start, end, miles) => {
+  const slug = 'west-branch-delaware-river-delhi-walton';
+  const route = listRivers().find(r => r.slug === slug)!;
+  const points = routeAccessPoints(route);
+  const url = new URL('https://example.test/trip.gpx');
+  url.searchParams.set('putin', points[start].id);
+  url.searchParams.set('takeout', points[end].id);
+  let status = 0, body = '';
+  const response = {
+    writeHead(code: number) { status = code; },
+    end(chunk: unknown) { body = String(chunk); },
+  } as unknown as ServerResponse;
+  await handleRiverTripPack(url, response, 'fixture', true, slug, 'gpx');
+  expect(status).toBe(200);
+  const track = Array.from(body.matchAll(/<trkpt lat="([\d.-]+)" lon="([\d.-]+)"/g), m => [+m[1], +m[2]]);
+  const length = track.slice(1).reduce((sum, [lat, lon], i) =>
+    sum + distanceMiles(track[i][0], track[i][1], lat, lon), 0);
+  expect(length).toBeCloseTo(miles, 1);
+  expect(body.includes('Planned distance: ' + miles + ' mi.')).toBe(true);
+  expect(fullRouteDistanceMiles(route)).toBe(16.9);
+  expect(route.logistics?.distanceLabel).toBe('About 16.9 river miles');
 });

@@ -335,3 +335,20 @@ it('flags the old Port Jervis mileage even though both landing IDs are unchanged
   packet.segment!.distanceMiles = 9.1;
   expect(offlineReview(target, packet)).toBeUndefined();
 });
+
+it.each([[0, 2, 18.7], [0, 1, 11], [1, 2, 7.7]])('flags old Delhi–Walton mileage for stops %i to %i', (start, end, old) => {
+  const routeSlug = 'west-branch-delaware-river-delhi-walton';
+  const route = getRiverBySlug(routeSlug)!;
+  const points = routeAccessPoints(route);
+  const putIn = points[start], takeOut = points[end];
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { target, putIn, takeOut, facts: [{ label: 'Full route distance',
+    text: 'Approximately 18.7 river miles from Delhi Riverwalk to the Walton hand launch' }],
+    segment: { distanceMiles: old, missing: [] }, missing: [] } as unknown as OfflineTrip;
+  expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'distance', facts: [],
+    segment: { distanceMiles: null, estimatedPaddleMinutes: null } });
+  packet.facts[0].text = route.logistics!.distanceLabel!;
+  expect(offlineReview(target, packet)).toBe('distance');
+  packet.segment!.distanceMiles = routeSelectionFacts(route, points, putIn.id, takeOut.id).distanceMiles;
+  expect(offlineReview(target, packet)).toBeUndefined();
+});
