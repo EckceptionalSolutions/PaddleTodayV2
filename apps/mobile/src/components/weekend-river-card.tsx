@@ -1,199 +1,161 @@
-import { CallBand } from './board-design';
-import type { WeekendSummaryApiItem } from '@paddletoday/api-contract';
-import { callStateForRating, formatRouteSegmentLabel, routeSegmentSummary } from '@paddletoday/api-contract';
-import { ImageBackground, Pressable, StyleSheet, Text, View } from 'react-native';
-import { callForRating, normalizeApiText } from '../lib/format';
-import { routeFactItems } from '../lib/route-facts';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useIsFocused } from '@react-navigation/native';
+import { callStateForRating, type RankedWeekendRoute } from '@paddletoday/api-contract';
+import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { useRiverDetailQuery } from '../api/queries';
 import { useRoutePhoto } from '../hooks/use-route-photo';
-import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
-import { useThemedStyles } from '../theme/theme-provider';
+import { callForRating } from '../lib/format';
+import { compactPaddleTime, routeFactItems } from '../lib/route-facts';
+import { matchingRange, weekendBrief } from '../lib/weekend-display';
+import { foregroundRipple, radius, type AppColors } from '../theme/tokens';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { ratingColors } from './rating-pill';
 import { SaveToggleButton } from './save-toggle-button';
 
 const offlinePhoto = require('../../assets/images/welcome-river.jpg');
 
-export function WeekendRiverCard({
-  river,
-  travelLabel,
-  saved = false,
-  isStale = false,
-  onToggleSaved,
-  onPress,
-}: {
-  river: WeekendSummaryApiItem;
-  travelLabel?: string | null;
-  saved?: boolean;
-  isStale?: boolean;
-  onToggleSaved?: () => void;
-  onPress: () => void;
+export function WeekendPhoto({ route, small, children }: {
+  route: RankedWeekendRoute;
+  small?: boolean;
+  children?: React.ReactNode;
 }) {
   const styles = useThemedStyles(createStyles);
-  const explanation = cardRiskExplanation(river);
-  const rated = Boolean(river.weekend.rating) && Number.isFinite(river.weekend.score);
-  const call = rated ? callStateForRating(river.weekend.rating) : 'unavailable';
-  const callLabel = rated ? callForRating(river.weekend.rating, 'weekend') : 'Forecast unavailable';
-  const scoreLabel = rated ? ', weekend estimate, score ' + river.weekend.score : '';
-  const duration = river.river.estimatedPaddleTime;
-  const segment = routeSegmentSummary(river.river);
-
-  return (
-    <View style={styles.card}>
-      <Pressable
-        onPress={onPress}
-        android_ripple={foregroundRipple}
-        accessibilityRole="button"
-        accessibilityLabel={`${river.river.name}, ${river.river.reach}, ${isStale ? 'saved forecast, update needed, ' : ''}${callLabel}${scoreLabel}`}
-        accessibilityHint="Opens the weekend outlook for this route."
-        style={styles.content}
-      >
-        <View style={styles.header}>
-          <Text style={styles.name}>{river.river.name}</Text>
-          <Text style={styles.reach}>{river.river.reach}</Text>
-          {segment ? <Text style={styles.segmentLabel}>{formatRouteSegmentLabel(segment, null)}</Text> : null}
-        </View>
-        <CallBand call={isStale ? 'unavailable' : call}
-          label={isStale ? 'Saved forecast · update needed' : rated ? callForRating(river.weekend.rating, 'weekend', true) : callLabel}
-          score={isStale || !rated ? null : river.weekend.score}
-          caption={isStale ? (rated ? 'Previous estimate ' + river.weekend.score + '/100' : undefined) : rated ? 'Weekend estimate' : undefined} />
-        <View style={styles.times}>
-          {travelLabel ? <View style={styles.timing}>
-            <Text style={styles.timeLabel}>Drive</Text>
-            <Text style={styles.time}>{travelLabel}</Text>
-          </View> : null}
-          {duration ? <View style={styles.timing}>
-            <Text style={styles.timeLabel}>Paddle time</Text>
-            <Text style={styles.time}>{duration}</Text>
-          </View> : null}
-        </View>
-        {explanation ? (
-          <View style={styles.riskPanel}>
-            <Text style={styles.riskLabel}>{isStale ? 'Previous outlook' : planRiskLabel(river)}</Text>
-            <Text style={styles.explanation}>{explanation}</Text>
-          </View>
-        ) : <Text style={styles.explanation}>{normalizeApiText(river.weekend.summary)}</Text>}
-        <View style={styles.metaRow}>
-          {routeFactItems(river.river).map(fact => <Text key={fact} style={styles.factChip}>{fact}</Text>)}
-        </View>
-        <WeekendPhoto river={river.river} />
-        {river.river.region ? <Text style={styles.footerText}>{river.river.region}</Text> : null}
-      </Pressable>
-      {onToggleSaved ? <View style={styles.bookmark}>
-        <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} />
-      </View> : null}
-    </View>
-  );
+  const { photo, unavailable, onError } = useRoutePhoto(route.river);
+  const illustrative = unavailable || photo.isPlaceholder;
+  if (small && illustrative) return <View style={[styles.thumb, styles.fallback]}>
+    <MaterialCommunityIcons name="waves" size={24} color={styles.link.color} />
+  </View>;
+  return <ImageBackground source={unavailable ? offlinePhoto : { uri: photo.uri }}
+    resizeMethod="resize" fadeDuration={0} onError={unavailable ? undefined : onError}
+    style={small ? styles.thumb : styles.media}>
+    {children}
+    {illustrative && <Text style={styles.caption}>Illustrative photo</Text>}
+  </ImageBackground>;
 }
 
-// A late fallback must not resize a row that FlatList already measured.
-// Keep photo retries local so they do not rebuild the facts and forecast.
-function WeekendPhoto({ river }: { river: WeekendSummaryApiItem['river'] }) {
+export function WeekendCall({ route, stale }: { route: RankedWeekendRoute; stale: boolean }) {
   const styles = useThemedStyles(createStyles);
-  const { photo, unavailable, onError } = useRoutePhoto(river);
-  return (
-    <ImageBackground
-      source={unavailable ? offlinePhoto : { uri: photo.uri }}
-      resizeMethod="resize"
-      fadeDuration={0}
-      onError={unavailable ? undefined : onError}
-      style={styles.media}
-    >
-      {unavailable || photo.isPlaceholder ? <Text style={styles.illustrativeLabel}>Illustrative photo</Text> : null}
-    </ImageBackground>
-  );
+  const { colors } = useAppTheme();
+  const { rating, score } = route.weekend;
+  if (stale || !rated(route)) return <Text style={styles.muted}>
+    {stale ? 'Saved forecast · update needed' : 'Forecast unavailable'}
+  </Text>;
+  const tone = ratingColors(callStateForRating(rating) === 'paddle' ? 'Strong' : rating, colors);
+  return <View style={[styles.badge, { backgroundColor: tone.backgroundColor }]}>
+    <Text style={[styles.label, { color: tone.textColor }]}>{callForRating(rating, 'weekend', true)}</Text>
+    <Text accessibilityLabel={'Score ' + score + ' out of 100'} style={[styles.score, { color: tone.textColor }]}>{score}</Text>
+  </View>;
+}
+
+function rated(route: RankedWeekendRoute) {
+  return Boolean(route.weekend.rating) && Number.isFinite(route.weekend.score);
+}
+
+export function WeekendConfidence({ route }: { route: RankedWeekendRoute }) {
+  const styles = useThemedStyles(createStyles);
+  const focused = useIsFocused();
+  const { weekend, river } = route;
+  const { data } = useRiverDetailQuery(focused && rated(route) && weekend.label !== 'Weekend' ? river.slug : '');
+  const outlook = data?.snapshotStatus !== 'stale' && data?.result.river.slug === river.slug
+    ? data.result.outlooks.find(row => row.id === 'weekend') : undefined;
+  const range = matchingRange(weekend, outlook);
+  return <Text style={styles.confidence}>
+    {range && 'Outlook ' + range.min + '–' + range.max + ' · '}{weekend.confidence ? weekend.confidence + ' confidence' : 'Confidence unavailable'}
+  </Text>;
+}
+
+export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, onPress, mode, tag }: {
+  river: RankedWeekendRoute;
+  saved: boolean;
+  isStale: boolean;
+  onToggleSaved: () => void;
+  onPress: () => void;
+  mode: 'spotlight' | 'compact' | 'map';
+  tag?: string;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  const { width, fontScale } = useWindowDimensions();
+  const { river, weekend } = route;
+  const featured = mode !== 'compact';
+  const hero = mode === 'spotlight';
+  const { weather, caution } = weekendBrief(weekend);
+  const label = rated(route) ? callForRating(weekend.rating, 'weekend') + ', weekend estimate, score ' + weekend.score : 'Forecast unavailable';
+  const duration = compactPaddleTime(river.estimatedPaddleTime);
+  const drive = route.travelLabel?.replace(/ away$/, '');
+  const camping = routeFactItems(river, { includeDistance: false })[1];
+  const risk = weekend.confidence === 'High' && weekend.rating === route.current.rating && callStateForRating(weekend.rating) === 'paddle' && !caution && !weather.includes('Storm risk')
+    ? 'Looks steady' : 'Recheck the forecast';
+  return <View style={[styles.card, mode === 'map' && styles.map]}>
+    <Pressable onPress={onPress} android_ripple={foregroundRipple} accessibilityRole="button"
+      accessibilityLabel={river.name + ', ' + river.reach + ', ' + (isStale ? 'saved forecast, update needed, ' : '') + label}
+      accessibilityHint={[drive && 'Drive ' + drive, duration && 'Paddle ' + duration, !isStale && weekend.confidence + ' confidence',
+        !isStale && weather, caution, 'Opens the weekend outlook.'].filter(Boolean).join('. ')}>
+      {hero && <WeekendPhoto route={route}><Text style={styles.tag}>{tag}</Text></WeekendPhoto>}
+      <View style={styles.body}>
+        <View style={styles.row}>
+          {!featured && width / fontScale >= 335 && <WeekendPhoto route={route} small />}
+          <View style={styles.copy}>
+            <View style={[styles.title, !hero && styles.reserve]}>
+              <Text style={[styles.name, featured && styles.large]}>{river.name}</Text>
+              {featured && <WeekendCall route={route} stale={isStale} />}
+            </View>
+            <Text style={[styles.reach, !hero && styles.reserve]}>{river.reach}</Text>
+            <View style={styles.facts}>
+              {!featured && <WeekendCall route={route} stale={isStale} />}
+              {drive && <View style={styles.unit}><MaterialCommunityIcons name="car-outline" size={16} color={colors.accent} /><Text style={styles.value}>{drive}</Text></View>}
+              {duration && <View style={styles.unit}><MaterialCommunityIcons name="waves" size={16} color={colors.accent} /><Text style={styles.value}>{duration}</Text></View>}
+              {river.distanceLabel && <Text style={styles.value}>{river.distanceLabel}</Text>}
+              {camping && <Text style={styles.muted}>{camping}</Text>}
+            </View>
+          </View>
+        </View>
+        <View style={featured && styles.forecast}>
+          {isStale ? <View style={styles.facts}><Text style={styles.value}>Previous outlook</Text>
+            {rated(route) && <Text style={styles.muted}>Previous estimate {weekend.score}/100</Text>}</View>
+            : featured ? <WeekendConfidence route={route} /> : null}
+          {weather && <Text style={styles.muted}>{[!featured && !isStale && weekend.confidence && weekend.confidence + ' confidence', weather].filter(Boolean).join(' · ')}</Text>}
+          {!weather && !featured && !isStale && weekend.confidence && <Text style={styles.muted}>{weekend.confidence} confidence</Text>}
+          {caution && <Text style={styles.warning}>{caution}</Text>}
+        </View>
+        {featured && <View style={styles.title}>
+          <Text style={styles.muted}>{isStale ? 'Update needed' : 'Weekend estimate'}</Text>
+          <View style={styles.unit}><Text style={styles.link}>{isStale || mode === 'map' ? 'Weekend outlook' : risk}</Text>
+            <MaterialCommunityIcons name="arrow-right" size={16} color={colors.accent} /></View>
+        </View>}
+      </View>
+    </Pressable>
+    <View style={styles.save}><SaveToggleButton routeSlug={river.slug} routeLabel={river.name + ': ' + river.reach}
+      compact borderless={!hero} saved={saved} onPress={onToggleSaved} /></View>
+  </View>;
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  illustrativeLabel: {
-    position: 'absolute', left: spacing.sm, bottom: spacing.sm,
-    color: colors.text, backgroundColor: colors.surfaceStrong, fontSize: 11,
-    paddingHorizontal: spacing.sm, paddingVertical: 3, borderRadius: radius.sm,
-  },
-  card: {
-    backgroundColor: colors.surfaceStrong,
-    borderRadius: radius.lg,
-    borderWidth: 1,
-    borderColor: colors.border,
-    overflow: 'hidden',
-  },
-  content: { gap: spacing.sm, padding: spacing.md },
-  media: { height: 82, backgroundColor: colors.canvasMuted, borderRadius: radius.md, overflow: 'hidden' },
-  header: { gap: 3, minHeight: 44, paddingRight: 48, justifyContent: 'center' },
-  bookmark: { position: 'absolute', top: spacing.sm, right: spacing.sm },
-  name: { color: colors.text, fontSize: 20, fontWeight: '800', lineHeight: 25 },
-  times: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  timing: { flexBasis: 105, flexGrow: 1, gap: 2 },
-  timeLabel: { fontSize: 12, color: colors.textMuted, fontWeight: '600' },
-  time: { fontSize: 14, color: colors.accentDeep, fontWeight: '700' },
-  reach: {
-    color: colors.textMuted,
-    fontSize: 14,
-  },
-  segmentLabel: {
-    color: colors.accentDeep,
-    fontSize: 12,
-    fontWeight: '800',
-  },
-  metaRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 6,
-    alignItems: 'center',
-  },
-  factChip: {
-    maxWidth: '100%',
-    borderRadius: radius.pill,
-    backgroundColor: colors.canvasMuted,
-    color: colors.text,
-    fontSize: 11,
-    fontWeight: '800',
-    paddingHorizontal: 9,
-    paddingVertical: 5,
-  },
-  riskPanel: {
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    padding: spacing.md,
-    gap: 4,
-  },
-  riskLabel: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '900',
-    textTransform: 'uppercase',
-    letterSpacing: 0.3,
-  },
-  explanation: {
-    color: colors.text,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  footerText: {
-    color: colors.textMuted,
-    fontSize: 12,
-  },
+  card: { backgroundColor: colors.surfaceStrong, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
+  map: { borderWidth: 0, borderRadius: 0 },
+  media: { height: 100, padding: 10, justifyContent: 'flex-end', alignItems: 'flex-start' },
+  caption: { position: 'absolute', top: 8, left: 10, color: colors.textMuted, backgroundColor: colors.surfaceStrong, padding: 4, fontSize: 11, borderRadius: 5 },
+  thumb: { width: 62, height: 83, borderRadius: 10, overflow: 'hidden' },
+  fallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
+  tag: { backgroundColor: colors.surfaceStrong, color: colors.accent, fontWeight: '900', fontSize: 12, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
+  save: { position: 'absolute', right: 3, top: 3 },
+  body: { padding: 12, gap: 8 },
+  copy: { flex: 1, gap: 4 },
+  row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  title: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', gap: 5 },
+  reserve: { paddingRight: 35 },
+  name: { fontSize: 17, color: colors.text, fontWeight: '900', flexShrink: 1 },
+  large: { fontSize: 20, letterSpacing: -0.45 },
+  reach: { color: colors.textMuted, fontSize: 13, lineHeight: 17 },
+  facts: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: 2 },
+  unit: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', gap: 4 },
+  value: { color: colors.text, fontWeight: '700', flexShrink: 1, fontSize: 13 },
+  badge: { flexDirection: 'row', gap: 5, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9, maxWidth: '100%' },
+  label: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
+  score: { fontSize: 15, fontWeight: '900' },
+  confidence: { fontSize: 13, color: colors.text, fontWeight: '800' },
+  muted: { fontSize: 12, lineHeight: 17, color: colors.textMuted, flexShrink: 1 },
+  warning: { fontSize: 12, lineHeight: 17, color: colors.text },
+  forecast: { backgroundColor: colors.canvas, borderRadius: 10, padding: 9, gap: 3 },
+  link: { color: colors.accent, fontSize: 13, fontWeight: '800', flexShrink: 1 },
 });
-
-function planRiskLabel(river: WeekendSummaryApiItem) {
-  if (river.weekend.confidence === 'High' && river.weekend.rating === river.current.rating) {
-    return river.weekend.rating === 'No-go' ? 'Unfavorable conditions persist' : 'Looks steady';
-  }
-
-  const explanation = normalizeApiText(`${river.weekend.explanation} ${river.weekend.signalLine}`).toLowerCase();
-  if (explanation.includes('rain') || explanation.includes('storm') || explanation.includes('wind') || explanation.includes('forecast')) {
-    return 'Recheck the forecast';
-  }
-
-  return river.weekend.confidence === 'Low' ? 'Recheck the gauge' : 'Recheck before launch';
-}
-
-function cardRiskExplanation(river: WeekendSummaryApiItem) {
-  const cleaned = normalizeApiText(river.weekend.explanation)
-    .replace(/\bWeekend outlooks stay a little more conservative\.\s*/gi, '')
-    .replace(/\bWeekend picks stay a little more conservative than today\.\s*/gi, '')
-    .trim();
-
-  if (!cleaned || cleaned === normalizeApiText(river.weekend.summary)) {
-    return '';
-  }
-
-  return cleaned;
-}

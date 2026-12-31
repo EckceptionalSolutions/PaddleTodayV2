@@ -47,6 +47,10 @@ test('expired weekend scores are historical until a fresh response arrives', asy
   await expect(card).not.toHaveAccessibleName(/saved forecast/);
   await expect(marker).not.toHaveAccessibleName(/saved forecast/);
   await expect(card.getByText('Saved forecast · update needed', { exact: true })).toHaveCount(0);
-  await expect(card.getByText('Looks steady', { exact: true })).toBeVisible();
+  await expect(card.getByText('Weekend outlook', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'List', exact: true }).click();
+  await expect(card.getByText('Top weekend pick', { exact: true })).toBeVisible();
+  await expect(card.getByText('A favorable forecast in this fixture.')).toBeVisible();
+  await expect(card.getByText('Recheck the forecast', { exact: true })).toBeVisible();
   expect(requests).toBe(3);
 });

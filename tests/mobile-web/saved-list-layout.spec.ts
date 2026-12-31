@@ -53,7 +53,7 @@ test('Weekend states each travel and paddle time once', async ({ page }) => {
   await page.route('**/api/mobile/weekend.json**', route => fulfill(route, { json: board }));
   await page.goto('/weekend');
   const card = page.getByRole('button', { name: /^Rice Creek,.*score 90$/ }).first();
-  await expect(card.getByText(/min away/)).toHaveCount(1);
+  await expect(card.getByText('5 min', { exact: true })).toHaveCount(1);
   await expect(card.getByText(/5h|5 hr/)).toHaveCount(1);
-  await expect(card.getByText('About 5 hr to 7 hr', { exact: true })).toBeVisible();
+  await expect(card.getByText('5h–7h', { exact: true })).toBeVisible();
 });
