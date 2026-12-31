@@ -16,6 +16,17 @@ it('indexes every public route, including individual Erie Canal planning trips',
     .toMatchObject({ kindLabel: 'Planning route', title: 'Erie Canal' });
 });
 
+it('shows the requested reach before loose matches even for interstate and planning trips', async () => {
+  const site = prepareSearchIndex(await GET().json());
+  for (const slug of ['delaware-river-port-jervis-milford', 'crawfish-river-county-i-county-g',
+    'maquoketa-river-manchester-whitewater', 'erie-canal-fairport-bushnells-basin']) {
+    const river = listRivers().find(r => r.slug === slug)!;
+    expect(findSearchMatches(site, river.reach)[0]?.href).toBe(routePageHref(slug));
+  }
+  expect(findSearchMatches(site, 'Milford Beach PA').map((hit: { href: string }) => hit.href))
+    .not.toContain('/rivers/delaware-river-port-jervis-milford/');
+});
+
 it('finds every public river by name and state on the website and app', async () => {
   const rivers = listRivers();
   const site = prepareSearchIndex(await GET().json());
