@@ -1,5 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { BoardHeader, boardInk, boardTint } from '../components/board-design';
+import { weekendPickReason } from '../lib/weekend-display';
 import { weekendShortlist } from '../lib/weekend-shortlist';
 import { coverageCenter, routeAccessSpan } from '@paddletoday/geo';
 import { LocationStorageNotice } from '../components/location-storage-notice';
@@ -163,6 +164,8 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const showing = weekendMapRoutes.length;
   const spotlight = !isStale && rows.length > 0 &&
     (topPicks.includes(rows[0].river) || (weekendFilter === 'camping' && campingPicks.includes(rows[0].river)));
+  const picks = weekendFilter === 'camping' ? campingPicks : topPicks;
+  const reason = spotlight ? weekendPickReason(picks[0], picks[1]) : null;
   const filtered = weekendFilter !== 'all' || (location && distanceLimit !== DEFAULT_WEEKEND_DISTANCE_LIMIT);
   const compareAvailable = !isStale && showing > 1;
   const reset = <AppButton label="Reset weekend filters" variant="secondary" onPress={() => {
@@ -175,14 +178,17 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
         <BoardHeader title={isStale ? 'Saved weekend outlook' : date ? 'Weekend' : boardLabel || 'Plan the weekend'}
           actions={!isStale && date ? <Text style={styles.date}>{date}</Text> : undefined}
           subtitle={isStale && boardLabel ? boardLabel : undefined}>
-          <Pressable accessibilityRole="button" style={styles.cityButton}
-            accessibilityLabel={locationLabel ? 'Planning from ' + locationLabel : 'Set weekend location'}
-            accessibilityState={{ expanded: openPanel === 'location' }} aria-expanded={openPanel === 'location'}
-            onPress={() => setOpenPanel(openPanel === 'location' ? null : 'location')}>
-            <MaterialCommunityIcons name="map-marker-outline" color={boardTint} size={18} />
-            <Text style={styles.cityTitle}>{shortLocation ?? 'Set location'}</Text>
-            <MaterialCommunityIcons name={openPanel === 'location' ? 'chevron-up' : 'chevron-down'} color={boardTint} size={19} />
-          </Pressable>
+          <View style={styles.origin}>
+            <Pressable accessibilityRole="button" style={styles.cityButton}
+              accessibilityLabel={locationLabel ? 'Planning from ' + locationLabel : 'Set weekend location'}
+              accessibilityState={{ expanded: openPanel === 'location' }} aria-expanded={openPanel === 'location'}
+              onPress={() => setOpenPanel(openPanel === 'location' ? null : 'location')}>
+              <MaterialCommunityIcons name="map-marker-outline" color={boardTint} size={18} />
+              <Text style={styles.cityTitle}>{shortLocation ?? 'Set location'}</Text>
+              <MaterialCommunityIcons name={openPanel === 'location' ? 'chevron-up' : 'chevron-down'} color={boardTint} size={19} />
+            </Pressable>
+            <Text style={styles.area}>{location ? rangeFreshnessLabel(distanceLimit) : 'Nationwide'}</Text>
+          </View>
         </BoardHeader>
       </View>
       <LocationStorageNotice />
@@ -190,12 +196,9 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
       <View style={styles.hero}>
         {isStale ? <Text style={styles.emptyText}>These forecasts need a fresh update before you make a plan.</Text> : null}
         <View style={styles.controls}>
-          <View style={styles.counts}>
-            <Text style={styles.resultCount} accessibilityLiveRegion="polite">
-              {showing} {weekendFilter === 'all' ? 'shortlisted' : weekendFilter === 'rechecks' ? 'to watch' : weekendFilter === 'camping' ? 'camping' : showing === 1 ? 'day trip' : 'day trips'}
-            </Text>
-            <Text style={styles.area}>{location ? rangeFreshnessLabel(distanceLimit) : 'Nationwide'}</Text>
-          </View>
+          <Text style={styles.resultCount} accessibilityLiveRegion="polite">
+            {showing} {weekendFilter === 'all' ? (showing === 1 ? 'route' : 'routes') : weekendFilter === 'rechecks' ? 'to watch' : weekendFilter === 'camping' ? 'camping' : showing === 1 ? 'day trip' : 'day trips'}
+          </Text>
           <Pressable accessibilityRole="button" accessibilityLabel={filtersOpen ? 'Done' : 'Filters'}
             accessibilityState={{ expanded: filtersOpen }} aria-expanded={filtersOpen}
             style={styles.tool} onPress={() => setOpenPanel(filtersOpen ? null : 'filters')}>
@@ -208,7 +211,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
             {!compactTools && <MaterialCommunityIcons name="compare-horizontal" size={18} color={colors.accent} />}
             <Text style={styles.toolText}>Compare</Text>
           </Pressable>}
-          {(showMap || showing > 0) && <Pressable accessibilityRole="button" accessibilityLabel={showMap ? 'List' : 'Map'} style={styles.tool} onPress={() => {
+          {(showMap || showing > 0) && <Pressable accessibilityRole="button" accessibilityLabel={showMap ? 'List' : 'Map'} style={[styles.tool, styles.viewTool]} onPress={() => {
             setOpenPanel(null);
             setShowMap(!showMap);
           }}>
@@ -319,7 +322,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
               {item.subtitle && <Text style={styles.subtitle}>{item.subtitle}</Text>}
             </View>}
             <WeekendRoute river={item.river} isStale={isStale} onOpen={openWeekend}
-              mode={featured ? 'spotlight' : 'compact'} tag={weekendFilter === 'camping' ? 'Camping pick' : 'Top weekend pick'} />
+              reason={featured ? reason : null} mode={featured ? 'spotlight' : 'compact'} tag={weekendFilter === 'camping' ? 'Camping pick' : 'Top weekend pick'} />
             {index === rows.length - 1 && browse}
           </View>;
         }}
@@ -335,7 +338,8 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   );
 });
 
-const WeekendRoute = memo(function WeekendRoute({ river, isStale, onOpen, mode, tag }: {
+const WeekendRoute = memo(function WeekendRoute({ river, isStale, onOpen, mode, tag, reason }: {
+  reason?: string | null;
   mode: 'spotlight' | 'compact' | 'map';
   tag?: string;
   river: RankedWeekendRoute;
@@ -349,6 +353,7 @@ const WeekendRoute = memo(function WeekendRoute({ river, isStale, onOpen, mode, 
       isStale={isStale}
       mode={mode}
       tag={tag}
+      reason={reason}
       saved={isSaved(river.river.slug)}
       onToggleSaved={() =>
         void toggleSavedRiver({
@@ -689,7 +694,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   banner: { marginHorizontal: -spacing.md },
-  cityButton: { flexDirection: 'row', gap: spacing.xs, minHeight: 44, alignItems: 'center' },
+  origin: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },
+  cityButton: { flexShrink: 1, flexDirection: 'row', gap: spacing.xs, minHeight: 44, alignItems: 'center' },
   date: { color: boardInk, fontSize: 15, fontWeight: '700', flexShrink: 1 },
   cityTitle: { color: boardInk, fontWeight: '600', fontSize: 13, flexShrink: 1 },
   subtitle: {
@@ -886,9 +892,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.onAccent,
   },
   controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
-  counts: { flexGrow: 1, gap: 1 },
-  resultCount: { color: colors.text, fontSize: 13, fontWeight: '800' },
-  area: { color: colors.textMuted, fontSize: 12 },
+  viewTool: { borderLeftWidth: 1, borderLeftColor: colors.border, paddingLeft: 12 },
+  resultCount: { flexGrow: 1, color: colors.text, fontSize: 13, fontWeight: '800' },
+  area: { color: boardTint, fontSize: 13, fontWeight: '700' },
   tool: { minWidth: 44, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 6 },
   toolText: { color: colors.accent, fontWeight: '800', fontSize: 13 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },

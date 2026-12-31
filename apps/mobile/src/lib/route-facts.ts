@@ -56,12 +56,17 @@ function travelFact(minutes: number | null | undefined) {
   return typeof minutes === 'number' && Number.isFinite(minutes) ? formatTravelTime(minutes) : null;
 }
 
-function difficultyFact(river: FactRiver) {
+export function routeDifficulty(river: FactRiver) {
   const difficulty = 'difficulty' in river ? river.difficulty : river.profile.difficulty;
-  return difficulty ? `${capitalize(difficulty)} difficulty` : null;
+  return difficulty ? capitalize(difficulty) : null;
 }
 
-function campingFact(river: FactRiver, options: RouteFactOptions) {
+function difficultyFact(river: FactRiver) {
+  const difficulty = routeDifficulty(river);
+  return difficulty ? difficulty + ' difficulty' : null;
+}
+
+export function campingFact(river: FactRiver, options: RouteFactOptions = {}) {
   const classification = river.logistics?.campingClassification;
   if (!classification || classification === 'unknown') return null;
   if (classification === 'none') {
