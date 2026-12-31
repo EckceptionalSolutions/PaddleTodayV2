@@ -29,7 +29,7 @@ import {
 import { createRequestGuard, isAbortError } from './request-guard.js';
 import { createBoardLocationService } from './board-location-service.js';
 import { formatRouteSegmentLabel, routeSegmentSummary } from '../lib/route-segments.ts';
-import { isRouteGeometryHeld } from '../lib/route-geometry-review-holds.js';
+import { isRouteGeometryHeld } from '../lib/route-geometry-checks.js';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';
 import {
   buildWeekendPlan,

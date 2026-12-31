@@ -1,6 +1,6 @@
 import { endpointSnappedRiverGeometry, routeStitchTolerance, stitchRiverLines } from './endpoint-snapped-river-geometry.js';
 import { staticAssetUrl } from './static-asset-url.js';
-import { acceptsRouteGeometry, isAccessIllustration, isRouteGeometryHeld } from './route-geometry-review-holds.js';
+import { acceptsRouteGeometry, isAccessIllustration, isRouteGeometryHeld } from './route-geometry-checks.js';
 
 const canonicalGeometryPromises = new Map();
 const canonicalRouteGeometryPromises = new Map();

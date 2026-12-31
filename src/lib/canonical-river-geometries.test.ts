@@ -3,7 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
 import { listRivers } from './rivers';
-import { isRouteGeometryHeld } from './route-geometry-review-holds.js';
+import { heldGeometryIds } from '../data/generated/held-geometry-ids.js';
+import { isRouteGeometryHeld, routeGeometryReviewHolds } from './route-geometry-review-holds.js';
 import { routeOutlineNotice } from '../../apps/mobile/src/lib/route-outline';
 
 const assetPath = path.join(process.cwd(), 'public', 'data', 'canonical-river-geometries.json');
@@ -273,4 +274,8 @@ describe('canonical river geometry asset', () => {
     expect(lengthMiles).toBeLessThan(21.5);
     expect(Math.min(forwardError, reverseError)).toBeLessThan(0.06);
   });
+});
+
+it('keeps the map filter identical to all public and withdrawn geometry holds', () => {
+  expect(heldGeometryIds).toEqual([...routeGeometryReviewHolds.keys()].sort());
 });
