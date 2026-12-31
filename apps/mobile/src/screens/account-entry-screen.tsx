@@ -6,6 +6,7 @@ import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BoardHeader, boardTint } from '../components/board-design';
 import { AppButton } from '../components/app-button';
 import { AppleSignInButton } from '../components/apple-sign-in-button';
 import { WelcomeStart } from '../components/welcome-start';
@@ -310,7 +311,7 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
 
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
-      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top, paddingBottom: insets.bottom + spacing.md }]} keyboardShouldPersistTaps="handled">
         {isAccountContext ? <Pressable accessibilityRole="button" accessibilityLabel="Back to More" disabled={busy} onPress={() => router.replace('/more' as never)} style={styles.backToMore}>
           <MaterialCommunityIcons name="arrow-left" size={24} color={colors.accentDeep} />
           <Text style={styles.backToMoreText}>More</Text>
@@ -322,11 +323,9 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
             <Text style={styles.backToMoreText}>Back to welcome</Text>
           </Pressable>
         ) : null}
-        <View style={styles.accountIntro}>
-          <View style={styles.accountIcon}><MaterialCommunityIcons name="account-circle-outline" size={32} color={colors.accentDeep} /></View>
-          <Text accessibilityRole="header" style={styles.accountTitle}>Account & backup</Text>
-          <Text style={styles.accountSubtitle}>Sign in to back up your saved routes, notes, and trip plans across devices.</Text>
-        </View>
+        <BoardHeader title="Account & backup"
+          subtitle={signedInUid ? undefined : 'Sign in to keep your plans across devices.'}
+          actions={<MaterialCommunityIcons name="cloud-lock-outline" size={30} color={boardTint} accessible={false} />} />
         <View style={styles.actions}>
           {signedInUid && localSetupFailed ? (
             <View style={styles.resultCard} accessibilityLiveRegion="polite">
@@ -354,7 +353,9 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
           ) : emailStep ? (
             <View style={styles.emailCard}>
               <Text accessibilityRole="header" style={styles.sectionTitle}>{sentEmail ? 'Check your email' : 'Continue with email'}</Text>
-              {sentEmail ? <Text style={styles.emailHelp}>We sent a secure sign-in link to {sentEmail}. Open it on this device to finish signing in.</Text> : null}
+              <Text style={styles.emailHelp}>{sentEmail
+                ? 'Open the sign-in link sent to ' + sentEmail + ' on this device.'
+                : emailLinkUrl ? 'Confirm the address that received this link.' : 'We’ll email you a sign-in link. Open it on this device.'}</Text>
               <TextInput value={email} onChangeText={value => { setEmail(value); setMessage(''); }} autoCapitalize="none" autoComplete="email" keyboardType="email-address" textContentType="emailAddress" placeholder="you@example.com" placeholderTextColor={colors.textMuted} accessibilityLabel="Email address" editable={!busy} returnKeyType="done" onSubmitEditing={() => { if (emailLinkUrl) void finishCrossDeviceEmailLink(); else void sendEmailLink(); }} style={styles.input} />
               {emailLinkUrl ? <AppButton label="Finish signing in with email" busy={busy} onPress={() => void finishCrossDeviceEmailLink()} style={styles.actionButton} /> : <AppButton label={sentEmail ? resendSeconds ? 'Send another link in ' + resendSeconds + 's' : 'Send another link' : 'Email me a sign-in link'} busy={busy} disabled={resendSeconds > 0} onPress={() => void sendEmailLink()} style={styles.actionButton} />}
               {sentEmail ? <Pressable accessibilityRole="button" onPress={() => { setEmail(''); setSentEmail(''); setResendAt(0); setMessage(''); }} style={styles.textAction}><Text style={styles.textActionLabel}>Use a different email</Text></Pressable> : null}
@@ -362,7 +363,7 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
             </View>
           ) : (
             <>
-              <Text style={styles.sectionTitle}>Choose a sign-in method</Text>
+              {googleEnabled || appleEnabled || emailEnabled ? <Text accessibilityRole="header" style={styles.sectionTitle}>Choose a sign-in method</Text> : null}
               {googleEnabled ? <AppButton label="Continue with Google" icon="google" busy={busy} onPress={() => void runGoogleSignIn()} style={styles.actionButton} /> : null}
               {appleEnabled ? <AppleSignInButton busy={busy} onPress={() => void runAppleSignIn()} style={styles.actionButton} /> : null}
               {emailEnabled ? <AppButton label="Continue with email" icon="email-outline" variant="secondary" busy={busy} onPress={() => { setEmailStep(true); setMessage(''); }} style={styles.actionButton} /> : null}
@@ -373,7 +374,7 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
           {message && !localSetupFailed && !emailVerified ? <Text accessibilityRole="alert" style={styles.message}>{message}</Text> : null}
           {busy ? <ActivityIndicator accessibilityLabel="Preparing your account" color={colors.accent} style={styles.spinner} /> : null}
           {(!isWelcome || googleEnabled || appleEnabled || emailEnabled) && <View style={styles.privacy}>
-            <MaterialCommunityIcons name="shield-check-outline" size={16} color={colors.accent} />
+            <MaterialCommunityIcons name="shield-check-outline" size={19} accessible={false} color={colors.accent} />
             <Text style={styles.privacyText}>Signing in adds this device’s saved routes, notes, and trip plans to your account backup.</Text>
           </View>}
         </View>
@@ -398,22 +399,18 @@ function safeReturnTo(value: string | undefined, fallback: string) {
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
-  scroll: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: spacing.md, gap: spacing.md },
-  backToMore: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.xs },
+  scroll: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center' },
+  backToMore: { paddingHorizontal: spacing.md, minHeight: 52, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.xs },
   backToMoreText: { color: colors.accentDeep, fontSize: 16, fontWeight: '700' },
-  accountIntro: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
-  accountIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
-  accountTitle: { ...typography.title, color: colors.text, fontSize: 27, lineHeight: 33, textAlign: 'center' },
-  accountSubtitle: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: 'center', maxWidth: 360 },
-  actions: { gap: spacing.sm, paddingBottom: spacing.sm },
-  sectionTitle: { ...typography.title, color: colors.text, fontSize: 20, lineHeight: 26, textAlign: 'center', marginBottom: spacing.xs },
+  actions: { margin: spacing.md, gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceStrong },
+  sectionTitle: { ...typography.section, color: colors.text },
   actionButton: { minHeight: 52, borderRadius: radius.md, width: '100%' },
   textAction: { minHeight: 44, alignItems: 'center', justifyContent: 'center', padding: spacing.xs },
   textActionLabel: { color: colors.accentDeep, fontSize: 15, lineHeight: 20, fontWeight: '800', textDecorationLine: 'underline' },
-  privacy: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs, paddingTop: spacing.xs },
-  privacyText: { color: colors.textMuted, fontSize: 12, lineHeight: 18, flexShrink: 1, textAlign: 'center' },
-  emailCard: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface },
-  emailHelp: { color: colors.textMuted, fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  privacy: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingTop: spacing.md, borderTopWidth: 1, borderColor: colors.canvasMuted },
+  privacyText: { ...typography.supporting, color: colors.textMuted, flex: 1 },
+  emailCard: { gap: spacing.md },
+  emailHelp: { color: colors.textMuted, fontSize: 15, lineHeight: 22 },
   input: { minHeight: 52, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, paddingHorizontal: spacing.md, color: colors.text, backgroundColor: colors.surfaceStrong, fontSize: 16 },
   message: { color: colors.text, fontSize: 14, lineHeight: 20, textAlign: 'center', padding: spacing.sm, backgroundColor: colors.canvasMuted, borderRadius: radius.md },
   unavailable: { color: colors.textMuted, textAlign: 'center', fontSize: 14, lineHeight: 20 },

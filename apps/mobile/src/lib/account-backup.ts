@@ -84,7 +84,7 @@ export function syncAccountBackup(idToken: string, uid: string): Promise<Account
     }
     return summary;
   }).then(summary => {
-    setAccountBackupStatus(uid, summary.conflicts || summary.localOnlyDrafts ? 'attention' : summary.pending ? 'pending' : 'complete');
+    setAccountBackupStatus(uid, summary.conflicts || summary.localOnlyDrafts ? 'attention' : summary.pending ? 'pending' : 'complete', summary);
     return summary;
   }, error => { setAccountBackupStatus(uid, 'attention'); throw error; });
   syncQueue = next.then(() => undefined, () => undefined);

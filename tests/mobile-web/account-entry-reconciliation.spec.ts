@@ -39,3 +39,13 @@ test('offline status follows device connectivity without clearing saved plans', 
   await context.setOffline(false);
   await expect(notice).toBeHidden();
 });
+
+test('mobile web account offers the website handoff and fits a narrow screen', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 480 });
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.goto('/account');
+  await expect(page.getByRole('heading', { name: 'Sign in on the web' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Open My trips' })).toBeInViewport();
+  await expect(page.getByRole('button', { name: 'Sync now' })).toHaveCount(0);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});

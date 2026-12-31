@@ -1,6 +1,9 @@
+import type { AccountBackupSummary } from './account-backup';
+
 export type AccountStatus = {
   auth: 'loading' | 'signed-in' | 'signed-out' | 'unavailable';
   uid: string | null;
+  summary?: AccountBackupSummary;
   backup: 'unknown' | 'pending' | 'complete' | 'attention' | 'paused';
 };
 
@@ -13,19 +16,20 @@ export function subscribeAccountStatus(listener: () => void) {
   return () => { listeners.delete(listener); };
 }
 function publish(next: AccountStatus) {
-  if (next.auth === status.auth && next.uid === status.uid && next.backup === status.backup) return;
+  if (next.auth === status.auth && next.uid === status.uid && next.backup === status.backup && next.summary === status.summary) return;
   status = next;
   listeners.forEach(listener => listener());
 }
 export function setAccountUser(uid: string | null) {
-  publish({ auth: uid ? 'signed-in' : 'signed-out', uid, backup: uid === status.uid ? status.backup : 'unknown' });
+  if (uid && uid === status.uid) return;
+  publish({ auth: uid ? 'signed-in' : 'signed-out', uid, backup: 'unknown' });
 }
 export function setAccountUnavailable() {
   publish({ auth: 'unavailable', uid: null, backup: 'unknown' });
 }
-export function setAccountBackupStatus(uid: string, backup: AccountStatus['backup']) {
+export function setAccountBackupStatus(uid: string, backup: AccountStatus['backup'], summary?: AccountBackupSummary) {
   // A late result from a previous account must not describe the current user.
-  if (status.auth === 'signed-in' && status.uid === uid) publish({ ...status, backup });
+  if (status.auth === 'signed-in' && status.uid === uid) publish({ ...status, backup, summary: summary ?? status.summary });
 }
 
 export function accountSupportSubtitle(value: AccountStatus) {
