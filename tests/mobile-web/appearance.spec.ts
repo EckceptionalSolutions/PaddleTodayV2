@@ -70,7 +70,7 @@ for (const [path, heading] of [
     await page.goto(path);
     const title = page.getByRole('heading', { name: heading, exact: true });
     await expect(title).toBeVisible();
-    await expect(title).toHaveCSS('color', ['/notifications', '/request-route'].includes(path) ? 'rgb(255, 255, 255)' : 'rgb(240, 243, 234)');
+    await expect(title).toHaveCSS('color', 'rgb(255, 255, 255)');
     await expect(page.locator('body')).toHaveCSS('background-color', darkCanvas);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
     expect(errors).toEqual([]);
