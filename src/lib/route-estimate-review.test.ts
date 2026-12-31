@@ -114,3 +114,22 @@ it.each([
   expect(body).toContain('<trkpt');
   expect(body).not.toMatch(oldEstimate);
 });
+
+it('uses the West End Beach and Milford Beach river miles for the plan and GPX', async () => {
+  const slug = 'delaware-river-port-jervis-milford';
+  const route = listRivers().find(r => r.slug === slug)!;
+  const miles = Number((255.3 - 246.2).toFixed(1));
+  expect(fullRouteDistanceMiles(route)).toBe(miles);
+  expect(routeAccessPoints(route).map(p => p.mileFromStart)).toEqual([0, miles]);
+  expect(route.logistics?.distanceLabel).toBe('9.1 river miles');
+  expect(route.evidenceNotes.some(n => n.note.includes('255.3') && n.note.includes('246.2'))).toBe(true);
+  let status = 0, body = '';
+  const response = {
+    writeHead(code: number) { status = code; },
+    end(chunk: unknown) { body = String(chunk); },
+  } as unknown as ServerResponse;
+  await handleRiverTripPack(new URL('https://example.test/trip.gpx'), response, 'fixture', true, slug, 'gpx');
+  expect(status).toBe(200);
+  expect(body).toContain('Planned distance: 9.1 mi. Paddle time: About 4 hours');
+  expect(body).toContain('<trkpt');
+});
