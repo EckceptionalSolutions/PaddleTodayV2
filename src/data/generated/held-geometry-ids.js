@@ -60,6 +60,8 @@ export const heldGeometryIds = [
   "gunnison-river-almont-north-bridge",
   "hudson-river-hadley-lake-luzerne",
   "hudson-river-newcomb-indian-confluence",
+  "iowa-river-marengo-amana",
+  "iowa-river-tailwater-east-sturgis-ferry",
   "jump-south-fork-little-falls-big-falls",
   "kinderhook-creek-east-nassau-valatie",
   "merrimack-river-boscawen-bow",

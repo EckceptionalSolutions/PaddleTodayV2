@@ -1,3 +1,4 @@
+import { amanaNotice, tailwaterNotice } from './iowa-dam-holds.js';
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
@@ -1512,25 +1513,27 @@ export const iowaRoutes: River[] = [
     "reach": "Tailwater East below Coralville Dam to Sturgis Ferry Park",
     "state": "Iowa",
     "region": "Eastern Iowa",
-    "summary": "Short Iowa City-area connector from the Corps Tailwater East ramp below Coralville Dam to Sturgis Ferry Park, using the direct Iowa City gauge and explicit dam-tailwater caveats.",
-    "statusText": "Use the Iowa River at Iowa City gauge. CanWePaddle estimates 300 to 6,000 cfs for the Coralville Dam-to-Iowa City reach; avoid high releases, rising water, and any launch above or near dam-restricted water.",
+    "scoreEligibility": "planning",
+    "summary": tailwaterNotice,
+    "statusText": tailwaterNotice,
     "latitude": 41.6827,
     "longitude": -91.5322,
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
         "low_head_dam",
+        "portage",
         "fast_rise",
         "strainers",
         "cold_water",
         "urban_water_quality"
       ],
       "safetyNotes": [
-        "Launch only from the public Tailwater East ramp below Coralville Dam. Do not paddle toward the dam or any restricted tailwater area.",
+        tailwaterNotice,
         "Coralville Dam releases can change the current, temperature, and debris load quickly. Check current USGS data, USACE status, and weather before committing.",
         "Take out at Sturgis Ferry before continuing into the Johnson County water-trail route unless the group has planned the longer downstream day."
       ],
-      "reviewStatus": "reviewed"
+      "reviewStatus": "needs_review"
     },
     "gaugeSource": {
       "id": "usgs-05454500",
@@ -9593,24 +9596,26 @@ export const iowaRoutes: River[] = [
     "reach": "Marengo to Amana",
     "state": "Iowa",
     "region": "Iowa County",
-    "summary": "Long Iowa River day from the Marengo public-access corridor toward Amana, using the direct Marengo gauge and a conservative same-route flow range.",
-    "statusText": "Use the Marengo gauge. CanWePaddle estimates 300 to 5,000 cfs as the runnable window; below 300 cfs expect scraping, and above 5,000 cfs the river becomes too pushy for a general recommendation.",
+    "scoreEligibility": "planning",
+    "summary": amanaNotice,
+    "statusText": amanaNotice,
     "latitude": 41.813,
     "longitude": -92.065,
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
         "dam",
+        "portage",
         "strainers",
         "fast_rise",
         "private_banks"
       ],
       "safetyNotes": [
         "This is a long, rural Iowa River day with private banks and limited formal exits. Stage the Amana-area take-out before launching.",
-        "Older Iowa River guide material notes that the Amana society dam and canal system affect the corridor downstream of Marengo; do not extend casually into dam or diversion water.",
+        amanaNotice,
         "Low water can make the river shallow and slow, while high water covers bars, speeds the current, and reduces recovery time around wood."
       ],
-      "reviewStatus": "reviewed"
+      "reviewStatus": "needs_review"
     },
     "gaugeSource": {
       "id": "usgs-05453100",

@@ -1,3 +1,4 @@
+import { amana, amanaNotice, amanaPair, tailwaterEast, tailwaterNotice, tailwaterPair } from '../data/routes/iowa-dam-holds.js';
 import { oatka, oatkaNotice } from '../data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../data/routes/mcadenville-hold.js';
 import { rancocasHolds } from '../data/routes/rancocas-holds.js';
@@ -14,7 +15,7 @@ import { refreshLegacyGpx } from './legacy-gpx-cache';
 
 export function showWithdrawnTrip() {
   const path = location.pathname.replace(/\/$/, '');
-  const slug = [oatka, mcadenville, ...Object.keys(rancocasHolds), ...Object.keys(pawcatuckHolds), wilmington, forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
+  const slug = [amana, tailwaterEast, oatka, mcadenville, ...Object.keys(rancocasHolds), ...Object.keys(pawcatuckHolds), wilmington, forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
   if (!slug) return;
   const title = document.querySelector('#not-found-title');
   const message = document.querySelector('[data-missing-description]');
@@ -48,6 +49,15 @@ export function showWithdrawnTrip() {
     message.textContent = forestportNotice;
     const download = '/api/rivers/' + slug + '/trip.gpx';
     void refreshLegacyGpx([download, download + '?' + new URLSearchParams(forestportPair)], message, 'withdrawn');
+    return;
+  }
+  if (slug === amana || slug === tailwaterEast) {
+    title.textContent = 'Iowa River trip withdrawn';
+    document.title = title.textContent + ' | Paddle Today';
+    message.textContent = slug === amana ? amanaNotice : tailwaterNotice;
+    const pair = slug === amana ? amanaPair : tailwaterPair;
+    const path = '/api/rivers/' + slug + '/trip.gpx';
+    void refreshLegacyGpx([path, path + '?' + new URLSearchParams(pair), path + '?putin=&takeout='], message, 'withdrawn');
     return;
   }
   if (slug === oatka || slug === mcadenville) {

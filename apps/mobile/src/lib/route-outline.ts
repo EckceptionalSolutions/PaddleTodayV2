@@ -1,3 +1,4 @@
+import { amana, amanaNotice, tailwaterEast, tailwaterNotice } from '../../../../src/data/routes/iowa-dam-holds.js';
 import { oatka, oatkaNotice } from '../../../../src/data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../../../../src/data/routes/mcadenville-hold.js';
 import { rancocasHolds } from '../../../../src/data/routes/rancocas-holds.js';
@@ -32,6 +33,8 @@ const notices = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
+  [amana, amanaNotice],
+  [tailwaterEast, tailwaterNotice],
   [oatka, oatkaNotice],
   [mcadenville, mcadenvilleNotice],
   ...Object.entries(rancocasHolds),

@@ -1,3 +1,4 @@
+import { amana, amanaNotice, tailwaterEast, tailwaterNotice } from '../data/routes/iowa-dam-holds.js';
 import { oatka, oatkaNotice } from '../data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../data/routes/mcadenville-hold.js';
 import { rancocasHolds } from '../data/routes/rancocas-holds.js';
@@ -40,6 +41,8 @@ export const routeGeometryReviewHolds = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
+  [amana, amanaNotice],
+  [tailwaterEast, tailwaterNotice],
   [oatka, oatkaNotice],
   [mcadenville, mcadenvilleNotice],
   ...Object.entries(rancocasHolds),
