@@ -4,12 +4,14 @@ import { expect, it, vi } from 'vitest';
 import { listRoutePageConsolidations } from '../data/route-page-consolidations';
 import { publicRivers } from '../data/rivers';
 import { routeAccessReviewHolds } from '../data/route-access-review-holds';
-import { getRiverBySlug, listAllRiversForAudit, listRiverGroups, WITHHELD_ROUTE_SLUGS } from './rivers';
+import { getRiverBySlug, listAllRiversForAudit, listRiverGroups, listScoredRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 import { loadBuildRouteGeometry, loadRouteGeometry } from '../server/routes/river-geometry';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { acceptsRouteGeometry, routeGeometryReviewHolds } from './route-geometry-review-holds.js';
 
 const cases = [
+  ['iowa-river-tailwater-east-sturgis-ferry', 'Burlington Street Dam', 41.720904434727316, 41.64132],
+  ['iowa-river-marengo-amana', 'Amana Millrace Diversion Dam', 41.813, 41.7884],
   ['oatka-creek-mumford-scottsville', 'Sabin', 42.996981480623, 43.0184697],
   ['south-fork-catawba-mcadenville-cramerton', 'McAdenville Dam', 35.2636648, 35.2368443],
   ['pawcatuck-river-bradford-westerly', 'Potter Hill Dam', 41.406433, 41.375],
@@ -43,6 +45,7 @@ it.each(cases)('retains the original endpoints but withholds %s across every pub
   expect(WITHHELD_ROUTE_SLUGS.has(slug)).toBe(true);
   expect(listRoutePageConsolidations().some(route => route.slug === slug)).toBe(false);
   expect(publicRivers.some(r => r.slug === slug)).toBe(false);
+  expect(listScoredRivers().some(r => r.slug === slug)).toBe(false);
   expect(getRiverBySlug(slug) === undefined).toBe(true);
   expect(listRiverGroups().some(group => group.routes.some(r => r.slug === slug))).toBe(false);
 });
@@ -57,8 +60,13 @@ it.each(cases)('rejects cached lines and trip exports for %s', async slug => {
   for (const path of [`canonical-river-geometries/states/${state}`, 'explore-map-overview']) {
     expect(readFileSync('public/data/' + path + '.json', 'utf8').includes(slug)).toBe(false);
   }
+  const source = listAllRiversForAudit().find(route => route.slug === slug)!;
+  const pair = new URLSearchParams({
+    putin: source.putIn?.id || slug + '-put-in',
+    takeout: source.takeOut?.id || slug + '-take-out',
+  });
   for (const format of ['gpx', 'ics'] as const) {
-    for (const query of ['', '?putin=' + slug + '-put-in&takeout=' + slug + '-take-out']) {
+    for (const query of ['', '?' + pair, '?putin=&takeout=']) {
       const response = { writeHead: vi.fn(), end: vi.fn() } as unknown as ServerResponse;
       await handleRiverTripPack(new URL('https://example.test/api/rivers/' + slug + '/trip.' + format + query),
         response, 'test', true, slug, format);

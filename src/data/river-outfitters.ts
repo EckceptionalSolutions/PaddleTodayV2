@@ -2192,7 +2192,7 @@ export const riverOutfitterReviews: Record<string, RiverReview> = {
       name: 'University of Iowa Outdoor Rental Center',
       url: 'https://recserv.uiowa.edu/outdoor-rental-center',
       service: 'Community members can pick up canoes and kayaks in Iowa City for self-guided trips. The rental center also lists a canoe trailer. Arrange transport to the river separately.',
-      routes: ['iowa-river-tailwater-east-sturgis-ferry', 'iowa-river-sturgis-ferry-hills-access', 'iowa-river-hills-river-junction'],
+      routes: ['iowa-river-sturgis-ferry-hills-access', 'iowa-river-hills-river-junction'],
     }],
   },
   'iron-river': {

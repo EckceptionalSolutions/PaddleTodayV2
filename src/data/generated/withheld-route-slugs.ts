@@ -93,6 +93,8 @@ export const coordinateWithheldRouteSlugs = [
   "glover-river-fr56000-glover",
   "grass-river-pyrites-canton",
   "hudson-river-hadley-lake-luzerne",
+  "iowa-river-marengo-amana",
+  "iowa-river-tailwater-east-sturgis-ferry",
   "johnson-creek-yellow-pine-airport-gauge",
   "kalamazoo-river-comstock-mayors-riverfront",
   "kennebec-river-fairfield-sidney",
