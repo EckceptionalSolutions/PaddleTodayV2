@@ -531,16 +531,19 @@ test('an expired window keeps the score driver visible and separates timing from
       readiness: { status: 'verify', label: 'Verify', reason },
       winter: { code: 'past', reason, cap: 74, exclude: true },
       checklist: [{ label: 'Weather window', detail: reason, status: 'watch' }],
-      scoreBreakdown: { ...scoreBreakdown, riverQuality: 80, finalScore: 72, rawTripScore: 72,
+      scoreBreakdown: { ...scoreBreakdown, riverQuality: 80, finalScore: 72, rawTripScore: 72, capReasons: [reason],
         temperatureExplanation, temperatureAdjustment: -8, rainAdjustment: 0, windAdjustment: 0, comfortAdjustment: 0 },
     },
   } }));
   await page.goto('/river/' + river.slug);
   const summary = page.getByTestId('route-decision-summary');
+  await expect(page.getByTestId('route-call')).toContainText('Paddle window ended');
+  await expect(page.getByTestId('route-call')).not.toContainText('Live readings');
   await expect(summary).toContainText(temperatureExplanation);
   await expect(summary).toContainText('Paddle window');
   await expect(summary).not.toContainText('Winter conditions');
   await page.getByRole('button', { name: 'Show call details' }).click();
+  await page.getByRole('button', { name: 'Expand score explanation' }).click();
   await expect(summary.getByText(reason, { exact: true })).toHaveCount(1);
 });
 
@@ -559,3 +562,65 @@ test('a changed weekend is identified explicitly and leaves Today reachable', as
   await expect(page.getByTestId('route-call')).toBeVisible();
   await expect(page.getByText(/The weekend you selected is no longer available/)).toHaveCount(0);
 });
+
+test('critical flags lead the collapsed hazard panel without displacing the other warnings', async ({ page }) => {
+  const { river } = fixture.result;
+  const safetyProfile = { ...river.safetyProfile, riskLevel: 'advanced', safetyNotes: ['Verify the takeout with local staff.'],
+    hazards: ['strainers', 'low_head_dam', 'whitewater', 'mandatory_takeout'] };
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, river: { ...river, safetyProfile } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  const priorities = page.getByText(/^(Mandatory takeout|Low-head dam|Strainers|Whitewater)$/);
+  await expect(priorities).toHaveText(['Mandatory takeout', 'Low-head dam', 'Strainers', 'Whitewater']);
+  const first = page.getByText('Mandatory takeout', { exact: true });
+  const other = page.getByText('Strainers', { exact: true });
+  expect((await first.boundingBox())!.y).toBeLessThan((await other.boundingBox())!.y);
+  await page.getByRole('button', { name: 'Expand safety details, Advanced hazards' }).click();
+  await expect(page.getByText(safetyProfile.safetyNotes[0])).toBeVisible();
+  await expect(priorities).toHaveCount(4);
+});
+
+test('expanded score separates the starting value, gains, losses and applied limit', async ({ page }) => {
+  const { river, scoreBreakdown } = fixture.result;
+  await page.clock.setFixedTime(new Date(fixture.generatedAt));
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+    ...fixture, result: { ...fixture.result, score: 69, rating: 'Fair', readiness: { status: 'verify', reason: 'Review the readings.' },
+      scoreBreakdown: { ...scoreBreakdown, riverQuality: 80, windAdjustment: -8, rainAdjustment: 0,
+        temperatureAdjustment: -3, comfortAdjustment: 4, rawTripScore: 73, finalScore: 69,
+        capReasons: ['First limit.', 'Second limit.', 'Additional source warning.'] } },
+  } }));
+  await page.goto('/river/' + river.slug);
+  await page.getByRole('button', { name: 'Show call details' }).click();
+  await page.getByRole('button', { name: 'Expand score explanation' }).click();
+  const summary = page.getByTestId('route-decision-summary');
+  await expect(summary).toContainText('River starting score80');
+  await expect(summary).toContainText('Added pointsComfort+4');
+  await expect(summary).toContainText('Reduced the scoreWind-8Temperature-3');
+  await expect(summary).toContainText('No change · Rain');
+  await expect(summary).toContainText('Score limit-4');
+  await expect(summary).toContainText('Additional source warning.');
+  await expect(summary).toContainText('Today’s score69/100');
+  await page.getByRole('button', { name: 'Collapse score explanation' }).click();
+  await expect(summary).not.toContainText('River starting score');
+});
+
+for (const stale of [true, false]) {
+  test(`a ${stale ? 'saved' : 'withheld'} call cannot present a past window or a total as current`, async ({ page }) => {
+    await page.clock.setFixedTime(new Date(fixture.generatedAt));
+    const { river } = fixture.result;
+    const winter = stale ? { code: 'past', reason: 'The paddle window has passed.', cap: 74, exclude: true } : undefined;
+    await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
+      ...fixture, snapshotStatus: stale ? 'stale' : 'fresh', result: { ...fixture.result, winter },
+    } }));
+    await page.goto('/river/' + river.slug);
+    await expect(page.getByTestId('route-call')).toContainText('Call unavailable');
+    await expect(page.getByTestId('route-call')).not.toContainText('Paddle window ended');
+    await page.getByRole('button', { name: 'Show Outlook section' }).click();
+    await page.getByRole('button', { name: 'Expand score explanation' }).click();
+    await expect(page.getByText('River starting score')).toBeVisible();
+    await expect(page.getByText('Today’s score', { exact: true })).toHaveCount(0);
+  });
+}

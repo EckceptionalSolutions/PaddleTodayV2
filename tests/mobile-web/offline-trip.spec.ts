@@ -16,6 +16,10 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   await page.getByRole('button', { name: 'More route actions' }).click();
   await page.getByRole('button', { name: 'Download trip', exact: true }).click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Available offline', { exact: true })).toBeVisible();
+  await expect(dialog.getByText(/dated snapshot of conditions.*Route outline when available/)).toBeVisible();
+  await expect(dialog.getByText('Needs a connection', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Background maps, live readings and forecast updates.')).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'Download for offline use', exact: true })).toBeInViewport();
   await expect(dialog.getByRole('button', { name: 'Save trip', exact: true })).toHaveCount(0);
   await expect(dialog.getByText('Timing', { exact: true })).toHaveCount(0);

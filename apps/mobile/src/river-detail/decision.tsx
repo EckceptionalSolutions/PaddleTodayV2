@@ -24,10 +24,9 @@ import { ratingColors } from '../components/rating-pill';
 import { resolveWebUrl } from '../lib/api-base-url';
 import { qualityForRating, formatTemperature, normalizeApiText } from '../lib/format';
 import { openExternalUrl } from '../lib/external-links';
-import { type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
-import { forecastDates, forecastLines } from './forecast-lines';
+import { forecastCopy, forecastDates, forecastLines } from './forecast-lines';
 import { ratingBackground } from './detail-format';
 
 type DecisionSummaryProps = {
@@ -173,8 +172,9 @@ export function DecisionSummary(props: DecisionSummaryProps) {
       </View>
       {expanded ? (
         <>
+          <ScoreExplanationCard inline breakdown={detail.scoreBreakdown} isStale={false}
+            unavailable={props.call === 'unavailable'} shownWarnings={items.map(item => item.text)} />
           {explanation ? <Text style={styles.decisionBulletText}>{explanation}</Text> : null}
-          <ScoreExplanationCard inline breakdown={detail.scoreBreakdown} isStale={false} unavailable={props.call === 'unavailable'} />
         </>
       ) : null}
       <Text style={styles.conditionFreshness}>{times}</Text>
@@ -182,20 +182,33 @@ export function DecisionSummary(props: DecisionSummaryProps) {
   );
 }
 
-export function ScoreExplanationCard({ breakdown, isStale, unavailable, inline }: { inline?: boolean; breakdown: ScoreBreakdown; isStale: boolean; unavailable: boolean }) {
+export function ScoreExplanationCard({ breakdown, isStale, unavailable, inline, shownWarnings }: {
+  inline?: boolean;
+  breakdown: ScoreBreakdown;
+  isStale: boolean;
+  unavailable: boolean;
+  shownWarnings?: string[];
+}) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
   const [expanded, setExpanded] = useState(false);
   const model = buildScoreBreakdownViewModel(breakdown);
+  const reasons = new Set(model.capReasons.map(reason => decisionCopy(reason, shownWarnings)).filter(Boolean));
   const labels = {
-    riverQuality: 'River',
     wind: 'Wind',
-    temperature: 'Temp',
+    temperature: 'Temperature',
     rain: 'Rain',
-    comfort: 'Other',
-    limit: 'Limit applied',
+    comfort: 'Comfort',
   };
+  const adjustments = model.rows.flatMap(({ key, value }) =>
+    key === 'riverQuality' || key === 'limit' ? [] : [{ key, value, label: labels[key] }]);
+  const unchanged = adjustments.filter(row => row.value === 0).map(row => row.label);
+  const limit = model.rows.find(row => row.key === 'limit');
+  const groups = [
+    { title: 'Added points', rows: adjustments.filter(row => row.value > 0), color: colors.accentDeep },
+    { title: 'Reduced the score', rows: adjustments.filter(row => row.value < 0), color: colors.noGo },
+  ];
 
   return (
     <View style={inline ? styles.scoreWhyInline : styles.scoreWhyCard}>
@@ -220,23 +233,39 @@ export function ScoreExplanationCard({ breakdown, isStale, unavailable, inline }
         </View>
       </Pressable>
       {expanded ? (
-        <>
-          <MotionReveal reducedMotion={reducedMotion} style={styles.scoreWhyRows}>
-            {model.rows.map((row) => (
-              <View key={row.key} style={styles.scoreWhyRow}>
-                <Text style={styles.scoreWhyLabel}>{labels[row.key]}</Text>
-                <Text style={[styles.scoreWhyValue, scoreBreakdownValueTone(row.value, colors)]}>{signedPoints(row.value)}</Text>
-              </View>
-            ))}
-          </MotionReveal>
-          {model.capReasons.length > 0 ? (
-            <View style={styles.scoreCapList}>
-              {model.capReasons.slice(0, 2).map((reason) => (
-                <Text key={reason} style={styles.scoreCapText}>- {reason}</Text>
+        <MotionReveal reducedMotion={reducedMotion} style={styles.scoreWhyRows}>
+          <View style={styles.scoreWhyRow}>
+            <Text style={styles.scoreWhyLabel}>River starting score</Text>
+            <Text style={styles.scoreWhyValue}>{breakdown.riverQuality}</Text>
+          </View>
+          {groups.map(group => group.rows.length ? (
+            <View key={group.title} style={styles.scoreGroup}>
+              <Text style={[styles.scoreGroupTitle, { color: group.color }]}>{group.title}</Text>
+              {group.rows.map(row => (
+                <View key={row.key} style={styles.scoreWhyRow}>
+                  <Text style={styles.scoreWhyLabel}>{row.label}</Text>
+                  <Text style={[styles.scoreWhyValue, { color: group.color }]}>{signedPoints(row.value)}</Text>
+                </View>
               ))}
             </View>
+          ) : null)}
+          {unchanged.length ? <Text style={styles.scoreWhySubtitle}>No change · {unchanged.join(', ')}</Text> : null}
+          {limit ? (
+            <View style={styles.scoreWhyRow}>
+              <Text style={styles.scoreWhyLabel}>{limit.value > 0 ? 'Minimum score of zero' : 'Score limit'}</Text>
+              <Text style={styles.scoreWhyValue}>{signedPoints(limit.value)}</Text>
+            </View>
           ) : null}
-        </>
+          {[...reasons].map(reason => (
+            <Text key={reason} style={styles.scoreCapText}>{reason}</Text>
+          ))}
+          {!isStale && !unavailable ? (
+            <View style={[styles.scoreWhyRow, styles.scoreTotal]}>
+              <Text style={styles.scoreWhyTitle}>Today’s score</Text>
+              <Text style={styles.scoreWhyValue}>{model.finalScore}/100</Text>
+            </View>
+          ) : null}
+        </MotionReveal>
       ) : null}
     </View>
   );
@@ -253,18 +282,6 @@ export function routeSourceLabels(detail: RiverDetailApiResult) {
   }
 
   return [detail.river.gaugeSource.display.shortLabel || detail.river.gaugeSource.display.label];
-}
-
-function scoreBreakdownValueTone(value: number, colors: AppColors) {
-  if (value > 0) {
-    return { color: colors.accentDeep };
-  }
-
-  if (value < 0) {
-    return { color: colors.noGo };
-  }
-
-  return { color: colors.textMuted };
 }
 
 export function ConditionRow({
@@ -333,12 +350,11 @@ function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale:
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
-  const explanation = forecastDates(normalizeApiText(outlook.explanation));
+  const explanation = forecastCopy(normalizeApiText(outlook.explanation));
   const label = forecastDates(outlook.label);
   const lines = forecastLines(outlook);
   const direction = { improving: 'Rating improving', worsening: 'Rating worsening', stable: 'Rating steady', uncertain: 'Trend uncertain' };
   const evidence = [
-    expanded || outlook.availability !== 'available' ? null : outlook.id === 'tomorrow' ? 'Early estimate' : 'Recheck before driving',
     outlook.availability === 'available' ? direction[outlook.direction] : null,
     outlook.confidence ? outlook.confidence + ' confidence' : null,
   ].filter(Boolean).join(' · ');
@@ -349,6 +365,9 @@ function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale:
     <>
       <View style={styles.outlookTitleWrap}>
         <Text accessibilityRole="header" style={styles.outlookLabel}>{label}</Text>
+        {available && !isStale ? <Text style={styles.outlookCaption}>
+          {outlook.id === 'tomorrow' ? 'Early estimate' : 'Recheck before driving'}
+        </Text> : null}
       </View>
       <View style={[styles.outlookScore, tone && outlook.rating ? ratingBackground(outlook.rating, colors) : styles.outlookScoreMuted]}>
         {available ? (
@@ -376,9 +395,17 @@ function ForecastSummary({ outlook, isStale }: { outlook: RiverOutlook; isStale:
           {header}
         </Pressable>
       ) : <View style={styles.outlookHeader}>{header}</View>}
-      {(expanded ? [explanation] : lines).map((line, i) => (
-        <Text key={i} style={styles.outlookText}>{line}</Text>
-      ))}
+      {expanded ? <Text style={styles.outlookText}>{explanation}</Text> : lines.map((line, i) => {
+        const day = /^([A-Z][a-z]{2}, [A-Z][a-z]{2} \d{1,2}) [—–-] (.+)$/.exec(line);
+        if (day) return (
+          <View key={i} style={styles.outlookDay}>
+            <Text style={styles.outlookDayLabel}>{day[1]}</Text>
+            <Text style={styles.outlookText}>{day[2]}</Text>
+          </View>
+        );
+        const weather = /^(No thunderstorm signal|Storm risk)\b/.test(line);
+        return <Text key={i} style={[styles.outlookText, weather && styles.outlookWeather]}>{line}</Text>;
+      })}
       {evidence ? <Text style={styles.outlookMeta}>{evidence}</Text> : null}
     </View>
   );

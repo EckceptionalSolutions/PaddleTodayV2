@@ -1,3 +1,4 @@
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -74,9 +75,24 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     {packet ? <OfflinePacketCard packet={packet} disabled={busy || loading} onRemoved={() => setPacket(null)} onUpdated={setPacket} /> : null}
   </SectionCard>;
   const draftFreshness = packet ? compareOfflineTripDraftValues(packet, draft) : null;
-  return <SectionCard title="Prepare for offline use" subtitle={outlineNotice
-    ? outlineNotice + ' Save landings, timing, notes and dated conditions without a map.'
-    : 'Save your selected landings, route outline, timing, notes, and a dated conditions snapshot. Background maps and live updates are not included. Reopen from Saved → Offline or Trips → Offline downloads.'}>
+  return <SectionCard title="Prepare for offline use">
+    <View style={styles.coverage}>
+      <View style={styles.coverageRow}>
+        <MaterialCommunityIcons name="download-outline" size={20} color={styles.offlineIcon.color} />
+        <View style={styles.coverageCopy}>
+          <Text style={styles.label}>Available offline</Text>
+          <Text style={styles.body}>Landings, timing, notes and a dated snapshot of conditions.{outlineNotice ? '' : ' Route outline when available.'}</Text>
+        </View>
+      </View>
+      <View style={styles.coverageRow}>
+        <MaterialCommunityIcons name="wifi" size={20} color={styles.body.color} />
+        <View style={styles.coverageCopy}>
+          <Text style={styles.label}>Needs a connection</Text>
+          <Text style={styles.body}>Background maps, live readings and forecast updates.</Text>
+        </View>
+      </View>
+    </View>
+    {outlineNotice ? <Text style={styles.body}>{outlineNotice}</Text> : null}
     {packet ? <OfflinePacketCard packet={packet} freshness={draftFreshness ?? undefined} disabled={busy || loading} onRemoved={() => setPacket(null)} onUpdated={setPacket} /> : null}
     {message ? <Text accessibilityLiveRegion="polite" style={styles.body}>{message}</Text> : null}
     {packet && draftFreshness?.state === 'differs' ? <AppButton label="Update offline copy" variant="secondary" busy={busy} busyLabel="Updating offline copy…"
@@ -86,6 +102,7 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     {!mappedAccess(putIn) || !mappedAccess(takeOut) ? <Text style={styles.body}>Choose mapped put-in and take-out points to download a trip.</Text> : null}
     {busy ? <AppButton label="Cancel offline operation" variant="secondary" onPress={() => request.current?.abort()} /> : null}
     {message && !busy && !packet ? <AppButton label="Retry offline trip" variant="secondary" onPress={() => void reload()} /> : null}
+    {!packet ? <Text style={styles.body}>Reopen from Saved → Offline or Trips → Offline downloads.</Text> : null}
   </SectionCard>;
 }
 
@@ -182,6 +199,10 @@ export function SavedOfflineTrips() {
   </SectionCard>;
 }
 const createStyles = (colors: AppColors) => StyleSheet.create({
+  coverage: { gap: spacing.md },
+  coverageRow: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm },
+  coverageCopy: { flex: 1, gap: 2 },
+  offlineIcon: { color: colors.accentDeep },
   card: { gap: spacing.sm, paddingVertical: spacing.sm, borderTopWidth: 1, borderTopColor: colors.border },
   body: { ...typography.supporting, color: colors.textMuted }, label: { ...typography.label, color: colors.text },
 });

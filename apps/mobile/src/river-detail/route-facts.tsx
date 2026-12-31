@@ -7,7 +7,7 @@ import {
   type RiverDetailApiResult,
 } from '@paddletoday/api-contract';
 import { useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { SectionCard } from '../components/section-card';
 import { normalizeApiText } from '../lib/format';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -25,6 +25,13 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
   const riskLevel = safetyModel.riskLevel;
   const advanced = riskLevel === 'advanced';
   const safetyTitle = advanced ? 'Advanced hazards' : safetyModel.title;
+  // Match the published mandatory takeout and low-head dam flags. The route's
+  // overall risk level and the other warnings stay exactly as supplied.
+  const priority = safetyModel.hazards.filter(({ key }) => key === 'mandatory_takeout' || key === 'low_head_dam')
+    .sort((a, b) => Number(b.key === 'mandatory_takeout') - Number(a.key === 'mandatory_takeout'));
+  const { height } = useWindowDimensions();
+  const compact = height < 600 && priority.length === 1;
+  const remaining = safetyModel.hazards.filter(hazard => !priority.includes(hazard));
   const caution = riskLevel === 'caution';
   const [expanded, setExpanded] = useState(false);
 
@@ -53,20 +60,26 @@ export function RouteSafetyPanel({ detail }: { detail: RiverDetailApiResult }) {
           size={20}
         />
       </Pressable>
-      {expanded ? <MotionReveal reducedMotion={reducedMotion}><Text style={styles.safetyBody}>{safetyModel.summary}</Text></MotionReveal> : null}
       {safetyModel.hazards.length > 0 ? (
         <View style={styles.safetyChipRow}>
-          {[...safetyModel.hazards].sort((a, b) =>
-            Number(b.key === 'mandatory_takeout') - Number(a.key === 'mandatory_takeout')
-          ).map((hazard) => (
-            <Text key={hazard.key} style={[
-              styles.safetyChip, styles.safetyChipText,
-              caution ? styles.safetyChipTextCaution : null,
-              hazard.key === 'mandatory_takeout' && styles.mandatoryTakeout,
-            ]}>{hazard.label}</Text>
+          {priority.length > 0 ? (
+            <View style={[styles.priorityHazards, compact && styles.compactHazard]}>
+              <MaterialCommunityIcons name="alert-octagon" color={colors.onAccent} size={compact ? 16 : 19} />
+              <View style={styles.priorityCopy}>
+                {priority.map(hazard => (
+                  <Text key={hazard.key} style={[styles.priorityHazardText, compact && styles.compactHazardText]}>{hazard.label}</Text>
+                ))}
+              </View>
+            </View>
+          ) : null}
+          {remaining.map(hazard => (
+            <Text key={hazard.key} style={[styles.safetyChip, styles.safetyChipText, caution && styles.safetyChipTextCaution]}>
+              {hazard.label}
+            </Text>
           ))}
         </View>
       ) : null}
+      {expanded ? <MotionReveal reducedMotion={reducedMotion}><Text style={styles.safetyBody}>{safetyModel.summary}</Text></MotionReveal> : null}
       {expanded ? safetyModel.notes.map((note) => (
         <Text key={note} style={styles.safetyNote}>{normalizeApiText(note)}</Text>
       )) : null}

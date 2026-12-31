@@ -9,6 +9,10 @@ export function forecastDates(text: string) {
   });
 }
 
+export function forecastCopy(text: string) {
+  return forecastDates(text).replaceAll('No winter cap indicated.', 'Winter conditions don’t limit the rating.');
+}
+
 // Group identical dated advisories, keeping each day's low attached to its date.
 // If any other wording differs, keep the days separate.
 function datedAdvisories(text: string) {
@@ -27,7 +31,10 @@ function datedAdvisories(text: string) {
 // The API supplies one narrative. Shorten only known template phrases, leaving
 // site-specific warnings, access limits and unfamiliar wording in the summary.
 export function forecastLines(outlook: RiverOutlook) {
-  return summaryLines(outlook).map(forecastDates);
+  return summaryLines(outlook).map(line => forecastCopy(line)
+    .replaceAll('Assessed window: 10 a.m. to 4 p.m. local time.', '10 AM–4 PM local time.')
+    .replaceAll('Current water temperature unknown.', 'Water temperature unknown.')
+    .replace(/Freezing air during the trip\. Forecast low (-?\d+(?:\.\d+)?°F)\./g, 'Freezing air · Low $1.'));
 }
 
 function summaryLines(outlook: RiverOutlook) {

@@ -1,6 +1,6 @@
 import type { RiverOutlook } from '@paddletoday/api-contract';
 import { expect, it } from 'vitest';
-import { forecastDates, forecastLines } from './forecast-lines';
+import { forecastCopy, forecastDates, forecastLines } from './forecast-lines';
 
 const outlook: RiverOutlook = {
   id: 'tomorrow', label: 'Tomorrow', availability: 'available',
@@ -41,4 +41,15 @@ it('keeps dates stable across year boundaries and leaves malformed dates and tim
   expect(forecastDates('2026-12-31 to 2027-01-01')).toBe('Thu, Dec 31 to Fri, Jan 1');
   const text = '2027-02-29 2027-01-02T01:00:00Z';
   expect(forecastDates(text)).toBe(text);
+});
+
+it('keeps each day’s warnings and makes winter forecast wording readable in both views', () => {
+  const explanation = '2027-01-02 — Freezing air during the trip. Forecast low -4°F. Current water temperature unknown. ' +
+    'Assessed window: 10 a.m. to 4 p.m. local time. Landing closed. 2027-01-03 — No winter cap indicated.';
+  expect(forecastLines({ ...outlook, availability: 'withheld', explanation })).toEqual([
+    'Sat, Jan 2 — Freezing air · Low -4°F. Water temperature unknown. 10 AM–4 PM local time. Landing closed.',
+    'Sun, Jan 3 — Winter conditions don’t limit the rating.',
+  ]);
+  expect(forecastCopy(explanation)).not.toContain('winter cap');
+  expect(forecastCopy(explanation)).toContain('Assessed window: 10 a.m. to 4 p.m. local time. Landing closed.');
 });
