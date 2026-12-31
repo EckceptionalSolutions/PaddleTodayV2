@@ -7,8 +7,9 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   linkText: { color: colors.accentDeep, fontWeight: '700', fontSize: 14 },
   pastEntry: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 },
   historyTitle: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 5, justifyContent: 'space-between' },
-  totals: { flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 6, maxWidth: '100%' },
-  total: { flexGrow: 1, alignItems: 'center', paddingHorizontal: 4 },
+  // Reserve three compact columns before Yoga distributes space to the log action.
+  totals: { flexBasis: 180, flexGrow: 1, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', rowGap: 6, maxWidth: '100%' },
+  total: { flexBasis: 60, flexGrow: 1, alignItems: 'center', paddingHorizontal: 2 },
   totalValue: { color: colors.accentDeep, fontSize: 18, fontWeight: '800', fontVariant: ['tabular-nums'] },
   totalLabel: { color: colors.textMuted, fontSize: 12, fontWeight: '500' },
   earlierToggle: { minHeight: 48, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'space-between' },
