@@ -24,7 +24,7 @@ function buildSearchIndex(entries: MobileSearchEntry[]) {
   const abbreviations = new Map<string, string>();
   return entries.map(entry => {
     const name = routeSearchText(entry.name);
-    const reach = normalizeIndexField(entry.reach);
+    const reach = routeSearchText(entry.reach);
     const region = normalizeIndexField(entry.region);
     const state = normalizeIndexField(entry.state);
     let abbreviation = abbreviations.get(entry.state);
@@ -63,14 +63,22 @@ export function rankRouteSearch(index: SearchIndex, input: string, mode: 'home' 
   if (!search.normalized) return [];
   const query = search.phrase || search.normalized;
   const top: RankedEntry[] = [];
-  const matches = mode === 'home' ? new Map<string, number>() : null;
+  const matches = mode === 'home' ? new Map<string, { total: number; exact: number }>() : null;
   const order = mode === 'home' ? compareHome : compareTrip;
   for (const row of index) {
-    if (!search.matches(row.text, row.entry.state)) continue;
+    // A complete published label can end in the take-out state on a border river.
+    // Keep state filters for partial names and all other loose matches.
+    const exact = row.reach === search.normalized;
+    if (!exact && !search.matches(row.text, row.entry.state)) continue;
     // Count before grouping and the top-ten cutoff. A lower-ranked sibling
     // still makes the search ambiguous even when its card is never fetched.
-    if (matches) matches.set(row.entry.group, (matches.get(row.entry.group) ?? 0) + 1);
-    const rank = mode === 'home' ? homeRank(row, query)
+    if (matches) {
+      const counts = matches.get(row.entry.group) ?? { total: 0, exact: 0 };
+      counts.total++;
+      if (exact) counts.exact++;
+      matches.set(row.entry.group, counts);
+    }
+    const rank = exact ? -1 : mode === 'home' ? homeRank(row, query)
       : row.name === query ? 0 : row.name.startsWith(query) ? 1 : row.reach.startsWith(query) ? 2 : 3;
     const candidate = { entry: row.entry, rank };
     if (top.length === 10 && order(candidate, top[9]) >= 0) continue;
@@ -87,5 +95,10 @@ export function rankRouteSearch(index: SearchIndex, input: string, mode: 'home' 
     top.splice(at, 0, candidate);
     if (top.length > 10) top.pop();
   }
-  return top.map(({ entry }) => ({ ...entry, onlyMatch: matches?.get(entry.group) === 1 }));
+  return top.map(({ entry }) => {
+    const counts = matches?.get(entry.group);
+    // A unique full label resolves a river even if other reaches mention both
+    // landings. Identical labels on the same river still open the chooser.
+    return { ...entry, onlyMatch: (counts?.exact || counts?.total) === 1 };
+  });
 }

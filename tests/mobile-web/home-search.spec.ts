@@ -2,12 +2,13 @@ import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
-for (const specific of [true, false]) {
-  test(`guest search opens ${specific ? 'the only matching reach for a save' : 'the hub for several matching reaches'}`, async ({ page }) => {
+for (const query of ['Quarry Road', 'Quarry Road to Long Lake', 'Rice Creek']) {
+  test(`guest search for ${query} opens ${query === 'Rice Creek' ? 'the hub' : 'the requested reach for a save'}`, async ({ page }) => {
     const detail = structuredClone(fixture);
     detail.result.river.reach = 'Quarry Road to Long Lake';
     const row = { ...detail.result, summary: { gaugeNow: 'QA', shortExplanation: 'QA' } };
-    const rivers = [row, { ...row, river: { ...row.river, slug: 'rice-creek-upper', reach: 'Upper Creek' } }];
+    const sibling = query === row.river.reach ? 'Long Lake to Quarry Road' : 'Upper Creek';
+    const rivers = [row, { ...row, score: 99, river: { ...row.river, slug: 'rice-creek-upper', reach: sibling } }];
     await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
     const fulfill = await installMobileBoardFixtures(page, rivers);
     await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers } }));
@@ -16,10 +17,10 @@ for (const specific of [true, false]) {
     await page.getByRole('button', { name: 'Explore PaddleToday', exact: true }).click();
     await page.getByRole('button', { name: 'Search for a river or route' }).click();
     const search = page.getByRole('textbox', { name: 'Search rivers and routes' });
-    await search.fill(specific ? 'Quarry Road' : 'Rice Creek');
+    await search.fill(query);
     const result = page.getByRole('button', { name: /^View Rice Creek:/ });
     await expect(result).toHaveCount(1);
-    if (!specific) {
+    if (query === 'Rice Creek') {
       await expect(result).toContainText('2 routes');
       await search.press('Enter');
       await expect(page).toHaveURL(/\/river-hub\/rice-creek(?:\?|$)/);

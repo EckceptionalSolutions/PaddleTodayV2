@@ -16,7 +16,7 @@ describe('Home route search', () => {
   it('preserves normalized fields with accents, smart quotes, repeated spaces and tabs', () => {
     const [first] = prepareHomeSearch([{ ...row, name: '  La  Rivière  ', reach: 'O’Neill\tLanding', region: 'Midwest' }]);
     expect(first.name).toBe('la riviere');
-    expect(first.reach).toBe("o'neill landing");
+    expect(first.reach).toBe('o neill landing');
     expect(first.region).toBe('midwest');
   });
   it('shares normalized entries on reopen and replaces them when the index is refreshed', () => {
@@ -29,6 +29,25 @@ describe('Home route search', () => {
   });
   it('ranks exact names, then picks the best matching reach per river', () => {
     expect(homeSearchSlugs(index, 'Mill Landing')).toEqual(['other', 'south']);
+  });
+  it('opens a full reach label even if another trip scores higher and shares both names', () => {
+    const reach = 'Mill Landing / Old Ferry to O’Neill';
+    const prepared = prepareHomeSearch([
+      { ...row, slug: 'reverse', reach: 'O’Neill to Mill Landing / Old Ferry', score: 90 },
+      { ...row, reach, score: 10 },
+    ]);
+    const query = "Mill Landing / Old Ferry to O'Neill";
+    expect(rankRouteSearch(prepared, query, 'home')[0]).toMatchObject({ slug: 'north', onlyMatch: true });
+    expect(tripSearchSlugs(prepared, query)).toEqual(['north', 'reverse']);
+    expect(rankRouteSearch(prepared, 'Mill Landing', 'home')[0].onlyMatch).toBe(false);
+    expect(rankRouteSearch(index, 'Upper reach', 'home')[0].onlyMatch).toBe(false);
+  });
+  it('keeps a destination state in an exact label without weakening separate state filters', () => {
+    const reach = 'West End Beach to Milford Beach, Pennsylvania';
+    const prepared = prepareHomeSearch([{ ...row, reach, state: 'New York' }]);
+    expect(homeSearchSlugs(prepared, reach)).toEqual(['north']);
+    expect(homeSearchSlugs(prepared, 'Milford Beach PA')).toEqual([]);
+    expect(homeSearchSlugs(prepared, 'Milford Beach NY')).toEqual(['north']);
   });
   it('distinguishes a single reach on each river before grouping and truncating', () => {
     const entries = [row, ...Array.from({ length: 10 }, (_, i) => ({
