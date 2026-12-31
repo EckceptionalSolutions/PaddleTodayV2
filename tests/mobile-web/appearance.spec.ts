@@ -19,8 +19,9 @@ test('the tab bar follows a dark device on first load and highlights the current
   await expect(tabs.locator('..')).toHaveCSS('background-color', 'rgb(33, 49, 40)');
   const more = tabs.getByRole('tab', { name: 'More' });
   const today = tabs.getByRole('tab', { name: 'Today' });
+  // The navigator keeps both icons mounted and fades the inactive one out.
   const hasHighlight = (tab: typeof more) => tab.evaluate(node => Array.from(node.querySelectorAll('div'))
-    .some(child => getComputedStyle(child).backgroundColor === 'rgb(131, 207, 174)'));
+    .some(child => child.checkVisibility({ opacityProperty: true }) && getComputedStyle(child).backgroundColor === 'rgb(131, 207, 174)'));
   await expect.poll(() => hasHighlight(more)).toBe(true);
   await today.click();
   await expect.poll(() => hasHighlight(today)).toBe(true);
