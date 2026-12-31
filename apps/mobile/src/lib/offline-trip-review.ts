@@ -210,6 +210,14 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
     if ((saved && (current.distanceLabel ? saved.text !== current.distanceLabel : publishedMiles(saved.text) !== miles)) ||
       (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';
   }
+  // The three West Branch landings kept their IDs when the river miles changed.
+  if (routeSlug === 'west-branch-delaware-river-delhi-walton' && packet) {
+    const saved = packet.facts?.find(f => f.label === 'Full route distance');
+    const hamden = routeSlug + '-hamden';
+    const miles = takeOutId === hamden ? 8.4 : putInId === hamden ? 8.5 : 16.9;
+    if ((saved && publishedMiles(saved.text) !== 16.9) ||
+      (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'distance';
+  }
   // The Delaware River Water Trail measurement changed without moving either landing.
   if (routeSlug === 'delaware-river-port-jervis-milford' && packet) {
     const saved = packet.facts?.find(f => f.label === 'Full route distance');
