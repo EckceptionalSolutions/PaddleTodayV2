@@ -3,7 +3,7 @@ import { LocationStorageNotice } from '../components/location-storage-notice';
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
-import { FlatList, Pressable, Text, View } from 'react-native';
+import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { ExploreSearchBar } from '../components/explore-controls';
 import { ActiveFilterStrip, type ExploreFilters } from '../components/explore-filter-sheet';
 import { ExploreCard } from './explore-card';
@@ -71,6 +71,8 @@ export function ExploreListView({
   onViewModeChange: (mode: 'map' | 'list') => void;
   isSaved: (slug: string) => boolean;
 }) {
+  const { width, fontScale } = useWindowDimensions();
+  const narrow = width / fontScale < 384;
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
 
@@ -104,7 +106,7 @@ export function ExploreListView({
             {refreshNotice}
             <View style={styles.exploreListTitleRow}>
               <View style={styles.exploreListTitleCopy}>
-                <Text accessibilityRole="header" style={styles.exploreListTitle}>Explore routes</Text>
+                <Text accessibilityRole="header" style={[styles.exploreListTitle, narrow && { fontSize: 19 }]}>Explore routes</Text>
                 <Text style={styles.exploreListSubtitle} accessibilityLiveRegion="polite">{resultLabel}</Text>
               </View>
               <ExploreViewToggle mode="list" onChange={onViewModeChange} />
@@ -121,9 +123,11 @@ export function ExploreListView({
                 accessibilityLabel={filterButtonLabel(activeFilterCount)}
               >
                 <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={18} />
-                <Text style={[styles.listFilterButtonText, activeFilterCount > 0 ? styles.listFilterButtonTextActive : null]}>
-                  {activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
-                </Text>
+                {(!narrow || activeFilterCount > 0) && (
+                  <Text style={[styles.listFilterButtonText, activeFilterCount > 0 && styles.listFilterButtonTextActive]}>
+                    {narrow ? activeFilterCount : activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
+                  </Text>
+                )}
               </Pressable>
               {scopeControl}
             </View>

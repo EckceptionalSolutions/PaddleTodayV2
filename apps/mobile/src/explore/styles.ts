@@ -145,9 +145,9 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.textMuted,
     fontSize: 13,
   },
-  listLocation: { flexGrow: 1, flexBasis: 164, minWidth: 154 },
+  listLocation: { flexGrow: 1, flexBasis: 148, minWidth: 148 },
   listFilterButton: {
-    minHeight: 44, borderRadius: radius.pill, backgroundColor: colors.accentSoft, paddingHorizontal: 8,
+    minHeight: 44, minWidth: 44, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.accentSoft, paddingHorizontal: 8,
     flexDirection: 'row', alignItems: 'center', gap: 4,
   },
   listFilterButtonActive: {

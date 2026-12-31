@@ -336,13 +336,14 @@ export default function ExploreScreen() {
   const locateLabel = requesting ? 'Finding location' : status === 'denied' ? 'Location off · Retry'
     : status === 'error' ? 'Location unavailable · Retry' : 'Locate me';
   const compactLocator = locateLabel === 'Locate me';
+  const originLabel = viewMode === 'list' ? location?.label.split(',')[0] : location?.label;
   const locationControl = (summary?: string) => (
     <View style={styles.locationRow}>
       <Pressable style={styles.originButton} accessibilityRole="button"
         accessibilityLabel={`Change planning location, ${origin}`} onPress={() => setPickerQuery('')}>
         <MaterialCommunityIcons name="map-marker-outline" color={colors.accent} size={16} />
         <View style={styles.originCopy}>
-          <Text numberOfLines={2} style={styles.fullMapLocationText}>{location?.label ?? origin}</Text>
+          <Text numberOfLines={2} style={styles.fullMapLocationText}>{originLabel || origin}</Text>
           {summary && <Text style={styles.fixTime} accessibilityLiveRegion="polite">{summary}</Text>}
           {location?.source === 'device' && <Text style={styles.fixTime}>{deviceFixDescription(location, status)}</Text>}
         </View>
