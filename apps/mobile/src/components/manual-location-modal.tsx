@@ -15,11 +15,13 @@ export function ManualLocationModal({
   onDismiss,
   onSearch,
   onSelect,
+  areaOptions,
   initialQuery = '',
   onDeviceSelected,
   subtitle = 'Enter a city or ZIP code to rank nearby routes.',
 }: {
   visible: boolean;
+  areaOptions?: React.ReactNode;
   initialQuery?: string;
   onDeviceSelected?: () => void;
   subtitle?: string;
@@ -92,6 +94,7 @@ export function ManualLocationModal({
               <MaterialCommunityIcons name="close" color={colors.textMuted} size={22} />
             </Pressable>
           </View>
+          {areaOptions}
           <AppButton label="Use my current location" icon="crosshairs-gps" variant="secondary"
             busy={status === 'requesting' && !submitting} busyLabel="Finding location…" disabled={submitting}
             hint="Switch planning to this device. Your saved alert area stays the same."
@@ -108,7 +111,7 @@ export function ManualLocationModal({
           <View style={styles.locationModalInputRow}>
             <MaterialCommunityIcons name="map-marker-outline" color={colors.accent} size={19} />
             <TextInput
-              autoFocus
+              autoFocus={!areaOptions}
               value={query}
               onChangeText={value => { setQuery(value); setCandidates([]); setMessage(''); }}
               placeholder="City, state, or ZIP code"

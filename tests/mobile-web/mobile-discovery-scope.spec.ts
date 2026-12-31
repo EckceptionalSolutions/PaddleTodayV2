@@ -20,6 +20,7 @@ test('a saved 50-mile Explore filter makes a 50-mile request on first load', asy
       summary: { shortExplanation: 'Local route' }, liveData: { overall: 'stale' } }] } });
   });
   await page.goto('/explore');
+  await page.getByRole('button', { name: /^Change planning location/ }).click();
   await expect(page.getByRole('button', { name: 'Within 50 mi · Search nationwide' })).toBeVisible();
   expect(scopes).toEqual(['50']);
 });
@@ -55,7 +56,8 @@ for (const distance of ['any', '100', 'missing'] as const) {
     await expect(page.getByRole('button', { name: /^Open route: Wisconsin Border,/ })).toBeVisible();
     if (distance === 'missing') {
       await expect(page.getByRole('button', { name: /^Open route: Distant Canyon,/ })).toBeVisible();
-      await expect(page.getByRole('button', { name: 'Locate me' })).toBeVisible();
+      await page.getByRole('button', { name: /^Change planning location/ }).click();
+      await expect(page.getByRole('button', { name: 'Use my current location' })).toBeVisible();
       await expect(page.getByText('Within 50 mi')).toHaveCount(0);
       return;
     }
@@ -67,8 +69,10 @@ for (const distance of ['any', '100', 'missing'] as const) {
     await search.fill('Distant Canyon');
     if (distance === '100') {
       await expect(page.getByText('No matching routes')).toBeVisible();
+      await page.getByRole('button', { name: /^Change planning location/ }).click();
       await page.getByRole('button', { name: 'Search nationwide', exact: true }).click();
       await expect(page.getByRole('button', { name: /^Open route: Distant Canyon,/ })).toBeVisible();
+      await page.getByRole('button', { name: /^Change planning location/ }).click();
       await page.getByRole('button', { name: 'Show nearby routes', exact: true }).click();
       await expect(page.getByText('No matching routes')).toBeVisible();
       await search.fill('');
@@ -77,8 +81,10 @@ for (const distance of ['any', '100', 'missing'] as const) {
       expect([...scopes.at(-1)!.keys()].filter(key => key !== 'conditions')).toEqual([]);
       await search.fill('');
     }
+    await page.getByRole('button', { name: /^Change planning location/ }).click();
     await page.getByRole('button', { name: `Within ${miles} mi · Search nationwide`, exact: true }).click();
     await expect(page.getByRole('button', { name: /^Open route: Distant Canyon,/ })).toBeVisible();
+    await page.getByRole('button', { name: /^Change planning location/ }).click();
     await page.getByRole('button', { name: 'Show nearby routes', exact: true }).click();
     await expect(page.getByRole('button', { name: /^Open route: Distant Canyon,/ })).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^Open route: Wisconsin Border,/ })).toBeVisible();

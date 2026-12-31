@@ -17,8 +17,7 @@ test('a guest without a location can browse and open a route with no current cal
   await page.getByRole('button', { name: 'Explore PaddleToday', exact: true }).click();
   await page.getByRole('button', { name: 'Browse all routes without setting a location' }).click();
   await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).press('Enter');
-  await page.getByRole('button', { name: 'Expand route drawer' }).click();
-  await expect(page.getByText('Unknown', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('Gauge reading unavailable.')).toBeVisible();
   await page.getByRole('button', { name: /^Open route: Rice Creek/ }).click();
   await expect(page).toHaveURL(new RegExp(`/river/${river.river.slug}(?:\\?|$)`));
 });

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
-test('quick calls follow the view and nearby arrows wrap within the matching routes', async ({ page }) => {
+test('call filters follow the view and nearby arrows wrap within the matching routes', async ({ page }) => {
   await page.addInitScript(() => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');
     localStorage.setItem('paddletoday:user-location', JSON.stringify({
@@ -22,11 +22,20 @@ test('quick calls follow the view and nearby arrows wrap within the matching rou
   await page.route('**/api/mobile/explore.json**', route => fulfill(route, { json: { generatedAt, rivers } }));
   await page.goto('/explore?intent=best-nearby');
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
-  const watch = button('Show Watch calls');
-  await expect(page.getByText('All calls · 3 routes · 3 rivers')).toBeVisible();
-  await watch.click();
-  await expect(watch).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('Watch · 2 routes · 2 rivers')).toBeVisible();
+  const filters = button(/active filters?$/);
+  const apply = async (label: string, count: number) => {
+    await filters.click();
+    await button(label).click();
+    await button('Show ' + count + (count === 1 ? ' route' : ' routes')).click();
+  };
+  await expect(page.getByText('3 routes', { exact: true })).toBeVisible();
+  await expect(button('Show Watch calls')).toHaveCount(0);
+  await expect(button('Reset all Explore filters')).toHaveCount(0);
+  await apply('Watch closely', 2);
+  await expect(filters).toContainText('Watch');
+  await expect(page.getByText('2 routes', { exact: true })).toBeVisible();
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await button(/^Rum River,/).first().focus();
   await button(/^Rum River,/).first().press('Enter');
   await expect(page.getByText('Route 1 of 2')).toBeVisible();
   await button('Next route').click();
@@ -36,17 +45,18 @@ test('quick calls follow the view and nearby arrows wrap within the matching rou
   await expect(button(/^Open route: Rum River,/)).toBeVisible();
   await button('Previous route').click();
   await expect(button(/^Open route: Cannon River,/)).toBeVisible();
-  await button('Close route drawer').click();
+  await button('Close route preview').click();
   await page.getByRole('tab', { name: 'list view' }).click();
-  await expect(watch).toHaveAttribute('aria-pressed', 'true');
+  await expect(filters).toContainText('Watch');
   await expect(button(/^Open route: Rice Creek,/)).toHaveCount(0);
-  await button('Show Paddle calls').click();
+  await apply('Paddle', 1);
   await expect(button(/^Open route: Rice Creek,/)).toBeVisible();
   await expect(button(/^Open route: Cannon River,/)).toHaveCount(0);
-  await button('Show all calls').click();
-  await expect(page.getByText('All calls · 3 routes · 3 rivers')).toBeVisible();
+  await apply('Any call', 3);
+  await expect(page.getByText('3 routes')).toBeVisible();
   await page.screenshot({ path: 'tmp/explore-cards-' + page.viewportSize()!.width + '.png' });
   await page.getByRole('tab', { name: 'map view' }).click();
-  await expect(button('Show all calls')).toHaveAttribute('aria-pressed', 'true');
+  await expect(button('Show all calls')).toHaveCount(0);
+  await button(/^Change planning location/).click();
   await expect(button('Within 100 mi · Search nationwide')).toBeVisible();
 });

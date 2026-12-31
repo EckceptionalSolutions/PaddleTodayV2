@@ -1,32 +1,28 @@
 import { exploreSegmentLabel } from '../lib/explore-segments';
 import { LocationStorageNotice } from '../components/location-storage-notice';
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
-import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { ReactNode } from 'react';
-import { FlatList, Pressable, Text, useWindowDimensions, View } from 'react-native';
+import { FlatList, Text, useWindowDimensions, View } from 'react-native';
 import { ExploreSearchBar } from '../components/explore-controls';
-import { ActiveFilterStrip, type ExploreFilters } from '../components/explore-filter-sheet';
+import type { ExploreFilters } from '../components/explore-filter-sheet';
 import { ExploreCard } from './explore-card';
 import type { ExploreRiver } from '../lib/explore-map-model';
 import { routeGroupMetaForRoute } from '../lib/route-groups';
 import { spacing } from '../theme/tokens';
-import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { useThemedStyles } from '../theme/theme-provider';
 import { segmentEndpointLabel } from './filters';
-import { type CallRecovery, filterButtonLabel, ExploreEmptyResults, ExploreViewToggle } from './result-controls';
+import { type CallRecovery, ExploreFilterButton, ExploreEmptyResults, ExploreViewToggle } from './result-controls';
 import { createStyles } from './styles';
 
 export function ExploreListView({
-  locationReady,
-  hasRadius,
   preferenceNotice,
-  scopeControl,
   locationControl,
   callRecovery,
   activeFilterCount,
   bottomInset,
   filters,
   searchQuery,
-  searchArea, onRemoveFilter, calls, previewControl,
+  searchArea, previewControl,
   onSearchSubmit,
   refreshNotice,
   groupedResults,
@@ -43,19 +39,14 @@ export function ExploreListView({
   isSaved,
 }: {
   preferenceNotice: ReactNode;
-  scopeControl: ReactNode;
   locationControl: ReactNode;
   callRecovery: CallRecovery | null;
   activeFilterCount: number;
-  locationReady: boolean;
-  hasRadius: boolean;
   bottomInset: number;
   filters: ExploreFilters;
   searchQuery: string;
   searchArea: ReactNode;
-  calls: ReactNode;
   previewControl: ReactNode;
-  onRemoveFilter: (key: keyof ExploreFilters) => void;
   onSearchSubmit: () => void;
   refreshNotice: ReactNode;
   groupedResults: ExploreRiver[];
@@ -73,7 +64,6 @@ export function ExploreListView({
 }) {
   const { width, fontScale } = useWindowDimensions();
   const narrow = width / fontScale < 384;
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
 
   function openRoute(route: ExploreRiver) {
@@ -116,23 +106,8 @@ export function ExploreListView({
             {previewControl}
             <View style={styles.filterActions}>
               <View style={styles.listLocation}>{locationControl}</View>
-              <Pressable
-                style={[styles.listFilterButton, activeFilterCount > 0 ? styles.listFilterButtonActive : null]}
-                onPress={onFilterPress}
-                accessibilityRole="button"
-                accessibilityLabel={filterButtonLabel(activeFilterCount)}
-              >
-                <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={18} />
-                {(!narrow || activeFilterCount > 0) && (
-                  <Text style={[styles.listFilterButtonText, activeFilterCount > 0 && styles.listFilterButtonTextActive]}>
-                    {narrow ? activeFilterCount : activeFilterCount > 0 ? `Filters ${activeFilterCount}` : 'Filters'}
-                  </Text>
-                )}
-              </Pressable>
-              {scopeControl}
+              <ExploreFilterButton status={filters.status} count={activeFilterCount} onPress={onFilterPress} />
             </View>
-            {calls}
-            <ActiveFilterStrip filters={{ ...filters, status: 'any', distance: hasRadius ? 'any' : filters.distance }} onRemove={onRemoveFilter} locationReady={locationReady} />
           </View>
         )}
         ListEmptyComponent={(
@@ -147,7 +122,7 @@ export function ExploreListView({
             onToggleSaved={() => onToggleSaved(item)}
             onPress={() => openRoute(item)}
             onPressIn={() => onPrepareRoute(item)}
-            segmentLabel={exploreSegmentLabel(item.river, item.selectedSegment)}
+            segmentLabel={item.selectedSegment ? exploreSegmentLabel(item.river, item.selectedSegment) : undefined}
             segmentEndpointLabel={segmentEndpointLabel(item.selectedSegment)}
             routeCount={item.selectedSegment ? 1 : routeGroupMetaForRoute(item, routeCounts).routeCount}
           />

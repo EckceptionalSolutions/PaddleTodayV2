@@ -28,10 +28,10 @@ test('Explore matches accents and repeated spaces without changing the typed que
   await expect(page.getByText('No routes on this map')).toBeVisible();
   await expect(input).toBeFocused();
   await input.fill('Old Mill Run');
-  await expect(page.getByText('All calls · 1 route · 1 river')).toBeVisible();
+  await expect(page.getByText('1 route')).toBeVisible();
   await expect(page.getByRole('button', { name: /^Cañon Creek,/ })).toBeVisible();
   await input.fill('Peltier Lake');
-  await expect(page.getByText('All calls · 2 routes · 2 rivers')).toBeVisible();
+  await expect(page.getByText('2 routes')).toBeVisible();
   await input.fill('Cedar Rapids');
   await page.getByRole('button', { name: /Search around.*Cedar Rapids/ }).click();
   await expect(page.getByRole('textbox', { name: 'City, state, or ZIP code' })).toHaveValue('Cedar Rapids');

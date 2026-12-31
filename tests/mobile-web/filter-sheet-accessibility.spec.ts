@@ -13,11 +13,14 @@ test('state search explains no matches and cancel discards draft filters', async
   }] } }));
   await page.goto('/explore?intent=no-call');
   await page.getByRole('button', { name: '1 active filter', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'No call', exact: true })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Choose state' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Overnight', exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'More filters', exact: true }).click();
   for (const label of ['Any call', 'Paddle', 'Watch closely', 'Skip']) {
     await expect(page.getByRole('button', { name: label, exact: true })).toBeVisible();
   }
-  for (const label of ['No call', 'Strong conditions', 'Good conditions']) {
+  for (const label of ['Quick float', 'Best nearby', 'Strong conditions', 'Good conditions']) {
     await expect(page.getByRole('button', { name: label, exact: true })).toHaveCount(0);
   }
   const easy = page.getByRole('button', { name: 'Easy', exact: true });

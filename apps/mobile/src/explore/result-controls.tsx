@@ -48,7 +48,7 @@ export function ExploreViewToggle({
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const { width, fontScale } = useWindowDimensions();
-  const iconsOnly = compact && width / fontScale < 365;
+  const iconsOnly = compact && width / fontScale < 320;
   return (
     <View style={[styles.viewModeToggle, iconsOnly && styles.compactViewToggle]} accessibilityRole="tablist" accessibilityLabel="Explore view">
       {(['map', 'list'] as const).map((option, index) => {
@@ -79,43 +79,20 @@ export function ExploreViewToggle({
   );
 }
 
-export function ResetExploreFilters({ onReset }: { onReset: () => void }) {
-  const styles = useThemedStyles(createStyles);
-  return (
-    <Pressable accessibilityRole="button" accessibilityLabel="Reset all Explore filters" onPress={onReset}
-      style={styles.resetFilters}>
-      <Text style={styles.areaText}>Reset</Text>
-    </Pressable>
-  );
-}
-
-export function QuickCalls({ status, onChange, onReset }: {
+export function ExploreFilterButton({ status, count, onPress, floating = false }: {
   status: ExploreFilters['status'];
-  onChange: (value: ExploreFilters['status']) => void;
-  onReset?: () => void;
+  count: number;
+  onPress: () => void;
+  floating?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
-  const options: ExploreFilters['status'][] = ['any', 'clean', 'watch'];
-  if (!options.includes(status)) options.push(status);
+  const { colors } = useAppTheme();
   return (
-    <View pointerEvents="box-none" style={styles.callRow}>
-      <View style={styles.quickCalls}>
-        {options.map(option => {
-          const selected = option === status;
-          return (
-            <Pressable key={option} accessibilityRole="button" aria-pressed={selected}
-              accessibilityState={{ selected }}
-              accessibilityLabel={option === 'any' ? 'Show all calls' : 'Show ' + callFilterLabel(option) + ' calls'}
-              style={[styles.quickCall, selected && styles.viewModeButtonSelected]}
-              onPress={() => onChange(option)}>
-              <Text style={[styles.areaText, selected && styles.viewModeButtonTextSelected]}>
-                {option === 'any' ? 'All' : callFilterLabel(option)}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-      {onReset && <ResetExploreFilters onReset={onReset} />}
-    </View>
+    <Pressable style={[styles.filterButton, floating && styles.floating]} accessibilityRole="button"
+      accessibilityLabel={filterButtonLabel(count)} accessibilityHint={callFilterLabel(status)} onPress={onPress}>
+      <MaterialCommunityIcons name="tune-variant" color={colors.accent} size={17} />
+      <Text style={styles.filterText}>Filters</Text>
+      {count > 0 && <Text style={styles.filterValue}>{status === 'any' ? count : callFilterLabel(status)}</Text>}
+    </Pressable>
   );
 }
