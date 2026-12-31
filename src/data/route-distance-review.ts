@@ -1,6 +1,10 @@
 // Reviewed exceptions from route audits. Retain raw source
 // data for rechecks. Remove a hold only after verifying the exact access pair.
 export const distanceReview = new Set([
+  // See docs/access-remediation/2026-12-31-kuhn-slate-mileage.md.
+  'wv-little-coal-donald-kuhn-waterways',
+  'slate-creek-franklin-mine-st-joe',
+
   // See docs/access-remediation/2026-12-31-new-york-mileage.md.
   'east-branch-delaware-river-downsville-shinhopple',
   'salmon-river-pineville-compactor',

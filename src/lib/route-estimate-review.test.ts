@@ -158,3 +158,34 @@ it.each([
   expect(fullRouteDistanceMiles(route)).toBe(16.9);
   expect(route.logistics?.distanceLabel).toBe('About 16.9 river miles');
 });
+
+it.each([
+  ['wv-little-coal-donald-kuhn-waterways', 83, /\b7(?:\.0)?[- ]mi(?:les?)?\b|4–6 hr/i],
+  ['slate-creek-franklin-mine-st-joe', 195, /\b7\.9[- ](?:river )?mi(?:les?)?\b|3-6 hours/i],
+] as const)('keeps %s usable without the disputed distance or duration', async (slug, count, oldEstimate) => {
+  const route = listRivers().find(r => r.slug === slug)!;
+  expect(JSON.stringify([route.summary, route.logistics, route.accessPoints, route.evidenceNotes, route.safetyProfile]))
+    .not.toMatch(oldEstimate);
+  const [start, end] = routeAccessPoints(route);
+  for (const format of ['gpx', 'ics'] as const) {
+    const url = new URL('https://example.test/trip.' + format);
+    if (format === 'ics') {
+      url.searchParams.set('start', '2027-05-01T13:00:00Z');
+      url.searchParams.set('end', '2027-05-01T22:00:00Z');
+    } else {
+      url.searchParams.set('putin', start.id);
+      url.searchParams.set('takeout', end.id);
+    }
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(chunk: unknown) { body = String(chunk); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(url, response, 'fixture', true, slug, format);
+    expect(status).toBe(200);
+    expect(body).not.toMatch(oldEstimate);
+    expect(body).not.toMatch(/distance: [\d.]+ mi/i);
+    if (format === 'gpx') expect(body.match(/<trkpt /g)).toHaveLength(count);
+    else expect(body).toContain('DTEND:20270501T220000Z');
+  }
+});

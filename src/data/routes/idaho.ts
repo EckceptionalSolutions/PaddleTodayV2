@@ -1749,7 +1749,7 @@ export const idahoRoutes: River[] = [
     region: "Idaho Panhandle / St. Joe National Forest",
     routeType: "whitewater",
     summary:
-      "A remote 7.9-mile Class IV-V Slate Creek creek-run from the Franklin Mine primitive campground corridor to the St. Joe confluence.",
+      "This remote Class IV–V run follows Slate Creek from the Franklin Mine area to the St. Joe confluence. Confirm the beach below the old cabin and scout the canyon drops before committing.",
     statusText:
       "Threshold-documented planning route. North Idaho Rivers calls for at least about 4,000 cfs on the downstream St. Joe at Calder, while American Whitewater records the named Old Miner's Cabin-to-confluence reach and its IV-V consequences; the Calder reading is only proxy context for Slate.",
     distance: "About 7.9 river miles",
