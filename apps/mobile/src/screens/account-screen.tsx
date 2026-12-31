@@ -12,23 +12,29 @@ import { usePathname, useRouter } from 'expo-router';
 import { WebReady } from '../components/web-ready';
 import { AppButton } from '../components/app-button';
 import { AppleSignInButton } from '../components/apple-sign-in-button';
-import { SectionCard } from '../components/section-card';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BoardHeader, boardTint } from '../components/board-design';
+import { SettingsDivider, SettingsGroup, SettingsRow } from '../components/settings-row';
+import { useAccountStatus } from '../hooks/use-account-status';
+import { backupPresentation } from '../lib/backup-presentation';
+import { androidBottomInset } from '../lib/safe-area';
 import { apiClient } from '../api/client';
-import { accountOutboxKey, lastSuccessfulSyncKey, deactivateAccountLocalData, listAccountConflicts, pauseAccountBackup, resolveAccountConflict, resumeAccountBackup, syncAccountBackup, type AccountBackupSummary, type AccountConflict } from '../lib/account-backup';
+import { accountOutboxKey, lastSuccessfulSyncKey, deactivateAccountLocalData, listAccountConflicts, pauseAccountBackup, resolveAccountConflict, resumeAccountBackup, syncAccountBackup, type AccountConflict } from '../lib/account-backup';
 import { accountBackupFailureMessage } from '../lib/account-backup-errors';
 import { notifySavedRoutesChanged } from '../lib/account-storage-events';
-import { setAccountBackupStatus } from '../lib/account-status';
+import { accountStatusSnapshot, setAccountBackupStatus, type AccountStatus } from '../lib/account-status';
 import { clearAccountLocalOwner, clearGuestImportConsent, grantGuestImportConsent } from '../lib/account-local-state';
 import { PENDING_EMAIL, PENDING_EMAIL_ACTION } from '../lib/auth-secure-store-keys';
 import { emailLinkSettings } from '../lib/email-link-domain';
 import { appleSignInCredential, googleSignInCredential, nativeSignInMethods } from '../lib/native-sign-in';
 import { clearClaimedGuestTrips } from '../lib/guest-trip-plans';
 import { hasPendingTrips, syncTrips } from '../lib/trip-session';
-import { spacing, type AppColors } from '../theme/tokens';
+import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 const LINK_DOMAIN = process.env.EXPO_PUBLIC_FIREBASE_AUTH_LINK_DOMAIN?.trim();
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
@@ -57,7 +63,20 @@ function AccountContent() {
   const [clockNow, setClockNow] = useState(Date.now());
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
-  const [backup, setBackup] = useState<AccountBackupSummary | null>(null);
+  const insets = useSafeAreaInsets();
+  const account = useAccountStatus();
+  const status = user && user.uid === account.uid ? account : null;
+  const backup = status?.summary;
+  const [syncing, setSyncing] = useState(false);
+  const [failure, setFailure] = useState<{ reason: string; snapshot?: AccountStatus['summary'] } | null>(null);
+  // A later background sync supersedes any failure for the previous snapshot.
+  const problem = failure && failure.snapshot === backup ? failure.reason : '';
+  function setProblem(reason: string) {
+    setFailure(reason ? { reason, snapshot: accountStatusSnapshot().summary } : null);
+  }
+  const [methodMessage, setMethodMessage] = useState('');
+  const [methodsOpen, setMethodsOpen] = useState(false);
+  const [deletionOpen, setDeletionOpen] = useState(false);
   const [conflicts, setConflicts] = useState<AccountConflict[]>([]);
   const closingForDeletion = useRef(false);
   const [deletionPending, setDeletionPending] = useState(false);
@@ -79,7 +98,10 @@ function AccountContent() {
   useEffect(() => onAuthStateChanged(auth(), (value) => {
     const nextUid = value?.uid ?? null;
     if (lastAuthUid.current !== nextUid) {
-      setBackup(null); setConflicts([]); if (nextUid || !closingForDeletion.current) setMessage(''); setEmail(''); setEmailSent(false); setSentEmail('');
+      setProblem(''); setConflicts([]); setMethodMessage('');
+      setMethodsOpen(false); setDeletionOpen(false);
+      if (nextUid || !closingForDeletion.current) setMessage('');
+      setEmail(''); setEmailSent(false); setSentEmail('');
       setEmailEntryVisible(false);
       setCooldownEmail(''); setResendAvailableAt(0);
     }
@@ -88,11 +110,7 @@ function AccountContent() {
     setUser(value);
     if (value) {
       closingForDeletion.current = false;
-      if (pathname === '/account') {
-        void inspectPendingDeletion(value).then((pending) => {
-          if (!pending) { resumeAccountBackup(); void backupNow(); }
-        });
-      }
+      if (pathname === '/account') void backupNow();
     } else {
       setDeletionPending(false);
       if (!closingForDeletion.current && pathname === '/account') router.replace({ pathname: '/sign-in', params: { returnTo: '/account' } } as never);
@@ -100,17 +118,27 @@ function AccountContent() {
   }), [pathname, router]);
 
   useEffect(() => {
-    if (!user) { setConflicts([]); return; }
-    void listAccountConflicts(user.uid).then(setConflicts).catch(() => {});
-  }, [user, backup]);
+    if (!user || !backup?.conflicts || problem) { setConflicts([]); return; }
+    if (syncing) return;
+    let active = true;
+    void listAccountConflicts(user.uid).then(items => {
+      if (active) {
+        setConflicts(items);
+        if (!items.length) setProblem('Could not load the copies for review. Sync again to retry.');
+      }
+    }).catch(() => {
+      if (active) setProblem('Could not load the copies for review. Sync again to retry.');
+    });
+    return () => { active = false; };
+  }, [user, backup, problem, syncing]);
 
   async function runLogin(action: () => Promise<unknown>) {
     if (Platform.OS === 'web' || busy) return;
     if (!auth().currentUser) {
       try { await prepareGuestDataImport(); }
-      catch { setMessage('This phone’s saved data could not be checked. Sign-in was paused to protect it.'); return; }
+      catch { setMethodMessage('This phone’s saved data could not be checked. Sign-in was paused to protect it.'); return; }
     }
-    setBusy(true); setMessage('');
+    setBusy(true); setMethodMessage('');
     try {
       await action();
       // Linking updates Firebase's user without changing the signed-in identity,
@@ -119,7 +147,7 @@ function AccountContent() {
     }
     catch (error) {
       const code = error && typeof error === 'object' && 'code' in error ? String(error.code) : '';
-      if (!code.toLowerCase().includes('cancel')) setMessage('Sign-in could not be completed. Check your connection and try again.');
+      if (!code.toLowerCase().includes('cancel')) setMethodMessage('Sign-in could not be completed. Check your connection and try again.');
     } finally { if (!auth().currentUser) await clearGuestImportConsent().catch(() => {}); setBusy(false); }
   }
 
@@ -156,15 +184,15 @@ function AccountContent() {
   async function sendEmailLink() {
     const normalized = email.trim().toLowerCase();
     const remainingForAddress = normalized === cooldownEmail ? Math.max(0, Math.ceil((resendAvailableAt - Date.now()) / 1000)) : 0;
-    if (remainingForAddress > 0) { setMessage(`Please wait ${remainingForAddress} seconds before requesting another email link to this address.`); return; }
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) { setMessage('Enter a valid email address.'); return; }
-    if (!LINK_DOMAIN) { setMessage('Email sign-in has not been configured on this build.'); return; }
+    if (remainingForAddress > 0) { setMethodMessage(`Please wait ${remainingForAddress} seconds before requesting another email link to this address.`); return; }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalized)) { setMethodMessage('Enter a valid email address.'); return; }
+    if (!LINK_DOMAIN) { setMethodMessage('Email sign-in has not been configured on this build.'); return; }
     if (!await confirmProviderLink('email')) return;
     if (!auth().currentUser) {
       try { await prepareGuestDataImport(); }
-      catch { setMessage('This phone’s saved data could not be checked. Email sign-in was paused to protect it.'); return; }
+      catch { setMethodMessage('This phone’s saved data could not be checked. Email sign-in was paused to protect it.'); return; }
     }
-    setBusy(true); setMessage('');
+    setBusy(true); setMethodMessage('');
     const cooldownEndsAt = Date.now() + 30_000;
     setClockNow(Date.now());
     setCooldownEmail(normalized);
@@ -175,42 +203,42 @@ function AccountContent() {
       await sendSignInLinkToEmail(auth(), normalized, emailLinkSettings(LINK_DOMAIN));
       setEmailSent(true);
       setSentEmail(normalized);
-      setMessage('If that address can sign in, a link is on its way. Open it on this device to finish.');
+      setMethodMessage('If that address can sign in, a link is on its way. Open it on this device to finish.');
     } catch {
       if (!auth().currentUser) await clearGuestImportConsent().catch(() => {});
-      setMessage('Could not send a link right now. Check the address and try again shortly.');
+      setMethodMessage('Could not send a link right now. Check the address and try again shortly.');
     } finally { setBusy(false); }
   }
 
-  async function backupNow() {
-    const backupUser = auth().currentUser;
-    if (!backupUser || busy || deletionPending) return;
-    setBusy(true); setMessage('');
-    try {
-      const token = await backupUser.getIdToken();
-      const summary = await syncAccountBackup(token, backupUser.uid);
-      setBackup(summary);
-      setConflicts(await listAccountConflicts(backupUser.uid));
-      setMessage(summary.localOnlyDrafts ? 'Some trip drafts exceed the backup limits. Your copies are still on this device.'
-        : summary.conflicts ? 'Review the conflicting changes below to finish your backup.'
-        : summary.pending ? 'Your backup is continuing in the background.' : 'Your routes and trip plans are backed up.');
-    } catch (error) {
-      setMessage(accountBackupFailureMessage(error));
-      setAccountBackupStatus(backupUser.uid, 'attention');
-    } finally { setBusy(false); }
-  }
-
-  async function resolve(conflict: AccountConflict, choice: 'local' | 'cloud') {
+  async function backupNow(resolution?: { conflict: AccountConflict; choice: 'local' | 'cloud' }) {
     const current = auth().currentUser;
-    if (!current || busy) return;
-    setBusy(true);
+    if (!current || busy || deletionPending || (user && current.uid !== user.uid)) return;
+    setBusy(true); setSyncing(true); setProblem(''); setMessage('');
     try {
-      await resolveAccountConflict(current.uid, conflict, choice);
+      if (await inspectPendingDeletion(current)) return;
+      if (auth().currentUser?.uid !== current.uid) return;
+      if (resolution) {
+        await resolveAccountConflict(current.uid, resolution.conflict, resolution.choice);
+      } else if (!status || status.backup === 'paused' || status.backup === 'unknown') {
+        resumeAccountBackup();
+      }
       const token = await current.getIdToken();
-      setBackup(await syncAccountBackup(token, current.uid));
-      setConflicts(await listAccountConflicts(current.uid));
-    } catch { setMessage('The conflict could not be resolved. Both copies were kept on this device.'); }
-    finally { setBusy(false); }
+      if (auth().currentUser?.uid === current.uid) await syncAccountBackup(token, current.uid);
+    } catch (error) {
+      if (auth().currentUser?.uid !== current.uid) return;
+      setProblem(accountBackupFailureMessage(error));
+      setAccountBackupStatus(current.uid, 'attention');
+    } finally { setBusy(false); setSyncing(false); }
+  }
+
+  function chooseCopy(conflict: AccountConflict, choice: 'local' | 'cloud') {
+    const apply = () => void backupNow({ conflict, choice });
+    if (conflict[choice]) { apply(); return; }
+    const item = conflict.kind.startsWith('route') ? 'saved route' : 'trip plan';
+    Alert.alert('Delete ' + item + '?', 'This removes the ' + item + ' from this phone and your backup.', [
+      { text: 'Cancel', style: 'cancel' },
+      { text: 'Delete', style: 'destructive', onPress: apply },
+    ]);
   }
 
   async function deleteAccount() {
@@ -326,18 +354,21 @@ function AccountContent() {
       if (!status.deletionRequested) { setDeletionPending(false); return false; }
       await showDeletion(status, activeUser.uid);
       return true;
-    } catch { setMessage('Account status is unavailable. Try again before syncing.'); return true; }
+    } catch {
+      if (auth().currentUser?.uid === activeUser.uid) setProblem('Could not check your account. Check your connection and try again.');
+      return true;
+    }
   }
 
   async function signOutAndClear() {
     const activeUser = auth().currentUser;
-    if (!activeUser) return;
-    setBusy(true);
+    if (!activeUser || activeUser.uid !== user?.uid) return;
+    setBusy(true); setSyncing(true); setProblem(''); setMessage('');
     try {
+      if (await inspectPendingDeletion(activeUser)) return;
       const token = await activeUser.getIdToken();
       const summary = await syncAccountBackup(token, activeUser.uid);
       if (summary.localOnlyDrafts) {
-        setBackup(summary);
         setMessage('Review your trip drafts and sync again before signing out. Your copies are still on this device.');
         return;
       }
@@ -348,7 +379,7 @@ function AccountContent() {
       await pauseAccountBackup();
       await clearAccountLocalData(activeUser.uid);
       await signOut(auth());
-      setBackup(null); setMessage('Signed out. Your cloud backup is still available next time you sign in.');
+      setMessage('Signed out. Your cloud backup is still available next time you sign in.');
     } catch (error) {
       resumeAccountBackup();
       setMessage(error instanceof Error && error.message === 'account_conflicts_need_review'
@@ -356,7 +387,7 @@ function AccountContent() {
           ? 'Some changes are still waiting to sync. Stay signed in and try again.'
           : 'Your changes could not be backed up. Stay signed in and try again.');
     }
-    finally { setBusy(false); }
+    finally { setBusy(false); setSyncing(false); }
   }
 
   function confirmSignOut() {
@@ -366,73 +397,150 @@ function AccountContent() {
     ]);
   }
 
-
-
   async function prepareGuestDataImport() {
     if (await hasGuestBackupData()) await grantGuestImportConsent();
   }
 
   if (!authChecked) return <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.canvas }}><ActivityIndicator color={colors.accent} accessibilityLabel="Checking account" /></View>;
 
-  return <ScrollView contentContainerStyle={styles.page}>
-    {user ? <>
-      <SectionCard title="Backup status">
-        <Text style={styles.body}>Signed in{user.email ? ' as ' + user.email : ''}.</Text>
-        {busy ? <ActivityIndicator color={colors.accent} /> : null}
-        {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
-        {deletionPending ? <AppButton label="Finish account deletion" variant="secondary" disabled={busy} onPress={() => void deleteAccount()} /> : <>
-          {backup ? <Text style={styles.body}>{backup.routes} saved routes and {backup.drafts} trip plans. {backup.pending ? 'Changes are waiting to sync. ' : ''}{backup.conflicts ? backup.conflicts + ' changes need review. ' : ''}{backup.lastSyncedAt ? `Last fully synced on this phone ${new Date(backup.lastSyncedAt).toLocaleString()}.` : ''}</Text> : null}
-          {backup?.localOnlyDrafts ? <Text style={styles.body}>Review trip drafts in Saved. Keep boat and vehicle details to 120 characters each, group size to 30 and notes to 2,000. Then sync again.</Text> : null}
-          {conflicts.map((conflict) => <View key={conflict.key} style={styles.conflict}>
-            <Text style={styles.body}>This phone and your backup both changed the same {conflict.kind.startsWith('route') ? 'saved route' : 'trip plan'}. Choose which copy to keep.</Text>
-            <Text style={styles.conflictLabel}>This phone</Text>
-            <Text selectable style={styles.conflictValue}>{describeConflictValue(conflict.local, conflict.kind.startsWith('route'))}</Text>
-            <Text style={styles.conflictLabel}>Account backup</Text>
-            <Text selectable style={styles.conflictValue}>{describeConflictValue(conflict.cloud, conflict.kind.startsWith('route'))}</Text>
-            <View style={styles.actions}>
-              <AppButton label="Keep backed up copy" variant="secondary" disabled={busy} onPress={() => void resolve(conflict, 'cloud')} />
-              <AppButton label="Keep this phone's copy" disabled={busy} onPress={() => void resolve(conflict, 'local')} />
+  const providers = user?.providerData.map(item => item.providerId) ?? [];
+  const canApple = methods.apple && !providers.includes('apple.com');
+  const canGoogle = GOOGLE_SIGN_IN_ENABLED && !providers.includes('google.com');
+  const canEmail = Boolean(LINK_DOMAIN) && !providers.includes('password');
+  const connected = [
+    providers.includes('google.com') && 'Google',
+    providers.includes('apple.com') && 'Apple',
+    providers.includes('password') && 'Email link',
+  ].filter(Boolean).join(' · ');
+  const { title, timestamp, icon, notice } = backupPresentation(status, syncing, deletionPending, problem);
+  const localOnly = problem ? 0 : backup?.localOnlyDrafts ?? 0;
+
+  return <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ paddingBottom: androidBottomInset(insets.bottom) + spacing.xl }}>
+      {user ? <>
+        <View accessibilityLiveRegion="polite">
+          <BoardHeader title={title} subtitle={user.email ?? 'Signed in to PaddleToday'}
+            actions={<MaterialCommunityIcons name={icon} color={boardTint} size={30} accessible={false} />} />
+        </View>
+        <View style={styles.page}>
+          {deletionPending ? <AppButton label="Finish account deletion" disabled={busy} onPress={() => void deleteAccount()} /> : <>
+            {notice ? <Text accessibilityRole="alert" style={styles.notice}>{notice}</Text> : null}
+            {localOnly > 0 ? <View style={styles.warning}>
+              <Text style={styles.heading}>{localOnly === 1 ? '1 draft is' : localOnly + ' drafts are'} only on this phone</Text>
+              <Text style={styles.body}>Shorten the details in Saved, then sync again. Boat and vehicle details can each have 120 characters, group size 30 and notes 2,000.</Text>
+              <AppButton label="Review drafts in Saved" variant="secondary" onPress={() => router.push('/saved?tab=trips')} />
+            </View> : null}
+            {!problem && Boolean(backup?.conflicts) && conflicts.map((conflict, index) => {
+              const isRoute = conflict.kind.startsWith('route');
+              return <View key={conflict.key} style={styles.card}>
+                <Text accessibilityRole="header" style={styles.heading}>
+                  {isRoute ? 'Saved route' : 'Trip plan'} changed in both places
+                </Text>
+                <Text style={styles.body}>Choose which version to keep{conflicts.length > 1 ? ' (' + (index + 1) + ' of ' + conflicts.length + ')' : ''}.</Text>
+                {(['local', 'cloud'] as const).map(choice => {
+                  const onPhone = choice === 'local';
+                  const copy = conflict[choice];
+                  return <View key={choice} style={styles.choice}>
+                    <View style={styles.inline}>
+                      <MaterialCommunityIcons name={onPhone ? 'cellphone' : 'cloud-outline'} size={20} color={colors.accent} accessible={false} />
+                      <Text style={styles.label}>{onPhone ? 'This phone' : 'Account backup'}</Text>
+                    </View>
+                    <Text selectable style={styles.body}>{describeConflictValue(copy, isRoute)}</Text>
+                    <AppButton label={copy ? onPhone ? 'Keep phone copy' : 'Keep backup copy' : isRoute ? 'Delete saved route' : 'Delete trip plan'}
+                      variant="secondary" disabled={busy} onPress={() => chooseCopy(conflict, choice)} />
+                  </View>;
+                })}
+              </View>;
+            })}
+            <View style={styles.card}>
+              {backup ? <View style={styles.stats}>
+                <View style={styles.stat} accessible>
+                  <Text style={styles.count}>{backup.routes}</Text>
+                  <Text style={styles.label}>{backup.routes === 1 ? 'Saved route' : 'Saved routes'}</Text>
+                </View>
+                <View style={styles.separator} />
+                <View style={styles.stat} accessible>
+                  <Text style={styles.count}>{backup.drafts}</Text>
+                  <Text style={styles.label}>{backup.drafts === 1 ? 'Trip plan' : 'Trip plans'}</Text>
+                </View>
+              </View> : null}
+              {timestamp ? <View style={styles.inline}>
+                <MaterialCommunityIcons name="clock-check-outline" size={17} color={colors.textMuted} accessible={false} />
+                <Text style={styles.small}>Last full sync · {timestamp}</Text>
+              </View> : null}
+              <AppButton label={problem ? 'Try again' : 'Sync now'} busyLabel="Syncing…" icon="sync"
+                busy={syncing} disabled={busy} onPress={() => void backupNow()} />
+              <Text style={styles.small}>{backup && !backup.routes && !backup.drafts && !notice && !localOnly && !backup.conflicts && timestamp
+                ? 'Save a route or plan a trip to add it to your backup.'
+                : 'Saved routes include your notes. Offline downloads stay on this phone.'}</Text>
             </View>
-          </View>)}
-          <AppButton label="Sync now" busyLabel="Syncing…" busy={busy} onPress={() => void backupNow()} />
-        </>}
-        <Text style={styles.privacy}>Backup includes saved routes, personal notes and trip plans. Offline downloads stay on this phone.</Text>
-      </SectionCard>
-      {!deletionPending && (methods.apple && !user.providerData.some(item => item.providerId === 'apple.com')
-        || GOOGLE_SIGN_IN_ENABLED && !user.providerData.some(item => item.providerId === 'google.com')
-        || !user.providerData.some(item => item.providerId === 'password')) ? <SectionCard title="Sign-in methods">
-        <Text style={styles.body}>Connect another sign-in method so you can recover your account if you lose access to one.</Text>
-        {methods.apple && !user.providerData.some((item) => item.providerId === 'apple.com') ? <AppleSignInButton busy={busy} onPress={() => void runLogin(signInApple)} /> : null}
-        {GOOGLE_SIGN_IN_ENABLED && !user.providerData.some((item) => item.providerId === 'google.com') ? <AppButton label="Connect Google" variant="secondary" disabled={busy} onPress={() => void runLogin(signInGoogle)} /> : null}
-        {!user.providerData.some((item) => item.providerId === 'password') ? emailEntryVisible ? <>
-          <TextInput value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
-            placeholder="you@example.com" placeholderTextColor={colors.textMuted} accessibilityLabel="Email address" style={styles.input} editable={!busy} />
-          <AppButton label={resendSeconds > 0 ? `${emailSent && normalizedEmail === sentEmail ? 'Send another link' : 'Try again'} in ${resendSeconds}s` : 'Connect email with a sign-in link'} variant="secondary" busy={busy} disabled={busy || resendSeconds > 0} onPress={() => void sendEmailLink()} />
-          <AppButton label="Back to account options" variant="secondary" disabled={busy} onPress={() => setEmailEntryVisible(false)} />
-        </> : <AppButton label="Connect email with a sign-in link" variant="secondary" busy={busy} onPress={() => { setEmailEntryVisible(true); setMessage(''); }} /> : null}
-        {sentLinkForCurrentEmail ? <AppButton label="Use a different email" variant="secondary" disabled={busy} onPress={() => { setEmail(''); setEmailSent(false); setSentEmail(''); setMessage('Enter a different address. A new link will be sent to that address.'); }} /> : null}
-      </SectionCard> : null}
-      <SectionCard title="Account actions">
-        <AppButton label="Sign out" variant="secondary" disabled={busy} onPress={confirmSignOut} />
-        {!deletionPending ? <AppButton label="Delete account" variant="secondary" disabled={busy} onPress={() => void deleteAccount()} /> : null}
-      </SectionCard>
-    </> : closingForDeletion.current ? <>
-      {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
-      <AppButton label="Return home" onPress={() => router.replace('/')} />
-    </> : <ActivityIndicator accessibilityLabel="Opening sign in" color={colors.accent} />}
-  </ScrollView>;
+            <SettingsGroup title="Account settings">
+              <SettingsRow icon="key-outline" title="Sign-in methods" subtitle={connected || 'Manage ways to sign in'}
+                expanded={methodsOpen} onPress={() => setMethodsOpen(!methodsOpen)} />
+              {methodsOpen ? <View style={styles.panel}>
+                <Text style={styles.body}>{canApple || canGoogle || canEmail
+                  ? 'Add another way to sign in if you lose access to your usual method.'
+                  : 'All available sign-in methods on this device are connected.'}</Text>
+                {canApple ? <AppleSignInButton busy={busy} onPress={() => void runLogin(signInApple)} /> : null}
+                {canGoogle ? <AppButton label="Connect Google" icon="google" variant="secondary" disabled={busy} onPress={() => void runLogin(signInGoogle)} /> : null}
+                {canEmail ? emailEntryVisible ? <>
+                  <TextInput value={email} onChangeText={value => { setEmail(value); setMethodMessage(''); }} autoCapitalize="none" autoComplete="email" keyboardType="email-address"
+                    placeholder="you@example.com" placeholderTextColor={colors.textMuted} accessibilityLabel="Email address" style={styles.input} editable={!busy} />
+                  <AppButton label={resendSeconds > 0 ? (sentLinkForCurrentEmail ? 'Send again' : 'Try again') + ' in ' + resendSeconds + 's' : 'Send sign-in link'}
+                    disabled={busy || resendSeconds > 0} onPress={() => void sendEmailLink()} />
+                  {sentLinkForCurrentEmail ? <AppButton label="Use a different email" variant="secondary" disabled={busy}
+                    onPress={() => { setEmail(''); setEmailSent(false); setSentEmail(''); setMethodMessage(''); }} /> : null}
+                </> : <AppButton label="Connect email" icon="email-outline" variant="secondary" disabled={busy}
+                  onPress={() => { setEmailEntryVisible(true); setMethodMessage(''); }} /> : null}
+                {methodMessage ? <Text accessibilityLiveRegion="polite" style={styles.body}>{methodMessage}</Text> : null}
+              </View> : null}
+              <SettingsDivider />
+              <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} style={styles.row} onPress={confirmSignOut}>
+                <MaterialCommunityIcons name="logout" size={22} color={colors.accent} accessible={false} />
+                <Text style={styles.rowLabel}>Sign out</Text>
+              </Pressable>
+              <SettingsDivider />
+              <SettingsRow icon="account-remove-outline" title="Account deletion" expanded={deletionOpen} onPress={() => setDeletionOpen(!deletionOpen)} />
+              {deletionOpen ? <View style={styles.panel}>
+                <Text style={styles.body}>Deleting your account permanently removes your synced routes, notes and trip plans.</Text>
+                <Pressable accessibilityRole="button" disabled={busy} accessibilityState={{ disabled: busy }} style={styles.delete} onPress={() => void deleteAccount()}>
+                  <Text style={styles.deleteLabel}>Delete account</Text>
+                </Pressable>
+              </View> : null}
+            </SettingsGroup>
+          </>}
+          {message ? <Text accessibilityLiveRegion="polite" style={styles.notice}>{message}</Text> : null}
+        </View>
+      </> : closingForDeletion.current ? <View style={styles.page}>
+        {message ? <Text accessibilityLiveRegion="polite" style={styles.body}>{message}</Text> : null}
+        <AppButton label="Return home" onPress={() => router.replace('/')} />
+      </View> : <ActivityIndicator accessibilityLabel="Opening sign in" color={colors.accent} />}
+    </ScrollView>
+  </KeyboardAvoidingView>;
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  page: { padding: spacing.md, gap: spacing.md, paddingBottom: 48 },
-  body: { color: colors.textMuted, fontSize: 15, lineHeight: 22 },
-  privacy: { color: colors.textMuted, fontSize: 12, lineHeight: 18 },
-  message: { color: colors.text, fontSize: 14, lineHeight: 20 },
-  conflict: { gap: spacing.xs, padding: spacing.sm, backgroundColor: colors.canvasMuted, borderRadius: 12 },
-  conflictLabel: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  conflictValue: { color: colors.textMuted, fontSize: 13, lineHeight: 19, paddingBottom: spacing.xs },
-  actions: { gap: spacing.xs },
-  input: { minHeight: 48, borderColor: colors.border, borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, color: colors.text, backgroundColor: colors.surfaceStrong },
+  root: { flex: 1, backgroundColor: colors.canvas },
+  page: { padding: spacing.md, gap: spacing.md, width: '100%', maxWidth: 600, alignSelf: 'center' },
+  card: { padding: spacing.lg, gap: spacing.md, backgroundColor: colors.surfaceStrong, borderRadius: radius.lg },
+  stats: { flexDirection: 'row', gap: spacing.md, paddingBottom: spacing.md, borderBottomWidth: 1, borderColor: colors.canvasMuted },
+  stat: { flex: 1, alignItems: 'center', gap: 2 },
+  separator: { width: 1, backgroundColor: colors.canvasMuted },
+  count: { color: colors.accentDeep, fontSize: 30, lineHeight: 36, fontWeight: '800', fontVariant: ['tabular-nums'] },
+  label: { ...typography.label, color: colors.text, textAlign: 'center', flexShrink: 1 },
+  inline: { flexDirection: 'row', gap: spacing.sm, alignItems: 'center' },
+  heading: { ...typography.section, color: colors.text },
+  small: { ...typography.supporting, color: colors.textMuted, flexShrink: 1 },
+  body: { color: colors.text, fontSize: 15, lineHeight: 22 },
+  notice: { backgroundColor: colors.fairSoft, padding: spacing.md, borderRadius: radius.md, color: colors.text, fontSize: 15, lineHeight: 22 },
+  warning: { backgroundColor: colors.fairSoft, padding: spacing.md, borderRadius: radius.lg, gap: spacing.sm },
+  choice: { backgroundColor: colors.canvas, borderRadius: radius.md, gap: spacing.sm, padding: spacing.md },
+  panel: { gap: spacing.md, padding: spacing.md },
+  row: { minHeight: 54, flexDirection: 'row', alignItems: 'center', padding: spacing.md, gap: spacing.md },
+  rowLabel: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '600', flexShrink: 1 },
+  delete: { minHeight: 48, padding: spacing.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.noGoSoft, borderRadius: radius.md },
+  deleteLabel: { ...typography.label, color: colors.noGo, textAlign: 'center' },
+  input: { minHeight: 48, borderColor: colors.border, borderWidth: 1, borderRadius: radius.md, paddingHorizontal: 14, fontSize: 16, color: colors.text, backgroundColor: colors.surfaceStrong },
 });
 
 function describeConflictValue(value: AccountConflict['local'], isRoute: boolean) {
