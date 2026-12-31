@@ -34,7 +34,8 @@ export function ExploreCard({ river, saved, routeCount, segmentLabel, segmentEnd
   const duration = compactPaddleTime(segment ? (hours ? formatPaddleTimeRange(hours.min, hours.max) : null) : estimatedPaddleTime);
   const drive = river.travelLabel?.replace(/ away$/, '');
   const call = decision.call === 'unavailable' ? decision.label : decision.label.replace(/ today$/i, '').replace('Watch closely', 'Watch');
-  const warning = exploreWarning(river);
+  const warning = exploreWarning(river, decision.call === 'unavailable' && river.river.scoreEligibility !== 'planning'
+    ? river.readiness.reason : undefined);
   const group = routeCount > 1 ? routeCount + ' routes' : null;
   const hint = [decision.description, segmentLabel, segmentEndpointLabel, drive && 'Drive ' + drive, duration && 'Paddle ' + duration, warning].filter(Boolean).join('. ');
 
@@ -54,7 +55,7 @@ export function ExploreCard({ river, saved, routeCount, segmentLabel, segmentEnd
             {segmentLabel ? <Text style={styles.link}>{segmentLabel}</Text> : null}
             <View style={styles.facts}>
               <Text style={[styles.call, { backgroundColor: tone.backgroundColor, color: tone.textColor }]}>
-                {call}{decision.score !== null ? ' · ' + decision.score : ''}
+                {call}{decision.score !== null && <Text accessibilityLabel={'Score ' + decision.score + ' out of 100'}> · {decision.score}</Text>}
               </Text>
               {drive ? <View style={styles.fact}>
                 <MaterialCommunityIcons name="car-outline" color={colors.accent} size={16} />

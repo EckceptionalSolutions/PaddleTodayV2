@@ -32,10 +32,8 @@ export function ExploreRoutePreview({
     ? formatPaddleTimeRange(segment.estimatedHours.min, segment.estimatedHours.max) : null) : river.estimatedPaddleTime;
   const distance = segment ? segment.distanceMiles.toFixed(1) + ' mi' : river.distanceLabel;
   const reach = segment ? segment.putIn.name + ' → ' + segment.takeOut.name : river.reach;
-  const caution = exploreWarning(route);
-  const reason = decision.call === 'unavailable' ? route.readiness.reason : '';
-  const warning = [reason && reason !== route.winter?.reason && !caution.includes(reason) ? reason : '', caution]
-    .filter(Boolean).join(' · ');
+  const warning = exploreWarning(route, decision.call === 'unavailable' && river.scoreEligibility !== 'planning'
+    ? route.readiness.reason : undefined);
   const arrow = (delta: 1 | -1) => (
     <Pressable accessibilityRole="button" accessibilityLabel={delta === 1 ? 'Next route' : 'Previous route'}
       style={styles.icon} onPress={() => navigation?.move(delta)}>

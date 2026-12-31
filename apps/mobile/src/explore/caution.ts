@@ -22,8 +22,10 @@ export function compactWinterWarning(reason: string) {
 export function exploreWarning(route: {
   liveData: Pick<RiverSummaryApiItem['liveData'], 'overall' | 'summary'>;
   winter?: { reason: string } | null;
-}) {
+}, unavailableReason?: string) {
   const data = route.liveData.overall !== 'live' ? normalizeApiText(route.liveData.summary) || 'Check source' : '';
   const winter = route.winter?.reason;
-  return [data, winter && winter !== data && compactWinterWarning(winter)].filter(Boolean).join(' · ');
+  const reason = unavailableReason && unavailableReason !== winter && !data.includes(unavailableReason)
+    ? unavailableReason : '';
+  return [reason, data, winter && winter !== data && compactWinterWarning(winter)].filter(Boolean).join(' · ');
 }
