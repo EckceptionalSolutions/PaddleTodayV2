@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { exploreCameraAction, restoreExploreViewport } from './explore-camera';
+import { exploreCameraAction, needsPreviewFit, restoreExploreViewport } from './explore-camera';
 
 describe('Explore camera intent', () => {
   const browsing = { context: 'Minnesota', selectedSlug: null };
@@ -43,5 +43,23 @@ describe('Explore viewport restoration', () => {
     ]) {
       expect(restoreExploreViewport({ context: 'same', viewport: invalid }, 'same')).toBeUndefined();
     }
+  });
+});
+
+describe('Explore preview fit', () => {
+  const cached = { slug: 'st-croix', hasOutline: true, top: 84, bottom: 215 };
+
+  it('refits a cached route once its taller drawer is measured', () => {
+    const measured = { ...cached, bottom: 263 };
+    expect(needsPreviewFit(null, cached, true)).toBe(true);
+    expect(needsPreviewFit(cached, measured, false)).toBe(true);
+    expect(needsPreviewFit(measured, measured, false)).toBe(false);
+    expect(needsPreviewFit(measured, { ...measured, top: 105 }, false)).toBe(true);
+  });
+
+  it('includes a late outline but respects manual pans and restored viewports', () => {
+    expect(needsPreviewFit({ ...cached, hasOutline: false }, cached, false)).toBe(true);
+    expect(needsPreviewFit(null, cached, false)).toBe(false);
+    expect(needsPreviewFit({ ...cached, slug: 'rice-creek' }, cached, false)).toBe(false);
   });
 });

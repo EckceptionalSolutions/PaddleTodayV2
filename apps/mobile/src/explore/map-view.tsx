@@ -241,6 +241,7 @@ export function FullScreenExploreMap({
           viewportMemory={viewportMemory}
           cameraContext={cameraContext}
           selectedSlug={selectedSlug}
+          previewOpen={Boolean(selectedRiver) && sheetSnap === 'peek'}
           hasFilters={hasCustomFilters || nationwide}
           points={points}
           selectedId={selectedMapPointId}
