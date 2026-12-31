@@ -1,3 +1,4 @@
+import { mcadenville, mcadenvilleNotice } from './mcadenville-hold.js';
 import type { River } from '../../lib/types';
 
 const rrstAccessUrl = 'https://trails.nc.gov/state-trails/roanoke-river-state-trail/accesses';
@@ -164,6 +165,7 @@ type NorthCarolinaBluewayRouteSpec = {
 };
 
 function buildNorthCarolinaBluewayRoute(spec: NorthCarolinaBluewayRouteSpec): River {
+  const hold = spec.id === mcadenville;
   const routeLabel = `${spec.putIn.name} to ${spec.takeOut.name}`;
   const gaugeKindLabel = spec.gaugeKind === 'direct' ? 'direct' : 'same-river proxy';
 
@@ -177,15 +179,15 @@ function buildNorthCarolinaBluewayRoute(spec: NorthCarolinaBluewayRouteSpec): Ri
     state: 'North Carolina',
     region: spec.region,
     routeType: 'recreational',
-    summary: spec.summary,
-    statusText: `${spec.statusText} The route is planning-only: use the ${gaugeKindLabel} USGS station with recent rain, trend, visual channel, debris, temperature, daylight, and current access notices; no numeric recreational cutoff is transferred.`,
+    summary: hold ? mcadenvilleNotice : spec.summary,
+    statusText: hold ? mcadenvilleNotice : `${spec.statusText} The route is planning-only: use the ${gaugeKindLabel} USGS station with recent rain, trend, visual channel, debris, temperature, daylight, and current access notices; no numeric recreational cutoff is transferred.`,
     latitude: spec.midpoint.latitude,
     longitude: spec.midpoint.longitude,
     safetyProfile: {
       riskLevel: 'caution',
-      hazards: ['low_water', 'fast_rise', 'strainers', 'cold_water', 'access_uncertain', 'mandatory_takeout', 'dam'],
-      safetyNotes: spec.safetyNotes,
-      reviewStatus: 'reviewed',
+      hazards: ['low_water', 'fast_rise', 'strainers', 'cold_water', 'access_uncertain', 'mandatory_takeout', 'dam', ...(hold ? ['portage' as const] : [])],
+      safetyNotes: hold ? [mcadenvilleNotice, ...spec.safetyNotes] : spec.safetyNotes,
+      reviewStatus: hold ? 'needs_review' : 'reviewed',
     },
     gaugeSource: {
       id: `usgs-${spec.gaugeSiteId}`,
@@ -330,7 +332,7 @@ const northCarolinaBluewayExpansionRoutes: River[] = [
     seasonNotes: 'Use live proxy trend, recent rain, and visual checks. Warm-season thunderstorms can raise the river quickly; cold water and debris remain relevant outside summer.',
     safetyNotes: [
       'The blueway source reports Class I/II features and more concentrated rapids near approximately mile 3.5. Scout unfamiliar water, wear a PFD, and use a craft and skill level suited to current conditions.',
-      'A dam is approximately 5.5 miles downstream from Spencer Mountain. Take out at R.Y. McAden before the dam unless following the separately described Adam Springs portage with current local knowledge and lawful access.',
+      'A dam is approximately 5.5 miles downstream from Spencer Mountain. End this trip at R.Y. McAden on river right before the dam. Do not continue toward the dam or follow the old track to Goat Island Park.',
       'Spencer Mountain is pass-controlled. A pass is not a guarantee of a clear launch, parking, or current river access; confirm the manager’s terms and any closure notices before travel.',
     ],
     sourceLinks: [
@@ -341,7 +343,7 @@ const northCarolinaBluewayExpansionRoutes: River[] = [
     ],
   }),
   buildNorthCarolinaBluewayRoute({
-    id: 'south-fork-catawba-mcadenville-cramerton',
+    id: mcadenville,
     riverId: 'south-fork-catawba-river',
     name: 'South Fork Catawba River',
     reach: 'R.Y. McAden Access to Goat Island Park Access',

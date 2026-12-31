@@ -45,7 +45,7 @@ describe('North Carolina strategic expansion', () => {
     expect(routes[2]?.accessPoints?.[1]?.name).toContain('Kings Creek');
   });
 
-  it('adds a coastal blackwater route and two Piedmont blueway sections', () => {
+  it('keeps the upstream South Fork trip public and flags the missing Adam Springs carry', () => {
     const routes = [
       northCarolinaRoutes.find((route) => route.id === 'lumber-river-boardman-princess-ann'),
       northCarolinaRoutes.find((route) => route.id === 'south-fork-catawba-spencer-mcadenville'),
@@ -58,7 +58,9 @@ describe('North Carolina strategic expansion', () => {
     expect(routes.every((route) => route?.scoreEligibility === 'planning')).toBe(true);
     expect(routes.every((route) => route?.profile.thresholdModel === 'minimum-only')).toBe(true);
     expect(routes.every((route) => route?.accessPoints?.length === 2)).toBe(true);
-    expect(routes.every((route) => route?.safetyProfile?.reviewStatus === 'reviewed')).toBe(true);
+    expect(routes.map(route => route?.safetyProfile?.reviewStatus)).toEqual(['reviewed', 'reviewed', 'needs_review']);
+    expect(routes[2]?.statusText).toContain('Adam Springs');
+    expect(publicRivers.some(r => r.slug === routes[2]?.slug)).toBe(false);
     expect(routes.every((route) => route?.evidenceNotes.some((item) => item.label === 'Named public endpoint pair'))).toBe(true);
     expect(routes.every((route) => route?.logistics?.campingClassification)).toBe(true);
     expect(routes.every((route) => getRoutePreviewPhoto(route!).isPlaceholder === false)).toBe(true);
@@ -70,6 +72,8 @@ describe('North Carolina strategic expansion', () => {
     expect(lumber?.takeOut?.name).toContain('Princess Ann');
 
     const southFork = routes[1];
+    expect(publicRivers.some(r => r.slug === southFork?.slug)).toBe(true);
+    expect(southFork?.takeOut?.name).toBe('R.Y. McAden Access');
     expect(southFork?.riverId).toBe('south-fork-catawba-river');
     expect(southFork?.gaugeSource.kind).toBe('proxy');
     expect(southFork?.scoreEligibilityReason).toBe('proxy_gauge');

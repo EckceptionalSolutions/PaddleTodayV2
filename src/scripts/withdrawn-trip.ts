@@ -1,3 +1,4 @@
+import { mcadenville, mcadenvilleNotice } from '../data/routes/mcadenville-hold.js';
 import { rancocasHolds } from '../data/routes/rancocas-holds.js';
 import { pawcatuckHolds } from '../data/routes/pawcatuck-holds.js';
 import { wilmington, wilmingtonNotice } from '../data/routes/new-york-track-holds.js';
@@ -12,7 +13,7 @@ import { refreshLegacyGpx } from './legacy-gpx-cache';
 
 export function showWithdrawnTrip() {
   const path = location.pathname.replace(/\/$/, '');
-  const slug = [...Object.keys(rancocasHolds), ...Object.keys(pawcatuckHolds), wilmington, forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
+  const slug = [mcadenville, ...Object.keys(rancocasHolds), ...Object.keys(pawcatuckHolds), wilmington, forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
   if (!slug) return;
   const title = document.querySelector('#not-found-title');
   const message = document.querySelector('[data-missing-description]');
@@ -46,6 +47,15 @@ export function showWithdrawnTrip() {
     message.textContent = forestportNotice;
     const download = '/api/rivers/' + slug + '/trip.gpx';
     void refreshLegacyGpx([download, download + '?' + new URLSearchParams(forestportPair)], message, 'withdrawn');
+    return;
+  }
+  if (slug === mcadenville) {
+    title.textContent = 'South Fork Catawba trip withdrawn';
+    document.title = title.textContent + ' | Paddle Today';
+    message.textContent = mcadenvilleNotice;
+    const path = '/api/rivers/' + slug + '/trip.gpx';
+    const pair = new URLSearchParams({ putin: slug + '-put-in', takeout: slug + '-take-out' });
+    void refreshLegacyGpx([path, path + '?' + pair, path + '?putin=&takeout='], message, 'withdrawn');
     return;
   }
   if (Object.hasOwn(pawcatuckHolds, slug) || slug === hadley || slug === ridgway || slug === middleville || Object.hasOwn(pascagoulaBridgeHolds, slug)) {

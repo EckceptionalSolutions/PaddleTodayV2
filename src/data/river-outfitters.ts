@@ -4851,8 +4851,8 @@ export const riverOutfitterReviews: Record<string, RiverReview> = {
     outfitters: [{
       name: 'Catawba Riverkeeper',
       url: 'https://www.catawbariverkeeper.org/riverfest',
-      service: 'The Riverkeeper offers scheduled paddles and kayak rentals around McAdenville. Past trips include Spencer Mountain to McAdenville and the stretch downstream toward Cramerton.',
-      routes: ['south-fork-catawba-spencer-mcadenville', 'south-fork-catawba-mcadenville-cramerton'],
+      service: 'The Riverkeeper offers scheduled paddles and kayak rentals around McAdenville. Past trips include Spencer Mountain to McAdenville.',
+      routes: ['south-fork-catawba-spencer-mcadenville'],
       sources: ['https://www.catawbariverkeeper.org/summer-activities-and-events-with-catawba-riverkeeper', 'https://www.catawbariverkeeper.org/floating-concert'],
     }],
   },
