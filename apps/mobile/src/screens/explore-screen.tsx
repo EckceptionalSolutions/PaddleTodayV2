@@ -186,7 +186,6 @@ export default function ExploreScreen() {
     return visitExploreMatches(rivers, draftFilters, location, undefined, draftFilters.query === filters.query ? indexedMatches : undefined);
   }, [rivers, draftFilters, filters, location, filtersOpen, draftMatchesLoadedScope, results.length, indexedMatches]);
   const selectedRiver = selectedSlug ? results.find((river) => river.river.slug === selectedSlug) ?? null : null;
-  const activeFilterCount = activeFilterLabels({ ...filters, query: '' }, locationReady).length;
   const bottomContentInset = androidBottomInset(insets.bottom);
 
   useFocusEffect(useCallback(() => {
@@ -341,14 +340,19 @@ export default function ExploreScreen() {
   const staleFix = needsDeviceFix(location) || status === 'denied' || status === 'error';
   const city = location?.label.split(',')[0] || origin;
   const area = nationwide ? 'Nationwide' : filters.state || city;
+  const range = filters.distance === 'any' ? null : `Within ${filters.distance} mi`;
   const locationControl = (summary?: string) => (
     <View style={styles.locationRow} pointerEvents="box-none">
       <Pressable style={[styles.originButton, viewMode === 'map' && styles.floating]} accessibilityRole="button"
-        accessibilityLabel={`Change planning location, ${origin}`} onPress={() => setPickerQuery('')}>
+        accessibilityLabel={`Change planning location, ${origin}`}
+        accessibilityHint={[area !== city && area, range, summary].filter(Boolean).join(', ') || undefined} onPress={() => setPickerQuery('')}>
         <MaterialCommunityIcons name="map-marker-outline" color={colors.accent} size={17} />
         <View style={styles.originCopy}>
           <View style={styles.originLine}>
-            <Text numberOfLines={2} style={styles.fullMapLocationText}>{area}</Text>
+            <View style={styles.areaCopy}>
+              <Text numberOfLines={2} style={styles.fullMapLocationText}>{area}</Text>
+              {range && <Text style={styles.range}>{range}{filters.state ? ' of ' + city : ''}</Text>}
+            </View>
             {summary && <Text style={styles.count} accessibilityLiveRegion="polite">{summary}</Text>}
           </View>
           {location?.source === 'device' && (staleFix || location.approximate) &&
@@ -427,7 +431,6 @@ export default function ExploreScreen() {
             hint="Your filters are applied, but could not be saved on this device." variant="secondary" onPress={savePreferences} /> : null}
         </>}
         callRecovery={callRecovery}
-        activeFilterCount={activeFilterCount}
         filters={filters}
         nationwide={nationwide}
         searchQuery={searchQuery}

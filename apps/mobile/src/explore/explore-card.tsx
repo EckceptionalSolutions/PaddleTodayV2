@@ -65,11 +65,17 @@ export function ExploreCard({ river, saved, routeCount, segmentLabel, segmentEnd
                 <MaterialCommunityIcons name="waves" color={colors.accent} size={16} />
                 <Text style={styles.meta}>{duration}</Text>
               </View> : null}
-              {group ? <Text style={styles.link}>{group} ›</Text> : null}
             </View>
+            {group && <View style={styles.group}>
+              <Text style={styles.link}>See all {group}</Text>
+              <MaterialCommunityIcons name="chevron-right" size={17} color={colors.accent} />
+            </View>}
           </View>
         </View>
-        {warning ? <Text style={styles.warning}>{warning}</Text> : null}
+        {!!warning && <View style={styles.notice}>
+          <MaterialCommunityIcons name="alert-outline" size={15} color={colors.degraded} />
+          <Text style={styles.warning}>{warning}</Text>
+        </View>}
       </Pressable>
       <View style={styles.save}>
         <SaveToggleButton routeSlug={slug} routeLabel={name + ': ' + reach} compact borderless saved={saved} onPress={onToggleSaved} />
@@ -91,6 +97,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
   fact: { flexDirection: 'row', maxWidth: '100%', alignItems: 'center', gap: 3 },
   meta: { flexShrink: 1, fontSize: 12, color: colors.text, fontWeight: '600' },
-  link: { fontSize: 12, fontWeight: '800', color: colors.accent },
-  warning: { fontSize: 12, lineHeight: 17, color: colors.text, borderLeftWidth: 2, borderLeftColor: colors.warningBorder, paddingLeft: 6 },
+  group: { flexDirection: 'row', alignItems: 'center' },
+  link: { fontSize: 13, fontWeight: '800', color: colors.accent, flexShrink: 1 },
+  notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
+  warning: { flex: 1, fontSize: 12, lineHeight: 16, color: colors.textMuted },
 });

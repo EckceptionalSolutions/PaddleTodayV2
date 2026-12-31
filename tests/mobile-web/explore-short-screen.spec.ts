@@ -33,6 +33,16 @@ for (const routeCount of [1, 2]) {
     expect(box.height).toBeGreaterThanOrEqual(44);
     await expect(page.getByRole('button', { name: /^Rice Creek, Selected/ }).first()).toBeVisible();
     await page.screenshot({ path: `tmp/explore-drawer-${routeCount}-routes-${page.viewportSize()!.width}.png` });
+    if (routeCount === 2) await expect(page.getByText('See all 2 routes', { exact: false })).toBeVisible();
+    await close.click();
+    await page.getByRole('tab', { name: 'list view' }).click();
+    const card = page.getByRole('button', { name: routeCount === 2 ? /^See all 2 routes: Rice Creek/ : /^Open route: Rice Creek/ });
+    await expect(card).toContainText(reason);
+    await expect(card.getByText('See all 2 routes', { exact: true })).toHaveCount(routeCount === 2 ? 1 : 0);
+    if (routeCount === 2) {
+      await card.click();
+      await expect(page).toHaveURL(/\/river-hub\//);
+    }
   });
 }
 

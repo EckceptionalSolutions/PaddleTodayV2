@@ -26,6 +26,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   originCopy: { flexShrink: 1, alignItems: 'center', paddingVertical: 5 },
   fixTime: { color: colors.textMuted, fontSize: 11, fontWeight: '600', textAlign: 'center' },
+  areaCopy: { flexShrink: 1, alignItems: 'center' },
+  range: { color: colors.textMuted, fontSize: 12, fontWeight: '600', textAlign: 'center' },
   originLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   count: { color: colors.textMuted, fontSize: 12, fontWeight: '600', paddingLeft: 6, borderLeftWidth: 1, borderLeftColor: colors.border },
   floating: {
@@ -112,7 +114,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.textMuted,
     fontSize: 13,
   },
-  listLocation: { flexShrink: 1, maxWidth: '58%' },
+  listLocation: { flexBasis: 120, flexGrow: 1, maxWidth: '58%' },
   exploreListSeparator: {
     height: 10,
   },
