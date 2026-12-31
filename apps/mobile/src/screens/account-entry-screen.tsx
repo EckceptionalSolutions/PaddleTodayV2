@@ -4,10 +4,11 @@ import auth, { EmailAuthProvider, isSignInWithEmailLink, onAuthStateChanged, sen
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Image, ImageBackground, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, useWindowDimensions, View } from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppButton } from '../components/app-button';
 import { AppleSignInButton } from '../components/apple-sign-in-button';
+import { WelcomeStart } from '../components/welcome-start';
 import { WebReady } from '../components/web-ready';
 import { prepareAccountLocalData, requestAccountBackup } from '../lib/account-backup';
 import { clearGuestImportConsent, grantGuestImportConsent } from '../lib/account-local-state';
@@ -22,8 +23,6 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 const LINK_DOMAIN = process.env.EXPO_PUBLIC_FIREBASE_AUTH_LINK_DOMAIN?.trim();
 const GOOGLE_WEB_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID?.trim();
 const EMAIL_COOLDOWN_MS = 30_000;
-const welcomeRiverImage = require('../../assets/images/welcome-river.jpg');
-const welcomeLogo = require('../../assets/images/welcome-logo.png');
 
 export default function AccountEntryScreen({ isWelcome = false, defaultReturnTo = '/' }: { isWelcome?: boolean; defaultReturnTo?: string }) {
   return <WebReady title={isWelcome ? 'Welcome to PaddleToday' : 'Sign in'}><AccountEntryContent isWelcome={isWelcome} defaultReturnTo={defaultReturnTo} /></WebReady>;
@@ -36,7 +35,7 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
   const params = useLocalSearchParams<{ returnTo?: string | string[]; emailLink?: string | string[] }>();
   const callbackEmailLink = Array.isArray(params.emailLink) ? params.emailLink[0] : params.emailLink;
   const insets = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
+  const [showSignIn, setShowSignIn] = useState(false);
   const returnTo = safeReturnTo(Array.isArray(params.returnTo) ? params.returnTo[0] : params.returnTo, defaultReturnTo);
   const isAccountContext = !isWelcome && returnTo === '/account';
   const [email, setEmail] = useState('');
@@ -122,14 +121,18 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
     }
   }
 
-  async function continueWithoutAccount() {
+  async function continueWithoutAccount(browse = false) {
     if (busy) return;
     setBusy(true);
     setMessage('');
     try {
       await completeWelcome({ choice: 'guest', trackFirstRouteOpen: isWelcome });
       const destination = isWelcome ? ((await consumePendingLaunchTarget()) ?? returnTo) : returnTo;
-      router.replace(destination as never);
+      if (browse && destination === '/') {
+        router.replace({ pathname: '/explore', params: { intent: 'all-routes', transientIntent: '1', intentKey: Date.now().toString() } });
+      } else {
+        router.replace(destination as never);
+      }
     } catch {
       setMessage("Couldn't save your choice. Please try again.");
       setBusy(false);
@@ -297,6 +300,14 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
     router.replace(destination as never);
   };
 
+  if (isWelcome && !showSignIn && !signedInUid && !emailStep && !callbackEmailLink) {
+    return (
+      <WelcomeStart busy={busy || !sessionChecked} message={message} hasDestination={returnTo !== '/'}
+        onContinue={browse => void continueWithoutAccount(browse)}
+        onSignIn={googleEnabled || appleEnabled || emailEnabled ? () => { setMessage(''); setShowSignIn(true); } : undefined} />
+    );
+  }
+
   return (
     <KeyboardAvoidingView style={styles.root} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <ScrollView contentContainerStyle={[styles.scroll, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]} keyboardShouldPersistTaps="handled">
@@ -304,24 +315,18 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
           <MaterialCommunityIcons name="arrow-left" size={24} color={colors.accentDeep} />
           <Text style={styles.backToMoreText}>More</Text>
         </Pressable> : null}
-        {isWelcome ? <>
-          <View style={styles.brand}>
-            <Image source={welcomeLogo} accessible={false} style={styles.logo} resizeMode="contain" />
-            <Text style={styles.brandText}>PaddleToday</Text>
-          </View>
-          <ImageBackground source={welcomeRiverImage} style={[styles.hero, height < 640 && styles.heroCompact]} imageStyle={styles.heroImage}>
-            <View style={styles.heroShade} />
-            <View style={styles.heroCopy}>
-              <Text style={styles.kicker}>WELCOME TO PADDLETODAY</Text>
-              <Text accessibilityRole="header" style={styles.title}>Your next paddle starts here.</Text>
-              <Text style={styles.benefit}>Explore rivers, check conditions, and plan a day on the water.</Text>
-            </View>
-          </ImageBackground>
-        </> : <View style={styles.accountIntro}>
+        {isWelcome && !signedInUid && !callbackEmailLink ? (
+          <Pressable accessibilityRole="button" disabled={busy} style={styles.backToMore}
+            onPress={() => { setEmailStep(false); setShowSignIn(false); setMessage(''); }}>
+            <MaterialCommunityIcons name="arrow-left" size={24} color={colors.accentDeep} />
+            <Text style={styles.backToMoreText}>Back to welcome</Text>
+          </Pressable>
+        ) : null}
+        <View style={styles.accountIntro}>
           <View style={styles.accountIcon}><MaterialCommunityIcons name="account-circle-outline" size={32} color={colors.accentDeep} /></View>
           <Text accessibilityRole="header" style={styles.accountTitle}>Account & backup</Text>
           <Text style={styles.accountSubtitle}>Sign in to back up your saved routes, notes, and trip plans across devices.</Text>
-        </View>}
+        </View>
         <View style={styles.actions}>
           {signedInUid && localSetupFailed ? (
             <View style={styles.resultCard} accessibilityLiveRegion="polite">
@@ -357,8 +362,7 @@ function AccountEntryContent({ isWelcome, defaultReturnTo }: { isWelcome: boolea
             </View>
           ) : (
             <>
-              {isWelcome ? <AppButton label="Explore PaddleToday" icon="arrow-right" busy={busy} onPress={() => void continueWithoutAccount()} style={styles.actionButton} />
-                : <Text style={styles.sectionTitle}>Choose a sign-in method</Text>}
+              <Text style={styles.sectionTitle}>Choose a sign-in method</Text>
               {googleEnabled ? <AppButton label="Continue with Google" icon="google" busy={busy} onPress={() => void runGoogleSignIn()} style={styles.actionButton} /> : null}
               {appleEnabled ? <AppleSignInButton busy={busy} onPress={() => void runAppleSignIn()} style={styles.actionButton} /> : null}
               {emailEnabled ? <AppButton label="Continue with email" icon="email-outline" variant="secondary" busy={busy} onPress={() => { setEmailStep(true); setMessage(''); }} style={styles.actionButton} /> : null}
@@ -397,17 +401,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   scroll: { flexGrow: 1, width: '100%', maxWidth: 520, alignSelf: 'center', paddingHorizontal: spacing.md, gap: spacing.md },
   backToMore: { minHeight: 44, flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', gap: spacing.xs },
   backToMoreText: { color: colors.accentDeep, fontSize: 16, fontWeight: '700' },
-  brand: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: spacing.xs },
-  logo: { width: 34, height: 34 },
-  brandText: { color: colors.accentDeep, fontFamily: Platform.select({ ios: 'Georgia', android: 'serif', default: 'Georgia' }), fontSize: 20, fontWeight: '700' },
-  hero: { minHeight: 270, justifyContent: 'flex-end', overflow: 'hidden', borderRadius: radius.lg, backgroundColor: '#2F5D53' },
-  heroCompact: { minHeight: 205 },
-  heroImage: { borderRadius: radius.lg },
-  heroShade: { ...StyleSheet.absoluteFillObject, backgroundColor: colors.photoScrim },
-  heroCopy: { padding: spacing.lg, gap: spacing.sm },
-  kicker: { color: colors.onImage, fontSize: 11, fontWeight: '900', letterSpacing: 1.1 },
-  title: { color: colors.onImage, fontSize: 34, lineHeight: 40, fontWeight: '900', maxWidth: 400 },
-  benefit: { color: colors.onImage, fontSize: 16, lineHeight: 23, fontWeight: '600', maxWidth: 420 },
   accountIntro: { alignItems: 'center', gap: spacing.sm, paddingVertical: spacing.md },
   accountIcon: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
   accountTitle: { ...typography.title, color: colors.text, fontSize: 27, lineHeight: 33, textAlign: 'center' },

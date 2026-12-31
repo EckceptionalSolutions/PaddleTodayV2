@@ -22,13 +22,13 @@ for (const status of ['offline', 'withheld', 'ready'] as const) {
       await expect(first.getByText('CURRENT ROUTE PREVIEW', { exact: true })).toBeVisible();
       await expect(first.getByText('QA Current Route', { exact: true })).toBeVisible();
     } else {
-      await expect(first.getByText('ILLUSTRATIVE EXAMPLE', { exact: true })).toBeVisible();
-      await expect(first.getByText('Sample values · not current conditions', { exact: true })).toBeVisible();
+      await expect(first.getByText('SAMPLE ROUTE', { exact: true })).toBeVisible();
+      await expect(first.getByLabel('Sample score 82 out of 100, Good')).toBeVisible();
       await expect(first.getByText('QA Current Route', { exact: true })).toHaveCount(0);
     }
     await page.getByRole('button', { name: 'Next welcome page', exact: true }).click();
     const second = page.getByTestId('welcome-slide-2');
-    await expect(second.getByText(status === 'ready' ? 'EXAMPLE FROM TODAY' : 'ILLUSTRATIVE EXAMPLE', { exact: true })).toBeVisible();
+    await expect(second.getByText(status === 'ready' ? 'CURRENT ROUTE PREVIEW' : 'SAMPLE ROUTE', { exact: true })).toBeVisible();
     await expect(second.getByText('Checking today’s routes', { exact: true })).toHaveCount(0);
     await expect(second.getByText('Loading current conditions', { exact: true })).toHaveCount(0);
     await expect(second.getByText(status === 'ready' ? '95' : '82', { exact: true })).toBeVisible();

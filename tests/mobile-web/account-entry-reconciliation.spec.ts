@@ -10,10 +10,10 @@ test('first-run guests keep device data and see the backup disclosure at sign-in
   await expect(page.getByText('Signing in adds this device’s saved routes, notes, and trip plans to your account backup.', { exact: true })).toBeVisible();
   await page.goto('/welcome');
   await expect(page.getByText(/Account sign-in is unavailable/)).toHaveCount(0);
-  const guest = page.getByRole('button', { name: 'Explore PaddleToday', exact: true });
+  const guest = page.getByRole('button', { name: 'Browse all routes', exact: true });
   await expect(guest).toBeInViewport();
   await guest.press('Enter');
-  await expect(page).toHaveURL('/');
+  await expect(page).toHaveURL(/\/explore(?:\?|$)/);
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:saved-rivers')!))).toEqual(saved);
   expect(await page.evaluate(() => localStorage.getItem('paddletoday:welcome-choice:v1'))).toBe('guest');
 });
