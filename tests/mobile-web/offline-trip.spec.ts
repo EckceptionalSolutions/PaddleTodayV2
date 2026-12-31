@@ -60,6 +60,9 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   await page.getByRole('button', { name: /Open offline trip for Rice Creek:/ }).click();
   const offline = page.getByRole('dialog');
   await expect(offline.getByText('Current conditions unavailable', { exact: true })).toBeVisible();
+  const topOf = (title: string) => offline.getByText(title, { exact: true }).evaluate(el => el.getBoundingClientRect().top);
+  expect(await topOf('Current conditions unavailable')).toBeLessThan(await topOf('Your selected segment'));
+  expect(await topOf('Selected landings')).toBeLessThan(await topOf('Conditions saved at download'));
   await expect(offline.getByText('Conditions saved at download', { exact: true })).toBeVisible();
   await expect(offline.getByText('Historical reference only — these conditions are not current.', { exact: true })).toBeVisible();
   await offline.getByRole('button', { name: 'Show downloaded conditions', exact: true }).click();
@@ -79,6 +82,7 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   await expect(fullOutline.locator('path')).toHaveAttribute('d', /^M.+L/);
   await offline.getByRole('button', { name: 'Hide full route outline' }).click();
   await expect(fullOutline).toHaveCount(0);
+  await expect(offline.getByRole('button', { name: 'Close offline trip' })).toBeInViewport();
   await offline.getByRole('button', { name: 'Close offline trip', exact: true }).click();
   await page.getByRole('tab', { name: /Trips|My trips/ }).click();
   await page.context().setOffline(true);
