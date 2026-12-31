@@ -10,6 +10,10 @@ import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { acceptsRouteGeometry, routeGeometryReviewHolds } from './route-geometry-review-holds.js';
 
 const cases = [
+  ['pawcatuck-river-bradford-westerly', 'Potter Hill Dam', 41.406433, 41.375],
+  ['pawcatuck-river-bradford-main-street', 'Potter Hill Dam', 41.406433, 41.37514],
+  ['wood-river-switch-bradford', 'Woodville Dam', 41.4935, 41.406433],
+  ['wood-river-switch-westerly', 'Potter Hill Dam', 41.4935, 41.375],
   ['merrimack-river-sewalls-falls-ferry-street', 'Garvins Falls', 43.270359, 43.1282927],
   ['merrimack-river-everett-arena-ferry-street', 'Garvins Falls', 43.2096002, 43.1282927],
   ['merrimack-river-sewalls-bow', 'Garvins Falls', 43.270359, 43.130415],
@@ -47,7 +51,8 @@ it.each(cases)('rejects cached lines and trip exports for %s', async slug => {
   expect(await loadBuildRouteGeometry(slug) === null).toBe(true);
   const file = 'public/data/canonical-river-geometries/routes/' + slug + '.json';
   expect(JSON.parse(readFileSync(file, 'utf8'))).toMatchObject({ properties: { geometryReviewStatus: 'withheld' }, geometry: null });
-  for (const path of [`canonical-river-geometries/states/${slug.startsWith('merrimack-') ? 'new-hampshire' : 'maine'}`, 'explore-map-overview']) {
+  const state = listAllRiversForAudit().find(route => route.slug === slug)!.state.toLowerCase().replaceAll(' ', '-');
+  for (const path of [`canonical-river-geometries/states/${state}`, 'explore-map-overview']) {
     expect(readFileSync('public/data/' + path + '.json', 'utf8').includes(slug)).toBe(false);
   }
   for (const format of ['gpx', 'ics'] as const) {
