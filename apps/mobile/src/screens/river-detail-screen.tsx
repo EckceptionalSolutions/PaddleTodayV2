@@ -314,6 +314,7 @@ export default function RiverDetailScreen() {
     : decisionColors(detail.rating, decisionReadiness, colors);
   const textWidth = width / Math.max(1, fontScale);
   const compactScore = score !== null && (textWidth < 360 || height < 600);
+  const windowEnded = !isStaleSnapshot && detail.winter?.code === 'past';
   const verdict = (
     <View testID="route-call" style={[styles.routeCall, height < 600 && styles.shortCall,
       compactScore && styles.narrowCall, { backgroundColor: tone.backgroundColor }]}>
@@ -330,7 +331,9 @@ export default function RiverDetailScreen() {
         <Text accessibilityRole="header" style={[styles.callTitle, height < 600 && styles.shortCallTitle, { color: tone.textColor }]}>
           {isPlanningRoute ? 'Planning route' : isStaleSnapshot ? 'Call unavailable' : readiness.verdictLabel}
         </Text>
-        {score !== null && effectiveLiveData.overall === 'live' ? <Text style={styles.callReading}>Live readings</Text> : null}
+        {windowEnded ? (
+          <Text style={[styles.callReading, styles.windowEnded]}>Paddle window ended</Text>
+        ) : score !== null && effectiveLiveData.overall === 'live' ? <Text style={styles.callReading}>Live readings</Text> : null}
       </View>
       {score !== null ? (
         <View testID="route-call-score" accessible accessibilityRole="text"
