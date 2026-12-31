@@ -69,11 +69,12 @@ test('Explore exposes search, view, and filter state to keyboard users', async (
   await expect(list).toHaveAttribute('aria-selected', 'false');
   await page.getByRole('button', { name: /^(Filters|\d+ active filters?)$/ }).click();
   const dialog = page.getByRole('dialog');
-  const preset = dialog.getByRole('button', { name: 'Quick float', exact: true });
-  await preset.press('Space');
-  await expect(preset).toHaveAttribute('aria-pressed', 'true');
+  await expect(dialog.getByRole('button', { name: 'Quick float', exact: true })).toHaveCount(0);
+  const time = dialog.getByRole('button', { name: 'Under 3h', exact: true });
+  await time.press('Space');
+  await expect(time).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByRole('button', { name: 'Clear filters', exact: true }).press('Space');
-  await expect(preset).toHaveAttribute('aria-pressed', 'false');
+  await expect(time).toHaveAttribute('aria-pressed', 'false');
   await expect(dialog.getByRole('button', { name: 'Any call', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await dialog.getByRole('button', { name: 'Cancel filters', exact: true }).press('Space');
   await expect(dialog).toBeHidden();

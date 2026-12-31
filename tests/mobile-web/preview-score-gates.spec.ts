@@ -8,7 +8,7 @@ test.beforeEach(async ({ page }) => {
   }, fixture.result.river);
 });
 
-test('planning-only routes never regain a Paddle label in Today, map drawer or list', async ({ page }) => {
+test('planning-only routes never regain a Paddle label in Today, map preview or list', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   const generatedAt = new Date().toISOString();
@@ -28,7 +28,7 @@ test('planning-only routes never regain a Paddle label in Today, map drawer or l
   await page.goto('/explore?intent=no-call');
   await page.getByRole('button', { name: /^Rice Creek,.*Planning only/ }).click();
   await expect(page.getByText('Planning only', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Close route drawer', exact: true }).click();
+  await page.getByRole('button', { name: 'Close route preview', exact: true }).click();
   await page.getByRole('tab', { name: 'list view', exact: true }).click();
   const card = page.getByRole('button', { name: /^Open route: Rice Creek/ });
   await expect(card.getByText('Planning only', { exact: true }).first()).toBeVisible();
@@ -74,7 +74,7 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
     const card = page.getByRole('button', { name: /^Open route: Rice Creek/ });
     await expect(card).toBeVisible();
     if (scenario === 'ready') {
-      await expect(card.getByText('Paddle today', { exact: true })).toBeVisible();
+      await expect(card.getByText('Paddle · 95', { exact: true })).toBeVisible();
       await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toBeVisible();
     } else {
       await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(0);

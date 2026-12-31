@@ -39,7 +39,7 @@ for (const status of ['ready', 'verify', 'withheld', 'skip'] as const) {
       }
       await marker.press('Enter');
       if (screen === 'explore') {
-        await expect(page.getByRole('button', { name: 'Expand route drawer', exact: true }).first()).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Close route preview', exact: true }).first()).toBeVisible();
         const score = page.getByLabel(status === 'withheld' ? label : `${label}, score 95`, { exact: true });
         await expect(score).toHaveText(status === 'withheld' ? '—' : '95');
       }
