@@ -220,7 +220,7 @@ function ThemedRootLayout() {
           <Stack.Screen name="river/[slug]" options={{ title: 'River detail' }} />
           <Stack.Screen name="river-hub/[riverId]" options={{ title: 'River hub' }} />
           <Stack.Screen name="contribute-photo/[slug]" options={{ title: 'Contribute photos' }} />
-          <Stack.Screen name="request-route" options={{ title: 'Request route' }} />
+          <Stack.Screen name="request-route" options={{ title: 'Contribute' }} />
           <Stack.Screen name="notifications" options={{ title: 'Notifications' }} />
           <Stack.Screen name="account" options={{ title: 'Account & backup' }} />
           <Stack.Screen name="trips/index" options={{ title: 'My trips' }} />

@@ -11,6 +11,7 @@ test('route requests explain field errors and preserve entries through failed su
   const area = page.getByRole('textbox', { name: 'City, state, or general area', exact: true });
   const email = page.getByRole('textbox', { name: 'Your email', exact: true });
   const send = page.getByRole('button', { name: 'Send request', exact: true });
+  await expect(send).toBeInViewport();
   await send.click();
   await expect(river).toBeFocused();
   await expect(river).toHaveAttribute('aria-invalid', 'true');
@@ -46,5 +47,9 @@ test('route requests explain field errors and preserve entries through failed su
   await expect(page.getByText('Request received. Thanks for the lead.', { exact: true })).toBeVisible();
   await expect(river).toHaveValue('');
   await expect(river).toHaveAttribute('aria-invalid', 'false');
+  await expect(page.getByText('QA Creek', { exact: true })).toBeInViewport();
+  await page.getByRole('button', { name: 'Request another route' }).click();
+  await expect(river).toBeFocused();
+  await expect(page.getByText('Request received. Thanks for the lead.')).toHaveCount(0);
   expect(requests).toBe(2);
 });

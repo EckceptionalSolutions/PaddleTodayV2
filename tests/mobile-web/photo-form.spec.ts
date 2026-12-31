@@ -56,7 +56,7 @@ test('photo submission preserves drafts and supports retry', async ({ page }) =>
   await send.click();
   await expect.poll(() => Boolean(pending)).toBe(true);
   await pending!.fulfill({ json: { ok: true, stored: true } });
-  await expect(page.getByText('Thank you. Your photos were sent for review.', { exact: true })).toBeVisible();
+  await expect(page.getByText('Thank you. Your photos were sent for review.', { exact: true })).toBeInViewport();
   await expect(page.getByText('0/4 attached', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'Go back', exact: true }).click();
   await expect(page).not.toHaveURL(/contribute-photo/);
