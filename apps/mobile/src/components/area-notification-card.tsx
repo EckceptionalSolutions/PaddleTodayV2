@@ -1,7 +1,10 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { AppButton } from './app-button';
+import { BoardHeader, boardGreen, boardTint } from './board-design';
+import { SettingsDivider, SettingsGroup, SettingsRow } from './settings-row';
 import { useCreateAreaNotificationSubscriptionMutation, useUpdateAreaNotificationSubscriptionMutation } from '../api/queries';
 import type { StoredLocation } from '../lib/location';
 import { openDeviceSettings } from '../lib/external-links';
@@ -9,13 +12,15 @@ import { selectionKeyboardProps } from '../lib/selection-keyboard';
 import { registerForAreaNotificationPushNotifications } from '../lib/native-notifications';
 import { captureAppException, trackAppEvent } from '../lib/observability';
 import { useAreaNotificationPreferences, areaNotificationPreferencesFromResponse } from '../providers/area-notification-preferences-provider';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { foregroundRipple, radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 const DEFAULT_TRAVEL_MINUTES = 120;
 
-export function AreaNotificationCard({ location }: { location: StoredLocation | null }) {
-  const { colors } = useAppTheme();
+export function AreaNotificationCard({ location: selectedLocation, children }: {
+  location: StoredLocation | null;
+  children: ReactNode;
+}) {
   const styles = useThemedStyles(createStyles);
   const createMutation = useCreateAreaNotificationSubscriptionMutation();
   const updateMutation = useUpdateAreaNotificationSubscriptionMutation();
@@ -24,8 +29,8 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
   const [operationPending, setOperationPending] = useState(false);
   const operationInFlight = useRef(false);
   const promptTracked = useRef(false);
-  const selectedLocation = location;
-  const active = Boolean(preferences?.isActive);
+  const [areaExpanded, setAreaExpanded] = useState(false);
+  const active = preferences?.isActive;
   const [failedArea, setFailedArea] = useState<StoredLocation | null>(null);
   const busy = operationPending || createMutation.isPending || updateMutation.isPending;
 
@@ -36,7 +41,7 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
     }
   }, [isHydrated, loadError, preferences?.isActive, selectedLocation]);
 
-  if (!isHydrated) return null;
+  if (!isHydrated) return <View style={styles.header}><BoardHeader title="Nearby alerts" subtitle="Loading settings…" /></View>;
 
   async function enable() {
     if (operationInFlight.current || loadError) return;
@@ -94,9 +99,14 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
       await rememberPreferences(areaNotificationPreferencesFromResponse(response));
       if (area) {
         setFailedArea(null);
+        setAreaExpanded(false);
         setMessage('Alert area updated.');
         trackAppEvent('area_notification_location_updated', { source: 'planning_location' });
         return;
+      }
+      if (patch.isActive === false) {
+        setAreaExpanded(false);
+        setFailedArea(null);
       }
       setMessage(patch.isActive === false ? 'Nearby paddle alerts are off.' : 'Nearby alert settings updated.');
       trackAppEvent('area_notification_subscription_updated', patch.isActive === false ? { active: false } : patch);
@@ -132,127 +142,165 @@ export function AreaNotificationCard({ location }: { location: StoredLocation | 
     }
   }
 
+  const paused = active && !preferences?.todayEnabled && !preferences?.weekendEnabled;
+  const state = !active ? 'Off' : paused ? 'Paused' : 'On';
+  const unsubscribeLabel = paused ? 'Unsubscribe from nearby alerts' : 'Turn off nearby alerts';
+  const minutes = active ? preferences.maxTravelMinutes : DEFAULT_TRAVEL_MINUTES;
+  const hours = Math.round((minutes / 60) * 10) / 10;
+  const range = hours === 1 ? '1 hour' : `${hours} hours`;
+  const area = active ? preferences?.locationLabel || 'your saved alert area' : selectedLocation?.label;
+  const subtitle = area ? `Routes within about ${range} of ${area}` : `Get updates for routes within about ${range} of you.`;
+  // The subscription only stores a label here. Two GPS fixes can share a name.
+  const sameLabel = active && selectedLocation && preferences?.locationLabel === selectedLocation.label;
+  const retryMove = failedArea !== null && failedArea === selectedLocation;
+  const locationSection = (
+    <SettingsGroup title={selectedLocation ? 'Location' : 'Choose a planning location'}>
+      {children}
+      {active && selectedLocation ? <>
+        <SettingsDivider />
+        {sameLabel ? <SettingsRow icon="map-marker-radius-outline" title="Alert area"
+          expanded={areaExpanded} onPress={() => setAreaExpanded(value => !value)} /> : null}
+        {!sameLabel || areaExpanded ? (
+          <View style={styles.panel}>
+            <Text style={styles.body}>Your alert area stays fixed when you travel.</Text>
+            {retryMove ? (
+              <Text accessibilityLiveRegion="polite" style={styles.warning}>Could not update the alert area. Alerts still use {preferences?.locationLabel}.</Text>
+            ) : null}
+            <AppButton variant="secondary" disabled={busy} onPress={() => void update({}, selectedLocation)}
+              label={retryMove ? 'Retry alert area update' : sameLabel ? 'Update from planning location' : `Move alerts to ${selectedLocation.label}`} />
+          </View>
+        ) : null}
+      </> : null}
+    </SettingsGroup>
+  );
+
   if (loadError) return (
-    <View style={styles.card}>
-      <View style={styles.copy}>
-        <Text style={styles.title}>Alert settings could not load</Text>
+    <>
+      <View style={styles.header}><BoardHeader title="Nearby alerts" /></View>
+      <View style={styles.panel}>
+        <Text accessibilityRole="header" style={styles.title}>Alert settings could not load</Text>
         <Text style={styles.body} accessibilityLiveRegion="polite">This device could not read your saved alert settings. Retry to manage your existing alerts.</Text>
-        <Pressable
-          style={styles.button}
-          accessibilityRole="button"
-          accessibilityLabel="Retry loading alert settings"
-          accessibilityState={{ disabled: loadingPreferences, busy: loadingPreferences }}
-          aria-busy={loadingPreferences}
-          disabled={loadingPreferences}
-          onPress={() => void retryLoad()}
-        >
-          <Text style={styles.buttonText}>{loadingPreferences ? 'Loading…' : 'Retry loading'}</Text>
-        </Pressable>
+        <AppButton label="Retry loading" accessibilityLabel="Retry loading alert settings" busy={loadingPreferences}
+          busyLabel="Loading…" onPress={() => void retryLoad()} />
       </View>
-    </View>
+      {locationSection}
+    </>
   );
 
   return (
-    <View style={styles.card}>
-      <View style={styles.icon}><MaterialCommunityIcons name="bell-ring-outline" color={colors.accentDeep} size={20} /></View>
-      <View style={styles.copy}>
-        <Text style={styles.title}>{active ? 'Nearby paddle alerts' : selectedLocation ? `Get alerts near ${selectedLocation.label}` : 'Nearby paddle alerts'}</Text>
-        <Text style={styles.body}>
-          {active ? `We will check routes within about ${Math.round((preferences?.maxTravelMinutes ?? 120) / 60 * 10) / 10} hours of ${preferences?.locationLabel || 'your saved alert area'}.` : 'Get a Today alert up to once a day and a Weekend outlook up to once a week for routes within about 2 hours.'}
-        </Text>
-        {active && (preferences?.todayEnabled || preferences?.weekendEnabled) ? (
-          <Text style={styles.body}>
-            {[
-              preferences?.todayEnabled && 'Up to one Today alert per day.',
-              preferences?.weekendEnabled && 'Up to one Weekend outlook on Thursday afternoon or Friday morning.',
-            ].filter(Boolean).join(' ')}
-          </Text>
-        ) : null}
-        {active && selectedLocation ? (
-          <View style={styles.syncNotice}>
-            <Text style={styles.body}>Your alert area stays fixed when you travel.</Text>
-            {failedArea === selectedLocation ? (
-              <Text accessibilityLiveRegion="polite" style={styles.message}>Could not update the alert area. Alerts still use {preferences?.locationLabel}.</Text>
-            ) : null}
-            <Pressable style={styles.button} accessibilityRole="button" disabled={busy}
-              accessibilityState={{ disabled: busy }} onPress={() => void update({}, selectedLocation)}>
-              <Text style={styles.buttonText}>{failedArea === selectedLocation ? 'Retry alert area update' : `Move alerts to ${selectedLocation.label}`}</Text>
-            </Pressable>
-          </View>
-        ) : null}
-        {active && !preferences?.todayEnabled && !preferences?.weekendEnabled ? (
-          <Text accessibilityLiveRegion="polite" style={styles.body}>Today and Weekend updates are both off. Turn on either one to receive nearby paddle alerts.</Text>
-        ) : null}
-        {active && operationPending ? <Text accessibilityLiveRegion="polite" style={styles.message}>Saving your alert settings…</Text> : null}
-        {active ? (
-          <View style={styles.controls}>
-            <Toggle label="Today" value={preferences?.todayEnabled ?? false} disabled={busy} onPress={() => void update({ todayEnabled: !(preferences?.todayEnabled ?? false) })} />
-            <Toggle label="Weekend" value={preferences?.weekendEnabled ?? false} disabled={busy} onPress={() => void update({ weekendEnabled: !(preferences?.weekendEnabled ?? false) })} />
-            <Pressable style={styles.disableButton} accessibilityRole="button" accessibilityLabel="Turn off nearby alerts" aria-busy={busy} accessibilityState={{ disabled: busy, busy }} disabled={busy} onPress={() => void update({ isActive: false })}><Text style={styles.disableText}>Turn off</Text></Pressable>
-          </View>
-        ) : (
-          <Pressable
-            style={[styles.button, busy || !selectedLocation ? styles.buttonDisabled : null]}
-            disabled={busy || !selectedLocation}
-            onPress={() => void enable()}
-            accessibilityRole="button"
-            accessibilityState={{ disabled: busy || !selectedLocation, busy }}
-            aria-busy={busy}
-          >
-            <Text style={styles.buttonText}>
-              {!selectedLocation ? 'Set a location first' : busy ? 'Turning on...' : 'Turn on alerts'}
-            </Text>
-          </Pressable>
-        )}
-        {message ? <Text accessibilityLiveRegion="polite" style={styles.message}>{message}</Text> : null}
-        {storageError ? (
-          <View style={styles.controls}>
-            <Text accessibilityLiveRegion="polite" style={styles.message}>
-              Your alert change was received, but this device could not remember it. Retry saving before closing the app so you can manage these alerts later.
-            </Text>
-            <Pressable
-              style={styles.button}
-              accessibilityRole="button"
-              accessibilityLabel="Retry saving alert settings on this device"
-              accessibilityState={{ disabled: busy, busy }}
-              aria-busy={busy}
-              disabled={busy}
-              onPress={() => void retryDeviceSave()}
-            >
-              <Text style={styles.buttonText}>{busy ? 'Saving…' : 'Retry saving on device'}</Text>
-            </Pressable>
-          </View>
-        ) : null}
+    <>
+      <View style={styles.header}>
+        <BoardHeader title="Nearby alerts" subtitle={subtitle}
+          actions={<Text style={[styles.badge, state === 'On' && styles.badgeOn]}>{state}</Text>} />
       </View>
-    </View>
+
+      {!active ? locationSection : null}
+      <SettingsGroup title={active ? 'Schedule' : 'What you’ll get'}>
+        <ScheduleRow label="Today" icon="weather-sunny" detail="Up to once a day"
+          control={active ? {
+            value: preferences.todayEnabled, disabled: busy,
+            onPress: () => void update({ todayEnabled: !preferences.todayEnabled }),
+          } : undefined} />
+        <SettingsDivider />
+        <ScheduleRow label="Weekend" icon="calendar-weekend-outline" detail="Up to once a week, Thursday afternoon or Friday morning"
+          control={active ? {
+            value: preferences.weekendEnabled, disabled: busy,
+            onPress: () => void update({ weekendEnabled: !preferences.weekendEnabled }),
+          } : undefined} />
+        {active ? <>
+          {paused ? <Text accessibilityLiveRegion="polite" style={[styles.body, styles.guidance]}>
+            Turn on either schedule to resume nearby alerts.
+          </Text> : null}
+          <SettingsDivider />
+          <Pressable style={styles.disableButton} android_ripple={foregroundRipple} accessibilityRole="button"
+            accessibilityLabel={unsubscribeLabel} aria-busy={busy} accessibilityState={{ disabled: busy, busy }}
+            disabled={busy} onPress={() => void update({ isActive: false })}>
+            <Text style={styles.disableText}>{unsubscribeLabel}</Text>
+          </Pressable>
+        </> : selectedLocation ? (
+          <View style={styles.enroll}>
+            <Text style={styles.body}>Both start on. You can turn either off.</Text>
+            <AppButton icon="bell-outline" label="Turn on alerts" busy={busy} busyLabel="Turning on…"
+              onPress={() => void enable()} />
+          </View>
+        ) : null}
+      </SettingsGroup>
+
+      {(operationPending && active) || message ? <Text accessibilityLiveRegion="polite" style={styles.message}>
+        {operationPending ? 'Saving your alert settings…' : message}
+      </Text> : null}
+      {storageError ? (
+        <View style={styles.panel}>
+          <Text accessibilityLiveRegion="polite" style={styles.warning}>
+            Your alert change was received, but this device could not remember it. Retry saving before closing the app so you can manage these alerts later.
+          </Text>
+          <AppButton label="Retry saving on device" accessibilityLabel="Retry saving alert settings on this device"
+            busy={busy} busyLabel="Saving…" onPress={() => void retryDeviceSave()} />
+        </View>
+      ) : null}
+      {active ? locationSection : null}
+    </>
   );
 }
 
-function Toggle({ label, value, disabled, onPress }: { label: string; value: boolean; disabled: boolean; onPress: () => void }) {
+function ScheduleRow({ label, icon, detail, control }: {
+  label: string;
+  icon: keyof typeof MaterialCommunityIcons.glyphMap;
+  detail: string;
+  control?: { value: boolean; disabled: boolean; onPress: () => void };
+}) {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  const content = (
+    <>
+      <MaterialCommunityIcons name={icon} size={22} color={colors.accent} accessible={false} />
+      <View style={styles.copy}>
+        <Text style={styles.title}>{label}</Text>
+        <Text style={styles.body}>{detail}</Text>
+      </View>
+    </>
+  );
+  if (!control) return <View style={styles.scheduleRow}>{content}</View>;
+  const { value, disabled, onPress } = control;
   return (
-    <Pressable style={[styles.toggle, value ? styles.toggleOn : null]} disabled={disabled} onPress={onPress} accessibilityRole="switch" accessibilityLabel={`${label} alerts`} aria-checked={value} aria-busy={disabled} accessibilityState={{ checked: value, disabled, busy: disabled }} {...selectionKeyboardProps(onPress, disabled)}>
-      <Text style={[styles.toggleText, value ? styles.toggleTextOn : null]}>{label} · {value ? 'On' : 'Off'}</Text>
+    <Pressable style={styles.scheduleRow} android_ripple={foregroundRipple} disabled={disabled} onPress={onPress}
+      accessibilityRole="switch" accessibilityLabel={`${label} alerts`} accessibilityHint={detail}
+      aria-checked={value} aria-busy={disabled} accessibilityState={{ checked: value, disabled, busy: disabled }}
+      {...selectionKeyboardProps(onPress, disabled)}>
+      {content}
+      <View style={[styles.track, value && styles.trackOn]}>
+        <View style={[styles.thumb, value && styles.thumbOn]} />
+        <Text style={[styles.stateText, value && styles.stateOn]}>{value ? 'On' : 'Off'}</Text>
+      </View>
     </Pressable>
   );
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  card: { flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: radius.md, borderWidth: 1, borderColor: colors.accentBorder, backgroundColor: colors.accentSoft },
-  icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surfaceStrong },
-  copy: { flex: 1, gap: 5 },
-  title: { color: colors.accentDeep, fontSize: 15, lineHeight: 19, fontWeight: '900' },
-  body: { color: colors.text, fontSize: 12, lineHeight: 17 },
-  button: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center', marginTop: 4, paddingHorizontal: 14, paddingVertical: 9, borderRadius: radius.pill, backgroundColor: colors.accent },
-  buttonDisabled: { opacity: 0.6 },
-  buttonText: { color: colors.onAccent, fontSize: 12, fontWeight: '900' },
-  controls: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, flexWrap: 'wrap', marginTop: 3 },
-  toggle: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 10, paddingVertical: 7, borderRadius: radius.pill, backgroundColor: colors.surfaceStrong, borderWidth: 1, borderColor: colors.border },
-  disableButton: { minHeight: 44, justifyContent: 'center' },
-  toggleOn: { backgroundColor: colors.accent, borderColor: colors.accent },
-  toggleText: { color: colors.textMuted, fontSize: 12, fontWeight: '800' },
-  toggleTextOn: { color: colors.onAccent },
-  disableText: { color: colors.textMuted, fontSize: 12, fontWeight: '800', padding: 7 },
-  message: { color: colors.textMuted, fontSize: 11, lineHeight: 15 },
-  syncNotice: { gap: spacing.sm, paddingVertical: spacing.sm },
+  header: { marginHorizontal: -spacing.md },
+  badge: {
+    ...typography.label, color: '#FFFFFF', backgroundColor: 'rgba(255,255,255,0.16)',
+    paddingHorizontal: spacing.md, paddingVertical: spacing.xs, borderRadius: radius.pill, overflow: 'hidden',
+  },
+  badgeOn: { backgroundColor: boardTint, color: boardGreen },
+  panel: { gap: spacing.md, padding: spacing.md, backgroundColor: colors.surfaceStrong, borderRadius: radius.lg },
+  enroll: { paddingHorizontal: spacing.md, paddingBottom: spacing.md, gap: spacing.sm },
+  title: { color: colors.text, fontSize: 16, lineHeight: 22, fontWeight: '600' },
+  body: { ...typography.supporting, color: colors.textMuted },
+  guidance: { paddingHorizontal: spacing.md, paddingBottom: spacing.sm },
+  scheduleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.md, padding: spacing.md, minHeight: 68 },
+  copy: { flex: 1, gap: 2 },
+  track: {
+    flexDirection: 'row', alignItems: 'center', gap: 5, padding: 4, borderRadius: radius.pill,
+    backgroundColor: colors.canvasMuted, paddingRight: spacing.sm,
+  },
+  trackOn: { flexDirection: 'row-reverse', paddingRight: 4, paddingLeft: spacing.sm, backgroundColor: colors.accent },
+  thumb: { width: 21, height: 21, borderRadius: radius.pill, backgroundColor: colors.textMuted },
+  thumbOn: { backgroundColor: colors.onAccent },
+  stateText: { color: colors.text, fontSize: 12, lineHeight: 18, fontWeight: '700' },
+  stateOn: { color: colors.onAccent },
+  disableButton: { minHeight: 48, alignItems: 'center', justifyContent: 'center', padding: spacing.sm },
+  disableText: { ...typography.label, color: colors.noGo },
+  message: { ...typography.supporting, color: colors.text, paddingHorizontal: spacing.xs },
+  warning: { ...typography.supporting, color: colors.fair },
 });

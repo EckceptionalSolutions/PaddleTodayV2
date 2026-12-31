@@ -9,14 +9,55 @@ test('explains both nearby limits before opt-in and reflects enabled windows aft
   });
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.goto('/notifications');
-  await expect(page.getByText(/Today alert up to once a day and a Weekend outlook up to once a week/)).toBeVisible();
+  await expect(page.getByText('Up to once a day', { exact: true })).toBeVisible();
+  await expect(page.getByText(/Up to once a week, Thursday afternoon or Friday morning/)).toBeVisible();
+  await expect(page.getByText('Both start on. You can turn either off.')).toBeVisible();
+  await expect(page.getByRole('switch')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Turn on alerts', exact: true })).toBeEnabled();
   await page.evaluate(value => localStorage.setItem('paddletoday:area-notification-preferences', JSON.stringify(value)), subscription);
   await page.reload();
-  await expect(page.getByText(/Up to one Today alert per day/)).toBeVisible();
+  await expect(page.getByRole('switch', { name: 'Today alerts' })).toContainText('Up to once a day');
   await expect(page.getByText(/Thursday afternoon or Friday morning/)).toBeVisible();
   await expect(page.getByRole('switch', { name: 'Weekend alerts', exact: true })).toBeChecked();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+});
+
+test('matching area labels keep the update action available without prompting for a move', async ({ page }) => {
+  await page.addInitScript(subscription => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude: 46.78, longitude: -92.1, label: 'Duluth', source: 'search' }));
+    localStorage.setItem('paddletoday:area-notification-preferences', JSON.stringify(subscription));
+  }, subscription);
+  const writes: unknown[] = [];
+  await page.route('**/api/**', route => {
+    if (route.request().method() !== 'PATCH') return route.fulfill({ status: 503 });
+    writes.push(route.request().postDataJSON());
+    return route.fulfill({ json: { ok: true, subscription } });
+  });
+  await page.goto('/notifications');
+  const area = page.getByRole('button', { name: 'Alert area', exact: true });
+  await expect(area).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: /Move alerts/ })).toHaveCount(0);
+  await area.click();
+  await expect(area).toHaveAttribute('aria-expanded', 'true');
+  expect(writes).toHaveLength(0);
+  await page.getByRole('button', { name: 'Update from planning location' }).click();
+  await expect(page.getByText('Alert area updated.')).toBeVisible();
+  await expect(area).toHaveAttribute('aria-expanded', 'false');
+  expect(writes).toHaveLength(1);
+  expect(writes[0]).toMatchObject({ latitude: 46.78, longitude: -92.1, locationLabel: 'Duluth' });
+  expect(writes[0]).not.toHaveProperty('todayEnabled');
+  expect(writes[0]).not.toHaveProperty('weekendEnabled');
+});
+
+test('first visit without a planning location offers GPS and manual search before enrollment', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503 }));
+  await page.goto('/notifications');
+  await expect(page.getByRole('button', { name: 'Use my location' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Choose city or ZIP' })).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Turn on alerts' })).toHaveCount(0);
+  await expect(page.getByRole('switch')).toHaveCount(0);
 });
 
 for (const raw of ['{"unfinished":', '[]', JSON.stringify({ ...subscription, managementToken: '' })]) {
@@ -102,7 +143,7 @@ test('incomplete alert confirmation preserves manageable settings and supports r
   confirm = true;
   await today.click();
   await expect(today).not.toBeChecked();
-  await expect(page.getByText(/Up to one Today alert per day/)).toHaveCount(0);
+  await expect(today.getByText('Off', { exact: true })).toBeVisible();
   await expect(page.getByText(/Thursday afternoon or Friday morning/)).toBeVisible();
   await expect(page.getByText('Nearby alert settings updated.', { exact: true })).toBeVisible();
 });
@@ -190,6 +231,7 @@ for (const action of ['toggle', 'turn off']) {
 
 
 test('both nearby update types off explain how to resume delivery', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
   await page.addInitScript((subscription) => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');
     localStorage.setItem('paddletoday:area-notification-preferences', JSON.stringify({ ...subscription, todayEnabled: false, weekendEnabled: false }));
@@ -201,15 +243,20 @@ test('both nearby update types off explain how to resume delivery', async ({ pag
   await page.goto('/notifications');
   const today = page.getByRole('switch', { name: 'Today alerts', exact: true });
   const weekend = page.getByRole('switch', { name: 'Weekend alerts', exact: true });
-  await expect(today).toHaveText('Today · Off');
-  await expect(weekend).toHaveText('Weekend · Off');
-  const guidance = page.getByText('Today and Weekend updates are both off. Turn on either one to receive nearby paddle alerts.', { exact: true });
+  await expect(today.getByText('Off', { exact: true })).toBeVisible();
+  await expect(weekend.getByText('Off', { exact: true })).toBeVisible();
+  await expect(page.getByText('Paused', { exact: true })).toBeVisible();
+  await expect(today).toBeInViewport({ ratio: 1 });
+  await expect(weekend).toBeInViewport({ ratio: 1 });
+  const guidance = page.getByText('Turn on either schedule to resume nearby alerts.', { exact: true });
   await expect(guidance).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Unsubscribe from nearby alerts' })).toBeEnabled();
   await today.click();
-  await expect(today).toHaveText('Today · On');
+  await expect(today.getByText('On', { exact: true })).toBeVisible();
   await expect(today).toBeChecked();
   await expect(weekend).not.toBeChecked();
   await expect(guidance).toBeHidden();
+  await expect(page.getByText('Paused', { exact: true })).toBeHidden();
   await today.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `tmp/alert-toggle-labels-${page.viewportSize()!.width}.png` });
 });
