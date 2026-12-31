@@ -1,8 +1,9 @@
+import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { advanceSavedRouteSnapshot, parseSavedRouteSnapshots, savedRouteDelta, savedRouteSnapshot, type RiverSummaryApiItem, type SavedRouteSnapshots } from '@paddletoday/api-contract';
 import { routeDecisionCall } from '../lib/map-decision';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { SavedRiverRecord } from '../providers/saved-rivers-provider';
 
 function watchSnapshot(item: RiverSummaryApiItem) {
@@ -13,46 +14,90 @@ function watchSnapshot(item: RiverSummaryApiItem) {
 
 const KEY = 'paddletoday:saved-route-changes:v1';
 
+// Keep the latest observation for tomorrow, separately from today's comparison.
+function readHistory(raw: string | null, day: string) {
+  const routes = parseSavedRouteSnapshots(raw);
+  try {
+    const stored = JSON.parse(raw || 'null');
+    if (stored?.day === day && stored.version === 1) {
+      return { day, routes, baseline: parseSavedRouteSnapshots(JSON.stringify({ version: 1, routes: stored.baseline })) };
+    }
+  } catch { /* Invalid history starts with an empty snapshot. */ }
+  return { day, routes, baseline: { ...routes } };
+}
+
+let writes = Promise.resolve();
+function persist(history: ReturnType<typeof readHistory>) {
+  const raw = JSON.stringify({ version: 1, ...history });
+  writes = writes.then(() => AsyncStorage.setItem(KEY, raw)).catch(() => {});
+}
+
 export function useSavedRouteChanges(saved: SavedRiverRecord[], rivers: RiverSummaryApiItem[], fresh: boolean) {
-  const [baseline, setBaseline] = useState<SavedRouteSnapshots | null>(null);
-  const nextVisit = useRef<SavedRouteSnapshots>({});
-  const writes = useRef(Promise.resolve());
+  const [history, setHistory] = useState<ReturnType<typeof readHistory> | null>(null);
+  const [day, setDay] = useState(() => new Date().toDateString());
   useFocusEffect(useCallback(() => {
-    let active = true;
-    setBaseline(null);
-    void writes.current.then(() => AsyncStorage.getItem(KEY)).catch(() => null).then((raw) => {
-      if (!active) return;
-      const previous = parseSavedRouteSnapshots(raw);
-      nextVisit.current = { ...previous };
-      setBaseline(previous);
-    });
-    return () => { active = false; setBaseline(null); };
+    let timer: ReturnType<typeof setTimeout>;
+    function syncDay() {
+      clearTimeout(timer);
+      const now = new Date();
+      setDay(now.toDateString());
+      const midnight = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+      timer = setTimeout(syncDay, midnight.getTime() - now.getTime() + 100);
+    }
+    syncDay();
+    const listener = AppState.addEventListener('change', state => { if (state === 'active') syncDay(); });
+    return () => { clearTimeout(timer); listener.remove(); };
   }, []));
 
-  useEffect(() => {
-    if (!baseline || !fresh) return;
-    const lookup = new Map(rivers.map((river) => [river.river.slug, river]));
-    for (const item of saved) {
-      const river = lookup.get(item.slug);
-      if (river) advanceSavedRouteSnapshot(nextVisit.current, item.slug, item.savedAt, watchSnapshot(river));
-    }
-    const routes = Object.fromEntries(saved.filter((item) => nextVisit.current[item.slug]).map((item) => [item.slug, nextVisit.current[item.slug]]));
-    const raw = JSON.stringify({ version: 1, routes });
-    writes.current = writes.current.then(() => AsyncStorage.setItem(KEY, raw)).catch(() => {});
-  }, [baseline, fresh, saved, rivers]);
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    void writes.then(() => AsyncStorage.getItem(KEY)).then(raw => {
+      if (active) setHistory(readHistory(raw, day));
+    }).catch(() => { /* Leave unreadable history untouched. */ });
+    return () => { active = false; setHistory(null); };
+  }, [day]));
 
-  return useMemo(() => {
+  const current = useMemo(() => {
+    if (!history || history.day !== day || !fresh) return null;
+    const lookup = new Map(rivers.map(river => [river.river.slug, river]));
+    const routes: SavedRouteSnapshots = Object.create(null);
+    const baseline: SavedRouteSnapshots = Object.create(null);
     const changes: Record<string, ReturnType<typeof savedRouteDelta>> = {};
-    if (baseline && fresh) {
-      const tracked = new Set(saved.filter(item => baseline[item.slug]?.savedAt === item.savedAt).map(item => item.slug));
-      for (const river of rivers) {
-        const slug = river.river.slug;
-        const previous = baseline[slug];
-        if (previous && tracked.has(slug)) {
-          changes[slug] = savedRouteDelta(previous.snapshot, watchSnapshot(river));
-        }
+    for (const { slug, savedAt } of saved) {
+      const previous = history.routes[slug];
+      if (previous?.savedAt === savedAt) routes[slug] = previous;
+      const river = lookup.get(slug);
+      const snapshot = river ? watchSnapshot(river) : null;
+      advanceSavedRouteSnapshot(routes, slug, savedAt, snapshot);
+      if (!routes[slug]) continue;
+      const start = history.baseline[slug];
+      baseline[slug] = start?.savedAt === savedAt ? start : routes[slug];
+      if (snapshot && routes[slug].snapshot.generatedAt === snapshot.generatedAt) {
+        changes[slug] = savedRouteDelta(baseline[slug].snapshot, snapshot);
       }
     }
-    return changes;
-  }, [baseline, fresh, rivers, saved]);
+    return { changes, next: { day, routes, baseline } };
+  }, [history, day, fresh, saved, rivers]);
+
+  useEffect(() => {
+    if (!current || !history) return;
+    const { routes, baseline } = current.next;
+    if (Object.keys(routes).length === Object.keys(history.routes).length &&
+        Object.keys(routes).every(slug => routes[slug] === history.routes[slug] && baseline[slug] === history.baseline[slug])) return;
+    persist(current.next);
+    setHistory(current.next);
+  }, [current, history]);
+
+  function markReviewed() {
+    if (!current) return;
+    const baseline = { ...current.next.baseline };
+    for (const [slug, change] of Object.entries(current.changes)) {
+      if (change) baseline[slug] = current.next.routes[slug];
+    }
+    const reviewed = { ...current.next, baseline };
+    persist(reviewed);
+    setHistory(reviewed);
+  }
+
+  return { changes: current?.changes ?? {}, markReviewed };
 }

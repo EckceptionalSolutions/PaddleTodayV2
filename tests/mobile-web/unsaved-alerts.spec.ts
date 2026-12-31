@@ -25,12 +25,14 @@ for (const available of [true, false]) {
     await page.goto('/saved?tab=alerts');
     await expect(page.getByText('Phone alerts: Good · Email alerts: Strong', { exact: true })).toBeVisible();
     await expect(page.getByText('No saved routes yet', { exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: 'Recorded alerts' })).toBeVisible();
     if (available) {
+      await page.getByRole('button', { name: /^Phone alerts for Rice Creek:/ }).click();
       await expect(page.getByRole('button', { name: `Good phone alert for Rice Creek: ${fixture.result.river.reach}`, exact: true })).toHaveAttribute('aria-pressed', 'true');
       await expect(page.getByText('Phone alerts: Strong', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: 'Open alert route: unlisted creek', exact: true })).toBeVisible();
     } else {
-      await expect(page.getByText('Alert routes without current details', { exact: true })).toBeVisible();
+      await expect(page.getByText('Route details unavailable', { exact: true })).toBeVisible();
       await expect(page.getByRole('button', { name: /^Open alert route:/ })).toBeVisible();
       await expect(page.getByRole('button', { name: /^Good phone alert/ })).toHaveCount(0);
     }
