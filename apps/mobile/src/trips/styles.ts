@@ -2,6 +2,18 @@ import { StyleSheet } from 'react-native';
 import { radius, shadowForColors, spacing, typography, type AppColors } from '../theme/tokens';
 
 export const createStyles = (colors: AppColors) => StyleSheet.create({
+  plannerBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
+  plannerTitle: { flex: 1, color: '#FFFFFF', fontSize: 25, fontWeight: '800', letterSpacing: -0.6 },
+  plannerExit: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '48%', minWidth: 44, minHeight: 44, justifyContent: 'flex-end' },
+  plannerExitText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700', flexShrink: 1 },
+  planFooter: { paddingHorizontal: spacing.md, paddingVertical: 10, borderTopWidth: 1, borderTopColor: colors.border, backgroundColor: colors.surfaceStrong },
+  planCard: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.surfaceStrong, padding: spacing.md, paddingBottom: 5, gap: 9 },
+  planHeading: { color: colors.text, fontSize: 18, fontWeight: '800' },
+  planToggle: { flexDirection: 'row', gap: 10, alignItems: 'center', minHeight: 46, borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 6 },
+  planTimes: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  planTime: { flexBasis: 126, flexGrow: 1, maxWidth: '100%', gap: 5 },
+  timeLabel: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  planError: { color: colors.noGo, fontWeight: '600', fontSize: 14, lineHeight: 19, marginBottom: 9 },
   page: { padding: spacing.md, paddingTop: 55, paddingBottom: 40, gap: 14, backgroundColor: colors.canvas },
   signIn: { minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   linkText: { color: colors.accentDeep, fontWeight: '700', fontSize: 14 },

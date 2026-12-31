@@ -47,9 +47,10 @@ import { LibraryTools } from './library-tools';
 import { JournalSummary, TripTabs, TripRow, PaddleLogCard, TripsEmptyState } from './library-cards';
 import { RecordingControls } from './recording-controls';
 import { InvitationCard } from './invitation-card';
-import { PlanFields } from './plan-fields';
+import { PlanRoute } from './plan-route';
+import { PlanFields, type PlanSection } from './plan-fields';
 import { Field, ScheduleField } from './editor-fields';
-import { validatePlan } from './validate-plan';
+import { planIssue } from './validate-plan';
 
 // The web account screen hands off to the website even in native guest-only builds.
 const canSignIn = Platform.OS === 'web' || process.env.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED === '1';
@@ -71,8 +72,9 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   const [tab, setTab] = useState<'upcoming' | 'past'>('upcoming');
   const [earlierExpanded, setEarlierExpanded] = useState(false);
   const [editing, setEditing] = useState<TripPlan | null>(null), [editId, setEditId] = useState('');
-  const [planSection, setPlanSection] = useState<'schedule' | 'itinerary' | null>(null);
-  const [planStep, setPlanStep] = useState<'route' | 'details'>('route');
+  const [planSection, setPlanSection] = useState<PlanSection | null>(null);
+  const [choosingRoute, setChoosingRoute] = useState(false);
+  const [showPlanError, setShowPlanError] = useState(false);
   const editingBaseline = useRef<TripPlan | undefined>(undefined);
   const [log, setLog] = useState<PaddleLogInput | null>(null), [logId, setLogId] = useState('');
   const [waterDetailsOpen, setWaterDetailsOpen] = useState(false);
@@ -120,7 +122,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   const savedLog = state?.logs[viewLogId];
   const { paddleLogs, latestByTrip } = useMemo(() => indexPaddleLogs(state?.logs), [state?.logs]);
   const tripRecap = trip ? latestByTrip.get(trip.id) : undefined;
-  const screenKey = editing ? `edit:${editId}:${planStep}` : log ? `recap-edit:${logId}:${logMode}` : viewLogId ? `recap:${viewLogId}` : `${selected}:${panel || ''}:${vehicleFormOpen}`;
+  const screenKey = choosingRoute ? 'choose-route' : editing ? `edit:${editId}` : log ? `recap-edit:${logId}:${logMode}` : viewLogId ? `recap:${viewLogId}` : `${selected}:${panel || ''}:${vehicleFormOpen}`;
   useEffect(() => { scrollToTop(false); }, [screenKey, tab]);
   useEffect(() => observePaddleTracking(next => {
     setTracking(next?.ownerUid === repo?.uid ? next : null);
@@ -150,7 +152,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     void readPaddleTrackingSession().then(session => {
       if (session && session.ownerUid !== nextRepo?.uid && session.status === 'recording') void pausePaddleTracking();
     });
-    setEditing(null); setLog(null); setEditor(null); setViewLogId(''); setPanel(null); setRecover(null); setVehicleEdit(null); setVehicleFormOpen(false); setShareLink(''); setRepo(nextRepo);
+    setChoosingRoute(false); setRouteSearchOpen(false); setEditing(null); setLog(null); setEditor(null); setViewLogId(''); setPanel(null); setRecover(null); setVehicleEdit(null); setVehicleFormOpen(false); setShareLink(''); setRepo(nextRepo);
   }), []);
   useEffect(() => repo?.subscribe(() => refresh(n => n + 1)), [repo]);
   useEffect(() => {
@@ -173,11 +175,11 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     pendingSave.current?.cancel();
     pendingSave.current = null;
     if (editorStatus !== 'ready' || (!editing && !log)) return;
-    const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep };
+    const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode };
     pendingSave.current = scheduleEditorDraft(repo, value, () =>
       setMessage('Could not save this editor on the device. Keep the screen open and try Save again.'));
     if (AppState.currentState === 'background' || AppState.currentState === 'inactive') pendingSave.current.flush();
-  }, [repo, editorStorageKey, editorStatus, editing, editId, log, logId, logMode, planStep]);
+  }, [repo, editorStorageKey, editorStatus, editing, editId, log, logId, logMode]);
   useEffect(() => { if (params.id) setSelected(params.id); if (params.invite) setInvitation(params.invite); }, [params.id, params.invite]);
   useEffect(() => {
     setInvitePreview(null);
@@ -198,6 +200,8 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     });
     return () => { active = false; };
   }, [invitation, params.id, params.shared, inviteAttempt, isFocused]);
+  const editingPlan = !!editing;
+  useEffect(() => { if (!editingPlan) setShowPlanError(false); }, [editingPlan]);
   const sync = useCallback(async () => {
     if (!repo || AppState.currentState !== 'active') return;
     try {
@@ -205,14 +209,14 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       await syncTrips(repo.uid);
       if (tripSession() !== repo) return;
       setSyncFailed(false);
-      setMessage(editing || log || vehicleEdit ? 'Your open editor has not been saved to your trips yet.' : '');
+      if (!editingPlan) setMessage(log || vehicleEdit ? 'Your open editor has not been saved to your trips yet.' : '');
     }
     catch (e) {
       if (tripSession() !== repo) return;
       setSyncFailed(true);
       setMessage(e instanceof Error ? e.message : 'Changes are saved on this device.');
     }
-  }, [repo, editing, log, vehicleEdit]);
+  }, [repo, editingPlan, log, vehicleEdit]);
   useFocusEffect(useCallback(() => {
     void sync();
     const subscription = AppState.addEventListener('change', s => { if (s === 'active') void sync(); });
@@ -236,7 +240,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     setMessage('');
     setEditing(draft.editing); setEditId(draft.editId || ''); editingBaseline.current = draft.baseline;
     setLog(draft.editing ? null : draft.log); setLogId(draft.logId || ''); logRevision.current = draft.logRevision ?? 0;
-    setLogMode(draft.logMode || 'edit'); setPlanStep(draft.planStep || 'details'); setLogTimeDetailsOpen(false); setRecapDetailsOpen(false);
+    setLogMode(draft.logMode || 'edit'); setChoosingRoute(false); setLogTimeDetailsOpen(false); setRecapDetailsOpen(false);
     setPlanSection(null); setWaterDetailsOpen(false); setDraft(null); setPanel(null); setRoutePickerCustom(false); setRoutePickerKey(n => n + 1);
     if (draft.editId) setSelected(draft.editId);
   }
@@ -257,11 +261,11 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   }
   async function closeEditor() {
     if (!ownsEditor()) return;
-    const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode, planStep };
+    const value = { editing, editId, baseline: editingBaseline.current, log, logId, logRevision: logRevision.current, logMode };
     pendingSave.current?.cancel();
     await tripDeviceStorage.setItem(editorStorageKey, JSON.stringify(value));
     if (!ownsEditor()) return;
-    setDraft(value); setEditing(null); setLog(null); setRouteSearchOpen(false);
+    setDraft(value); setChoosingRoute(false); setEditing(null); setLog(null); setRouteSearchOpen(false);
     setMessage(tracking ? '' : 'Draft saved on this device.');
   }
   async function clearEditorDraft() {
@@ -273,6 +277,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   }
   function back() {
     if (busy) return;
+    if (choosingRoute) { setChoosingRoute(false); return; }
     if (editing || log) { run(closeEditor); return; }
     if (vehicleFormOpen) { setVehicleFormOpen(false); setVehicleEdit(null); return; }
     if (panel) { setPanel(null); return; }
@@ -293,15 +298,15 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   });
   useFocusEffect(useCallback(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (!editing && !log && !selected && !viewLogId && !panel) return false;
+      if (!choosingRoute && !editing && !log && !selected && !viewLogId && !panel) return false;
       back(); return true;
     });
     return () => subscription.remove();
-  }, [editing, log, selected, viewLogId, panel, busy, vehicleFormOpen, repo, logMode, planStep]));
+  }, [editing, log, selected, viewLogId, panel, busy, vehicleFormOpen, repo, logMode, choosingRoute]));
   function editTrip() {
     if (!trip) return;
     if (tracking) { setMessage('Finish your current recording before editing another trip.'); return; }
-    withDraftGuard(() => { editingBaseline.current = tripPlan(trip); setEditing(tripPlan(trip)); setEditId(trip.id); setPlanStep('details'); setLog(null); setPanel(null); setPlanSection(null); setRoutePickerCustom(false); setRoutePickerKey(n => n + 1); });
+    withDraftGuard(() => { editingBaseline.current = tripPlan(trip); setEditing(tripPlan(trip)); setEditId(trip.id); setChoosingRoute(false); setLog(null); setPanel(null); setPlanSection(null); setRoutePickerCustom(false); setRoutePickerKey(n => n + 1); });
   }
   function editRecap() {
     if (!savedLog) return;
@@ -323,16 +328,22 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   }
   function startPlanning(route?: TripPlan['route'], picker?: 'search' | 'custom') {
     if (tracking) { setMessage('Finish your current recording before planning another trip.'); return; }
-    // A guest opening the chooser hasn't started an edit. Defer both autosave
-    // and the replace-draft prompt until a route is actually chosen.
+    // Browsing is not an edit. Wait for a choice before creating or replacing a draft.
+    if (!route && !picker) { if (canOpenEditor()) { setMessage(''); setChoosingRoute(true); } return; }
     if (picker === 'search') { setRouteQuery(''); setRouteSearchOpen(true); return; }
     withDraftGuard(() => {
       editingBaseline.current = undefined;
       setEditing({ ...newTripPlan(route), title: tripTitleForRoute(route?.name || '') });
-      setEditId(''); setPlanStep('route'); setLog(null); setPanel(null); setPlanSection(null);
+      setEditId(''); setChoosingRoute(false); setLog(null); setPanel(null); setPlanSection(null);
       setRoutePickerCustom(picker === 'custom');
       setRoutePickerKey(n => n + 1);
     });
+  }
+  function selectPlanRoute(route?: TripRoute) {
+    setChoosingRoute(false);
+    if (!editing) { startPlanning(route, route ? undefined : 'custom'); return; }
+    updateEditingRoute(route || newTripPlan().route);
+    setRoutePickerKey(n => n + 1);
   }
   function chooseRoute(item: RiverSummaryApiItem) {
     clearRouteValidation();
@@ -344,18 +355,10 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       putInId: river.putIn?.id || '', putInName: river.putIn?.name || '',
       takeOutId: river.takeOut?.id || '', takeOutName: river.takeOut?.name || '',
     };
-    if (!editing && !log) {
-      setRouteSearchOpen(false); setRouteQuery('');
-      startPlanning(selectedRoute);
-      return;
-    }
-    setEditing(current => current ? {
-      ...current,
-      title: titleFollowsRoute(current.title, current.route.name) ? tripTitleForRoute(routeName) : current.title,
-      route: selectedRoute,
-    } : current);
-    setLog(current => current ? { ...current, route: selectedRoute } : current);
-    setRoutePickerCustom(false); setRouteSearchOpen(false); setRouteQuery(''); setRoutePickerKey(n => n + 1);
+    setRouteSearchOpen(false); setRouteQuery('');
+    if (log) {
+      setLog({ ...log, route: selectedRoute }); setRoutePickerCustom(false); setRoutePickerKey(n => n + 1);
+    } else selectPlanRoute(selectedRoute);
   }
   function updateEditingRoute(route: TripPlan['route']) {
     clearRouteValidation();
@@ -465,7 +468,9 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     key={routePickerKey} route={route} onChange={update} disabled={busy || (!!log && tracking?.logId === logId)} initialCustom={routePickerCustom} recentRoutes={recentRoutes}
     onSearch={() => { setRouteQuery(''); setRouteSearchOpen(true); }}
   />;
-  const overview = !editing && !log && !selected && !viewLogId;
+  const planning = choosingRoute || !!editing;
+  const issue = showPlanError && editing ? planIssue(editing) : undefined;
+  const overview = !choosingRoute && !editing && !log && !selected && !viewLogId;
   const trips = useMemo(() => Object.values(state?.trips ?? {}), [state?.trips]);
   const upcomingTrips = useMemo(() => trips
     .filter(t => t.status === 'planned')
@@ -507,10 +512,10 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   </View>;
   const header = <>
     {overview && stackScreen && tools}
-    {!overview ? <TripScreenHeader
-      title={editing ? (editId ? 'Edit trip' : 'Plan a trip') : log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}
-      context={editing ? (editId ? trip?.title : undefined) : log ? log.route.name : viewLogId ? savedLog?.route.name : panel ? trip?.title : undefined}
-      backLabel={log && tracking ? 'Close recording' : editing || log ? 'Save draft & close' : vehicleFormOpen ? 'Shuttle' : panel || (viewLogId && trip) ? 'Trip overview' : 'All trips'}
+    {!overview && !planning ? <TripScreenHeader
+      title={log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}
+      context={log ? log.route.name : viewLogId ? savedLog?.route.name : panel ? trip?.title : undefined}
+      backLabel={log && tracking ? 'Close recording' : log ? 'Save draft & close' : vehicleFormOpen ? 'Shuttle' : panel || (viewLogId && trip) ? 'Trip overview' : 'All trips'}
       onBack={back} disabled={busy}
     /> : null}
     {tracking && !log && !editing ? recordingCard(() => openTrackingRecap()) : null}
@@ -588,36 +593,14 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
         { text: 'Keep changes', style: 'cancel' }, { text: 'Discard change', style: 'destructive', onPress: () => run(async () => { setMessage(''); await repo!.discard(recover.key); setRecover(null); setMessage('Local change discarded.'); }) },
       ])}
       onShare={text => run(async () => { await Share.share({ message: text }); })} onClose={() => setRecover(null)} /> : null}
-    {editing ? <SectionCard title="Trip details" subtitle={editId ? undefined : 'Choose where you’ll paddle, then add the details you need.'}>
-      {routeFields(editing.route, updateEditingRoute)}
+    {choosingRoute ? <PlanRoute recent={recentRoutes} disabled={busy} onSelect={selectPlanRoute}
+      onSearch={() => { setRouteQuery(''); setRouteSearchOpen(true); }} />
+    : editing ? <>
+      <TripRoutePicker key={routePickerKey} planning route={editing.route} disabled={busy}
+        onChange={updateEditingRoute} onSearch={() => setChoosingRoute(true)} />
       <PlanFields editing={editing} setEditing={setEditing} busy={busy}
         planSection={planSection} setPlanSection={setPlanSection} />
-      {repo || canSignIn ? <AppButton disabled={busy} label={repo ? (editId ? 'Save changes' : 'Save trip plan') : 'Save and sign in'} onPress={() => run(async () => {
-        validatePlan(editing);
-        const saved = await saveEditorPlan({ repo, plan: editing, editId, baseline: editingBaseline.current, signInTarget });
-        if (!ownsEditor()) return;
-        if ('canReturn' in saved) {
-          setEditing(null);
-          try { await clearEditorDraft(); }
-          catch {
-            if (!ownsEditor()) return;
-            setMessage('Trip saved on this device. An older editor copy may remain. Sign in to sync your saved trip.');
-            return;
-          }
-          if (!ownsEditor()) return;
-          if (saved.canReturn) router.push('/account');
-          else setMessage('Trip saved on this device. Sign in to sync trips, then open Trips to find your plan.');
-          return;
-        }
-        setSelected(saved.id); setEditing(null); setViewLogId(''); setPanel(null);
-        await clearEditorDraft();
-        if (!ownsEditor()) return;
-        await sync();
-        if (!ownsEditor()) return;
-        setMessage(repo?.getSnapshot().pending.length ? '' : 'Trip saved.');
-      })} /> : null}
-      <AppButton disabled={busy} label="Save draft & close" variant={repo || canSignIn ? 'secondary' : 'primary'} onPress={() => run(closeEditor)} />
-    </SectionCard> : log && logMode === 'record' && !tracking ? <SectionCard title="Choose your route" subtitle="Start a private GPS recording when you’re ready to launch.">
+    </> : log && logMode === 'record' && !tracking ? <SectionCard title="Choose your route" subtitle="Start a private GPS recording when you’re ready to launch.">
       {routeFields(log.route, route => setLog({ ...log, route }))}
       <Text style={styles.hint}>Location is used after you start and until you pause or finish. Recording can continue with your screen locked. Your track is private to your account.</Text>
       <AppButton label="Start GPS recording" icon="record-rec" busy={busy} busyLabel="Starting recording…" disabled={!log.route.name.trim()} onPress={() => run(startRecording)} />
@@ -740,10 +723,20 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     </> : null}
   </>;
   const showBoard = overview && !stackScreen;
-  const pageStyle = { marginTop: stackScreen || showBoard ? 0 : insets.top, backgroundColor: colors.canvas };
-  const contentStyle = [styles.page, { paddingTop: spacing.md, paddingBottom: 32 + bottomContentInset }];
+  const pageStyle = { marginTop: stackScreen || showBoard || planning ? 0 : insets.top, backgroundColor: colors.canvas };
+  const contentStyle = [styles.page, { paddingTop: spacing.md, paddingBottom: planning ? 16 : 32 + bottomContentInset }];
   return <>
   <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={headerHeight}>
+  {planning && <View style={{ paddingTop: stackScreen ? 0 : insets.top, backgroundColor: boardGreen }}>
+    <View style={styles.plannerBar}>
+      <Text accessibilityRole="header" style={styles.plannerTitle}>{choosingRoute && editing ? 'Change route' : editId && editing ? 'Edit trip' : 'Plan a trip'}</Text>
+      <Pressable accessibilityRole="button" disabled={busy} style={styles.plannerExit} onPress={back}
+        accessibilityLabel={choosingRoute ? (editing ? 'Back to details' : 'Close planner') : 'Save draft & close'}>
+        {choosingRoute ? <MaterialCommunityIcons name="close" size={24} color="#FFFFFF" /> :
+          <Text style={styles.plannerExitText}>Save draft & close</Text>}
+      </Pressable>
+    </View>
+  </View>}
   {showBoard ? <View style={{ paddingTop: insets.top, backgroundColor: boardGreen }}>
     <BoardHeader title="My trips" actions={tools} />
   </View> : null}
@@ -775,6 +768,41 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   /> : <ScrollView ref={scrollRef} style={pageStyle} contentContainerStyle={contentStyle} keyboardShouldPersistTaps="handled">
     {header}
   </ScrollView>}
+  {editing && !choosingRoute && <View style={[styles.planFooter, stackScreen && { paddingBottom: Math.max(insets.bottom, 10) }]}>
+      {issue && <Text accessibilityRole="alert" accessibilityLiveRegion="polite" style={styles.planError}>{issue.message}</Text>}
+      {repo || canSignIn ? <AppButton icon="check" disabled={busy} label={repo ? (editId ? 'Save changes' : 'Save trip plan') : 'Save and sign in'} onPress={() => run(async () => {
+        const problem = planIssue(editing);
+        if (problem) {
+          setShowPlanError(true);
+          setPlanSection(problem.section ?? null);
+          if (problem.section === 'crew' || problem.section === 'itinerary') {
+            requestAnimationFrame(() => scrollRef.current?.scrollToEnd({ animated: true }));
+          } else scrollToTop(true);
+          return;
+        }
+        const saved = await saveEditorPlan({ repo, plan: editing, editId, baseline: editingBaseline.current, signInTarget });
+        if (!ownsEditor()) return;
+        if ('canReturn' in saved) {
+          setEditing(null);
+          try { await clearEditorDraft(); }
+          catch {
+            if (!ownsEditor()) return;
+            setMessage('Trip saved on this device. An older editor copy may remain. Sign in to sync your saved trip.');
+            return;
+          }
+          if (!ownsEditor()) return;
+          if (saved.canReturn) router.push('/account');
+          else setMessage('Trip saved on this device. Sign in to sync trips, then open Trips to find your plan.');
+          return;
+        }
+        setSelected(saved.id); setEditing(null); setViewLogId(''); setPanel(null);
+        await clearEditorDraft();
+        if (!ownsEditor()) return;
+        await sync();
+        if (!ownsEditor()) return;
+        setMessage(repo?.getSnapshot().pending.length ? '' : 'Trip saved.');
+      })} /> : <AppButton label="Save draft & close" disabled={busy} onPress={back} />}
+  </View>}
   </KeyboardAvoidingView>
   <RouteSearchModal
     visible={routeSearchOpen}
@@ -792,8 +820,10 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     onOpenRiver={({ details }) => { if (details) chooseRoute(details); }}
     onCreateCustom={() => {
       const route = { slug: '', name: routeQuery.trim(), putInId: '', putInName: '', takeOutId: '', takeOutName: '' };
-      updateEditingRoute(route); setLog(current => current ? { ...current, route } : null);
-      setRoutePickerCustom(true); setRoutePickerKey(n => n + 1); setRouteSearchOpen(false); setRouteQuery('');
+      setRouteSearchOpen(false); setRouteQuery('');
+      if (log) {
+        setLog({ ...log, route }); setRoutePickerCustom(true); setRoutePickerKey(n => n + 1);
+      } else selectPlanRoute(route);
     }}
     onExplore={() => { setRouteSearchOpen(false); router.push('/explore'); }}
     onRequestRoute={() => { const name = routeQuery.trim(); setRouteSearchOpen(false); router.push({ pathname: '/request-route', params: { name } }); }}

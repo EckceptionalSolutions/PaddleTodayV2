@@ -1,9 +1,14 @@
-import { Text, View } from 'react-native';
+import { type ComponentProps } from 'react';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
+import { TripTimePicker } from '../components/trip-time-picker';
+import { Pressable, Text, View } from 'react-native';
 import * as Crypto from 'expo-crypto';
 import { type TripPlan } from '@paddletoday/api-contract';
 import { AppButton } from '../components/app-button';
-import { useThemedStyles } from '../theme/theme-provider';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { tripNotes, withTripNotes } from '@paddletoday/api-contract';
+import { parseTripTime } from '../lib/trip-time';
+import { PlanZone, zoneName } from './plan-zone';
 import { createStyles } from './styles';
 import { Field, ScheduleField } from './editor-fields';
 
@@ -11,42 +16,101 @@ function preparationValues(value?: TripPlan['preparation']) {
   return { checkInLocal: '', groupSize: null as number | null, boatDescription: '', vehicleDescription: '', note: '', ...value };
 }
 
+export type PlanSection = 'schedule' | 'crew' | 'itinerary';
+
+function PlanTime({ label, value, date = false, busy, onChange, standalone = false }: {
+  label: string; value: string; date?: boolean; standalone?: boolean; busy: boolean; onChange: (value: string) => void;
+}) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  return <View style={standalone ? styles.field : styles.planTime}>
+    <View style={styles.timeLabel}>
+      <MaterialCommunityIcons name={date ? 'calendar-outline' : 'clock-outline'} color={colors.accentDeep} size={16} />
+      <Text style={styles.label}>{label}</Text>
+    </View>
+    <TripTimePicker label={label} value={value} onChange={onChange} disabled={busy} compact dateOnly={date} timeOnly={!date} />
+  </View>;
+}
+
 export function PlanFields({ editing, setEditing, busy, planSection, setPlanSection }: {
   editing: TripPlan;
   setEditing: (plan: TripPlan) => void;
   busy: boolean;
-  planSection: 'schedule' | 'itinerary' | null;
-  setPlanSection: (section: 'schedule' | 'itinerary' | null) => void;
+  planSection: PlanSection | null;
+  setPlanSection: (section: PlanSection | null) => void;
 }) {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  const zone = zoneName(editing.timeZone);
+  const returnDay = editing.expectedDate && parseTripTime(editing.expectedDate + ' 12:00');
+  const returnTime = editing.expected && parseTripTime('2000-01-15 ' + editing.expected);
+  const returnSummary = [
+    returnDay ? returnDay.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : editing.expectedDate,
+    returnTime ? returnTime.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' }) : editing.expected,
+  ].filter(Boolean).join(' · ');
+  const toggle = (key: PlanSection, icon: ComponentProps<typeof MaterialCommunityIcons>['name'], title: string, summary?: string) => {
+    const open = planSection === key;
+    return <Pressable accessibilityRole="button" accessibilityState={{ expanded: open }} aria-expanded={open}
+      onPress={() => setPlanSection(open ? null : key)} disabled={busy} style={styles.planToggle}>
+      <MaterialCommunityIcons name={icon} size={20} color={colors.accentDeep} />
+      <View style={styles.entryCopy}>
+        <Text style={styles.linkText}>{title}</Text>
+        {!!summary && !open && <Text style={styles.meta}>{summary}</Text>}
+      </View>
+      <MaterialCommunityIcons name={open ? 'chevron-up' : 'chevron-down'} size={20} color={colors.accentDeep} />
+    </Pressable>;
+  };
   return <>
-    <ScheduleField label="Planned date" value={editing.date} dateOnly optional disabled={busy} onChange={date => setEditing({ ...editing, date })} />
-    <Field disabled={busy} label="Trip notes (optional)" value={tripNotes(editing.preparation)} onChange={note => setEditing({ ...editing, preparation: withTripNotes(editing.preparation, note) })} multiline placeholder="Meeting details, gear, or anything your group should know" />
-    <Text style={styles.hint}>Shared only with trip members. A route is enough to save; add the rest when you need it.</Text>
-    <AppButton label="More details" icon="tune-variant" variant="secondary" disabled={busy} expanded={planSection === 'schedule'} onPress={() => setPlanSection(planSection === 'schedule' ? null : 'schedule')} />
-    {planSection === 'schedule' ? <>
-    <Field disabled={busy} label="Trip name" value={editing.title} onChange={title => setEditing({ ...editing, title })} />
-    <Field disabled={busy} label="Launch time (HH:MM, optional)" value={editing.launch} onChange={launch => setEditing({ ...editing, launch })} placeholder="09:00" />
-    <Text style={styles.hint}>Times in {editing.timeZone}</Text>
-    <Field disabled={busy} label="Expected return (HH:MM, optional)" value={editing.expected} onChange={expected => setEditing({ ...editing, expected })} />
-    <ScheduleField label="Return date if different from launch" value={editing.expectedDate || ''} dateOnly optional disabled={busy} onChange={expectedDate => setEditing({ ...editing, expectedDate })} />
-    <ScheduleField label="Group check-in" optional value={preparationValues(editing.preparation).checkInLocal} disabled={busy} onChange={checkInLocal => setEditing({ ...editing, preparation: { ...preparationValues(editing.preparation), checkInLocal } })} />
-    <Field disabled={busy} label="Trip time zone" value={editing.timeZone} onChange={timeZone => setEditing({ ...editing, timeZone })} />
-    <Field disabled={busy} label="Group size" value={editing.preparation?.groupSize == null ? '' : String(editing.preparation.groupSize)} onChange={value => {
-      if (!/^\d*$/.test(value)) return;
-      setEditing({ ...editing, preparation: { ...preparationValues(editing.preparation), groupSize: value ? Number(value) : null } });
-    }} placeholder="Number of paddlers" keyboardType="number-pad" />
-    </> : null}
-    <AppButton label={editing.itinerary.length ? `Stops · ${editing.itinerary.length}` : 'Add stops'} icon="map-marker-plus-outline" variant="secondary" disabled={busy} expanded={planSection === 'itinerary'} onPress={() => setPlanSection(planSection === 'itinerary' ? null : 'itinerary')} />
-    {planSection === 'itinerary' ? <>
-    <Text style={styles.heading}>Shared itinerary</Text><Text style={styles.hint}>Meeting stops are visible to members and people with a view link.</Text>
-    {editing.itinerary.map((stop, i) => <View key={stop.id} style={styles.section}>
-      <Field disabled={busy} label="Meeting place" value={stop.location} onChange={location => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, location } : s) })} />
-      <Field disabled={busy} label="Time (HH:MM)" value={stop.time} onChange={time => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, time } : s) })} />
-      <Field disabled={busy} label="Details" value={stop.note} multiline onChange={note => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, note } : s) })} />
-      <AppButton disabled={busy} label="Remove stop" variant="secondary" onPress={() => setEditing({ ...editing, itinerary: editing.itinerary.filter(s => s.id !== stop.id) })} />
-    </View>)}
-    <AppButton disabled={busy} label="Add meeting stop" variant="secondary" onPress={() => setEditing({ ...editing, itinerary: [...editing.itinerary, { id: Crypto.randomUUID(), time: '', location: '', note: '' }] })} />
-    </> : null}
+    <View style={styles.planCard}>
+      <View style={styles.cardTopline}>
+        <Text accessibilityRole="header" style={styles.planHeading}>When</Text>
+        <Text style={styles.meta}>Optional · {zone} time</Text>
+      </View>
+      <View style={styles.planTimes}>
+        <PlanTime date label="Planned date" value={editing.date} busy={busy} onChange={date => setEditing({ ...editing, date })} />
+        <PlanTime label="Launch time" value={editing.launch} busy={busy} onChange={launch => setEditing({ ...editing, launch })} />
+      </View>
+      {toggle('schedule', 'clock-end', 'Return & time zone', returnSummary)}
+      {planSection === 'schedule' && <>
+        <View style={styles.planTimes}>
+          <PlanTime label="Expected return" value={editing.expected} busy={busy} onChange={expected => setEditing({ ...editing, expected })} />
+          <PlanTime date label="Return date" value={editing.expectedDate || ''} busy={busy} onChange={expectedDate => setEditing({ ...editing, expectedDate })} />
+        </View>
+        <Text style={styles.meta}>Leave the return date blank for a same-day paddle.</Text>
+        <PlanZone disabled={busy} value={editing.timeZone} onChange={timeZone => setEditing({ ...editing, timeZone })} />
+      </>}
+    </View>
+    <View style={styles.planCard}>
+      <View style={styles.cardTopline}>
+        <Text accessibilityRole="header" style={styles.planHeading}>Trip notes</Text>
+        <Text style={styles.meta}>Trip members only</Text>
+      </View>
+      <Field disabled={busy} label="Trip notes (optional)" hideLabel value={tripNotes(editing.preparation)}
+        onChange={note => setEditing({ ...editing, preparation: withTripNotes(editing.preparation, note) })} multiline placeholder="Meeting details, gear, reminders…" />
+      {toggle('crew', 'account-group-outline', 'Trip name & group', [
+        editing.title !== editing.route.name && editing.title !== 'New paddle' ? editing.title : '',
+        editing.preparation?.groupSize ? editing.preparation.groupSize + ' in group' : '',
+        editing.preparation?.checkInLocal,
+      ].filter(Boolean).join(' · '))}
+      {planSection === 'crew' && <>
+        <Field disabled={busy} label="Trip name" value={editing.title} onChange={title => setEditing({ ...editing, title })} />
+        <ScheduleField label="Group check-in" optional value={preparationValues(editing.preparation).checkInLocal} disabled={busy} onChange={checkInLocal => setEditing({ ...editing, preparation: { ...preparationValues(editing.preparation), checkInLocal } })} />
+        <Field disabled={busy} label="Group size" value={editing.preparation?.groupSize == null ? '' : String(editing.preparation.groupSize)} onChange={value => {
+          if (!/^\d*$/.test(value)) return;
+          setEditing({ ...editing, preparation: { ...preparationValues(editing.preparation), groupSize: value ? Number(value) : null } });
+        }} placeholder="Number of paddlers" keyboardType="number-pad" />
+      </>}
+      {toggle('itinerary', 'map-marker-path', 'Meeting stops', editing.itinerary.length ? String(editing.itinerary.length) + ' added' : '')}
+      {planSection === 'itinerary' && <>
+        <Text style={styles.hint}>Trip members and anyone with a view link can see these stops.</Text>
+        {editing.itinerary.map((stop, i) => <View key={stop.id} style={styles.section}>
+          <Field disabled={busy} label="Meeting place" value={stop.location} onChange={location => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, location } : s) })} />
+          <PlanTime standalone busy={busy} label="Stop time" value={stop.time} onChange={time => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, time } : s) })} />
+          <Field disabled={busy} label="Details" value={stop.note} multiline onChange={note => setEditing({ ...editing, itinerary: editing.itinerary.map((s, j) => j === i ? { ...s, note } : s) })} />
+          <AppButton disabled={busy} label="Remove stop" variant="secondary" onPress={() => setEditing({ ...editing, itinerary: editing.itinerary.filter(s => s.id !== stop.id) })} />
+        </View>)}
+        <AppButton disabled={busy || editing.itinerary.length >= 30} label="Add meeting stop" variant="secondary" onPress={() => setEditing({ ...editing, itinerary: [...editing.itinerary, { id: Crypto.randomUUID(), time: '', location: '', note: '' }] })} />
+      </>}
+    </View>
   </>;
 }
