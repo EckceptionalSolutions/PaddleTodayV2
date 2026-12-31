@@ -7,6 +7,7 @@ export type { SavedRouteAlertRecord } from '../lib/alert-preference-store';
 
 interface AlertPreferencesContextValue extends AlertPreferenceState {
   setEmail: (value: string) => Promise<void>;
+  removeRouteAlert: (alert: SavedRouteAlertRecord) => Promise<void>;
   recordRouteAlert: (alert: Omit<SavedRouteAlertRecord, 'updatedAt'>) => Promise<void>;
   alertForRiver: (riverSlug: string) => SavedRouteAlertRecord | undefined;
   alertsBySlug: ReadonlyMap<string, SavedRouteAlertRecord[]>;
@@ -20,7 +21,7 @@ export function AlertPreferencesProvider({ children }: PropsWithChildren) {
   useEffect(() => { void store.load(); }, [store]);
   const alertsBySlug = useMemo(() => indexRouteAlerts(state.routeAlerts), [state.routeAlerts]);
   const value = useMemo<AlertPreferencesContextValue>(() => ({ ...state,
-    setEmail: store.setEmail, recordRouteAlert: store.recordRouteAlert, retryStorage: store.retry,
+    setEmail: store.setEmail, recordRouteAlert: store.recordRouteAlert, removeRouteAlert: store.removeRouteAlert, retryStorage: store.retry,
     alertsBySlug,
     alertForRiver: riverSlug => alertsBySlug.get(riverSlug)?.[0],
   }), [state, store, alertsBySlug]);

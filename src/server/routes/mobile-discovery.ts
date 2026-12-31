@@ -3,7 +3,8 @@ import { isScoreEligible } from '../../data/route-publication';
 import type { ServerResponse } from 'node:http';
 import { isCleanWeekendRoute, mobileSearchEntry, packMobileConditions } from '@paddletoday/api-contract';
 import type { MobileSearchEntry, MobileRouteScope, RiverSummaryApiItem } from '@paddletoday/api-contract';
-import { getAllRiverScores, listRivers } from '../../lib/rivers';
+import { isHubOverviewOnlyRoute, routePageConsolidationTarget } from '../../data/route-page-consolidations';
+import { getAllRiverScores, listRivers, WITHHELD_ROUTE_SLUGS } from '../../lib/rivers';
 import { serializeSummaryRiver, serializeSummaryResult, serializeWeekendSummaryResult } from '../../lib/api-contract';
 import { createExploreCatalogBuilder } from '../../lib/explore-catalog';
 import { catalogTransfer, compactMobileBoardCondition, compactMobileCondition, mobileCatalogMetadata, mobileDistanceMiles, mobileRouteMatches, mobileScopeMetadata, parseMobileScope } from '../../lib/mobile-discovery';
@@ -41,7 +42,7 @@ function createMobileCatalog() {
     scoreEligibility: isScoreEligible(route) ? 'scored' as const : 'planning' as const,
     safetyProfile: route.safetyProfile,
   }));
-  return { rivers, bySlug: new Map(rivers.map((river, index) => [river.slug, index])),
+  return { rivers, hubs: new Set(rivers.map(route => route.riverId)), bySlug: new Map(rivers.map((river, index) => [river.slug, index])),
     scoredSlugs: new Set(rivers.filter(river => river.scoreEligibility !== 'planning').map(river => river.slug)),
     ...mobileCatalogMetadata(rivers) };
 }
@@ -175,10 +176,23 @@ export async function handleMobileDiscovery(response: ServerResponse, requestId:
     : source.filter(item => mobileRouteMatches(item.river, scope));
   // Saved compares source times. Keep the larger Today and Explore boards compact.
   const saved = kind === 'summary' && scope.slugs !== undefined;
+  const unlistedRoutes = saved ? scope.slugs?.filter(slug => !metadata.bySlug.has(slug)).map(slug => {
+    if (WITHHELD_ROUTE_SLUGS.has(slug)) return { slug, status: 'review' };
+    const target = routePageConsolidationTarget(slug);
+    const hub = target?.match(/^\/rivers\/by-river\/([a-z0-9-]+)\//)?.[1];
+    // Legacy links can point at a different reach or even the reverse direction.
+    // Offer the river's current choices without carrying old landing IDs across.
+    const currentSlug = target?.split('#trip-')[1];
+    const index = currentSlug ? metadata.bySlug.get(currentSlug) : undefined;
+    if (index !== undefined) return { slug, status: 'moved', riverId: metadata.rivers[index].riverId };
+    return { slug, status: target || isHubOverviewOnlyRoute(slug) ? 'retired' : 'unlisted',
+      riverId: hub && metadata.hubs.has(hub) ? hub : undefined };
+  }) : undefined;
   const rivers = selected.map(saved ? compactMobileCondition : compactMobileBoardCondition);
   const summary = kind === 'summary' && scope.latitude !== undefined
     ? catalogForConditions(url.searchParams.get('summaryCatalog'), rivers) : {};
   return sendJson(response, 200, {
+    unlistedRoutes: unlistedRoutes?.length ? unlistedRoutes : undefined,
     summaryCatalogKey: summary.key, summaryCatalog: summary.catalog,
     ...common, generatedAt: snapshot?.generatedAt ?? null, snapshotStatus: snapshot?.snapshotStatus ?? 'unavailable',
     snapshotAgeSeconds: snapshot?.snapshotAgeSeconds,

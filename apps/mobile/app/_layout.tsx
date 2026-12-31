@@ -18,6 +18,7 @@ import {
   clearNotificationResponse,
 } from '../src/lib/native-notifications';
 import { captureAppException, initObservability, trackAppEvent, withObservability } from '../src/lib/observability';
+import { rememberPhoneAlert } from '../src/lib/phone-alert-management';
 import { createNotificationRouter } from '../src/lib/notification-routing';
 import { AppProviders } from '../src/providers/app-providers';
 import { type AppColors } from '../src/theme/tokens';
@@ -177,11 +178,15 @@ function ThemedRootLayout() {
     let active = true;
     let receivedLiveResponse = false;
     const subscription = addNotificationResponseListener((response) => {
+      void rememberPhoneAlert(response.notification.request.content.data);
       receivedLiveResponse = true;
       void notificationRouter.current?.receive(response).catch(reportNotificationRoutingError);
     });
     void getLastNotificationResponse().then(response => {
-      if (active && !receivedLiveResponse) return notificationRouter.current?.receive(response);
+      if (active && !receivedLiveResponse && response) {
+        void rememberPhoneAlert(response.notification.request.content.data);
+        return notificationRouter.current?.receive(response);
+      }
     }).catch(reportNotificationRoutingError);
 
     return () => { active = false; subscription.remove(); };

@@ -24,9 +24,12 @@ test('Saved search matches local notes and areas while retaining comparison sele
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/{summary,explore}.json**', route => { requests++; return fulfillMobile(route, { json: { generatedAt, rivers: routes } }); });
   await page.goto('/saved');
+  await expect(page.getByRole('textbox', { name: 'Search saved routes' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Search saved routes' }).click();
   const search = page.getByRole('textbox', { name: 'Search saved routes', exact: true });
   await expect(page.getByRole('button', { name: 'Compare saved routes', exact: true })).toBeVisible();
   const initialRequests = requests;
+  await expect(search).toBeFocused();
   await search.fill('RIVIERE');
   await expect(page.getByText('Showing 1 of 3 saved routes.', { exact: true })).toBeVisible();
   await expect(page.getByText('Rivière calme', { exact: true })).toBeVisible();
@@ -44,7 +47,7 @@ test('Saved search matches local notes and areas while retaining comparison sele
   await search.fill('Minnesota north');
   await expect(first).toBeChecked();
   await search.fill('blue boat');
-  await expect(page.getByRole('link', { name: 'Open Hidden Brook: Old mill', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Unavailable for comparison Hidden Brook: Old mill', exact: true })).toBeDisabled();
   await expect(page.getByText('Showing 1 of 3 saved routes.', { exact: true })).toBeVisible();
   await page.screenshot({ path: `tmp/saved-search-${page.viewportSize()!.width}.png` });
   await search.fill('nonexistent');
@@ -56,6 +59,9 @@ test('Saved search matches local notes and areas while retaining comparison sele
   await page.getByRole('button', { name: 'Clear saved route search', exact: true }).click();
   await expect(search).toBeFocused();
   await expect(search).toHaveValue('');
+  await page.getByRole('button', { name: 'Close saved route search' }).click();
+  await expect(search).toHaveCount(0);
+  await expect(first).toBeChecked();
   expect(requests).toBe(initialRequests);
   expect(errors).toEqual([]);
 });

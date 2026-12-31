@@ -1,3 +1,4 @@
+import { verifyRiverAlertActionToken } from './alert-links';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { sendRiverAlertPush } from './alert-push';
 import type { RiverThresholdAlert } from './alerts';
@@ -36,6 +37,10 @@ describe('sendRiverAlertPush', () => {
     const payload = JSON.parse(String(request?.body));
     expect(payload.data.deliveryKey).toBe(result.deliveryKey);
     expect(payload.data.alertId).toBe('alert_123');
+    expect(payload.data.threshold).toBe('good');
+    expect(verifyRiverAlertActionToken(buildAlert(), payload.data.managementToken)).toBe(true);
+    expect(verifyRiverAlertActionToken({ ...buildAlert(), registration: 'renewed' }, payload.data.managementToken)).toBe(false);
+    expect(payload.data.url).not.toContain(payload.data.managementToken);
   });
 
   it.each([
@@ -77,6 +82,7 @@ function buildAlert() {
   return {
     id: 'alert_123',
     expoPushToken: 'ExponentPushToken[test-token]',
+    email: '', isActive: true, deliveryMethod: 'push', createdAt: '2026-01-01T00:00:00Z',
     threshold: 'good',
     riverSlug: 'rice-creek-peltier-to-long-lake',
   } as RiverThresholdAlert;

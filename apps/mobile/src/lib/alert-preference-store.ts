@@ -45,6 +45,7 @@ export function createAlertPreferenceStore(storage: Storage) {
   let pendingEmail: string | undefined;
   let pendingAlerts: SavedRouteAlertRecord[] = [];
   let revision = 0;
+  let removed = false;
   let queue: Promise<void> = Promise.resolve();
   const listeners = new Set<() => void>();
   const publish = (patch: Partial<AlertPreferenceState>) => {
@@ -56,13 +57,13 @@ export function createAlertPreferenceStore(storage: Storage) {
     return queue;
   };
   async function flush() {
-    if (!loaded || (pendingEmail === undefined && pendingAlerts.length === 0)) return;
+    if (!loaded || (pendingEmail === undefined && pendingAlerts.length === 0 && !removed)) return;
     const savingRevision = revision;
     const record = { email: state.email, routeAlerts: state.routeAlerts };
     publish({ busy: true });
     try {
       await storage.setItem(ALERT_PREFERENCES_KEY, JSON.stringify(record));
-      if (revision === savingRevision) { pendingEmail = undefined; pendingAlerts = []; }
+      if (revision === savingRevision) { pendingEmail = undefined; pendingAlerts = []; removed = false; }
       publish({ saveError: false });
     } catch {
       publish({ saveError: true });
@@ -92,6 +93,15 @@ export function createAlertPreferenceStore(storage: Storage) {
     setEmail: (email: string) => {
       pendingEmail = email.trim(); revision++;
       publish({ email: pendingEmail });
+      return enqueue(flush);
+    },
+    removeRouteAlert: (alert: SavedRouteAlertRecord) => {
+      // A delayed confirmation must not remove a newer registration.
+      if (!loaded || !state.routeAlerts.includes(alert)) return Promise.resolve();
+      pendingAlerts = pendingAlerts.filter(entry => !sameAlert(entry, alert));
+      revision++;
+      removed = true;
+      publish({ routeAlerts: state.routeAlerts.filter(entry => !sameAlert(entry, alert)) });
       return enqueue(flush);
     },
     recordRouteAlert: (alert: Omit<SavedRouteAlertRecord, 'updatedAt'>) => {

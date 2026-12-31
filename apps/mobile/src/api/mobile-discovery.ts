@@ -45,7 +45,7 @@ export async function loadMobileSummary(client: QueryClient, scope: MobileRouteS
     const rivers = chunks.flatMap(chunk => chunk.rivers);
     // Keep the oldest envelope so a newer chunk cannot mask expired data.
     const oldest = chunks.reduce((a, b) => Date.parse(a.generatedAt) < Date.parse(b.generatedAt) ? a : b);
-    return { ...oldest, riverCount: rivers.length, rivers,
+    return { ...oldest, riverCount: rivers.length, rivers, unlistedRoutes: chunks.flatMap(chunk => chunk.unlistedRoutes ?? []),
       snapshotStatus: chunks.some(chunk => chunk.snapshotStatus === 'stale') ? 'stale' as const : oldest.snapshotStatus,
       scope: { ...oldest.scope, returnedRoutes: rivers.length } };
   }

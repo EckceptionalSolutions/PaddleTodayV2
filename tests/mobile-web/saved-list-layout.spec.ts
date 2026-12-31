@@ -9,7 +9,7 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     const board = desktopBoardFixture('fresh', new Date());
     const first = board.rivers[0];
     first.river.estimatedPaddleTime = 'At least 5 hours including scouting';
-    for (const name of ['Aspen', 'Maple']) {
+    for (const name of ['Aspen', 'Maple', 'Oak', 'Cedar', 'Pine']) {
       board.rivers.push({ ...first, river: { ...first.river, name, slug: name.toLowerCase(), riverId: name.toLowerCase() } });
     }
     board.riverCount = board.rivers.length;

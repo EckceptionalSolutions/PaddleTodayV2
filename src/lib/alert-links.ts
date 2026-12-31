@@ -3,9 +3,10 @@ import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { RiverThresholdAlert } from './alerts';
 
 export type RiverAlertLinkAction = 'unsubscribe';
+type AlertLinkIdentity = Pick<RiverThresholdAlert, 'id' | 'email' | 'threshold' | 'createdAt' | 'registration' | 'deliveryMethod'>;
 
 export function createRiverAlertActionToken(
-  alert: Pick<RiverThresholdAlert, 'id' | 'email' | 'threshold' | 'createdAt'>,
+  alert: AlertLinkIdentity,
   action: RiverAlertLinkAction = 'unsubscribe'
 ) {
   const secret = alertSigningSecret();
@@ -13,7 +14,7 @@ export function createRiverAlertActionToken(
 }
 
 export function verifyRiverAlertActionToken(
-  alert: Pick<RiverThresholdAlert, 'id' | 'email' | 'threshold' | 'createdAt'>,
+  alert: AlertLinkIdentity,
   token: string,
   action: RiverAlertLinkAction = 'unsubscribe'
 ) {
@@ -32,8 +33,16 @@ export function verifyRiverAlertActionToken(
   return timingSafeEqual(left, right);
 }
 
+// Opt-out authority travels only with a new phone registration or a push to
+// its recipient. A duplicate create request must not grant management rights.
+export function phoneAlertManagementToken(alert: RiverThresholdAlert) {
+  if (alert.deliveryMethod !== 'push' || !alert.isActive ||
+      (process.env.NODE_ENV === 'production' && !process.env.ALERTS_SIGNING_SECRET?.trim())) return undefined;
+  return createRiverAlertActionToken(alert);
+}
+
 export function riverAlertManageUrl(
-  alert: Pick<RiverThresholdAlert, 'id' | 'email' | 'threshold' | 'createdAt' | 'riverSlug' | 'riverName'>,
+  alert: AlertLinkIdentity & Pick<RiverThresholdAlert, 'riverSlug' | 'riverName'>,
   action: RiverAlertLinkAction = 'unsubscribe'
 ) {
   const siteUrl = process.env.SITE_URL || 'https://paddletoday.com';
@@ -47,10 +56,12 @@ export function riverAlertManageUrl(
 }
 
 function alertTokenPayload(
-  alert: Pick<RiverThresholdAlert, 'id' | 'email' | 'threshold' | 'createdAt'>,
+  alert: AlertLinkIdentity,
   action: RiverAlertLinkAction
 ) {
-  return [action, alert.id, alert.email.trim().toLowerCase(), alert.threshold, alert.createdAt].join('|');
+  const fields = [action, alert.id, alert.email.trim().toLowerCase(), alert.threshold, alert.createdAt];
+  if (alert.deliveryMethod === 'push') fields.push('push', alert.registration ?? 'original');
+  return fields.join('|');
 }
 
 function alertSigningSecret() {
