@@ -192,6 +192,7 @@ export const coordinateWithheldRouteSlugs = [
   "shell-rock-river-heery-woods-renning",
   "south-branch-grass-river-twin-falls-degrasse",
   "south-fork-boise-danskin-neal",
+  "south-fork-catawba-mcadenville-cramerton",
   "south-fork-owyhee-yp-east-fork",
   "south-fork-payette-grandjean-deadwood",
   "south-fork-stillaguamish-river-river-meadows-twin-rivers",
