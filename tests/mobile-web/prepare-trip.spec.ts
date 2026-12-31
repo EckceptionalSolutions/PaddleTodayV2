@@ -283,7 +283,9 @@ test('a bookmark opens Saved and saving a guest trip retains the separate plan t
   await page.goto(path);
   await page.getByRole('button', { name: /^Bookmark route: Rice Creek/ }).click();
   await page.getByRole('button', { name: 'Open Saved', exact: true }).click();
+  await page.getByRole('button', { name: /^Route options: Rice Creek/ }).click();
   await expect(page.getByRole('button', { name: /^Remove saved route: Rice Creek/ })).toBeEnabled();
+  await page.getByRole('button', { name: 'Close route options' }).click();
   expect(await page.evaluate(() => localStorage.getItem('paddletoday:guest-trip-plans:v1'))).toBeNull();
   await page.goto(path);
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();

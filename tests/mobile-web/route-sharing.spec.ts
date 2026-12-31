@@ -23,7 +23,9 @@ for (const board of ['available', 'offline']) {
     await page.goto('/river/' + fixture.result.river.slug + '?putin=baldwin-lake&takeout=lexington-avenue');
     await page.getByRole('button', { name: /^Bookmark route: Rice Creek/ }).click();
     await page.getByRole('button', { name: 'Open Saved', exact: true }).click();
+    await page.getByRole('button', { name: /^Route options: Rice Creek/ }).click();
     await expect(page.getByRole('button', { name: /^Remove saved route: Rice Creek/ })).toBeEnabled();
+    await page.getByRole('button', { name: 'Close route options' }).click();
     await page.reload();
     const open = board === 'available'
       ? page.getByRole('button', { name: /^Open route: Rice Creek/ })

@@ -31,7 +31,9 @@ for (const query of ['Quarry Road', 'Quarry Road to Long Lake', 'Rice Creek']) {
     await expect(page).toHaveURL(new RegExp('/river/' + row.river.slug + '(?:[?]|$)'));
     await page.getByRole('button', { name: /^Bookmark route: Rice Creek/ }).click();
     await page.getByRole('button', { name: 'Open Saved', exact: true }).click();
+    await page.getByRole('button', { name: /^Route options: Rice Creek/ }).click();
     await expect(page.getByRole('button', { name: /^Remove saved route: Rice Creek/ })).toBeEnabled();
+    await page.getByRole('button', { name: 'Close route options' }).click();
   });
 }
 
