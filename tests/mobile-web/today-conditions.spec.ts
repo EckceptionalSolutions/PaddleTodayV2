@@ -159,7 +159,8 @@ test('Today explains a winter Watch before opt-in and keeps its warning after op
     await details.press('Enter');
     await expect(gauge).toBeVisible();
     expect((await warning.boundingBox())!.y).toBeLessThan((await gauge.boundingBox())!.y);
-    await expect(summary.getByText(fixture.result.explanation, { exact: true })).toBeVisible();
+    const explanation = fixture.result.explanation.replace('-0.02 ft over the last 24h.', 'Water levels have dropped 0.02 ft in 24 hours.');
+    await expect(summary.getByText(explanation, { exact: true })).toBeVisible();
     await summary.getByRole('button', { name: 'Hide call details' }).click();
     await expect(details).toHaveAttribute('aria-expanded', 'false');
     await expect(gauge).toHaveCount(0);

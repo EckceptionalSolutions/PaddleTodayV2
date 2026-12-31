@@ -625,6 +625,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 14,
     lineHeight: 21,
   },
+  outlookLinkTarget: { minHeight: 44, justifyContent: 'center' },
+  outlookLink: { color: colors.accentDeep, fontWeight: '700', textDecorationLine: 'underline' },
   outlookList: { gap: spacing.md },
   outlookCard: {
     gap: spacing.xs, padding: spacing.md, backgroundColor: colors.surface,

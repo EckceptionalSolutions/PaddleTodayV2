@@ -478,6 +478,7 @@ test('hourly forecast separates observed readings and supports keyboard and swip
   await page.clock.install({ time: new Date(time) });
   const todayHourly = Array.from({ length: 8 }, (_, i) => ({
     ...weather.todayHourly[0], time: new Date(time + i * 3600000).toISOString(), temperatureF: 61 + i,
+    precipProbability: [0, 55, null, 100, 5, 10, 15, 20][i],
   }));
   await page.route('**/api/rivers/' + river.slug + '.json', route => route.fulfill({ json: {
     ...fixture, result: { ...fixture.result, weather: { ...weather, temperatureF: 56, todayHourly } },
@@ -495,6 +496,12 @@ test('hourly forecast separates observed readings and supports keyboard and swip
     await expect(page.getByRole('heading', { name: 'Hourly forecast', exact: true })).toBeVisible();
     await expect(hours.getByText('This hour', { exact: true })).toBeVisible();
     await expect(hours.getByText('61°F', { exact: true })).toBeVisible();
+    await expect(hours.getByText('Rain chance unavailable', { exact: true })).toBeAttached();
+    const bars = hours.getByTestId('precipitation-bar');
+    await expect(bars).toHaveCount(7);
+    expect(await bars.evaluateAll(nodes => nodes.slice(0, 3).map(node => (node as HTMLElement).style.width)))
+      .toEqual(['0%', '55%', '100%']);
+    await expect(hours.locator('svg circle')).toHaveCount(8);
     await hours.evaluate(node => node.scrollIntoView({ block: 'center' }));
     await expect(hours.getByText('61°F', { exact: true })).toBeInViewport();
     await expect(earlier).toBeDisabled();
@@ -544,7 +551,11 @@ test('an expired window keeps the score driver visible and separates timing from
   await expect(summary).not.toContainText('Winter conditions');
   await page.getByRole('button', { name: 'Show call details' }).click();
   await page.getByRole('button', { name: 'Expand score explanation' }).click();
-  await expect(summary.getByText(reason, { exact: true })).toHaveCount(1);
+  const link = summary.getByRole('button', { name: reason });
+  await expect(link).toHaveCount(1);
+  await link.press('Enter');
+  await expect(page.getByRole('button', { name: 'Show Outlook section' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(summary).toHaveCount(0);
 });
 
 test('a changed weekend is identified explicitly and leaves Today reachable', async ({ page }) => {

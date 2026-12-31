@@ -49,7 +49,7 @@ import { useRecentRoute } from '../hooks/use-recent-route';
 import { spacing } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles, routeTabHeight } from '../river-detail/styles';
-import { verdictIconForDecision, DecisionSummary, SavedRouteNotice } from '../river-detail/decision';
+import { verdictIconForDecision, DecisionSummary, PaddleWindowNotice, SavedRouteNotice } from '../river-detail/decision';
 import { RouteSafetyPanel } from '../river-detail/route-facts';
 import { cachedRoutePreview } from '../river-detail/route-preview';
 import { RoutePhotoCard } from '../components/route-photo-card';
@@ -525,14 +525,15 @@ export default function RiverDetailScreen() {
                       <View style={styles.decisionBulletCopy}>
                         <Text style={styles.decisionBulletLabel}>{detail.winter.code === 'past' ? (isStaleSnapshot ? 'Last recorded paddle window' : 'Paddle window')
                           : isStaleSnapshot ? 'Last recorded winter caution' : 'Winter conditions'}</Text>
-                        <Text style={styles.decisionBulletText}>{normalizeApiText(detail.winter.reason)}</Text>
+                        <PaddleWindowNotice text={normalizeApiText(detail.winter.reason)}
+                          onOutlook={windowEnded && activeSection !== 'Outlook' ? () => selectSection('Outlook') : undefined} />
                       </View>
                     </View>
                   ) : null}
                 </View>
               ) : activeSection === 'Today' ? (
                 <DecisionSummary key={riverSlug + ':' + decisionPresentation.call} detail={detail} stale={isStaleSnapshot}
-                  call={decisionPresentation.call} liveData={effectiveLiveData} />
+                  call={decisionPresentation.call} liveData={effectiveLiveData} onOutlook={() => selectSection('Outlook')} />
               ) : showSourceWarning ? (
                 <Text style={styles.heroFooterWarning}>{normalizeApiText(effectiveLiveData.summary)}</Text>
               ) : null}

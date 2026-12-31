@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { MotionPhotoBackground } from './motion-photo-background';
+import { routeHeaderCrop } from '../lib/route-header-crops';
 import { originalGalleryUri } from '../lib/route-photos';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { radius, spacing, type AppColors } from '../theme/tokens';
@@ -37,6 +38,8 @@ export function RoutePhotoCard({
   // A route header must depict the route or its river, even after an image failure.
   if (header && photo.isPlaceholder) return null;
   if (unavailable && !onContributePhotos) return null;
+  const crop = header ? routeHeaderCrop(originalGalleryUri(photo.uri), windowWidth, headerHeight) : undefined;
+  if (crop === null) return null;
   const size = header ? { height: headerHeight, borderRadius: 0 } : unavailable ? { minHeight: height } : { height };
   const showCaption = !compact && !header;
 
@@ -45,7 +48,7 @@ export function RoutePhotoCard({
       uri={unavailable ? undefined : photo.uri}
       onError={onError}
       style={[styles.photo, size, compact ? styles.photoCompact : null, unavailable ? styles.photoFallback : null]}
-      imageStyle={header ? headerCrop(photo.uri, windowWidth, headerHeight) : styles.photoImage}
+      imageStyle={header ? crop : styles.photoImage}
     >
       {unavailable
         ? <RoutePhotoFallback compact={compact} label="Photo unavailable" />
@@ -83,21 +86,6 @@ export function RoutePhotoCard({
       </Pressable> : null}
     </MotionPhotoBackground>
   );
-}
-
-// Vertical position within the available crop, equivalent to CSS object-position.
-// Keep the paddler at the top of Pike River and the waterline in the Rice Creek portrait.
-const headerCrops = [
-  { path: '/river-groups/pike-river/pike-river-usgs-sampling.webp', width: 1598, height: 950, position: 0 },
-  { path: '/rice-creek-peltier-to-long-lake/rice-creek-2.jpg', width: 1500, height: 2000, position: 0.66 },
-];
-
-function headerCrop(uri: string, width: number, headerHeight: number) {
-  const src = originalGalleryUri(uri);
-  const crop = headerCrops.find(image => src.endsWith(image.path));
-  if (!crop) return undefined; // Center all other photos.
-  const overflow = Math.max(0, width * crop.height / crop.width - headerHeight);
-  return { top: -overflow * crop.position, bottom: -overflow * (1 - crop.position) };
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
