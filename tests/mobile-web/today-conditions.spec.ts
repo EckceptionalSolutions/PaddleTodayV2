@@ -41,7 +41,8 @@ test('Today separates nearby routes from a chosen city after GPS is denied', asy
   const dialog = page.getByRole('dialog');
   await dialog.getByRole('textbox', { name: 'City, state, or ZIP code', exact: true }).fill('Circle Pines');
   await dialog.getByRole('button', { name: 'Use this location', exact: true }).click();
-  await expect(page.getByRole('button', { name: /^View conditions for Rice Creek/ }).getByText('Best Today')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Best Today' })).toBeVisible();
+  await expect(page.getByRole('button', { name: /^View conditions for Rice Creek.*Best Today/ })).toBeVisible();
   await expect(page.getByRole('button', { name: /^View conditions for Second river/ }).getByText('Closest')).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Next river' })).toHaveCount(0);
 });
