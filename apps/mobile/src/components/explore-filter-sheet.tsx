@@ -8,7 +8,7 @@ import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { ChoiceChip, sortOptions, isExploreSort, type ExploreSort } from './explore-controls';
 import { androidBottomInset } from '../lib/safe-area';
 import { isRecord } from '../lib/storage';
-import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
+import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 export type DifficultyFilter = 'any' | 'easy' | 'easy-moderate' | 'moderate' | 'hard';
@@ -142,60 +142,6 @@ const callQualityOptions: Array<{
 
 const ANDROID_NAV_CONTROL_MIN_INSET = 40;
 
-type PresetApply = (filters: ExploreFilters, context: { locationReady: boolean }) => ExploreFilters;
-
-const presetOptions: Array<{ id: string; label: string; apply: PresetApply }> = [
-  {
-    id: 'quick-float',
-    label: 'Quick float',
-    apply: (filters) => ({
-      ...filters,
-      difficulty: 'easy-moderate',
-      routeType: 'non-whitewater',
-      paddleTime: 'up-to-3',
-      status: 'any',
-      rating: 'any',
-      sort: 'best',
-    }),
-  },
-  {
-    id: 'full-day',
-    label: 'Full day',
-    apply: (filters) => ({
-      ...filters,
-      difficulty: 'any',
-      routeType: 'all',
-      paddleTime: 'full-day',
-      status: 'any',
-      rating: 'any',
-      sort: 'score',
-    }),
-  },
-  {
-    id: 'best-nearby',
-    label: 'Best nearby',
-    apply: (filters, context) => ({
-      ...filters,
-      distance: context.locationReady ? '100' : 'any',
-      status: 'any',
-      rating: 'any',
-      sort: 'nearest',
-    }),
-  },
-  {
-    id: 'camping',
-    label: 'Camping',
-    apply: (filters, context) => ({
-      ...filters,
-      camping: 'supported',
-      status: 'any',
-      rating: 'any',
-      distance: context.locationReady ? '150' : 'any',
-      sort: context.locationReady ? 'nearest' : 'best',
-    }),
-  },
-];
-
 export function ExploreFilterSheet({
   visible,
   matchCount,
@@ -206,7 +152,6 @@ export function ExploreFilterSheet({
   onApply,
   onChange,
   onReset,
-  onApplyPreset,
 }: {
   visible: boolean;
   matchCount: number | null;
@@ -217,7 +162,6 @@ export function ExploreFilterSheet({
   onApply: () => void;
   onChange: (filters: ExploreFilters) => void;
   onReset: () => void;
-  onApplyPreset: (apply: (filters: ExploreFilters) => ExploreFilters) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
@@ -290,7 +234,6 @@ export function ExploreFilterSheet({
               states={states}
               locationReady={locationReady}
               onChange={onChange}
-              onApplyPreset={onApplyPreset}
             />
           </ScrollView>
           <View style={[styles.sheetFooter, { paddingBottom: bottomInset }]}>
@@ -312,34 +255,23 @@ function FilterPanel({
   states,
   locationReady,
   onChange,
-  onApplyPreset,
 }: {
   filters: ExploreFilters;
   states: string[];
   locationReady: boolean;
   onChange: (filters: ExploreFilters) => void;
-  onApplyPreset: (apply: (filters: ExploreFilters) => ExploreFilters) => void;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const [statePickerOpen, setStatePickerOpen] = useState(false);
-  const advancedLabels = advancedFilterLabels(filters, locationReady);
+  const advancedLabels = advancedFilterLabels(filters);
   const [advancedOpen, setAdvancedOpen] = useState(false);
 
   return (
     <View style={styles.filterPanel}>
-      <FilterGroup title="Quick picks">
-        {presetOptions.map((preset) => (
-          <PresetChip
-            key={preset.id}
-            label={preset.label}
-            selected={presetIsActive(preset.id, filters, locationReady)}
-            onPress={() => onApplyPreset((current) => preset.apply(current, { locationReady }))}
-          />
-        ))}
-      </FilterGroup>
-
       <FilterGroup title="Route call">
+        {filters.status === 'no-call' && <ChoiceChip label="No call" selected
+          onPress={() => onChange({ ...filters, status: 'any', rating: 'any' })} />}
         {callQualityOptions.map((option) => (
           <ChoiceChip
             key={option.value}
@@ -350,11 +282,61 @@ function FilterPanel({
         ))}
       </FilterGroup>
 
+      <FilterGroup title="Distance (mi)" wrap={false}>
+        {locationReady ? (
+          <DistanceSelector
+            value={filters.distance}
+            onChange={(distance) => onChange({ ...filters, distance })}
+          />
+        ) : (
+          <View style={styles.disabledSelectorRow}>
+            <View style={styles.selectorCopy}>
+              <Text style={styles.selectorLabel}>Drive range</Text>
+              <Text style={styles.selectorValue}>Choose a planning location</Text>
+            </View>
+            <MaterialCommunityIcons name="map-marker-radius-outline" color={colors.textMuted} size={20} />
+          </View>
+        )}
+      </FilterGroup>
+
+      <FilterGroup title="Paddle time">
+        {paddleTimeOptions.map((option) => (
+          <ChoiceChip
+            key={option.value}
+            label={option.label}
+            selected={filters.paddleTime === option.value}
+            onPress={() => onChange({ ...filters, paddleTime: option.value })}
+          />
+        ))}
+      </FilterGroup>
+
+      <FilterGroup title="Difficulty">
+        {difficultyOptions.map((option) => (
+          <ChoiceChip
+            key={option.value}
+            label={option.label}
+            selected={filters.difficulty === option.value}
+            onPress={() => onChange({ ...filters, difficulty: option.value })}
+          />
+        ))}
+      </FilterGroup>
+
+      <FilterGroup title="Camping">
+        {campingOptions.map((option) => (
+          <ChoiceChip
+            key={option.value}
+            label={option.label}
+            selected={filters.camping === option.value}
+            onPress={() => onChange({ ...filters, camping: option.value })}
+          />
+        ))}
+      </FilterGroup>
+
       <Pressable accessibilityRole="button" accessibilityLabel="More filters" accessibilityState={{ expanded: advancedOpen }}
         aria-expanded={advancedOpen} style={styles.filterPanelHeader} onPress={() => setAdvancedOpen(open => !open)}>
         <View style={styles.selectorCopy}>
           <Text style={styles.filterPanelTitle}>More filters</Text>
-          <Text style={styles.filterHint}>{advancedLabels.join(' · ') || 'Difficulty, type, time, length, state, camping and distance'}</Text>
+          <Text style={styles.filterHint}>{advancedLabels.join(' · ') || 'Sort, route type, length and state'}</Text>
         </View>
         <MaterialCommunityIcons name={advancedOpen ? 'chevron-up' : 'chevron-down'} size={22} color={colors.accent} />
       </Pressable>
@@ -365,16 +347,6 @@ function FilterPanel({
               onPress={() => onChange({ ...filters, sort: option.value })} />
           ))}
         </FilterGroup>
-        <FilterGroup title="Difficulty">
-          {difficultyOptions.map((option) => (
-            <ChoiceChip
-              key={option.value}
-              label={option.label}
-              selected={filters.difficulty === option.value}
-              onPress={() => onChange({ ...filters, difficulty: option.value })}
-            />
-          ))}
-        </FilterGroup>
 
         <FilterGroup title="Route type">
           {routeTypeOptions.map((option) => (
@@ -383,17 +355,6 @@ function FilterPanel({
               label={option.label}
               selected={filters.routeType === option.value}
               onPress={() => onChange({ ...filters, routeType: option.value })}
-            />
-          ))}
-        </FilterGroup>
-
-        <FilterGroup title="Paddle time">
-          {paddleTimeOptions.map((option) => (
-            <ChoiceChip
-              key={option.value}
-              label={option.label}
-              selected={filters.paddleTime === option.value}
-              onPress={() => onChange({ ...filters, paddleTime: option.value })}
             />
           ))}
         </FilterGroup>
@@ -434,40 +395,12 @@ function FilterPanel({
           }}
           onDismiss={() => setStatePickerOpen(false)}
         />
-
-        <FilterGroup title="Camping">
-          {campingOptions.map((option) => (
-            <ChoiceChip
-              key={option.value}
-              label={option.label}
-              selected={filters.camping === option.value}
-              onPress={() => onChange({ ...filters, camping: option.value })}
-            />
-          ))}
-        </FilterGroup>
-
-        <FilterGroup title="Distance" wrap={false}>
-          {locationReady ? (
-            <DistanceSelector
-              value={filters.distance}
-              onChange={(distance) => onChange({ ...filters, distance })}
-            />
-          ) : (
-            <View style={styles.disabledSelectorRow}>
-              <View style={styles.selectorCopy}>
-                <Text style={styles.selectorLabel}>Drive range</Text>
-                <Text style={styles.selectorValue}>Choose a city or use Locate me</Text>
-              </View>
-              <MaterialCommunityIcons name="map-marker-radius-outline" color={colors.textMuted} size={20} />
-            </View>
-          )}
-        </FilterGroup>
       </> : null}
     </View>
   );
 }
 
-function DistanceSelector({ value, onChange }: { value: DistanceFilter; onChange: (value: DistanceFilter) => void }) {
+export function DistanceSelector({ value, onChange }: { value: DistanceFilter; onChange: (value: DistanceFilter) => void }) {
   const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.distanceRail}>
@@ -484,7 +417,7 @@ function DistanceSelector({ value, onChange }: { value: DistanceFilter; onChange
             aria-pressed={selected}
           >
             <Text style={[styles.distanceStopText, selected ? styles.distanceStopTextSelected : null]}>
-              {option.value === 'any' ? 'Any' : option.value}
+              {option.value === 'any' ? 'Default' : option.value}
             </Text>
           </Pressable>
         );
@@ -588,61 +521,13 @@ function FilterGroup({
   );
 }
 
-function PresetChip({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <Pressable
-      style={({ pressed }) => [
-        styles.presetChip,
-        selected ? styles.presetChipSelected : null,
-        pressed ? styles.presetChipPressed : null,
-      ]}
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityState={{ selected }}
-      aria-pressed={selected}
-      android_ripple={foregroundRipple}
-    >
-      <View style={[styles.presetIcon, selected ? styles.presetIconSelected : null]}>
-        <MaterialCommunityIcons
-          name={selected ? 'check' : 'lightning-bolt-outline'}
-          color={selected ? colors.accent : colors.accentDeep}
-          size={14}
-        />
-      </View>
-      <Text style={[styles.presetChipText, selected ? styles.presetChipTextSelected : null]}>{label}</Text>
-    </Pressable>
-  );
-}
-
-// The search field and result count already describe the query and call.
-function advancedFilterLabels(filters: ExploreFilters, locationReady: boolean) {
-  return activeFilterLabels({ ...filters, query: '', status: 'any' }, locationReady);
-}
-
-const removableKeys = ['state', 'status', 'rating', 'difficulty', 'routeType', 'paddleTime', 'paddleLength', 'camping', 'distance'] as const;
-export function ActiveFilterStrip({ filters, locationReady, onRemove }: {
-  filters: ExploreFilters; locationReady: boolean; onRemove: (key: keyof ExploreFilters) => void;
-}) {
-  const styles = useThemedStyles(createStyles);
-  const active = removableKeys.flatMap(key => {
-    const [label] = activeFilterLabels({ ...defaultFilters, status: 'any', [key]: filters[key] }, locationReady);
-    return label ? [{ key, label }] : [];
-  });
-  if (!active.length) return null;
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.activeFilters}>
-      {active.map(({ key, label }) => (
-        <Pressable key={key} style={styles.activeFilterPill} onPress={() => onRemove(key)}
-          accessibilityRole="button" accessibilityLabel={key === 'status' ? 'Show all calls' : `Remove ${label} filter`}>
-          <Text style={styles.activeFilterText}>{label}</Text>
-          <Text style={styles.activeFilterText} accessible={false}>×</Text>
-        </Pressable>
-      ))}
-    </ScrollView>
-  );
+function advancedFilterLabels(filters: ExploreFilters) {
+  const sort = sortOptions.find(option => option.value === filters.sort)?.label;
+  return [
+    ...activeFilterLabels({ ...defaultFilters, status: 'any', state: filters.state,
+      routeType: filters.routeType, paddleLength: filters.paddleLength }, false),
+    ...(filters.sort !== defaultFilters.sort && sort ? [sort] : []),
+  ];
 }
 
 // Camera and preference hydration care about deviations from the initial Paddle view.
@@ -803,51 +688,6 @@ function isMultiDayRoute(label: string, campingClassification?: string | null) {
 
 function capitalize(value: string) {
   return value.slice(0, 1).toUpperCase() + value.slice(1);
-}
-
-function presetIsActive(id: string, filters: ExploreFilters, locationReady: boolean) {
-  if (id === 'quick-float') {
-    return (
-      filters.difficulty === 'easy-moderate' &&
-      filters.routeType === 'non-whitewater' &&
-      filters.paddleTime === 'up-to-3' &&
-      filters.status === 'any' &&
-      filters.rating === 'any' &&
-      filters.sort === 'best'
-    );
-  }
-
-  if (id === 'full-day') {
-    return (
-      filters.difficulty === 'any' &&
-      filters.routeType === 'all' &&
-      filters.paddleTime === 'full-day' &&
-      filters.status === 'any' &&
-      filters.rating === 'any' &&
-      filters.sort === 'score'
-    );
-  }
-
-  if (id === 'best-nearby') {
-    return (
-      filters.distance === (locationReady ? '100' : 'any') &&
-      filters.status === 'any' &&
-      filters.rating === 'any' &&
-      filters.sort === 'nearest'
-    );
-  }
-
-  if (id === 'camping') {
-    return (
-      filters.camping === 'supported' &&
-      filters.status === 'any' &&
-      filters.rating === 'any' &&
-      filters.distance === (locationReady ? '150' : 'any') &&
-      filters.sort === (locationReady ? 'nearest' : 'best')
-    );
-  }
-
-  return false;
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
@@ -1127,60 +967,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   stateOptionTextSelected: {
     color: colors.accentDeep,
     fontWeight: '900',
-  },
-  presetChip: {
-    minHeight: 44,
-    borderRadius: radius.md,
-    borderWidth: 1,
-    borderColor: colors.accentBorder,
-    backgroundColor: colors.accentSoft,
-    paddingHorizontal: spacing.md,
-    paddingVertical: spacing.sm,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  presetChipPressed: {
-    opacity: 0.82,
-  },
-  presetChipSelected: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  presetIcon: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
-    backgroundColor: colors.surfaceStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  presetIconSelected: {
-    backgroundColor: colors.surfaceStrong,
-  },
-  presetChipText: {
-    color: colors.accentDeep,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  presetChipTextSelected: {
-    color: colors.onAccent,
-  },
-  activeFilters: {
-    gap: spacing.sm,
-    paddingRight: spacing.sm,
-  },
-  activeFilterPill: {
-    flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 6,
-    borderRadius: radius.pill,
-    backgroundColor: colors.accentSoft,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-  },
-  activeFilterText: {
-    color: colors.accentDeep,
-    fontSize: 12,
-    fontWeight: '800',
   },
   filterHint: {
     color: colors.textMuted,

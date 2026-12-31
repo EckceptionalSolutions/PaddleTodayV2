@@ -26,59 +26,26 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   originCopy: { flexShrink: 1, alignItems: 'center', paddingVertical: 5 },
   fixTime: { color: colors.textMuted, fontSize: 11, fontWeight: '600', textAlign: 'center' },
-  mapToolbar: { gap: 6 },
+  originLine: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  count: { color: colors.textMuted, fontSize: 12, fontWeight: '600', paddingLeft: 6, borderLeftWidth: 1, borderLeftColor: colors.border },
   floating: {
     backgroundColor: colors.surfaceStrong, elevation: 3,
     shadowColor: '#000', shadowOpacity: 0.13, shadowRadius: 7, shadowOffset: { width: 0, height: 2 },
   },
-  callRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6 },
-  quickCalls: {
-    flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.surfaceStrong, borderRadius: radius.pill,
-    padding: 3, elevation: 3, shadowColor: '#000', shadowOpacity: 0.12, shadowRadius: 6,
-  },
-  quickCall: { minHeight: 44, minWidth: 44, borderRadius: radius.pill, paddingHorizontal: 10, justifyContent: 'center', alignItems: 'center' },
   mapUnderSearchRow: {
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 3,
   },
   compactViewToggle: { gap: 0, alignSelf: 'center' },
   compactViewButton: { width: 44, justifyContent: 'center', paddingHorizontal: 0 },
-  areaButton: {
-    minHeight: 44, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', gap: 4,
-    backgroundColor: colors.accentSoft, borderRadius: radius.pill, paddingHorizontal: 8,
+  areaText: { fontSize: 13, fontWeight: '800', color: colors.accentDeep },
+  filterButton: {
+    minHeight: 44, borderRadius: radius.pill, paddingHorizontal: 12, gap: 6,
+    flexDirection: 'row', alignItems: 'center', backgroundColor: colors.surfaceStrong,
   },
-  areaText: { fontSize: 12, fontWeight: '800', color: colors.accentDeep },
-  resetFilters: { minHeight: 44, borderRadius: radius.pill, backgroundColor: colors.surfaceStrong, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
-  mapFilterButton: {
-    minHeight: 44, borderRadius: radius.pill, backgroundColor: colors.accentSoft, paddingHorizontal: 8,
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-  },
-  mapFilterButtonActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  mapFilterButtonText: {
-    color: colors.accent,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  mapFilterButtonTextActive: {
-    color: colors.onAccent,
-  },
-  mapFilterCount: {
-    minWidth: 20,
-    height: 20,
-    borderRadius: 10,
-    backgroundColor: colors.accentDeep,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 5,
-    borderWidth: 1,
-    borderColor: colors.surfaceStrong,
-  },
-  mapFilterCountText: {
-    color: colors.onAccent,
-    fontSize: 11,
-    fontWeight: '900',
+  filterText: { color: colors.accent, fontSize: 13, fontWeight: '800' },
+  filterValue: {
+    color: colors.accentDeep, backgroundColor: colors.accentSoft, fontSize: 12,
+    fontWeight: '800', borderRadius: radius.pill, paddingHorizontal: 7, paddingVertical: 3,
   },
   viewModeToggle: {
     alignSelf: 'flex-start',
@@ -145,23 +112,7 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.textMuted,
     fontSize: 13,
   },
-  listLocation: { flexGrow: 1, flexBasis: 148, minWidth: 148 },
-  listFilterButton: {
-    minHeight: 44, minWidth: 44, justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.accentSoft, paddingHorizontal: 8,
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-  },
-  listFilterButtonActive: {
-    backgroundColor: colors.accent,
-    borderColor: colors.accent,
-  },
-  listFilterButtonText: {
-    color: colors.accent,
-    fontSize: 13,
-    fontWeight: '900',
-  },
-  listFilterButtonTextActive: {
-    color: colors.onAccent,
-  },
+  listLocation: { flexShrink: 1, maxWidth: '58%' },
   exploreListSeparator: {
     height: 10,
   },
@@ -175,13 +126,13 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
     maxWidth: 360,
   },
-  filterActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
+  filterActions: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 5 },
   locationRow: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm,
   },
   originButton: {
-    minHeight: 44, flex: 1, minWidth: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    borderRadius: radius.pill, paddingHorizontal: 6, backgroundColor: colors.surfaceStrong,
+    minHeight: 44, flexShrink: 1, gap: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    borderRadius: radius.pill, paddingHorizontal: 10, backgroundColor: colors.surfaceStrong,
   },
   locateButton: {
     minHeight: 44, minWidth: 44, maxWidth: '52%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
