@@ -3,7 +3,7 @@ import type { RankedWeekendRoute } from '@paddletoday/api-contract';
 import { useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { compactPaddleTime, routeFactItems } from '../lib/route-facts';
+import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-facts';
 import { weekendBrief, weekendDriveDifference } from '../lib/weekend-display';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { radius, type AppColors } from '../theme/tokens';
@@ -25,6 +25,7 @@ export function WeekendComparison({ routes, onOpen, onClose }: {
   if (!first || !second) return null;
   const pair = [first, second];
   const difference = weekendDriveDifference(first.travelMinutes, second.travelMinutes);
+  const showSavings = difference && !pair.some(r => r.weekend.rating === 'No-go');
   const shorter = (first.travelMinutes ?? Infinity) < (second.travelMinutes ?? Infinity) ? first : second;
   const shorterName = first.river.name === second.river.name ? shorter.river.reach : shorter.river.name;
   const label = (r: RankedWeekendRoute) => r.river.name + ', ' + r.river.reach;
@@ -35,9 +36,11 @@ export function WeekendComparison({ routes, onOpen, onClose }: {
   function row(children: (r: RankedWeekendRoute, i: number) => ReactNode) {
     return <View style={styles.row}>{pair.map((r, i) => <View key={i} style={styles.cell}>{children(r,i)}</View>)}</View>;
   }
-  function metric(title: string, get: (route: RankedWeekendRoute) => string) {
-    return row(r => <View style={styles.metric}><Text style={styles.muted}>{title}</Text>
-      <Text style={styles.value}>{get(r) || 'Unavailable'}</Text></View>);
+  function metric(title: string, get: (route: RankedWeekendRoute) => string | null | undefined, advantage?: RankedWeekendRoute) {
+    return row(r => <View style={[styles.metric, r === advantage && styles.highlight]}>
+      <Text style={styles.muted}>{title}</Text>
+      <Text style={[styles.value, r === advantage && styles.best]}>{get(r) || 'Unavailable'}</Text>
+    </View>);
   }
   return <Modal visible animationType="slide" onRequestClose={close}>
     <View style={[styles.page, { paddingTop: inset.top + 8, paddingBottom: inset.bottom }]}>
@@ -68,9 +71,11 @@ export function WeekendComparison({ routes, onOpen, onClose }: {
             {first.weekend.label !== second.weekend.label && <Text style={styles.reach}>{r.weekend.label}</Text>}
           </Pressable>)}
           {row(r => <View style={styles.rating}><WeekendCall route={r} stale={false} /></View>)}
-          {first.travelLabel || second.travelLabel ? metric('Drive', r => r.travelLabel?.replace(/ away$/, '') || '') : null}
+          {first.travelLabel || second.travelLabel ? metric('Drive', r => r.travelLabel?.replace(/ away$/, ''), showSavings ? shorter : undefined) : null}
           {metric('Paddle time', r => compactPaddleTime(r.river.estimatedPaddleTime))}
-          {metric('Route', r => routeFactItems(r.river).join(' · '))}
+          {metric('Distance', r => r.river.distanceLabel)}
+          {metric('Difficulty', r => routeDifficulty(r.river))}
+          {metric('Camping', r => campingFact(r.river, { includeNoCamping: true }))}
           {row(r => {
             const { weather, caution } = weekendBrief(r.weekend);
             return <View style={styles.metric}>
@@ -80,7 +85,7 @@ export function WeekendComparison({ routes, onOpen, onClose }: {
             </View>;
           })}
         </View>
-        {difference && !pair.some(r => r.weekend.rating === 'No-go') && <Text style={styles.difference}>
+        {showSavings && <Text style={styles.difference}>
           {shorterName} saves {difference} each way.
         </Text>}
         <View style={styles.buttons}>{pair.map(r => <Pressable key={r.river.slug} accessibilityRole="button"
@@ -106,8 +111,10 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   name: { flexDirection: 'row', alignItems: 'center', minHeight: 44, paddingHorizontal: 10, paddingVertical: 6 },
   flex: { flex: 1, minWidth: 0 },
   reach: { fontSize: 13, color: colors.textMuted, paddingHorizontal: 10 },
-  rating: { padding: 10, alignItems: 'flex-start' },
-  metric: { paddingHorizontal: 10, paddingVertical: 9, gap: 4, borderTopWidth: 1, borderColor: colors.border },
+  rating: { padding: 8, alignItems: 'flex-start' },
+  highlight: { backgroundColor: colors.accentSoft },
+  best: { color: colors.accentDeep },
+  metric: { flexGrow: 1, paddingHorizontal: 10, paddingVertical: 5, gap: 1, borderTopWidth: 1, borderColor: colors.border },
   muted: { fontSize: 13, color: colors.textMuted, lineHeight: 17 },
   value: { fontSize: 15, fontWeight: '800', color: colors.text },
   reason: { fontSize: 13, color: colors.text },

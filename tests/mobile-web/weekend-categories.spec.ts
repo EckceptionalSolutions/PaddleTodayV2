@@ -40,7 +40,7 @@ for (const located of [false, true]) {
     await page.getByRole('tab', { name: 'Camping, 1 routes', exact: true }).press('Space');
     await expect(campingRoute).toBeVisible();
     await expect(watchRoute).toHaveCount(0);
-    await expect(campingRoute.getByText('Camp nearby', { exact: true })).toBeVisible();
+    await expect(campingRoute.getByText(/Easy · Camp nearby/)).toBeVisible();
     await page.getByRole('tab', { name: 'Watch, 1 routes', exact: true }).press('Space');
     await expect(watchRoute).toBeVisible();
     await expect(campingRoute).toHaveCount(0);
@@ -98,9 +98,10 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     await expect(card.getByText(route.river.reach, { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(card.getByText('Paddle', { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(card.getByLabel('Score 80 out of 100')).toBeInViewport({ ratio: 1 });
-    await expect(card.getByText('Weekend estimate')).toBeInViewport({ ratio: 1 });
+    await expect(card.getByText('Weekend estimate')).toHaveCount(0);
+    await expect(card.getByText('View weekend outlook')).toBeInViewport({ ratio: 1 });
     await expect(page.getByText('Top weekend pick', { exact: true })).toBeVisible();
-    await expect(card.getByText('Recheck the forecast', { exact: true })).toBeVisible();
+    await expect(card.getByText('Recheck before driving', { exact: true })).toBeVisible();
     await expect(page.getByText('Dec 12–Dec 13')).toBeVisible();
     await expect(page.getByRole('radiogroup')).toHaveCount(0);
     await page.screenshot({ path: 'tmp/weekend-shortlist-' + size.width + '.png' });
@@ -113,7 +114,7 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     await expect(page.getByText('No camping-friendly routes', { exact: true })).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Reset weekend filters' }).click();
     await expect(page.getByText('300 mi', { exact: true })).toBeVisible();
-    await expect(page.getByText('1 shortlisted', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 route', { exact: true })).toBeVisible();
     await expect(card).toBeVisible();
   });
 }
@@ -156,7 +157,7 @@ test('Weekend mounts a window of a long shortlist and can scroll through all cat
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/weekend.json**', route => fulfillMobile(route, { json: { generatedAt: rivers[0].generatedAt, rivers } }));
   await page.goto('/weekend');
-  await expect(page.getByText('15 shortlisted', { exact: true })).toBeVisible();
+  await expect(page.getByText('15 routes', { exact: true })).toBeVisible();
   const cards = page.getByRole('button', { name: /^River \d+,.*score/ });
   await expect(cards.first()).toBeInViewport();
   expect(await cards.count()).toBeLessThan(15);
@@ -260,6 +261,28 @@ for (const entry of ['card', 'map'] as const) {
   });
 }
 
+test('Weekend explains the shorter trip when the next pick scores slightly higher', async ({ page }) => {
+  const first = weekendRoute('Near Creek', 'Good');
+  const second = weekendRoute('Far Creek', 'Good');
+  first.weekend.score = 79;
+  second.river.latitude += 1;
+  second.river.estimatedPaddleTime = '3–4 hours, longer with stops';
+  await page.addInitScript(({ latitude, longitude }) => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ latitude, longitude, label: 'Home', source: 'search' }));
+  }, first.river);
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/weekend.json**', request => fulfill(request, { json: {
+    generatedAt: first.generatedAt, rivers: [second, first],
+  } }));
+  await page.goto('/weekend');
+  const card = page.getByRole('button', { name: /^Near Creek,.*score 79$/ });
+  await expect(card.getByText(/Similar score, .* closer than the next pick/)).toBeVisible();
+  await expect(page.getByText('3h–4h+', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Compare trips' }).click();
+  await expect(page.getByText(/Near Creek saves .* each way/)).toBeVisible();
+});
+
 test('Weekend compares two distinct shortlist entries and pages across the same routes on the map', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   const generatedAt = new Date().toISOString();
@@ -272,6 +295,12 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
   await expect(page.getByText('Rain 10% · Wind to 9 mph · Gusts 20 mph')).toBeVisible();
   await button('Compare trips').click();
+  for (const fact of ['Distance', 'Difficulty', 'Camping']) {
+    const labels = page.getByText(fact, { exact: true });
+    await expect(labels).toHaveCount(2);
+    const [left, right] = await labels.evaluateAll(nodes => nodes.map(node => node.getBoundingClientRect().top));
+    expect(left).toBeCloseTo(right, 0);
+  }
   await button(/^Change route 2, Cedar,/).click();
   await expect(button(/^Choose Pine,/)).toHaveCount(0);
   await button(/^Choose Willow,/).click();

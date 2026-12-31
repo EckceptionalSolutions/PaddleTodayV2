@@ -5,7 +5,7 @@ import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View
 import { useRiverDetailQuery } from '../api/queries';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { callForRating } from '../lib/format';
-import { compactPaddleTime, routeFactItems } from '../lib/route-facts';
+import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-facts';
 import { matchingRange, weekendBrief } from '../lib/weekend-display';
 import { foregroundRipple, radius, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -64,7 +64,8 @@ export function WeekendConfidence({ route }: { route: RankedWeekendRoute }) {
   </Text>;
 }
 
-export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, onPress, mode, tag }: {
+export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, onPress, mode, tag, reason }: {
+  reason?: string | null;
   river: RankedWeekendRoute;
   saved: boolean;
   isStale: boolean;
@@ -79,18 +80,19 @@ export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, 
   const { river, weekend } = route;
   const featured = mode !== 'compact';
   const hero = mode === 'spotlight';
-  const { weather, caution } = weekendBrief(weekend);
+  const { weather, caution, recheck } = weekendBrief(weekend);
   const label = rated(route) ? callForRating(weekend.rating, 'weekend') + ', weekend estimate, score ' + weekend.score : 'Forecast unavailable';
   const duration = compactPaddleTime(river.estimatedPaddleTime);
   const drive = route.travelLabel?.replace(/ away$/, '');
-  const camping = routeFactItems(river, { includeDistance: false })[1];
-  const risk = weekend.confidence === 'High' && weekend.rating === route.current.rating && callStateForRating(weekend.rating) === 'paddle' && !caution && !weather.includes('Storm risk')
-    ? 'Looks steady' : 'Recheck the forecast';
+  const camping = campingFact(river);
+  const facts = [river.distanceLabel, routeDifficulty(river), camping].filter(Boolean).join(' · ');
+  const remind = !isStale && (recheck || weekend.confidence !== 'High' || weekend.rating !== route.current.rating ||
+    callStateForRating(weekend.rating) !== 'paddle' || !!caution || weather.includes('Storm risk'));
   return <View style={[styles.card, mode === 'map' && styles.map]}>
     <Pressable onPress={onPress} android_ripple={foregroundRipple} accessibilityRole="button"
       accessibilityLabel={river.name + ', ' + river.reach + ', ' + (isStale ? 'saved forecast, update needed, ' : '') + label}
       accessibilityHint={[drive && 'Drive ' + drive, duration && 'Paddle ' + duration, !isStale && weekend.confidence + ' confidence',
-        !isStale && weather, caution, 'Opens the weekend outlook.'].filter(Boolean).join('. ')}>
+        reason, facts, !isStale && weather, caution, remind && 'Recheck before driving', 'Opens the weekend outlook.'].filter(Boolean).join('. ')}>
       {hero && <WeekendPhoto route={route}><Text style={styles.tag}>{tag}</Text></WeekendPhoto>}
       <View style={styles.body}>
         <View style={styles.row}>
@@ -101,26 +103,28 @@ export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, 
               {featured && <WeekendCall route={route} stale={isStale} />}
             </View>
             <Text style={[styles.reach, !hero && styles.reserve]}>{river.reach}</Text>
-            <View style={styles.facts}>
-              {!featured && <WeekendCall route={route} stale={isStale} />}
-              {drive && <View style={styles.unit}><MaterialCommunityIcons name="car-outline" size={16} color={colors.accent} /><Text style={styles.value}>{drive}</Text></View>}
-              {duration && <View style={styles.unit}><MaterialCommunityIcons name="waves" size={16} color={colors.accent} /><Text style={styles.value}>{duration}</Text></View>}
-              {river.distanceLabel && <Text style={styles.value}>{river.distanceLabel}</Text>}
-              {camping && <Text style={styles.muted}>{camping}</Text>}
-            </View>
           </View>
+        </View>
+        {reason && <Text style={styles.reason}>{reason}</Text>}
+        <View style={styles.details}>
+          <View style={styles.facts}>
+            {!featured && <WeekendCall route={route} stale={isStale} />}
+            {drive && <View style={styles.unit}><MaterialCommunityIcons name="car-outline" size={16} color={colors.accent} /><Text style={styles.value}>{drive}</Text></View>}
+            {duration && <View style={styles.unit}><MaterialCommunityIcons name="waves" size={16} color={colors.accent} /><Text style={styles.value}>{featured ? duration : duration.replace(/ or more$/, '+')}</Text></View>}
+          </View>
+          {!!facts && <Text style={styles.secondary}>{facts}</Text>}
         </View>
         <View style={featured && styles.forecast}>
           {isStale ? <View style={styles.facts}><Text style={styles.value}>Previous outlook</Text>
             {rated(route) && <Text style={styles.muted}>Previous estimate {weekend.score}/100</Text>}</View>
             : featured ? <WeekendConfidence route={route} /> : null}
-          {weather && <Text style={styles.muted}>{[!featured && !isStale && weekend.confidence && weekend.confidence + ' confidence', weather].filter(Boolean).join(' · ')}</Text>}
+          {weather && <Text style={styles.muted}>{[!featured && !isStale && weekend.confidence && weekend.confidence + ' confidence', weather.replace(/ (\d+) mph/g, '\u00a0$1\u00a0mph')].filter(Boolean).join(' · ')}</Text>}
           {!weather && !featured && !isStale && weekend.confidence && <Text style={styles.muted}>{weekend.confidence} confidence</Text>}
           {caution && <Text style={styles.warning}>{caution}</Text>}
         </View>
-        {featured && <View style={styles.title}>
-          <Text style={styles.muted}>{isStale ? 'Update needed' : 'Weekend estimate'}</Text>
-          <View style={styles.unit}><Text style={styles.link}>{isStale || mode === 'map' ? 'Weekend outlook' : risk}</Text>
+        {featured && <View style={[styles.title, !remind && styles.actionOnly]}>
+          {remind && <Text style={styles.muted}>Recheck before driving</Text>}
+          <View style={styles.unit}><Text style={styles.link}>View weekend outlook</Text>
             <MaterialCommunityIcons name="arrow-right" size={16} color={colors.accent} /></View>
         </View>}
       </View>
@@ -135,7 +139,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   map: { borderWidth: 0, borderRadius: 0 },
   media: { height: 100, padding: 10, justifyContent: 'flex-end', alignItems: 'flex-start' },
   caption: { position: 'absolute', top: 8, left: 10, color: colors.textMuted, backgroundColor: colors.surfaceStrong, padding: 4, fontSize: 11, borderRadius: 5 },
-  thumb: { width: 62, height: 83, borderRadius: 10, overflow: 'hidden' },
+  thumb: { width: 58, height: 54, borderRadius: 10, overflow: 'hidden' },
   fallback: { alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
   tag: { backgroundColor: colors.surfaceStrong, color: colors.accent, fontWeight: '900', fontSize: 12, borderRadius: 8, paddingHorizontal: 10, paddingVertical: 5 },
   save: { position: 'absolute', right: 3, top: 3 },
@@ -143,11 +147,15 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   copy: { flex: 1, gap: 4 },
   row: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   title: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'space-between', gap: 5 },
+  actionOnly: { justifyContent: 'flex-end' },
   reserve: { paddingRight: 35 },
   name: { fontSize: 17, color: colors.text, fontWeight: '900', flexShrink: 1 },
   large: { fontSize: 20, letterSpacing: -0.45 },
   reach: { color: colors.textMuted, fontSize: 13, lineHeight: 17 },
-  facts: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 7, marginTop: 2 },
+  details: { gap: 5 },
+  facts: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', columnGap: 12, rowGap: 5 },
+  secondary: { fontSize: 13, lineHeight: 18, color: colors.text },
+  reason: { color: colors.accentDeep, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   unit: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', gap: 4 },
   value: { color: colors.text, fontWeight: '700', flexShrink: 1, fontSize: 13 },
   badge: { flexDirection: 'row', gap: 5, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9, maxWidth: '100%' },

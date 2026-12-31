@@ -1,4 +1,4 @@
-import { normalizeApiText, type RiverOutlook, type WeekendSummaryApiItem } from '@paddletoday/api-contract';
+import { normalizeApiText, type RankedWeekendRoute, type RiverOutlook, type WeekendSummaryApiItem } from '@paddletoday/api-contract';
 
 type Forecast = WeekendSummaryApiItem['weekend'];
 
@@ -36,11 +36,36 @@ export function weekendBrief(weekend: Forecast) {
     .replace('Re-check this before you commit to the drive.', '')
     .replace('A scoring limit shapes this range. Actual conditions remain uncertain.', 'Score limited · Conditions uncertain.')
     .replace(/\s+/g, ' ').trim();
-  return { weather: weather.join(' · '), caution };
+  const recheck = text.includes('Re-check this before you commit to the drive.');
+  return { weather: weather.join(' · '), caution, recheck };
+}
+
+type Candidate = Pick<RankedWeekendRoute, 'weekend' | 'travelMinutes'>;
+
+// Compare only the first two eligible picks in the active category. A close
+// score doesn't imply the same weather, water level or access conditions.
+export function weekendPickReason(pick: Candidate, next?: Candidate) {
+  const a = pick.weekend;
+  if (!next) return null;
+  const b = next.weekend;
+  if (a.label !== b.label || ![a, b].every(w =>
+    (w.rating === 'Strong' || w.rating === 'Good') && Number.isFinite(w.score))) return null;
+  const delta = a.score - b.score;
+  const time = weekendDriveDifference(pick.travelMinutes, next.travelMinutes);
+  if (time && pick.travelMinutes != null && next.travelMinutes != null && pick.travelMinutes < next.travelMinutes) {
+    const lead = Math.abs(delta) <= 3 ? 'Similar score' : delta > 0 ? 'Higher score' : 'Lower score';
+    return lead + ', ' + time + ' closer than the next pick.';
+  }
+  if (delta > 0) return 'Scores ' + delta + (delta === 1 ? ' point' : ' points') + ' above the next pick.';
+  if (a.confidence && b.confidence && a.confidence !== b.confidence &&
+      (a.confidence === 'High' || b.confidence === 'Low')) {
+    return 'Higher forecast confidence than the next pick.';
+  }
+  return null;
 }
 
 export function weekendDriveDifference(a: number | null, b: number | null) {
-  if (a == null || b == null || a === b) return null;
+  if (a == null || b == null || !Number.isFinite(a) || !Number.isFinite(b) || a === b) return null;
   const minutes = Math.abs(a - b);
   return [Math.floor(minutes / 60) ? Math.floor(minutes / 60) + 'h' : '', minutes % 60 ? minutes % 60 + 'm' : ''].filter(Boolean).join(' ');
 }
