@@ -11,6 +11,10 @@ export function tripPhase(trip: Trip, now: Date) {
 }
 
 export type TripPhase = ReturnType<typeof tripPhase>;
+export function isActivePlan(phase: TripPhase) {
+  return phase !== 'past' && phase !== 'completed' && phase !== 'cancelled';
+}
+
 export function tripAction(phase: TripPhase, hasRecap: boolean) {
   if (hasRecap) return 'view';
   if (phase === 'cancelled') return 'repeat';

@@ -44,7 +44,7 @@ import { tripSyncRecovery } from '../lib/trip-sync-recovery';
 import { createStyles } from './styles';
 import { PaddleRecap } from './paddle-recap';
 import { SharingCard } from './sharing-card';
-import { tripAction, tripPhase } from '../lib/trip-presentation';
+import { isActivePlan, tripAction, tripPhase } from '../lib/trip-presentation';
 import { LibraryTools, TripMenu, type MenuAction } from './library-tools';
 import { JournalSummary, TripTabs, TripRow, PaddleLogCard, TripsEmptyState } from './library-cards';
 import { confirmDiscard, RecordingControls } from './recording-controls';
@@ -549,7 +549,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     const menu: MenuAction[] = [actions.edit, actions.record, ...(tripRecap ? [] : [actions.log]), actions.repeat,
       { label: 'Recent changes', icon: 'history', onPress: () => openPanel('activity') },
       { label: 'Manage trip', icon: 'tune-variant', onPress: () => openPanel('manage') }];
-    if (phase === 'completed' || phase === 'past' || phase === 'cancelled') {
+    if (!isActivePlan(phase)) {
       if (plan.ownerUid === repo?.uid) menu.push({ label: 'Invite & share', icon: 'share-variant-outline', onPress: () => openPanel('sharing') });
       if (!plan.shuttle.length) menu.push({ label: 'Add shuttle', icon: 'car-outline', onPress: () => openPanel('shuttle') });
     }
