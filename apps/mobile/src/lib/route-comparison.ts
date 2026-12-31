@@ -26,6 +26,23 @@ export function toggleRouteComparison(selected: string[], slug: string, availabl
   return [...valid, slug];
 }
 
+// The full reach stays in the route list. In the scrolling key, use just
+// one end of each reach only when that end distinguishes every selection.
+export function comparisonKeyNames(rivers: readonly { name: string; reach: string }[]) {
+  const names = rivers.map(river => river.name);
+  const unique = (values: string[]) => new Set(values.map(normalizeComparisonValue)).size === rivers.length;
+  if (unique(names)) return names;
+  const reaches = rivers.map(river => river.reach);
+  const ends = reaches.map(reach => reach.split(/\s+to\s+/i));
+  if (ends.every(pair => pair.length === 2)) {
+    for (const side of [0, 1]) {
+      const labels = ends.map(pair => pair[side]);
+      if (unique(labels)) return labels;
+    }
+  }
+  return reaches.map((reach, index) => names.indexOf(names[index]) === names.lastIndexOf(names[index]) ? names[index] : reach);
+}
+
 function localTime(value?: string | null) {
   const time = Date.parse(value ?? '');
   return Number.isFinite(time) ? new Date(time).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'Time unavailable';

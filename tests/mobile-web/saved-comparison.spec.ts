@@ -74,6 +74,7 @@ for (const stale of [false, true]) {
     }
     expect(detailRequests).toBe(0);
     await page.screenshot({ path: `tmp/saved-comparison-${stale}-${page.viewportSize()!.width}.png` });
+    await sheet.getByRole('button', { name: 'Edit comparison' }).click();
     await sheet.getByRole('button', { name: 'Remove from comparison: River 3: Park to bridge', exact: true }).click();
     await expect(sheet.getByRole('button', { name: 'Close comparison' })).toBeFocused();
     await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
@@ -86,6 +87,7 @@ for (const stale of [false, true]) {
       await page.getByRole('button', { name: 'Compare 3 selected saved routes', exact: true }).click();
       await expect(sheet.getByText('Current score unavailable', { exact: true })).toHaveCount(1);
       await expect(sheet.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(2);
+      await sheet.getByRole('button', { name: 'Edit comparison' }).click();
       await sheet.getByRole('button', { name: 'Remove from comparison: River 4: Park to bridge', exact: true }).click();
       await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
       await compareTwo.click();
@@ -97,6 +99,7 @@ for (const stale of [false, true]) {
       await expect(select(1)).toBeChecked();
     }
     await compareTwo.press('Enter');
+    await sheet.getByRole('button', { name: 'Edit comparison' }).click();
     await sheet.getByRole('button', { name: 'Remove from comparison: River 2: Park to bridge', exact: true }).press('Enter');
     await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
     await expect(page.getByTestId('saved-route-selection')).toBeFocused();

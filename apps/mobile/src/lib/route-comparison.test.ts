@@ -2,9 +2,17 @@ import { describe, expect, it } from 'vitest';
 import type { RiverDetailApiResult, RiverSummaryApiItem } from '@paddletoday/api-contract';
 import fixture from '../../../../tests/mobile-web/fixtures/route-detail.json';
 import type { OfflineReview } from './offline-trip-review';
-import { comparisonDecision, comparisonDownloads, routeComparisonFacts, toggleRouteComparison } from './route-comparison';
+import { comparisonDecision, comparisonDownloads, comparisonKeyNames, routeComparisonFacts, toggleRouteComparison } from './route-comparison';
 
 describe('route shortlist', () => {
+  it('uses distinct river names or unambiguous reach labels in the scrolling key', () => {
+    const river = (reach: string, name = 'Birch') => ({ name, reach });
+    expect(comparisonKeyNames([river('Park to Mill'), river('Park to Mill', 'Pine')])).toEqual(['Birch', 'Pine']);
+    expect(comparisonKeyNames([river('Park to Mill'), river('Lake to Mill')])).toEqual(['Park', 'Lake']);
+    expect(comparisonKeyNames([river('Park to Mill'), river('Park to Lake')])).toEqual(['Mill', 'Lake']);
+    expect(comparisonKeyNames([river('Park to Mill'), river('Park to Lake'), river('Lake to Mill')]))
+      .toEqual(['Park to Mill', 'Park to Lake', 'Lake to Mill']);
+  });
   it('caps selection at three while allowing removal and replacing a vanished route', () => {
     expect(toggleRouteComparison(['a', 'b', 'c'], 'd', ['a', 'b', 'c', 'd'])).toEqual(['a', 'b', 'c']);
     expect(toggleRouteComparison(['a', 'b', 'c'], 'b', ['a', 'b', 'c'])).toEqual(['a', 'c']);
