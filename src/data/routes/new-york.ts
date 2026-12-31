@@ -1,3 +1,4 @@
+import { oatkaNotice } from './oatka-hold.js';
 import { newYorkTrackHolds, wilmingtonNotice } from './new-york-track-holds.js';
 import { baxtervilleNotice, buttermilkNotice, piercefieldNotice } from './raquette-holds.js';
 import { forestportNotice, glenParkNotice } from './black-river-holds.js';
@@ -7261,8 +7262,9 @@ export const newYorkRoutes: River[] = [
     region: 'Monroe County / Western New York',
     pageUrl: 'https://oatka.org/wp-content/uploads/Oatka_Creek_WMP_entire.pdf',
     pageMapUrl: 'https://staffportal.parks.ny.gov/boating/launch-sites.aspx?cnty=&sort=4&way=',
-    summary: 'An approximately 8-mile lower Oatka Creek moving-water route from the NYSDEC hand launch at the Route 36/383 intersection in Mumford to Canawaugus Park in Scottsville. The lower-section study follows Oatka Creek from Mumford toward its Genesee confluence and identifies the active Garbutt USGS station; the watershed plan and municipal sources document public creek access. Conditions are planning-only because low water, strainers, a low-head dam/portage, shallow riffles, and changing wood can control the trip more than a single gauge number.',
-    statusText: 'Planning-only moving water. Confirm the DEC hand-launch hours/parking, current public landing at Canawaugus Park, and the exact legal portage around the Sabin low-head dam before launching. Do not run or approach the dam, wires, or newly formed wood; withdraw if the channel is too shallow or blocked and do not treat a direct gauge reading as a route guarantee.',
+    reviewStatus: 'needs_review',
+    summary: oatkaNotice,
+    statusText: oatkaNotice,
     latitude: 43.0184697,
     longitude: -77.7477835,
     putIn: { name: 'NYSDEC Oatka Creek Mumford hand launch', latitude: 42.996981480623, longitude: -77.861959104362 },
@@ -7271,7 +7273,7 @@ export const newYorkRoutes: River[] = [
       { id: 'oatka-creek-mumford-scottsville-put-in', name: 'NYSDEC Oatka Creek Mumford hand launch', latitude: 42.996981480623, longitude: -77.861959104362, mileFromStart: 0, note: 'NYSDEC lists a six-car hand launch at the intersection of Route 36 and Route 383 in Mumford. Confirm current parking, carry, hours, water entry, and any fishing/seasonal restrictions before unloading; the public listing is an access-area anchor rather than a promise of a maintained ramp.' },
       { id: 'oatka-creek-mumford-scottsville-take-out', name: 'Canawaugus Park Oatka Creek access', latitude: 43.0184697, longitude: -77.7477835, mileFromStart: 8, note: 'The Village of Scottsville identifies Canawaugus Park on Route 251 along Oatka Creek with parking and recreation access. Confirm the current bank landing, vehicle visibility, park hours, and exact take-out before launch; do not use a private bank or continue into the Genesee without a separate plan.' },
     ],
-    hazards: ['low_water', 'strainers', 'dam', 'cold_water', 'private_banks', 'mandatory_takeout', 'fast_rise'],
+    hazards: ['low_water', 'strainers', 'dam', 'portage', 'cold_water', 'private_banks', 'mandatory_takeout', 'fast_rise'],
     difficulty: 'moderate',
     difficultyNotes: 'The lower creek is generally moving water with shallow riffles and limited whitewater, but the Sabin low-head dam, potential wires, strainers, changing wood, cold water, and limited exit options require scouting and a competent portage plan.',
     confidenceNotes: 'Moderate-high corridor confidence: the lower-section study identifies the Mumford-to-Genesee corridor and the active Garbutt gauge; NYSDEC publishes the Mumford hand launch and the Village of Scottsville/Watershed Committee document Canawaugus Park and lower-creek access. Exact water entry at the two park/roadside anchors remains subject to current field verification.',

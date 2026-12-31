@@ -10,6 +10,7 @@ import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { acceptsRouteGeometry, routeGeometryReviewHolds } from './route-geometry-review-holds.js';
 
 const cases = [
+  ['oatka-creek-mumford-scottsville', 'Sabin', 42.996981480623, 43.0184697],
   ['south-fork-catawba-mcadenville-cramerton', 'McAdenville Dam', 35.2636648, 35.2368443],
   ['pawcatuck-river-bradford-westerly', 'Potter Hill Dam', 41.406433, 41.375],
   ['pawcatuck-river-bradford-main-street', 'Potter Hill Dam', 41.406433, 41.37514],

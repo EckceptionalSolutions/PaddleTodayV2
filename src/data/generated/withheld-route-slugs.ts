@@ -141,6 +141,7 @@ export const coordinateWithheldRouteSlugs = [
   "north-raccoon-river-sac-city-hagge",
   "north-raccoon-river-vogel-riverview",
   "oak-orchard-creek-medina-lake-ontario",
+  "oatka-creek-mumford-scottsville",
   "otter-creek-center-rutland-middlebury",
   "otter-creek-middlebury-quaker-village",
   "otter-creek-quaker-village-vergennes",
