@@ -1,3 +1,4 @@
+import { rancocasHolds } from './rancocas-holds.js';
 import type { River, RouteSafetyProfile } from '../../lib/types';
 import { applyDelawareNewJerseySourceReview } from './delaware-new-jersey-source-review';
 
@@ -148,6 +149,7 @@ const musconetcongImage = 'https://commons.wikimedia.org/wiki/Special:Redirect/f
 const mauriceImage = 'https://www.nps.gov/articles/000/images/d1_1.jpg';
 
 function buildNewJerseyRoute(spec: NewJerseySpec): River {
+  const hold = rancocasHolds[spec.id];
   const detailUrl = `https://waterdata.usgs.gov/monitoring-location/USGS-${spec.gaugeSiteId}/`;
   const hydrographUrl = `https://waterdata.usgs.gov/nwis/uv/?referred_module=sw&site_no=${spec.gaugeSiteId}`;
   return {
@@ -159,15 +161,15 @@ function buildNewJerseyRoute(spec: NewJerseySpec): River {
     state: 'New Jersey',
     region: spec.region,
     routeType: spec.routeType,
-    summary: spec.summary,
-    statusText: spec.statusText,
+    summary: hold ?? spec.summary,
+    statusText: hold ?? spec.statusText,
     latitude: spec.latitude,
     longitude: spec.longitude,
     safetyProfile: {
       riskLevel: spec.riskLevel,
       hazards: spec.hazards,
-      safetyNotes: spec.safetyNotes,
-      reviewStatus: 'reviewed',
+      safetyNotes: hold ? [hold, ...spec.safetyNotes] : spec.safetyNotes,
+      reviewStatus: hold ? 'needs_review' : 'reviewed',
     },
     gaugeSource: {
       id: `usgs-${spec.gaugeSiteId}`,
@@ -202,7 +204,7 @@ function buildNewJerseyRoute(spec: NewJerseySpec): River {
       permits: spec.permits,
       camping: spec.camping,
       campingClassification: spec.campingClassification,
-      summary: spec.summary,
+      summary: hold ?? spec.summary,
       accessCaveats: spec.accessCaveats,
       watchFor: spec.watchFor,
     },

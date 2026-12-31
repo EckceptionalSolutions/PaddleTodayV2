@@ -96,6 +96,8 @@ export const heldGeometryIds = [
   "penobscot-river-medway-lincoln",
   "penobscot-river-t3r11-medway",
   "pigeon-river-old-highway-61-highway-61",
+  "rancocas-creek-hainesport-mount-holly",
+  "rancocas-creek-iron-works-hainesport",
   "raquette-river-forked-lake-deerland",
   "raquette-river-piercefield-parmenter",
   "raquette-river-raymondville-massena-springs",

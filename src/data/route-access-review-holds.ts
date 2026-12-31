@@ -1,3 +1,4 @@
+import { rancocasHolds } from './routes/rancocas-holds.js';
 import { pawcatuckHolds } from './routes/pawcatuck-holds.js';
 import { wilmington, wilmingtonNotice } from './routes/new-york-track-holds.js';
 import { forestport, forestportNotice } from './routes/black-river-holds.js';
@@ -18,6 +19,7 @@ const woonasquatucketUnverifiedGapHold = 'The Woonasquatucket River Watershed Co
 const broadLockhartTransferHold = 'This combined Broad River itinerary crosses the Lockhart Dam #1–Dam #2 canal span. Paddle SC requires an upstream take-out and an operator-assisted vehicle transfer to the downstream put-in; the canal cannot be paddled. Keep this combination withheld until current transfer availability and separate paddle-leg geometry are verified. Do not infer a continuous trip from shared endpoints or a neighboring gauge range. Source: https://www.gopaddlesc.com/trips/trail/broad-river-worth-mountain-wma-to-lockhart-sc .';
 
 export const routeAccessReviewHolds: Readonly<Record<string, string>> = {
+  ...rancocasHolds,
   ...pawcatuckHolds,
   ...pascagoulaBridgeHolds,
   [wilmington]: wilmingtonNotice,
