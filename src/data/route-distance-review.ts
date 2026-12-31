@@ -29,3 +29,14 @@ export const distanceReview = new Set([
   'saint-croix-river-calais-robbinston',
   'st-john-river-fort-kent-van-buren',
 ]);
+
+// Approximate lengths of the exported river lines, rounded after measuring
+// the whole trip. See docs/access-remediation/2026-12-31-missoula.md.
+export const missoulaMiles = {
+  'clark-fork-river-milltown-sharon': 2.5,
+  'clark-fork-river-sharon-jacobs-island': 3.6,
+  'clark-fork-river-jacobs-silver-park': 1.4,
+  'clark-fork-river-milltown-jacobs-island': 6.1,
+  'clark-fork-river-sharon-silver-park': 5,
+  'clark-fork-river-milltown-silver-park': 7.5,
+} as const;

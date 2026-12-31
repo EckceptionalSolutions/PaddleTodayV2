@@ -189,3 +189,40 @@ it.each([
     else expect(body).toContain('DTEND:20270501T220000Z');
   }
 });
+
+it.each([
+  ['clark-fork-river-milltown-sharon', 2.5, 2],
+  ['clark-fork-river-sharon-jacobs-island', 3.6, 2],
+  ['clark-fork-river-jacobs-silver-park', 1.4, 1],
+  ['clark-fork-river-milltown-jacobs-island', 6.1, 4],
+  ['clark-fork-river-sharon-silver-park', 5, 3],
+  ['clark-fork-river-milltown-silver-park', 7.5, 4],
+] as const)('matches the Missoula guide and exported track for %s', async (slug, miles, hours) => {
+  const route = listRivers().find(r => r.slug === slug)!;
+  expect(fullRouteDistanceMiles(route)).toBe(miles);
+  expect(route.logistics?.distanceLabel).toBe(`About ${miles} river miles`);
+  expect(route.logistics?.estimatedPaddleTime).toContain(`About ${hours} hour`);
+  for (const format of ['gpx', 'ics'] as const) {
+    const url = new URL('https://example.test/trip.' + format);
+    if (format === 'ics') {
+      url.searchParams.set('start', '2027-05-01T13:00:00Z');
+      url.searchParams.set('end', '2027-05-01T22:00:00Z');
+    }
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(chunk: unknown) { body = String(chunk); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(url, response, 'fixture', true, slug, format);
+    expect(status).toBe(200);
+    expect(body).toContain(`${miles.toFixed(1)} mi`);
+    if (format === 'ics') {
+      expect(body).toContain('DTEND:20270501T220000Z');
+    } else {
+      const track = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)].map(m => [+m[1], +m[2]]);
+      const length = track.slice(1).reduce((sum, [lat, lon], i) =>
+        sum + distanceMiles(track[i][0], track[i][1], lat, lon), 0);
+      expect(Number(length.toFixed(1))).toBe(miles);
+    }
+  }
+});

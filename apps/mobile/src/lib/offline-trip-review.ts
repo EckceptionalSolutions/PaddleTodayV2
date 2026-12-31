@@ -7,7 +7,7 @@ import { fifeBrook, zoarPicnic, shunpike, eastCharlemont } from '../../../../src
 import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
 import { isChannelRevision, boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
 import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
-import { distanceReview } from '../../../../src/data/route-distance-review';
+import { distanceReview, missoulaMiles } from '../../../../src/data/route-distance-review';
 import { plum, fallCityPark, neal, toltBoatLaunch } from '../../../../src/data/snoqualmie-access';
 import { fullRouteOnly, mileageExceptions, navigationWaypoints } from './offline-access.generated';
 import type { OfflineTrip } from './offline-trips';
@@ -15,6 +15,11 @@ import type { TripDraftTarget } from './trip-drafts';
 
 const withheld = new Set<string>(coordinateWithheldRouteSlugs);
 const bases = new Map(mileageExceptions);
+// These two-landing trips kept their access IDs when the mileage changed.
+const revisedMiles = new Map<string, number>([
+  ['delaware-river-port-jervis-milford', 9.1],
+  ...Object.entries(missoulaMiles),
+]);
 const sections = new Map<string, typeof fullRouteOnly[number]>(fullRouteOnly.map(row => [row[0], row]));
 export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'section' | 'waypoint';
 
@@ -218,11 +223,11 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
     if ((saved && publishedMiles(saved.text) !== 16.9) ||
       (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'distance';
   }
-  // The Delaware River Water Trail measurement changed without moving either landing.
-  if (routeSlug === 'delaware-river-port-jervis-milford' && packet) {
+  const miles = revisedMiles.get(routeSlug);
+  if (miles !== undefined && packet) {
     const saved = packet.facts?.find(f => f.label === 'Full route distance');
-    if ((saved && publishedMiles(saved.text) !== 9.1) ||
-      (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== 9.1)) return 'distance';
+    if ((saved && publishedMiles(saved.text) !== miles) ||
+      (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'distance';
   }
   if (distanceReview.has(routeSlug)) return 'distance';
 }

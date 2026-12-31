@@ -324,17 +324,24 @@ it('removes saved Lane City Dam crossings and rejects the old Hollywood Bottom p
   expect(reviewOfflineTrip(old)).toMatchObject({ review: 'landing', geometry: null, facts: [] });
 });
 
-it('flags the old Port Jervis mileage even though both landing IDs are unchanged', () => {
-  const routeSlug = 'delaware-river-port-jervis-milford';
+it.each([
+  ['delaware-river-port-jervis-milford', 8, 9.1],
+  ['clark-fork-river-milltown-sharon', 5, 2.5],
+  ['clark-fork-river-sharon-jacobs-island', 5, 3.6],
+  ['clark-fork-river-jacobs-silver-park', 3.5, 1.4],
+  ['clark-fork-river-milltown-jacobs-island', 10, 6.1],
+  ['clark-fork-river-sharon-silver-park', 8.5, 5],
+  ['clark-fork-river-milltown-silver-park', 14, 7.5],
+] as const)('flags old mileage for %s even though both landing IDs are unchanged', (routeSlug, old, miles) => {
   const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
   const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
-  const packet = { target, putIn, takeOut, facts: [{ label: 'Full route distance', text: '8 river miles' }],
-    segment: { distanceMiles: 8, estimatedPaddleMinutes: 210, missing: [] }, missing: [] } as unknown as OfflineTrip;
+  const packet = { target, putIn, takeOut, facts: [{ label: 'Full route distance', text: old + ' river miles' }],
+    segment: { distanceMiles: old, estimatedPaddleMinutes: 210, missing: [] }, missing: [] } as unknown as OfflineTrip;
   expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'distance', facts: [],
     segment: { distanceMiles: null, estimatedPaddleMinutes: null } });
-  packet.facts[0].text = '9.1 river miles';
+  packet.facts[0].text = miles + ' river miles';
   expect(offlineReview(target, packet)).toBe('distance');
-  packet.segment!.distanceMiles = 9.1;
+  packet.segment!.distanceMiles = miles;
   expect(offlineReview(target, packet)).toBeUndefined();
 });
 
