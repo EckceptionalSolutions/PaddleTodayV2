@@ -101,12 +101,17 @@ for (const stale of [false, true]) {
     await sheet.getByRole('button', { name: 'Close comparison', exact: true }).click();
     await expect(page.getByTestId('saved-route-selection')).toBeFocused();
     await select(2).click();
-    await page.getByRole('button', { name: 'Remove saved route: River 2: Park to bridge', exact: true }).click();
-    await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^Route options:/ })).toHaveCount(0);
+    await expect(select(2)).toBeChecked();
+    await select(2).click();
     await expect(page.getByRole('button', { name: 'Compare 1 selected saved route', exact: true })).toBeDisabled();
     await page.getByRole('button', { name: 'Cancel comparison', exact: true }).click();
     await expect(start).toBeFocused();
     await expect(page.getByRole('checkbox', { name: /^Compare route:/ })).toHaveCount(0);
+    await page.getByRole('button', { name: 'Route options: River 2, Park to bridge', exact: true }).click();
+    await page.getByRole('button', { name: 'Remove saved route: River 2: Park to bridge', exact: true }).click();
+    await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
+    await expect(page.getByRole('button', { name: /^Open route: River 2,/ })).toHaveCount(0);
     expect(errors).toEqual([]);
   });
 }

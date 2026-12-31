@@ -25,8 +25,10 @@ test('personal notes retain the draft on storage failure, survive reload, and ca
   });
   await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.goto('/saved');
+  const options = page.getByRole('button', { name: 'Route options: Rice Creek, Peltier to Long Lake', exact: true });
   const edit = page.getByRole('button', { name: 'Edit personal note: Rice Creek, Peltier to Long Lake', exact: true });
-  await expect(page.getByRole('button', { name: 'Edit personal note: Rice Creek, Other reach', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Route options: Rice Creek, Other reach', exact: true })).toBeVisible();
+  await options.click();
   await edit.click();
   const dialog = page.getByRole('dialog');
   const input = dialog.getByRole('textbox', { name: 'Your note', exact: true });
@@ -44,6 +46,7 @@ test('personal notes retain the draft on storage failure, survive reload, and ca
   await dialog.getByRole('button', { name: 'Discard changes', exact: true }).click();
   await expect(dialog).toBeHidden();
   expect(await page.evaluate(() => localStorage.getItem('qa:note-write-attempts'))).toBeNull();
+  await options.click();
   await edit.click();
   await expect(input).toHaveValue('Original parking note.');
   const note = 'Meet at 9:00 — bring the spare paddle.\nShuttle: café parking lot.';
@@ -59,11 +62,13 @@ test('personal notes retain the draft on storage failure, survive reload, and ca
   await save.click();
   await expect(dialog).toBeHidden();
   await page.reload();
+  await options.click();
   await edit.click();
   await expect(input).toHaveValue(note);
   await input.fill('');
   await save.click();
   await expect(dialog).toBeHidden();
+  await options.click();
   await expect(page.getByRole('button', { name: 'Add personal note: Rice Creek, Peltier to Long Lake', exact: true })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:saved-rivers')!)[0].notes)).toBeUndefined();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:saved-rivers')!).find((route: { slug: string }) => route.slug === 'rice-creek-other-reach').notes)).toBe('Keep this other reach note.');

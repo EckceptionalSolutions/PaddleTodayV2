@@ -1,11 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { advanceSavedRouteSnapshot, parseSavedRouteSnapshots, savedRouteChanges, savedRouteSnapshot, type SavedRouteSnapshot } from './saved-route-changes';
+import { advanceSavedRouteSnapshot, parseSavedRouteSnapshots, savedRouteDelta, savedRouteChanges, savedRouteSnapshot, type SavedRouteSnapshot } from './saved-route-changes';
 import type { RiverSummaryApiItem } from './index';
 
 const previous: SavedRouteSnapshot = { generatedAt: '2026-09-05T12:00:00Z', score: 70, gauge: { value: 600, unit: 'cfs' }, cautions: ['Dam'] };
 const current: SavedRouteSnapshot = { generatedAt: '2026-09-06T12:00:00Z', score: 78, gauge: { value: 650, unit: 'cfs' }, cautions: ['Dam', 'Strainers'] };
 
 describe('saved route comparisons', () => {
+  it('keeps gauge rises neutral and separates score changes from new cautions', () => {
+    expect(savedRouteDelta(previous, current)).toEqual({
+      score: { from: 70, to: 78, delta: 8 },
+      gauge: { from: 600, to: 650, unit: 'cfs' },
+      cautions: ['Strainers'],
+    });
+    expect(savedRouteDelta(previous, { ...current, score: 60, gauge: null, cautions: [] }))
+      .toEqual({ score: { from: 70, to: 60, delta: -10 }, gauge: null, cautions: [] });
+    expect(savedRouteDelta(previous, { ...previous, generatedAt: current.generatedAt })).toBeNull();
+  });
+
   it('reports changes without repeating existing cautions', () => {
     expect(savedRouteChanges(previous, current)).toEqual(['Score +8 (70 → 78)', 'Gauge higher: 600 → 650 cfs', 'New caution: Strainers']);
   });

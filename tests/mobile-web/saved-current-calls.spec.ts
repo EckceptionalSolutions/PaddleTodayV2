@@ -21,9 +21,13 @@ for (const scenario of ['ready', 'withheld', 'planning', 'expired'] as const) {
     await page.goto('/saved');
     await expect(page.getByLabel(`Current calls: ${scenario === 'ready' ? 1 : 0}/1`, { exact: true })).toBeVisible();
     await expect(page.getByLabel('Alerts: Unknown', { exact: true })).toBeVisible();
-    const paddle = page.getByRole('heading', { name: 'Paddle today', exact: true });
+    const paddle = page.getByRole('button', { name: 'Paddle, 1 route', exact: true });
     if (scenario === 'ready') await expect(paddle).toBeVisible();
-    else await expect(paddle).toHaveCount(0);
+    else {
+      await expect(paddle).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'No call, 1 route', exact: true })).toBeVisible();
+      await expect(page.getByRole('button', { name: /^Open route:/ }).first()).not.toContainText('95');
+    }
     if (scenario === 'planning') await expect(page.getByText('Planning only', { exact: true }).first()).toBeVisible();
   });
 }

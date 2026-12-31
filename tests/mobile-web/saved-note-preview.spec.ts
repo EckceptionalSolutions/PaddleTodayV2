@@ -22,6 +22,7 @@ test('long personal notes have a compact preview while full text stays searchabl
   await collapse.click();
   await page.getByRole('textbox', { name: 'Search saved routes', exact: true }).fill('unicorn');
   await expect(page.getByText('Showing 1 of 2 saved routes.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Route options: QA Creek, Long reach' }).click();
   await page.getByRole('button', { name: 'Edit personal note: QA Creek, Long reach', exact: true }).click();
   await expect(page.getByRole('dialog').getByRole('textbox', { name: 'Your note', exact: true })).toHaveValue(note);
   await page.getByRole('dialog').getByRole('button', { name: 'Cancel', exact: true }).click();
