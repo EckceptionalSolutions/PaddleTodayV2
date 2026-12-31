@@ -81,6 +81,7 @@ export const heldGeometryIds = [
   "north-branch-potomac-black-oak-fairgrounds",
   "north-branch-potomac-mason-spring-gap",
   "north-raccoon-river-eureka-henderson",
+  "oatka-creek-mumford-scottsville",
   "oswegatchie-east-branch-flat-rock-edwards",
   "oswegatchie-east-branch-inlet-wanakena",
   "oswegatchie-river-heuvelton-ogdensburg",

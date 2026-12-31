@@ -1,3 +1,4 @@
+import { oatka, oatkaNotice } from '../../../../src/data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../../../../src/data/routes/mcadenville-hold.js';
 import { rancocasHolds } from '../../../../src/data/routes/rancocas-holds.js';
 import { pawcatuckHolds } from '../../../../src/data/routes/pawcatuck-holds.js';
@@ -31,6 +32,7 @@ const notices = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
+  [oatka, oatkaNotice],
   [mcadenville, mcadenvilleNotice],
   ...Object.entries(rancocasHolds),
   ...Object.entries(pawcatuckHolds),

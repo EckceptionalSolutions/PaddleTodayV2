@@ -2233,8 +2233,10 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('remote');
   });
 
-  it('publishes the lower Oatka Creek corridor with direct gauge and public park access context', () => {
+  it('retains lower Oatka gauge and access evidence for review while withholding the trip', () => {
     const route = newYorkRoutes.find((candidate) => candidate.id === 'oatka-creek-mumford-scottsville');
+    expect(route?.safetyProfile?.reviewStatus).toBe('needs_review');
+    expect(publicRivers.some(candidate => candidate.slug === route?.slug)).toBe(false);
 
     expect(route?.routeType).toBe('recreational');
     expect(route?.gaugeSource.kind).toBe('direct');
