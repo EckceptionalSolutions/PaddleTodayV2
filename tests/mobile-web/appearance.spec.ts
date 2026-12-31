@@ -59,7 +59,7 @@ test('appearance choices support keyboard selection', async ({ page }) => {
 });
 
 for (const [path, heading] of [
-  ['/notifications', 'Paddle alerts, your way'], ['/request-route', 'Request a route'],
+  ['/notifications', 'Nearby alerts'], ['/request-route', 'Request a route'],
   ['/privacy', 'Privacy Policy'], ['/terms', 'Terms and Safety'],
 ]) {
   test(`saved dark appearance applies to ${path}`, async ({ page }) => {
@@ -70,7 +70,7 @@ for (const [path, heading] of [
     await page.goto(path);
     const title = page.getByRole('heading', { name: heading, exact: true });
     await expect(title).toBeVisible();
-    await expect(title).toHaveCSS('color', 'rgb(240, 243, 234)');
+    await expect(title).toHaveCSS('color', path === '/notifications' ? 'rgb(255, 255, 255)' : 'rgb(240, 243, 234)');
     await expect(page.locator('body')).toHaveCSS('background-color', darkCanvas);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize()!.width);
     expect(errors).toEqual([]);
