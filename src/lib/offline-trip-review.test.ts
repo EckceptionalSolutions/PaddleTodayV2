@@ -321,3 +321,17 @@ it('removes saved Lane City Dam crossings and rejects the old Hollywood Bottom p
     facts: [{ label: 'Full route distance', text: 'About 19 mi' }] } as unknown as OfflineTrip;
   expect(reviewOfflineTrip(old)).toMatchObject({ review: 'landing', geometry: null, facts: [] });
 });
+
+it('flags the old Port Jervis mileage even though both landing IDs are unchanged', () => {
+  const routeSlug = 'delaware-river-port-jervis-milford';
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { target, putIn, takeOut, facts: [{ label: 'Full route distance', text: '8 river miles' }],
+    segment: { distanceMiles: 8, estimatedPaddleMinutes: 210, missing: [] }, missing: [] } as unknown as OfflineTrip;
+  expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'distance', facts: [],
+    segment: { distanceMiles: null, estimatedPaddleMinutes: null } });
+  packet.facts[0].text = '9.1 river miles';
+  expect(offlineReview(target, packet)).toBe('distance');
+  packet.segment!.distanceMiles = 9.1;
+  expect(offlineReview(target, packet)).toBeUndefined();
+});

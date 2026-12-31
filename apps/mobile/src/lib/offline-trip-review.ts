@@ -210,6 +210,12 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
     if ((saved && (current.distanceLabel ? saved.text !== current.distanceLabel : publishedMiles(saved.text) !== miles)) ||
       (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';
   }
+  // The Delaware River Water Trail measurement changed without moving either landing.
+  if (routeSlug === 'delaware-river-port-jervis-milford' && packet) {
+    const saved = packet.facts?.find(f => f.label === 'Full route distance');
+    if ((saved && publishedMiles(saved.text) !== 9.1) ||
+      (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== 9.1)) return 'distance';
+  }
   if (distanceReview.has(routeSlug)) return 'distance';
 }
 
