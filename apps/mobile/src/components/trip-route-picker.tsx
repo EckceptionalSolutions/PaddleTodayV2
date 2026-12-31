@@ -10,9 +10,9 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 
 /** Route choice is part of the editor; access lists never expand the whole trip form. */
-export function TripRoutePicker({ route, onChange, onSearch, disabled, initialCustom = false, recentRoutes = [] }: {
+export function TripRoutePicker({ route, onChange, onSearch, disabled, initialCustom = false, recentRoutes = [], planning = false }: {
   route: TripRoute; onChange: (route: TripRoute) => void; onSearch: () => void; disabled: boolean;
-  initialCustom?: boolean; recentRoutes?: TripRoute[];
+  initialCustom?: boolean; recentRoutes?: TripRoute[]; planning?: boolean;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -23,6 +23,7 @@ export function TripRoutePicker({ route, onChange, onSearch, disabled, initialCu
   const [points, setPoints] = useState<RiverAccessPoint[]>([]);
   const [loading, setLoading] = useState(false), [error, setError] = useState('');
   const [manualName, setManualName] = useState('');
+  const [showLandings, setShowLandings] = useState(!!(route.putInName || route.takeOutName));
   useEffect(() => { if (route.slug) setCustom(false); setEndpoint(null); }, [route.slug]);
   useEffect(() => {
     if (!endpoint || !route.slug) return;
@@ -41,7 +42,43 @@ export function TripRoutePicker({ route, onChange, onSearch, disabled, initialCu
   const createCustom = () => {
     onChange({ slug: '', name: '', putInId: '', putInName: '', takeOutId: '', takeOutName: '' }); setCustom(true);
   };
-  return <View style={styles.card}>
+  return <View style={[styles.card, planning && styles.plan]}>
+    {planning ? <>
+      <View style={styles.header}>
+        <Text accessibilityRole="header" style={styles.title}>{route.slug ? route.name : 'Custom route'}</Text>
+        <Pressable accessibilityRole="button" accessibilityLabel="Change route" disabled={disabled} onPress={onSearch} style={styles.link}>
+          <Text style={styles.linkText}>Change</Text>
+        </Pressable>
+      </View>
+      {route.slug ? (['putIn', 'takeOut'] as const).map(key => {
+        const name = route[`${key}Name`];
+        const label = key === 'putIn' ? 'Put-in' : 'Take-out';
+        return <Pressable key={key} disabled={disabled} accessibilityRole="button"
+          accessibilityLabel={`Change ${label.toLowerCase()}, ${name || 'not selected'}`} style={styles.landing}
+          onPress={() => { setManualName(name); setEndpoint(key); }}>
+          <MaterialCommunityIcons name={key === 'putIn' ? 'circle-outline' : 'flag-checkered'} size={18} color={colors.accentDeep} />
+          <View style={styles.recentCopy}>
+            <Text style={styles.label}>{label}</Text>
+            <Text style={styles.landingName}>{name || 'Choose a landing'}</Text>
+          </View>
+          <MaterialCommunityIcons name="chevron-right" size={20} color={colors.accentDeep} />
+        </Pressable>;
+      }) : <>
+        <TextInput accessibilityLabel="River or location" placeholder="River or location" placeholderTextColor={colors.textMuted}
+          value={route.name} editable={!disabled} style={styles.input} onChangeText={name => onChange({ ...route, name })} />
+        <Pressable accessibilityRole="button" disabled={disabled} accessibilityState={{ expanded: showLandings }} aria-expanded={showLandings}
+          onPress={() => setShowLandings(v => !v)} style={styles.link}>
+          <MaterialCommunityIcons name="map-marker-path" size={19} color={colors.accentDeep} />
+          <Text style={styles.linkText}>Put-in & take-out</Text>
+          <MaterialCommunityIcons name={showLandings ? 'chevron-up' : 'chevron-down'} size={19} color={colors.accentDeep} />
+        </Pressable>
+        {showLandings && (['putIn', 'takeOut'] as const).map(key => {
+          const label = key === 'putIn' ? 'Put-in (optional)' : 'Take-out (optional)';
+          return <TextInput key={key} editable={!disabled} accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.textMuted}
+            style={styles.input} value={route[`${key}Name`]} onChangeText={name => onChange({ ...route, [`${key}Name`]: name, [`${key}Id`]: '' })} />;
+        })}
+      </>}
+    </> : <>
     <Text accessibilityRole="header" style={styles.title}>Where are you paddling?</Text>
     {route.name && !custom ? <>
       <Text style={styles.tag}>{route.slug ? 'APP ROUTE' : 'CUSTOM ROUTE'}</Text>
@@ -67,6 +104,7 @@ export function TripRoutePicker({ route, onChange, onSearch, disabled, initialCu
     </> : route.slug ? <View style={styles.choices}>
       {(['putIn', 'takeOut'] as const).map(key => <AppButton key={key} label={key === 'putIn' ? 'Change put-in' : 'Change take-out'} variant="secondary" disabled={disabled} style={styles.choice} onPress={() => { setManualName(route[`${key}Name`]); setEndpoint(key); }} />)}
     </View> : null}
+    </>}
     <Modal visible={!!endpoint} animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={() => setEndpoint(null)}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} style={[styles.modal, { paddingTop: insets.top + spacing.md, paddingBottom: insets.bottom + spacing.md }]}>
         <View style={styles.header}><Text accessibilityRole="header" style={styles.title}>Choose {endpoint === 'putIn' ? 'put-in' : 'take-out'}</Text><AppButton label="Done" variant="secondary" onPress={() => setEndpoint(null)} /></View>
@@ -90,6 +128,11 @@ export function TripRoutePicker({ route, onChange, onSearch, disabled, initialCu
   </View>;
 }
 const createStyles = (colors: AppColors) => StyleSheet.create({
+  plan: { backgroundColor: colors.surfaceStrong, paddingVertical: 6, gap: 4 },
+  landing: { flexDirection: 'row', alignItems: 'center', gap: 10, borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: 8 },
+  landingName: { fontWeight: '600', color: colors.text, fontSize: 15 },
+  link: { minHeight: 44, minWidth: 48, alignItems: 'center', flexDirection: 'row', gap: 6 },
+  linkText: { flexShrink: 1, fontWeight: '700', fontSize: 14, color: colors.accentDeep },
   card: { gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.canvas, borderWidth: 1, borderColor: colors.border },
   title: { fontSize: 18, fontWeight: '800', color: colors.text, flexShrink: 1 },
   tag: { fontSize: 10, letterSpacing: 1, fontWeight: '800', color: colors.accentDeep },

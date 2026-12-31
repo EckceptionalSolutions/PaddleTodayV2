@@ -1,5 +1,46 @@
 import { expect, test } from '@playwright/test';
 
+test('a narrow planner keeps save in reach and restores optional details after changing routes', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 600 });
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.goto('/trips');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const save = button('Save and sign in');
+  await button('Custom route').click();
+  await expect(save).toBeInViewport();
+  await save.click();
+  await expect(page.getByText('Enter a river or location, or choose a route.')).toBeVisible();
+  await page.getByLabel('River or location', { exact: true }).fill('Oak Lake');
+  await page.getByLabel('Launch time', { exact: true }).fill('09:30');
+  await save.click();
+  await expect(page.getByText('Choose a planned date for your launch time.')).toBeVisible();
+  await page.getByLabel('Planned date').fill('2027-06-05');
+  await page.getByRole('button', { name: /Return & time zone/ }).click();
+  await page.getByRole('button', { name: /Time zone/ }).click();
+  await page.getByRole('button', { name: /Pacific/ }).click();
+  await expect(page.getByText(/Pacific time/)).toBeVisible();
+  await page.getByLabel('Expected return').fill('13:00');
+  await page.getByLabel('Return date').fill('2027-06-06');
+  await page.getByRole('button', { name: /Meeting stops/ }).click();
+  await button('Add meeting stop').click();
+  await page.getByLabel('Meeting place').fill('North dock');
+  await page.getByLabel('Stop time').fill('09:00');
+  await expect(save).toBeInViewport();
+  await button('Change route').click();
+  await button('Back to details').click();
+  await expect(page.getByLabel('River or location')).toHaveValue('Oak Lake');
+  await button('Save draft & close').click();
+  await expect(button('Resume draft')).toBeVisible();
+  await page.reload();
+  await button('Resume draft').click();
+  await expect(page.getByLabel('Launch time', { exact: true })).toHaveValue('09:30');
+  await page.getByRole('button', { name: /Return & time zone/ }).click();
+  await expect(page.getByText(/Pacific time/)).toBeVisible();
+  await expect(page.getByLabel('Return date')).toHaveValue('2027-06-06');
+  await page.getByRole('button', { name: /Meeting stops/ }).click();
+  await expect(page.getByLabel('Stop time')).toHaveValue('09:00');
+});
+
 test('typing keeps editor actions mounted and closing saves the last edit', async ({ page }) => {
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   await page.goto('/trips');
