@@ -6,37 +6,58 @@ import type { PaddleTrackingSession } from '../lib/paddle-tracking';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
+import { trackingElapsedSeconds, pointAge } from '../lib/recording-display';
+import { tripRowTitle } from '../lib/trip-library-rows';
 import { PaddleStats } from './paddle-stats';
 
-export function PaddleRecordingCard({ session, busy, onPause, onResume, onFinish, onDiscard, onOpen }: {
+export function PaddleRecordingCard({ session, busy, onPause, onResume, onFinish, onDiscard, onOpen, isFallback }: {
   session: PaddleTrackingSession; busy: boolean;
-  onPause: () => void; onResume: () => void; onFinish: () => void; onDiscard: () => void; onOpen?: () => void;
+  onPause: () => void; onResume: () => void; onFinish: () => void; onDiscard: () => void; onOpen?: () => void; isFallback: boolean;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const recording = session.status === 'recording', finished = session.status === 'finished';
+  const { title, subtitle } = tripRowTitle({ title: session.route.name, route: session.route });
+  const interrupted = !finished && !!session.interruptedAt;
   const status = recording ? 'Recording' : finished ? 'Ready to save' : 'Paused';
   return <View style={styles.card}>
     <View style={styles.topline}>
       <View style={[styles.status, !recording && styles.statusQuiet]}>
         <MaterialCommunityIcons name={recording ? 'record-circle' : finished ? 'check-circle-outline' : 'pause-circle-outline'} size={18} color={recording ? colors.noGo : colors.accentDeep} />
-        <Text style={styles.statusText}>{status}</Text>
+        <Text accessibilityLiveRegion="polite" style={styles.statusText}>{status}</Text>
       </View>
       <View style={styles.privacy}><MaterialCommunityIcons name="lock-outline" size={14} color={colors.textMuted} /><Text style={styles.privacyText}>Only you</Text></View>
     </View>
-    <Text accessibilityRole="header" style={styles.route}>{session.route.name}</Text>
-    <RecordingStats session={session} />
-    <Text style={styles.copy}>{recording ? 'Keep paddling. Recording continues with your screen locked.' : finished ? 'GPS recording has ended. Save the track to keep this paddle.' : 'Location recording is paused. Resume when you’re ready to paddle.'}</Text>
-    {session.interruptedAt ? <View style={styles.interruption}><MaterialCommunityIcons name="information-outline" size={18} color={colors.accentDeep} /><Text style={styles.copy}>Recording stopped while the app was closed. No location was recorded during that time.</Text></View> : null}
+    {onOpen ? <Pressable accessibilityRole="button" accessibilityLabel={`Open recording, ${session.route.name}`}
+      disabled={busy} onPress={onOpen} style={[styles.topline, { minHeight: 44 }]}>
+      <Text style={[styles.route, { flex: 1 }]} numberOfLines={2}>{title}</Text>
+      <MaterialCommunityIcons name="chevron-right" color={colors.accentDeep} size={24} />
+    </Pressable> : <View>
+      <Text accessibilityRole="header" style={styles.route}>{title}</Text>
+      {!!subtitle && <Text style={styles.copy}>{subtitle}</Text>}
+    </View>}
+    <RecordingStats session={session} compact={!!onOpen || isFallback} />
+    {interrupted && <View style={styles.interruption} accessibilityRole="alert">
+      <MaterialCommunityIcons name="information-outline" size={20} color={colors.accentDeep} />
+      <Text style={styles.copy}>Recording was interrupted. No location was recorded while the app was closed.</Text>
+    </View>}
     <View style={styles.actions}>
-      {!finished ? <AppButton label={recording ? 'Pause' : 'Resume'} icon={recording ? 'pause' : 'play'} variant="secondary" disabled={busy} onPress={recording ? onPause : onResume} style={styles.action} /> : null}
-      <AppButton label={finished ? 'Save paddle' : 'Finish paddle'} icon={finished ? 'check' : 'stop'} disabled={busy} onPress={onFinish} style={styles.action} />
+      {!finished && <AppButton label={recording ? 'Pause' : 'Resume'} icon={recording ? 'pause' : 'play'}
+        disabled={busy} onPress={recording ? onPause : onResume} style={styles.action} />}
+      <AppButton label={finished ? 'Save paddle' : 'Finish'} accessibilityLabel={finished ? 'Save paddle' : 'Finish paddle'}
+        variant={finished ? 'primary' : 'secondary'} icon={finished ? 'check' : 'stop'} disabled={busy} onPress={onFinish} style={styles.action} />
     </View>
-    {onOpen ? <AppButton label="Open recording" icon="arrow-right" variant="secondary" disabled={busy} onPress={onOpen} /> : <Text style={styles.copy}>{recording ? 'You can leave this screen and return to these controls.' : finished ? 'If saving fails, the track stays on this device so you can retry.' : 'Paused time is excluded from your paddle time.'}</Text>}
-    <Pressable accessibilityRole="button" accessibilityLabel="Discard unsaved recording" disabled={busy} onPress={onDiscard} style={styles.discard}><Text style={styles.discardText}>Discard recording</Text></Pressable>
+    {onOpen ? null : isFallback ?
+      <Pressable accessibilityRole="button" accessibilityLabel="Discard unsaved recording" disabled={busy} onPress={onDiscard}
+        style={styles.discard}><Text style={styles.discardText}>Discard recording</Text></Pressable>
+      : <Text style={styles.copy}>{recording ? 'You can leave this screen or lock your phone while recording.'
+      : finished ? 'GPS is off. Your track stays on this device until you save or discard it.'
+      : 'GPS is paused. Breaks don’t count toward paddle time.'}</Text>}
   </View>;
 }
-function RecordingStats({ session }: { session: PaddleTrackingSession }) {
+function RecordingStats({ session, compact }: { session: PaddleTrackingSession; compact: boolean }) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
   const [, tick] = useReducer((n: number) => n + 1, 0);
   useFocusEffect(useCallback(() => {
     if (session.status !== 'recording') return;
@@ -44,17 +65,18 @@ function RecordingStats({ session }: { session: PaddleTrackingSession }) {
     const timer = setInterval(tick, 1000);
     return () => clearInterval(timer);
   }, [session.status]));
-  return <PaddleStats distanceMeters={session.distanceMeters} elapsedSeconds={trackingElapsedSeconds(session, Date.now())} live />;
-}
-
-function trackingElapsedSeconds(session: PaddleTrackingSession, now: number) {
-  const end = session.status === 'finished' && session.endedAt !== null ? session.endedAt : now;
-  const currentPause = session.status === 'paused' && session.pausedAt !== null ? Math.max(0, end - session.pausedAt) : 0;
-  return Math.max(0, Math.round((end - session.startedAt - session.pausedDurationMs - currentPause) / 1000));
+  const now = Date.now();
+  return <>
+    <PaddleStats distanceMeters={session.distanceMeters} elapsedSeconds={trackingElapsedSeconds(session, now)} live expanded={!compact} />
+    {!compact && session.status === 'recording' && <View style={styles.gps}>
+      <MaterialCommunityIcons name="crosshairs-gps" size={18} color={colors.accentDeep} />
+      <Text style={styles.copy}>{pointAge(session.lastPoint?.timestamp, now)}</Text>
+    </View>}
+  </>;
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  card: { gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1.5, borderColor: colors.accent, backgroundColor: colors.surfaceStrong },
+  card: { gap: spacing.md, padding: spacing.md, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong },
   topline: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm },
   status: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingHorizontal: 10, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: colors.noGoSoft },
   statusQuiet: { backgroundColor: colors.accentSoft },
@@ -64,8 +86,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   route: { ...typography.title, color: colors.text },
   copy: { ...typography.supporting, color: colors.textMuted, flexShrink: 1 },
   interruption: { flexDirection: 'row', gap: 8, padding: spacing.sm, borderRadius: radius.sm, backgroundColor: colors.canvas },
+  gps: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  action: { flex: 1, minWidth: 115, minHeight: 52 },
+  action: { flex: 1, minWidth: 115, minHeight: 58 },
   discard: { minHeight: 44, alignItems: 'center', justifyContent: 'center', alignSelf: 'center', paddingHorizontal: spacing.md },
   discardText: { ...typography.supporting, color: colors.textMuted, textDecorationLine: 'underline' },
 });

@@ -74,8 +74,11 @@ export function TripRoutePicker({ route, onChange, onSearch, disabled, initialCu
         </Pressable>
         {showLandings && (['putIn', 'takeOut'] as const).map(key => {
           const label = key === 'putIn' ? 'Put-in (optional)' : 'Take-out (optional)';
-          return <TextInput key={key} editable={!disabled} accessibilityLabel={label} placeholder={label} placeholderTextColor={colors.textMuted}
-            style={styles.input} value={route[`${key}Name`]} onChangeText={name => onChange({ ...route, [`${key}Name`]: name, [`${key}Id`]: '' })} />;
+          return <View key={key} style={{ gap: 5, marginBottom: spacing.sm }}>
+            <Text style={styles.label}>{label}</Text>
+            <TextInput editable={!disabled} accessibilityLabel={label} style={styles.input}
+              value={route[`${key}Name`]} onChangeText={name => onChange({ ...route, [`${key}Name`]: name, [`${key}Id`]: '' })} />
+          </View>;
         })}
       </>}
     </> : <>

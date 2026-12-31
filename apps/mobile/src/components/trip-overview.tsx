@@ -1,11 +1,14 @@
 import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import type { PaddleLog, Trip } from '@paddletoday/api-contract';
+import type { Trip } from '@paddletoday/api-contract';
 import { AppButton } from './app-button';
 import { SectionCard } from './section-card';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { tripClock, tripDay, type TripPhase } from '../lib/trip-presentation';
+import { tripRowTitle } from '../lib/trip-library-rows';
+import type { MenuAction } from '../trips/library-tools';
 import { TripRoutePreview } from './trip-route-preview';
 import { useRiverDetailQuery } from '../api/queries';
 import { routeWindowRestriction, tripNotes, tripWinterMessage } from '@paddletoday/api-contract';
@@ -40,13 +43,32 @@ export function TripFact({ label, value }: { label: string; value: string }) {
   const styles = useThemedStyles(createStyles);
   return <View style={styles.fact}><Text style={styles.factLabel}>{label}</Text><Text style={styles.factValue}>{value}</Text></View>;
 }
-export function TripOverview({ trip, uid, recap, disabled, onEdit, onRecap, onRecord, onOpenRecap, onPanel, onRoute, onPlanAgain }: {
-  trip: Trip; uid: string; recap?: PaddleLog; disabled: boolean;
-  onEdit: () => void; onRecap: () => void; onRecord: () => void; onOpenRecap: () => void;
-  onPanel: (panel: TripPanel) => void; onRoute: () => void; onPlanAgain: () => void;
+const phaseLabels: Record<TripPhase, string> = {
+  undated: 'Date open', today: 'Today', overnight: 'Multi-day trip', upcoming: 'Upcoming', past: 'Past plan', completed: 'Completed', cancelled: 'Cancelled',
+};
+
+export function LandingPair({ route }: { route: Trip['route'] }) {
+  const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
+  if (!route.putInName && !route.takeOutName) return null;
+  return <View style={styles.routeStops}>
+    {(['putIn', 'takeOut'] as const).map(key => route[`${key}Name`] ? <View key={key} style={styles.endpoint}>
+      <MaterialCommunityIcons name={key === 'putIn' ? 'circle-outline' : 'flag-checkered'} size={18} color={colors.accentDeep} />
+      <TripFact label={key === 'putIn' ? 'PUT-IN' : 'TAKE-OUT'} value={route[`${key}Name`]} />
+    </View> : null)}
+  </View>;
+}
+
+export function TripOverview({ trip, uid, disabled, primary, phase, onPanel, onRoute }: {
+  trip: Trip; uid: string; disabled: boolean; primary: MenuAction; phase: TripPhase;
+  onPanel: (panel: TripPanel) => void; onRoute: () => void;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const { title, subtitle } = tripRowTitle(trip);
+  const end = trip.expectedDate || trip.date;
+  const launch = tripClock(trip.date, trip.launch, trip.timeZone);
+  const finish = tripClock(end, trip.expected, trip.timeZone);
   const detail = useRiverDetailQuery(trip.route.slug);
   const accessWarning = routeWindowRestriction(trip.route.slug, trip.date, trip.expectedDate || trip.date);
   const winter = detail.data?.snapshotStatus === 'stale' && detail.data.result.winterTrip
@@ -54,51 +76,48 @@ export function TripOverview({ trip, uid, recap, disabled, onEdit, onRecap, onRe
   const going = trip.members.filter(m => m.rsvp === 'going');
   const me = trip.members.find(m => m.uid === uid);
   const preparation = trip.preparation;
+  const organizing = phase !== 'cancelled' && phase !== 'completed' && phase !== 'past';
   return <>
     <View style={styles.summary}>
-      <Text style={styles.status}>{trip.status === 'planned' ? 'TRIP PLAN' : trip.status === 'cancelled' ? 'CANCELLED TRIP' : 'COMPLETED TRIP'}</Text>
-      <Text accessibilityRole="header" style={styles.tripTitle}>{trip.title}</Text>
-      {trip.title !== trip.route.name ? <Text style={styles.routeName}>{trip.route.name}</Text> : null}
-      <View style={styles.facts}>
-        <TripFact label="DATE" value={readableTripDate(trip.date)} />
-        <TripFact label="LAUNCH" value={trip.launch || 'To be decided'} />
-        {trip.expected ? <TripFact label="RETURN" value={trip.expectedDate && trip.expectedDate !== trip.date ? `${readableTripDate(trip.expectedDate)} · ${trip.expected}` : trip.expected} /> : null}
+      <View style={styles.line}>
+        <Text style={styles.status}>{phaseLabels[phase]}</Text>
+        {!!trip.date && <Text style={styles.day}>{tripDay(trip.date)}</Text>}
       </View>
-      {accessWarning ? <Text accessibilityRole="alert" style={styles.supporting}>{accessWarning}</Text> : null}
-      {winter ? <Text accessibilityRole="alert" style={styles.supporting}>{winter}</Text> : null}
-      <Text style={styles.supporting}>Times in {trip.timeZone}</Text>
-      <View style={styles.buttons}>
-        <AppButton label="Edit trip" icon="pencil-outline" variant="secondary" onPress={onEdit} disabled={disabled} style={styles.button} />
-        <AppButton label={recap ? 'View recap' : 'Record paddle'} icon={recap ? 'notebook-outline' : 'record-rec'} onPress={recap ? onOpenRecap : onRecord} disabled={disabled} style={styles.button} />
+      <View style={styles.actionCopy}>
+        <Text accessibilityRole="header" style={styles.tripTitle}>{title}</Text>
+        {!!subtitle && <Text style={styles.routeName}>{subtitle}</Text>}
       </View>
+      {(launch || finish) ? <View style={styles.facts}>
+        {!!launch && <View style={styles.time}><TripFact label="LAUNCH" value={launch} /></View>}
+        {!!finish && <View style={styles.time}><TripFact label="RETURN" value={end !== trip.date ? tripDay(end) + ' · ' + finish : finish} /></View>}
+      </View> : null}
+      {[accessWarning, winter].map((warning, index) => warning ? <View key={index} style={styles.warning}>
+        <MaterialCommunityIcons name="alert-outline" size={18} color={colors.fair} />
+        <Text accessibilityRole="alert" style={styles.warningText}>{warning}</Text>
+      </View> : null)}
+      <AppButton {...primary} disabled={disabled} />
     </View>
-    <SectionCard title="Your route" subtitle={!trip.route.slug ? 'Custom route · saved with this trip' : undefined}>
-      <View style={styles.routeStops}>
-        <View style={styles.endpoint}><View style={styles.endpointMark}><MaterialCommunityIcons name="circle-outline" size={16} color={colors.accentDeep} /></View><TripFact label="PUT-IN" value={trip.route.putInName || 'To be decided'} /></View>
-        <View style={styles.endpoint}><View style={styles.endpointMark}><MaterialCommunityIcons name="map-marker-outline" size={18} color={colors.accentDeep} /></View><TripFact label="TAKE-OUT" value={trip.route.takeOutName || 'To be decided'} /></View>
-      </View>
-      {trip.route.slug ? <TripRoutePreview route={trip.route} onOpenRoute={onRoute} disabled={disabled} /> : null}
-    </SectionCard>
-    {recap ? <TripActionRow icon="record-rec" title="Record another paddle" detail="Start a new private recording on this route" onPress={onRecord} disabled={disabled} /> : <TripActionRow icon="notebook-plus-outline" title="Log a past paddle" detail="Add a date, notes, and photos for this outing" onPress={onRecap} disabled={disabled} />}
-    {trip.members.length === 1 && !trip.shuttle.length ? <View style={styles.buttons}>
-      {trip.ownerUid === uid ? <AppButton label="Invite paddlers" icon="account-plus-outline" variant="secondary" onPress={() => onPanel('sharing')} disabled={disabled} style={styles.button} /> : null}
-      <AppButton label="Add shuttle" icon="car-outline" variant="secondary" onPress={() => onPanel('shuttle')} disabled={disabled} style={styles.button} />
-    </View> : <SectionCard title="Crew & shuttle" subtitle="Shared with trip members">
-      {trip.members.length > 1 ? <TripActionRow icon="account-group-outline" title={`${going.length} going · ${trip.members.length} in the crew`} detail={`${me ? `You: ${rsvpLabel(me.rsvp)} · ` : ''}${trip.members.slice(0, 3).map(m => m.name).join(', ')}${trip.members.length > 3 ? ` +${trip.members.length - 3}` : ''}`} onPress={() => onPanel('crew')} disabled={disabled} /> : null}
-      <TripActionRow icon="car-outline" title={trip.shuttle.length ? `${trip.shuttle.length} vehicle${trip.shuttle.length === 1 ? '' : 's'}` : 'Shuttle (optional)'} detail={trip.shuttle.length ? trip.shuttle.map(v => v.label).join(' · ') : 'Add vehicles and meeting details if needed'} onPress={() => onPanel('shuttle')} disabled={disabled} />
-      {trip.ownerUid === uid ? <TripActionRow icon="share-variant-outline" title="Invite & share" detail="Invite the crew or share a view of the plan" onPress={() => onPanel('sharing')} disabled={disabled} /> : null}
-    </SectionCard>}
+    {(trip.route.slug || trip.route.putInName || trip.route.takeOutName) ? <View style={styles.summary}>
+      {trip.route.slug ? <TripRoutePreview route={trip.route} onOpenRoute={onRoute} disabled={disabled}>
+        <LandingPair route={trip.route} />
+      </TripRoutePreview> : <LandingPair route={trip.route} />}
+    </View> : null}
+    {(organizing || trip.members.length > 1 || trip.shuttle.length > 0) && <View style={styles.utilities}>
+      {trip.members.length > 1 && <TripActionRow compact icon="account-group-outline" title={`${going.length} going · ${trip.members.length} in crew`}
+        detail={me ? 'Your RSVP · ' + rsvpLabel(me.rsvp) : undefined} onPress={() => onPanel('crew')} disabled={disabled} />}
+      {organizing && trip.ownerUid === uid && <TripActionRow compact icon="account-plus-outline" title={trip.members.length > 1 ? 'Invite & share' : 'Invite paddlers'}
+        onPress={() => onPanel('sharing')} disabled={disabled} />}
+      {(organizing || trip.shuttle.length > 0) && <TripActionRow compact icon="car-outline" title={trip.shuttle.length ? 'Shuttle' : 'Add shuttle'}
+        detail={trip.shuttle.map(v => v.label).join(' · ')} onPress={() => onPanel('shuttle')} disabled={disabled} />}
+    </View>}
     {preparation && (preparation.checkInLocal || preparation.groupSize || tripNotes(preparation)) ? <SectionCard title="Trip notes" subtitle="Shared only with trip members">
       {preparation.checkInLocal ? <TripFact label="GROUP CHECK-IN" value={`${preparation.checkInLocal} (${trip.timeZone})`} /> : null}
       {preparation.groupSize ? <TripFact label="GROUP SIZE" value={`${preparation.groupSize} paddlers`} /> : null}
       {tripNotes(preparation) ? <Text style={styles.body}>{tripNotes(preparation)}</Text> : null}
     </SectionCard> : null}
     {trip.itinerary.length ? <SectionCard title="Itinerary">{trip.itinerary.map((stop, index) => <View key={stop.id} style={styles.stop}>
-      <Text style={styles.stopNumber}>{index + 1}</Text><View style={styles.actionCopy}><Text style={styles.actionTitle}>{stop.location || 'Meeting stop'}{stop.time ? ` · ${stop.time}` : ''}</Text>{stop.note ? <Text style={styles.body}>{stop.note}</Text> : null}</View>
+      <Text style={styles.stopNumber}>{index + 1}</Text><View style={styles.actionCopy}><Text style={styles.actionTitle}>{stop.location || 'Meeting stop'}{stop.time ? ` · ${tripClock(trip.date, stop.time, trip.timeZone)}` : ''}</Text>{stop.note ? <Text style={styles.body}>{stop.note}</Text> : null}</View>
     </View>)}</SectionCard> : null}
-    <View style={styles.utilities}><TripActionRow compact icon="history" title="Recent changes" onPress={() => onPanel('activity')} disabled={disabled} />
-    <TripActionRow compact icon="replay" title="Plan this route again" onPress={onPlanAgain} disabled={disabled} />
-    <TripActionRow compact icon="dots-horizontal" title="Trip options" detail={trip.ownerUid === uid ? 'Complete, cancel, or delete this plan' : 'Leave this trip'} onPress={() => onPanel('manage')} disabled={disabled} /></View>
   </>;
 }
 export function rsvpLabel(value: Trip['members'][number]['rsvp']) { return value === 'going' ? 'Going' : value === 'maybe' ? 'Maybe' : 'Not going'; }
@@ -110,13 +129,18 @@ export function readableTripDate(date: string) {
 const createStyles = (colors: AppColors) => StyleSheet.create({
   screenHeader: { gap: 4 }, back: { minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 8, alignSelf: 'flex-start' }, backText: { color: colors.accentDeep, fontSize: 14, fontWeight: '700' },
   context: { color: colors.textMuted, fontSize: 13, lineHeight: 19 }, screenTitle: { ...typography.title, color: colors.text },
-  summary: { padding: spacing.md, gap: spacing.md, borderRadius: radius.lg, backgroundColor: colors.surfaceStrong, borderWidth: 1, borderColor: colors.border, borderTopWidth: 3, borderTopColor: colors.accent },
-  status: { fontSize: 11, letterSpacing: 1, fontWeight: '800', color: colors.accentDeep }, tripTitle: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: colors.text }, routeName: { fontSize: 16, color: colors.textMuted },
-  routeStops: { gap: spacing.md, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.canvas },
-  endpoint: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 }, endpointMark: { paddingTop: 3 },
-  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.lg, padding: spacing.md, borderRadius: radius.md, backgroundColor: colors.accentSoft }, fact: { gap: 3, flexShrink: 1 }, factLabel: { color: colors.textMuted, fontSize: 10, fontWeight: '800', letterSpacing: 0.6 }, factValue: { color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600' },
+  summary: { padding: spacing.md, gap: 11, borderRadius: radius.lg, backgroundColor: colors.surfaceStrong, borderWidth: 1, borderColor: colors.border },
+  line: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 10 },
+  day: { color: colors.textMuted, fontWeight: '700', fontSize: 14 },
+  warning: { flexDirection: 'row', gap: 7, padding: 10, backgroundColor: colors.fairSoft, borderRadius: radius.md },
+  warningText: { flex: 1, color: colors.fair, fontWeight: '600', fontSize: 14, lineHeight: 20 },
+  status: { fontSize: 13, fontWeight: '800', color: colors.accentDeep, backgroundColor: colors.accentSoft, paddingVertical: 5, paddingHorizontal: 10, borderRadius: radius.pill },
+  tripTitle: { fontSize: 26, lineHeight: 32, fontWeight: '800', color: colors.text }, routeName: { fontSize: 16, color: colors.textMuted },
+  routeStops: { gap: 10, paddingVertical: 4 },
+  endpoint: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  time: { flexGrow: 1, flexBasis: 112 },
+  facts: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, padding: 10, backgroundColor: colors.accentSoft, borderRadius: radius.md }, fact: { gap: 3, flexShrink: 1 }, factLabel: { color: colors.textMuted, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 }, factValue: { color: colors.text, fontSize: 15, lineHeight: 22, fontWeight: '600' },
   utilities: { gap: 1, borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.border },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm }, button: { flexGrow: 1, flexBasis: 130 },
   actionRow: { minHeight: 72, padding: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceStrong },
   compactRow: { minHeight: 56, borderRadius: 0, paddingHorizontal: spacing.md }, compactIcon: { width: 28, height: 28, backgroundColor: 'transparent' }, pressed: { backgroundColor: colors.accentSoft },
   actionIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },

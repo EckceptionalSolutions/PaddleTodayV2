@@ -1,5 +1,5 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { useState } from 'react';
+import { useState, type ComponentProps } from 'react';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { boardInk } from '../components/board-design';
@@ -14,21 +14,34 @@ export function LibraryTools({ onSearch, searchOpen, onOffline, onLog, inHeader,
   inHeader: boolean;
   syncLabel?: string;
 }) {
-  const [open, setOpen] = useState(false);
-  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const insets = useSafeAreaInsets();
+  const { colors } = useAppTheme();
   const ink = inHeader ? boardInk : colors.accentDeep;
-  function choose(action: () => void) {
-    setOpen(false);
-    action();
-  }
+  const actions: MenuAction[] = [{ label: 'Offline downloads & local drafts', icon: 'download-box-outline', onPress: onOffline }];
+  if (onLog) actions.push({ label: 'Log a past paddle', icon: 'notebook-plus-outline', onPress: onLog });
   return <View style={styles.tools}>
     {onSearch && <Pressable accessibilityRole="button" accessibilityLabel={searchOpen ? 'Close search' : 'Search trips and routes'}
       accessibilityState={{ expanded: searchOpen }} onPress={onSearch} style={styles.icon}>
       <MaterialCommunityIcons name={searchOpen ? 'close' : 'magnify'} size={24} color={ink} />
     </Pressable>}
-    <Pressable accessibilityRole="button" accessibilityLabel="More trip options" accessibilityState={{ expanded: open }}
+    <TripMenu ink={ink} actions={actions} syncLabel={syncLabel} />
+  </View>;
+}
+
+export type MenuAction = { label: string; icon: ComponentProps<typeof MaterialCommunityIcons>['name']; onPress: () => void };
+export function TripMenu({ actions, title = 'Trip options', ink = boardInk, syncLabel, disabled }: {
+  actions: MenuAction[]; title?: string; ink?: string; syncLabel?: string; disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
+  const insets = useSafeAreaInsets();
+  function choose(action: () => void) {
+    setOpen(false);
+    action();
+  }
+  return <>
+    <Pressable accessibilityRole="button" disabled={disabled} accessibilityLabel={'More ' + title.toLowerCase()} aria-expanded={open} accessibilityState={{ expanded: open }}
       onPress={() => setOpen(true)} style={styles.icon}>
       <MaterialCommunityIcons name="dots-horizontal" size={25} color={ink} />
     </Pressable>
@@ -37,26 +50,22 @@ export function LibraryTools({ onSearch, searchOpen, onOffline, onLog, inHeader,
         <Pressable accessible={false} style={StyleSheet.absoluteFill} onPress={() => setOpen(false)} />
         <ScrollView style={styles.sheet} contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
           <View style={styles.heading}>
-            <Text accessibilityRole="header" style={styles.title}>Trip options</Text>
-            <Pressable accessibilityRole="button" accessibilityLabel="Close trip options" style={styles.icon} onPress={() => setOpen(false)}>
+            <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+            <Pressable accessibilityRole="button" accessibilityLabel={'Close ' + title.toLowerCase()} style={styles.icon} onPress={() => setOpen(false)}>
               <MaterialCommunityIcons name="close" size={22} color={colors.text} />
             </Pressable>
           </View>
-          <Pressable accessibilityRole="button" accessibilityLabel="Offline downloads & local drafts" onPress={() => choose(onOffline)} style={styles.action}>
-            <MaterialCommunityIcons name="download-box-outline" color={colors.accent} size={22} />
-            <Text style={styles.label}>Offline downloads &amp; local drafts</Text>
+          {actions.map(action => <Pressable key={action.label} accessibilityRole="button" accessibilityLabel={action.label}
+            disabled={disabled} onPress={() => choose(action.onPress)} style={styles.action}>
+            <MaterialCommunityIcons name={action.icon} color={colors.accent} size={22} />
+            <Text style={styles.label}>{action.label}</Text>
             <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={20} />
-          </Pressable>
-          {onLog && <Pressable accessibilityRole="button" accessibilityLabel="Log a past paddle" onPress={() => choose(onLog)} style={styles.action}>
-            <MaterialCommunityIcons name="notebook-plus-outline" color={colors.accent} size={22} />
-            <Text style={styles.label}>Log a past paddle</Text>
-            <MaterialCommunityIcons name="chevron-right" color={colors.textMuted} size={20} />
-          </Pressable>}
+          </Pressable>)}
           {syncLabel && <Text style={styles.sync}>{syncLabel}</Text>}
         </ScrollView>
       </View>
     </Modal>
-  </View>;
+  </>;
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
