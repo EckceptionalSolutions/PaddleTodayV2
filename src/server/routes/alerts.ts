@@ -6,7 +6,7 @@ import type { ApiRequest } from '../http';
 import { clean, readJsonBody, sendRequestBodyErrorResponse, sendJson } from '../http';
 import { consumeRateLimit, getIp, sendRateLimitResponse } from '../rate-limit';
 import { parseRiverAlertThreshold } from '../request-parsers';
-import { verifyRiverAlertActionToken } from '../../lib/alert-links';
+import { phoneAlertManagementToken, verifyRiverAlertActionToken } from '../../lib/alert-links';
 import {
   createRiverThresholdAlert,
   getRiverAlertById,
@@ -117,6 +117,7 @@ export async function handleRiverAlertCreate(
         reactivated: created.reactivated,
         alert: {
           id: created.alert.id,
+          managementToken: created.duplicate ? undefined : phoneAlertManagementToken(created.alert),
           threshold: created.alert.threshold,
           riverSlug: created.alert.riverSlug,
           lastState: created.alert.lastState,
@@ -203,10 +204,13 @@ export async function handleRiverAlertUnsubscribe(
       );
     }
 
-    await updateRiverAlert(alert.id, {
+    const updated = await updateRiverAlert(alert.id, {
       isActive: false,
       updatedAt: new Date().toISOString(),
-    });
+    }, alert.deliveryMethod === 'push' ? alert : undefined);
+    if (!updated) {
+      return sendJson(response, 409, { requestId, error: 'alert_changed', message: 'Alert changed. Try again.' }, includeBody, 'no-store');
+    }
 
     console.log('[alerts] unsubscribed', {
       requestId,

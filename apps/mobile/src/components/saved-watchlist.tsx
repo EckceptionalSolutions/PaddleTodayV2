@@ -1,7 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
-import { routeAccessPoints, routeSelectionFacts, type RiverSummaryApiItem, type savedRouteDelta } from '@paddletoday/api-contract';
+import { routeAccessPoints, routeSelectionFacts, type RiverSummaryApiItem, type UnlistedRoute, type savedRouteDelta } from '@paddletoday/api-contract';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { savedCaution, unavailableCopy } from '../lib/saved-display';
 import { boardReason } from '../lib/board-reason';
 import { normalizeApiText } from '../lib/format';
 import { routeDecisionPresentation } from '../lib/map-decision';
@@ -49,8 +50,9 @@ export function SavedCallFilters({ counts, active, onChange }: {
   </View>;
 }
 
-export function SavedWatchRow({ item, loading, record, change, comparison, onOpen, onMenu, first, last }: {
+export function SavedWatchRow({ item, unlisted, loading, record, change, comparison, onOpen, onMenu, first, last }: {
   item?: RiverSummaryApiItem;
+  unlisted?: UnlistedRoute;
   loading: boolean;
   record: SavedRiverRecord;
   change: ReturnType<typeof savedRouteDelta>;
@@ -70,10 +72,13 @@ export function SavedWatchRow({ item, loading, record, change, comparison, onOpe
   </Pressable>;
   const note = !comparison && !!record.notes && <View style={styles.note}><SavedRouteNotes river={record} /></View>;
   if (!item) {
-    const status = loading ? 'Loading route details…' : 'Route details unavailable. Pull down to retry.';
+    const status = loading ? 'Loading route details…' : unavailableCopy(unlisted);
+    const description = comparison ? 'Unavailable for comparison' : status;
     return <View style={[styles.row, first && styles.first, last && styles.last]}>
-      <Pressable style={styles.main} accessibilityRole="link" accessibilityLabel={`Open ${record.name}: ${record.reach}`}
-        accessibilityHint={status} onPress={onOpen} android_ripple={foregroundRipple}>
+      <Pressable style={styles.main} accessibilityRole={comparison ? 'button' : 'link'}
+        disabled={!!comparison} accessibilityState={{ disabled: !!comparison }}
+        accessibilityLabel={`${comparison ? 'Unavailable for comparison' : unlisted ? 'Browse alternatives for' : 'Open'} ${record.name}: ${record.reach}`}
+        accessibilityHint={description} onPress={onOpen} android_ripple={foregroundRipple}>
         <View style={[scoreStyle, { backgroundColor: colors.canvasMuted }]}>
           <Text style={[styles.value, { color: colors.text }]}>—</Text>
           <Text style={[styles.call, { color: colors.text }]}>{loading ? 'Loading' : 'No call'}</Text>
@@ -81,9 +86,10 @@ export function SavedWatchRow({ item, loading, record, change, comparison, onOpe
         <View style={styles.copy}>
           <Text style={styles.name}>{record.name}</Text>
           <Text style={styles.reach}>{record.reach}</Text>
-          <Text style={styles.reason}>{status}</Text>
+          <Text style={styles.reason}>{description}</Text>
         </View>
       </Pressable>
+      {comparison && <View style={styles.corner}><MaterialCommunityIcons name="minus-circle-outline" size={21} color={colors.textMuted} /></View>}
       {menu(record.name + ', ' + record.reach)}{note}
     </View>;
   }
@@ -138,12 +144,12 @@ export function SavedWatchRow({ item, loading, record, change, comparison, onOpe
           {!!gauge && <View style={styles.fact}><MaterialCommunityIcons name="waves" size={15} color={colors.accent} /><Text style={styles.meta}>{gauge}</Text></View>}
           {!!increase && <Text style={styles.delta}>{increase}</Text>}
           {!!time && <View style={styles.fact}><MaterialCommunityIcons name="clock-outline" size={14} color={colors.accent} /><Text style={styles.meta}>{time}</Text></View>}
-          {score && <Text style={[styles.delta, styles.scoreDelta, score.delta > 0 ? styles.up : styles.down]}>{delta}</Text>}
+          {score && <Text style={[styles.delta, styles.scoreDelta, score.delta < 0 ? styles.down : decision.call === 'skip' ? styles.neutral : styles.up]}>{delta}</Text>}
         </View>
         {river.scoreEligibility === 'planning' && <Text style={styles.segment}>Planning only</Text>}
-        {caution.length > 0 && <Text style={styles.caution}>New {caution.length === 1 ? 'caution' : 'cautions'} · {caution.join(' · ')}</Text>}
-        {!!showReason && <Text style={styles.reason}>{reason}</Text>}
-        {!!warning && (!showReason || warning !== reason) && !caution.includes(warning) && <Text style={styles.caution}>{warning}</Text>}
+        {caution.length > 0 && <Text style={styles.caution}>New {caution.length === 1 ? 'caution' : 'cautions'} · {caution.map(savedCaution).join(' · ')}</Text>}
+        {!!showReason && <Text style={styles.reason}>{savedCaution(reason)}</Text>}
+        {!!warning && (!showReason || warning !== reason) && !caution.includes(warning) && <Text style={styles.caution}>{savedCaution(warning)}</Text>}
       </View>
       {comparison && <View style={styles.corner}><MaterialCommunityIcons name={selected ? 'checkbox-marked-outline' : 'checkbox-blank-outline'} size={22} color={colors.accent} /></View>}
     </Pressable>
@@ -152,8 +158,9 @@ export function SavedWatchRow({ item, loading, record, change, comparison, onOpe
   return comparison ? <ComparisonChoice actions={comparison.actions}>{row}</ComparisonChoice> : row;
 }
 
-export function SavedOptions({ route, onClose, onEdit, onOpen }: {
+export function SavedOptions({ route, unlisted, onClose, onEdit, onOpen }: {
   route: SavedRiverRecord;
+  unlisted?: UnlistedRoute;
   onClose: () => void;
   onEdit: () => void;
   onOpen: () => void;
@@ -177,7 +184,7 @@ export function SavedOptions({ route, onClose, onEdit, onOpen }: {
         </View>
         <Text style={styles.subtitle}>{route.reach}</Text>
         <Pressable style={styles.action} accessibilityRole="button" disabled={pending} onPress={onOpen}>
-          <MaterialCommunityIcons name="routes" size={21} color={colors.accent} /><Text style={styles.actionText}>Route details</Text>
+          <MaterialCommunityIcons name="routes" size={21} color={colors.accent} /><Text style={styles.actionText}>{unlisted ? 'Browse current routes' : 'Route details'}</Text>
         </Pressable>
         <Pressable style={styles.action} accessibilityRole="button" disabled={pending} accessibilityLabel={note + ': ' + label} onPress={onEdit}>
           <MaterialCommunityIcons name="note-edit-outline" size={21} color={colors.accent} /><Text style={styles.actionText}>{note}</Text>
@@ -217,6 +224,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   meta: { fontSize: 12, color: colors.textMuted, fontWeight: '600', flexShrink: 1 },
   delta: { fontSize: 12, color: colors.text, fontWeight: '700' },
   scoreDelta: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, fontWeight: '800' },
+  neutral: { backgroundColor: colors.canvasMuted, color: colors.textMuted },
   up: { backgroundColor: colors.strongSoft, color: colors.accentDeep },
   down: { backgroundColor: colors.noGoSoft, color: colors.noGo },
   reason: { fontSize: 12, lineHeight: 17, color: colors.textMuted },

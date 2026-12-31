@@ -108,6 +108,7 @@ test('No call keeps missing details and distinct safety warnings in one watchlis
   await expect(page.getByRole('button', { name: /^Route options: Comal River/ })).toBeVisible();
   await page.getByRole('button', { name: 'Compare saved routes' }).click();
   const closed = page.getByRole('checkbox', { name: /^Compare route: Cannon River/ });
+  await expect(page.getByRole('button', {name: /^Unavailable for comparison Comal River/})).toBeDisabled();
   await expect(closed).toContainText('Take-out closed.');
   await expect(closed).toContainText(warning);
   await closed.click();
@@ -115,4 +116,46 @@ test('No call keeps missing details and distinct safety warnings in one watchlis
   await expect(page.getByRole('button', { name: 'Compare 1 selected saved route' })).toBeDisabled();
   await page.getByRole('button', { name: 'Cancel comparison' }).click();
   await expect(row).toBeVisible();
+});
+
+test('compact Saved distinguishes catalog holds from load failures and keeps Skip score gains neutral', async ({ page }) => {
+  const generatedAt = new Date().toISOString();
+  const saved = ['Skip River', 'Paddle River', 'Held River', 'Old Fork', 'Lost Brook'].map((name, i) =>
+    ({ slug: 'demo-' + i, name, reach: 'Park to bridge', savedAt: generatedAt }));
+  const storm = 'Storm signal is present in the next 12 hours. Air temperature is around 52°F. Peak wind looks near 12 mph. Gusts reach 25 mph. Rain risk peaks around 78%.';
+  const rivers = saved.slice(0, 2).map((record, i) => ({
+    ...fixture.result, generatedAt, score: i ? 80 : 49, rating: i ? 'Good' : 'No-go', winter: null,
+    readiness: { status: i ? 'ready' : 'skip', reason: i ? 'Ready' : storm },
+    river: { ...fixture.result.river, ...record, safetyProfile: { hazards: [] }, scoreEligibility: 'scored' },
+    summary: { gaugeNow: '713 cfs', shortExplanation: 'Steady water' }, liveData: { overall: 'live', summary: 'Live' },
+  }));
+  await page.addInitScript(records => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:saved-rivers', JSON.stringify(records));
+    const routes = Object.fromEntries(records.slice(0, 2).map((r, i) => [r.slug, {
+      savedAt: r.savedAt, snapshot: { generatedAt: '2025-10-10T00:00:00Z', score: i ? 75 : 33, gauge: null, cautions: [] },
+    }]));
+    localStorage.setItem('paddletoday:saved-route-changes:v1', JSON.stringify({ version: 1, routes }));
+  }, saved);
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/summary.json**', route => fulfill(route, { json: { generatedAt, rivers,
+    unlistedRoutes: [{ slug: 'demo-2', status: 'review' }, { slug: 'demo-3', status: 'retired', riverId: 'fork' }],
+  } }));
+  await page.goto('/saved');
+  await expect(page.getByRole('button', { name: 'Search saved routes' })).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Search saved routes' })).toHaveCount(0);
+  const skip = page.getByRole('button', { name: /^Open route: Skip River/ });
+  await expect(skip).toContainText('Storm risk in the next 12 hours');
+  await expect(skip).toContainText('gusts to 25 mph');
+  await expect(skip).toContainText('78% rain chance');
+  const neutral = page.getByText('Score +16', { exact: true });
+  await expect(neutral).toBeVisible();
+  const color = await neutral.evaluate(el => getComputedStyle(el).backgroundColor);
+  expect(await page.getByText('Score +5', { exact: true }).evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(color);
+  await expect(page.getByText(/Access under review/)).toBeVisible();
+  await expect(page.getByText(/Route retired/)).toBeVisible();
+  await expect(page.getByText(/Pull down to retry/)).toHaveCount(1);
+  await page.getByRole('button', { name: 'Compare saved routes' }).click();
+  await expect(page.getByRole('button', { name: /^Unavailable for comparison/ })).toHaveCount(3);
+  await expect(page.getByRole('checkbox', { name: /^Compare route/ })).toHaveCount(2);
 });

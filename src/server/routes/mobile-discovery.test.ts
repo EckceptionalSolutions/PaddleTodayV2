@@ -223,6 +223,22 @@ describe('mobile discovery endpoints', () => {
       expect(payload.scope.totalRoutes).toBe(rivers.listRivers().length);
     }
   });
+  it('reports a withheld bookmark separately from unknown slugs and returns no private access data', async () => {
+    vi.spyOn(snapshots, 'getStoredRiverSummarySnapshot').mockResolvedValue(null);
+    vi.spyOn(rivers, 'getAllRiverScores').mockResolvedValue([]);
+    const slug = 'comal-river-hinman-island-last-public-exit';
+    const retired = 'farmington-river-riverton-lake-mcdonough';
+    const moved = 'blackfoot-river-k-ross-toole-johnsrud';
+    const { payload } = await request('/api/mobile/summary.json?conditions=v1&slugs=' + [slug, retired, moved, 'unlisted-bookmark'].join(','));
+    expect(payload.unlistedRoutes).toEqual(expect.arrayContaining([
+      expect.objectContaining({ slug: retired, status: 'retired' }),
+      expect.objectContaining({ slug: moved, status: 'moved', riverId: expect.any(String) }),
+      { slug, status: 'review' }, { slug: 'unlisted-bookmark', status: 'unlisted' },
+    ]));
+    expect(payload.riverCount).toBe(0);
+    expect((await request('/api/mobile/summary.json')).payload.unlistedRoutes).toBeUndefined();
+  });
+
   it('returns no metadata for an empty saved-route selection', async () => {
     const { payload } = await request('/api/mobile/catalog.json?slugs=');
     expect(payload.rivers).toEqual([]);

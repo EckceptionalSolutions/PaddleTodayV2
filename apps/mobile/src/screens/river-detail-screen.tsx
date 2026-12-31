@@ -1,3 +1,4 @@
+import { rememberPhoneAlert } from '../lib/phone-alert-management';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from '@react-navigation/native';
 import { AppButton } from '../components/app-button';
@@ -392,6 +393,9 @@ export default function RiverDetailScreen() {
         deliveryMethod: 'push',
         expoPushToken: registration.expoPushToken,
       });
+      if (response.alert?.managementToken) {
+        await rememberPhoneAlert({ ...response.alert, alertId: response.alert.id });
+      }
       await recordRouteAlert({ riverSlug, threshold, deliveryMethod: 'push' });
       trackAppEvent('native_alert_create_succeeded', {
         slug: riverSlug,

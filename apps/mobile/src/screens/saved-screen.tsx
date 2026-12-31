@@ -1,3 +1,6 @@
+import { apiClient } from '../api/client';
+import { rememberPhoneAlert, stopPhoneAlert } from '../lib/phone-alert-management';
+import { unavailableCopy } from '../lib/saved-display';
 import { savedTabSummarySlugs } from '../lib/saved-summary-scope';
 import { MotionReveal } from '../components/motion-reveal';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
@@ -17,6 +20,7 @@ import type { SavedRiverRecord } from '../providers/saved-rivers-provider';
 import { useSavedRouteChanges } from '../hooks/use-saved-route-changes';
 import {
   createRouteSearch, routeSearchText,
+  type UnlistedRoute,
   type RiverAlertThreshold,
   type RiverSummaryApiItem,
 } from '@paddletoday/api-contract';
@@ -85,6 +89,8 @@ export default function SavedScreen() {
   const compareStart = useRef<View>(null);
   const routeSelectionRef = useRef<View>(null);
   const searchInput = useRef<TextInput>(null);
+  const searchToggle = useRef<View>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
   const [savedSearch, setSavedSearch] = useState('');
   const [callFilter, setCallFilter] = useState<SavedCall | null>(null);
   const [menuSlug, setMenuSlug] = useState<string | null>(null);
@@ -95,7 +101,7 @@ export default function SavedScreen() {
   const isFocused = useIsFocused();
   const createAlertMutation = useCreateRiverAlertMutation();
   const { savedRivers, isHydrated, hasLoadError, isSaved } = useSavedRivers();
-  const { recordRouteAlert, alertsBySlug, isHydrated: alertsHydrated, loadError: alertsLoadError } = useAlertPreferences();
+  const { recordRouteAlert, removeRouteAlert, alertsBySlug, isHydrated: alertsHydrated, loadError: alertsLoadError } = useAlertPreferences();
   const [activeTab, setActiveTabState] = useState<SavedTab>(() => requestedTab === 'offline' || requestedTab === 'trips' ? 'trips'
     : requestedTab === 'routes' || requestedTab === 'alerts' ? requestedTab : savedTabSession);
   const setActiveTab = (tab: SavedTab) => { savedTabSession = tab; setActiveTabState(tab); };
@@ -106,9 +112,15 @@ export default function SavedScreen() {
   const savedSlugs = useMemo(() => savedRivers.map(route => route.slug), [savedRivers]);
   const records = useMemo(() => new Map(savedRivers.map(record => [record.slug, record])), [savedRivers]);
   const menuRoute = menuSlug ? records.get(menuSlug) : undefined;
+  function openBySlug(slug: string, landings?: SavedRiverRecord['landings']) {
+    const missing = unlisted.get(slug);
+    if (missing?.riverId) router.push({ pathname: '/river-hub/[riverId]', params: { riverId: missing.riverId } });
+    else if (missing) router.push('/explore');
+    else router.push({ pathname: '/river/[slug]', params: savedRouteParams(slug, landings) });
+  }
   function openSaved(record: SavedRiverRecord) {
     setMenuSlug(null);
-    router.push({ pathname: '/river/[slug]', params: savedRouteParams(record.slug, record.landings) });
+    openBySlug(record.slug, record.landings);
   }
   const conditionSlugs = useMemo(() => [...new Set([...savedSlugs, ...alertsBySlug.keys()])], [savedSlugs, alertsBySlug]);
   const requestedSlugs = savedTabSummarySlugs(activeTab, savedSlugs, conditionSlugs);
@@ -125,6 +137,7 @@ export default function SavedScreen() {
 
   const rivers = useMemo(() => summaryQuery.data?.rivers ?? [], [summaryQuery.data?.rivers]);
   const riverLookup = useMemo(() => new Map(rivers.map(river => [river.river.slug, river])), [rivers]);
+  const unlisted = useMemo(() => new Map(summaryQuery.data?.unlistedRoutes?.map(route => [route.slug, route])), [summaryQuery.data?.unlistedRoutes]);
   const savedSummaries = useMemo(() => savedRivers
     .map((savedRiver) => riverLookup.get(savedRiver.slug))
     .filter((river): river is NonNullable<typeof river> => Boolean(river)), [savedRivers, riverLookup]);
@@ -148,12 +161,12 @@ export default function SavedScreen() {
   }, [filtering, savedGroups, visibleSavedRivers, riverLookup]);
 
   useEffect(() => {
-    if (rivers.length === 0) return;
+    if (!summaryQuery.isSuccess || !isHydrated || hasLoadError) return;
     setComparedSlugs(current => {
       const next = current.filter(slug => isSaved(slug) && riverLookup.has(slug));
       return next.length === current.length ? current : next;
     });
-  }, [isSaved, riverLookup, rivers]);
+  }, [isSaved, riverLookup, summaryQuery.isSuccess, isHydrated, hasLoadError]);
   const comparedRoutes = comparedSlugs.flatMap(slug => riverLookup.has(slug) ? [riverLookup.get(slug)!] : []);
   const comparisonActions = useComparisonActions(<View style={styles.comparisonActions}>
     <Text accessibilityLiveRegion="polite" style={styles.selectionCount}>{comparedRoutes.length} of {ROUTE_COMPARISON_LIMIT} selected</Text>
@@ -201,6 +214,9 @@ export default function SavedScreen() {
         deliveryMethod: 'push',
         expoPushToken: registration.expoPushToken,
       });
+      if (response.alert?.managementToken) {
+        await rememberPhoneAlert({ ...response.alert, alertId: response.alert.id });
+      }
       await recordRouteAlert({ riverSlug: river.river.slug, threshold, deliveryMethod: 'push' });
       setAlertStatus(alertMutationMessage(response, threshold, 'push'));
     } catch (error) {
@@ -209,6 +225,33 @@ export default function SavedScreen() {
           ? error.message
           : `Could not save the ${alertThresholdLabel(threshold)} alert right now.`
       );
+    } finally {
+      alertSubmissionInFlight.current = false;
+      setPendingAlertKey(null);
+    }
+  }
+
+  async function turnOffAlert(alert: SavedRouteAlertRecord) {
+    if (alertSubmissionInFlight.current) return;
+    alertSubmissionInFlight.current = true;
+    const { riverSlug, threshold } = alert;
+    const label = alertThresholdLabel(threshold);
+    setPendingAlertKey(riverSlug + ':' + threshold);
+    setStatusSlug(riverSlug);
+    setAlertStatus('Turning off ' + label + '…');
+    try {
+      const stopped = Platform.OS !== 'web' && await stopPhoneAlert(riverSlug, threshold, input => apiClient.unsubscribeRiverAlert(input));
+      if (!stopped) {
+        setAlertStatus(Platform.OS === 'web' ? 'Use the phone that received this alert to turn it off.'
+          : 'Open the next ' + label + ' notification on this phone to enable removal, then return here.');
+        return;
+      }
+      await removeRouteAlert(alert);
+      setAlertStatus(label + ' phone alert turned off.');
+    } catch (error) {
+      setAlertStatus(error instanceof PaddleTodayApiError && error.status === 401
+        ? 'Open the latest notification on this phone to manage this alert.'
+        : 'Could not confirm the change. Your saved choice is still here. Try again.');
     } finally {
       alertSubmissionInFlight.current = false;
       setPendingAlertKey(null);
@@ -245,6 +288,27 @@ export default function SavedScreen() {
     { title: 'Recorded alerts', slugs: [...alertsBySlug.keys()], recorded: true },
     { title: preferencesReady && alertsBySlug.size ? 'Other saved routes' : 'Saved routes', slugs: savedSlugs.filter(slug => !alertsBySlug.has(slug)), recorded: false },
   ];
+  const compact = savedRivers.length < 6;
+  const showSearch = !compact || (searchOpen && savedRivers.length > 0) || !!savedSearch;
+  function toggleSearch() {
+    if (showSearch) {
+      Keyboard.dismiss();
+      setSavedSearch('');
+      setSearchOpen(false);
+      requestAnimationFrame(() => searchToggle.current?.focus());
+    } else {
+      setSearchOpen(true);
+      requestAnimationFrame(() => searchInput.current?.focus());
+    }
+  }
+  const compareButton = savedSummaries.length >= 2 && !comparisonMode ? (
+    <Pressable ref={compareStart} accessibilityRole="button" accessibilityLabel="Compare saved routes"
+      style={compact ? styles.headerCompare : styles.compareStart}
+      onPress={() => { Keyboard.dismiss(); setCallFilter(null); setComparisonMode(true); }}>
+      <MaterialCommunityIcons name="compare-horizontal" accessible={false} size={20} color={compact ? boardInk : colors.accentDeep} />
+      {(!compact || !narrow) && <Text style={[styles.compareStartText, compact && styles.headerLabel]}>Compare</Text>}
+    </Pressable>
+  ) : null;
   const routesList = <SectionList
     keyboardShouldPersistTaps="handled"
     style={styles.screen}
@@ -261,7 +325,7 @@ export default function SavedScreen() {
       <AppRefreshNotice label={hasLoadError ? 'Route details could not be refreshed.' : 'Your saved-route list is still available.'}
         isError={summaryQuery.isError} isStale={summaryQuery.data?.snapshotStatus === 'stale'} retrying={summaryQuery.isFetching}
         dataUpdatedAt={summaryQuery.dataUpdatedAt} onRetry={() => void summaryQuery.refetch()} />
-      {savedRivers.length > 1 || savedSearch.length > 0 ? <View style={[styles.searchRow, narrow && styles.narrowSearchRow]}>
+      {showSearch ? <View style={[styles.searchRow, narrow && styles.narrowSearchRow]}>
         <View style={[styles.searchBox, narrow && styles.narrowSearchBox]}>
           <MaterialCommunityIcons name="magnify" size={22} color={colors.textMuted} accessible={false} />
           <TextInput ref={searchInput} style={styles.searchInput} accessibilityLabel="Search saved routes" placeholder="Routes or notes"
@@ -270,9 +334,7 @@ export default function SavedScreen() {
           {savedSearch ? <Pressable accessibilityRole="button" accessibilityLabel="Clear saved route search" style={styles.searchClear}
             onPress={() => { setSavedSearch(''); searchInput.current?.focus(); }}><MaterialCommunityIcons name="close" size={20} color={colors.textMuted} /></Pressable> : null}
         </View>
-        {savedSummaries.length >= 2 && !comparisonMode ? <Pressable ref={compareStart} accessibilityRole="button" accessibilityLabel="Compare saved routes" style={styles.compareStart} onPress={() => { setCallFilter(null); setComparisonMode(true); }}>
-          <MaterialCommunityIcons name="compare-horizontal" accessible={false} size={20} color={colors.accentDeep} /><Text style={styles.compareStartText}>Compare</Text>
-        </Pressable> : null}
+        {!compact && compareButton}
       </View> : null}
       {!comparisonMode && !summaryQuery.isPending && visibleSavedRivers.length > 0 &&
         <SavedCallFilters counts={counts} active={active} onChange={setCallFilter} />}
@@ -298,7 +360,7 @@ export default function SavedScreen() {
     )}
     renderItem={({ item: record, index, section }) => (
       <MotionReveal reducedMotion={reducedMotion} index={index}>
-        <SavedWatchRow item={riverLookup.get(record.slug)} loading={summaryQuery.isPending} record={record}
+        <SavedWatchRow item={riverLookup.get(record.slug)} unlisted={unlisted.get(record.slug)} loading={summaryQuery.isPending} record={record}
           first={index === 0} last={index === section.data.length - 1}
           comparison={compareSelection} change={changes[record.slug]} onOpen={() => openSaved(record)}
           onMenu={() => { Keyboard.dismiss(); setMenuSlug(record.slug); }} />
@@ -314,9 +376,18 @@ export default function SavedScreen() {
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
     <View style={[styles.header, { paddingTop: insets.top }]}>
       <BoardHeader title="Saved" actions={activeTab === 'routes' && savedRivers.length > 0 ?
-        <Text style={styles.routeTotal} accessibilityLabel={`Current calls: ${currentCalls}/${savedRivers.length}`}>
-          {savedRivers.length} {savedRivers.length === 1 ? 'route' : 'routes'}
-        </Text> : null} />
+        <View style={styles.headerActions}>
+          {(!compact || !compareButton || width / fontScale >= 360) && <Text style={styles.routeTotal} accessibilityLabel={`Current calls: ${currentCalls}/${savedRivers.length}`}>
+            {savedRivers.length} {savedRivers.length === 1 ? 'route' : 'routes'}
+          </Text>}
+          {compact && <>
+            <Pressable ref={searchToggle} accessibilityRole="button" accessibilityLabel={showSearch ? 'Close saved route search' : 'Search saved routes'}
+              accessibilityState={{ expanded: showSearch }} aria-expanded={showSearch} style={styles.searchClear} onPress={toggleSearch}>
+              <MaterialCommunityIcons name={showSearch ? 'close' : 'magnify'} size={23} color={boardInk} />
+            </Pressable>
+            {compareButton}
+          </>}
+        </View> : null} />
     </View>
     <SavedTabs activeTab={activeTab} onChange={setActiveTab} />
     {activeTab === 'routes' ? routesList : <ScrollView
@@ -349,15 +420,18 @@ export default function SavedScreen() {
         <Text style={styles.compareStartText}>Open My trips</Text>
         <MaterialCommunityIcons name="chevron-right" size={19} color={colors.accentDeep} />
       </Pressable> : null}
+      {activeTab === 'alerts' && !!alertStatus && !conditionSlugs.includes(statusSlug) &&
+        <Text accessibilityLiveRegion="polite" style={styles.alertStatus}>{alertStatus}</Text>}
       {activeTab === 'alerts' && alertGroups.map(group => group.slugs.length > 0 && (
         <SectionCard key={group.title} title={group.title}
           subtitle={group.recorded ? 'Saved on this device. Delivery is unconfirmed.' : undefined}>
           {group.slugs.map(slug => {
             const river = riverLookup.get(slug);
-            return <SavedAlertRow key={slug} river={river} saved={records.get(slug)} slug={slug}
+            return <SavedAlertRow key={slug} river={river} saved={records.get(slug)} slug={slug} missing={unlisted.get(slug)}
               alerts={alertsBySlug.get(slug) ?? []} preferencesReady={preferencesReady}
               pendingAlertKey={pendingAlertKey} status={statusSlug === slug ? alertStatus : ''}
-              onOpen={() => router.push({ pathname: '/river/[slug]', params: { slug } })}
+              onOpen={() => openBySlug(slug)}
+              onTurnOff={alert => void turnOffAlert(alert)}
               onSubmitAlert={threshold => { if (river) void submitSavedRouteAlert(river, threshold); }} />;
           })}
         </SectionCard>
@@ -373,7 +447,7 @@ export default function SavedScreen() {
       {savedSummaries.length < 2 && <Text style={styles.compareHelp}>Two saved routes with details are needed.</Text>}
       {comparisonActions.toolbar}
     </View> : null}
-    {menuRoute && <SavedOptions route={menuRoute} onClose={() => setMenuSlug(current => current === menuRoute.slug ? null : current)}
+    {menuRoute && <SavedOptions route={menuRoute} unlisted={unlisted.get(menuRoute.slug)} onClose={() => setMenuSlug(current => current === menuRoute.slug ? null : current)}
       onEdit={() => { setMenuSlug(null); setNotesRiver(menuRoute); }} onOpen={() => openSaved(menuRoute)} />}
     {notesRiver ? <SavedRouteNotesEditor key={notesRiver.slug} river={notesRiver} onClose={() => setNotesRiver(null)} /> : null}
     <RouteComparisonSheet selectionRef={routeSelectionRef} visible={comparisonVisible} routes={comparedRoutes} location={location}
@@ -464,14 +538,15 @@ function recordedAlertSummary(alerts: SavedRouteAlertRecord[]) {
 }
 
 function SavedAlertRow({
-  river, saved, slug, status,
+  river, saved, slug, status, missing,
   alerts,
   preferencesReady,
   pendingAlertKey,
   onOpen,
-  onSubmitAlert,
+  onTurnOff, onSubmitAlert,
 }: {
   river?: RiverSummaryApiItem;
+  missing?: UnlistedRoute;
   saved?: SavedRiverRecord;
   slug: string;
   status: string;
@@ -479,12 +554,16 @@ function SavedAlertRow({
   preferencesReady: boolean;
   pendingAlertKey: string | null;
   onOpen: () => void;
+  onTurnOff: (alert: SavedRouteAlertRecord) => void;
   onSubmitAlert: (threshold: RiverAlertThreshold) => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
+  const [confirm, setConfirm] = useState<SavedRouteAlertRecord | null>(null);
   const summary = recordedAlertSummary(alerts);
+  const hasPhone = alerts.some(alert => alert.deliveryMethod === 'push');
+  const canAdd = !!river && river.river.scoreEligibility !== 'planning';
   const name = river?.river.name ?? saved?.name ?? slug.replace(/-/g, ' ');
   const reach = river?.river.reach ?? saved?.reach;
   const label = reach ? name + ': ' + reach : name;
@@ -494,39 +573,47 @@ function SavedAlertRow({
         accessibilityHint={summary || undefined} style={styles.savedAlertCopy} onPress={onOpen}>
         <Text style={styles.savedAlertName}>{name}</Text>
         {!!reach && <Text style={styles.savedAlertReach}>{reach}</Text>}
-        {!!summary && <Text style={styles.savedAlertState}>{summary}</Text>}
+        {!!summary && !expanded && <Text style={styles.savedAlertState}>{summary}</Text>}
         {!preferencesReady && <Text style={styles.savedAlertReach}>Saved alert choice unavailable</Text>}
-        {!river && <Text style={styles.savedAlertReach}>Route details unavailable</Text>}
+        {!river && <Text style={styles.savedAlertReach}>{missing ? unavailableCopy(missing) : 'Route details unavailable'}</Text>}
       </Pressable>
-      {river && preferencesReady ? <Pressable style={[styles.bellButton, expanded && styles.bellExpanded]}
+      {(canAdd || !!summary) && preferencesReady ? <Pressable style={[styles.bellButton, expanded && styles.bellExpanded]}
         accessibilityRole="button" accessibilityLabel={'Phone alerts for ' + label} accessibilityState={{ expanded }}
-        aria-expanded={expanded} onPress={() => setExpanded(value => !value)}>
+        aria-expanded={expanded} onPress={() => { setConfirm(null); setExpanded(value => !value); }}>
         <MaterialCommunityIcons name={expanded ? 'chevron-up' : summary ? 'bell-outline' : 'bell-plus-outline'}
           size={21} color={colors.accentDeep} />
       </Pressable> : <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />}
-      {expanded && river && preferencesReady && <View style={styles.savedAlertActions}>
-        <Text style={styles.alertPrompt}>Phone alerts</Text>
-        {(['good', 'strong'] as const).map((threshold) => {
-          const pending = pendingAlertKey === `${river.river.slug}:${threshold}`;
-          const selected = alerts.some(alert => alert.threshold === threshold && alert.deliveryMethod === 'push');
-          return (
-            <Pressable
-              key={threshold}
-              style={[styles.alertMiniButton, selected ? styles.alertMiniButtonSelected : null, pendingAlertKey ? styles.alertMiniButtonDisabled : null]}
-              accessibilityRole="button"
-              accessibilityLabel={`${alertThresholdLabel(threshold)} phone alert for ${river.river.name}: ${river.river.reach}`}
-              accessibilityState={{ disabled: selected || Boolean(pendingAlertKey), busy: pending, selected }}
-              aria-busy={pending}
-              aria-pressed={selected}
-              disabled={selected || Boolean(pendingAlertKey)}
-              onPress={() => onSubmitAlert(threshold)}
-            >
-              <Text style={[styles.alertMiniButtonText, selected ? styles.alertMiniButtonTextSelected : null]}>
-                {pending ? '...' : `${alertThresholdLabel(threshold)}${selected ? ' · Saved' : ''}`}
-              </Text>
-            </Pressable>
-          );
-        })}
+      {expanded && preferencesReady && <View style={styles.savedAlertActions}>
+        {confirm && alerts.includes(confirm) ? <>
+          <Text style={styles.alertPrompt}>Turn off {alertThresholdLabel(confirm.threshold)} alerts on this phone for {name}?</Text>
+          <AppButton label="Keep alert" variant="secondary" disabled={!!pendingAlertKey} onPress={() => setConfirm(null)} />
+          <AppButton label="Turn off" disabled={!!pendingAlertKey} onPress={() => { onTurnOff(confirm); setConfirm(null); }} />
+        </> : <>
+          {(canAdd || hasPhone) && <Text style={styles.alertPrompt}>
+            {hasPhone ? 'Tap a saved phone alert for removal options.' : 'Choose one or both phone alerts.'}
+          </Text>}
+          {(['good', 'strong'] as const).map(threshold => {
+            const pending = pendingAlertKey === slug + ':' + threshold;
+            const savedPhone = alerts.find(alert => alert.threshold === threshold && alert.deliveryMethod === 'push');
+            if (!savedPhone && !canAdd) return null;
+            const selected = !!savedPhone;
+            return (
+              <Pressable key={threshold} accessibilityRole="button"
+                style={[styles.alertMiniButton, selected && styles.alertMiniButtonSelected, !!pendingAlertKey && styles.alertMiniButtonDisabled]}
+                accessibilityLabel={`${alertThresholdLabel(threshold)} phone alert for ${label}`}
+                accessibilityHint={selected ? 'Review turning this alert off' : 'Set up this alert'}
+                accessibilityState={{ disabled: !!pendingAlertKey, busy: pending, selected }}
+                aria-busy={pending} aria-pressed={selected} disabled={!!pendingAlertKey}
+                onPress={() => savedPhone ? setConfirm(savedPhone) : onSubmitAlert(threshold)}>
+                <Text style={[styles.alertMiniButtonText, selected && styles.alertMiniButtonTextSelected]}>
+                  {pending ? '…' : alertThresholdLabel(threshold) + (selected ? ' · Saved' : '')}
+                </Text>
+              </Pressable>
+            );
+          })}
+          {alerts.some(alert => alert.deliveryMethod === 'email') &&
+            <Text style={styles.alertStatus}>{recordedAlertSummary(alerts.filter(alert => alert.deliveryMethod === 'email'))}. Use the unsubscribe link in the email to stop delivery.</Text>}
+        </>}
       </View>}
       {!!status && <Text accessibilityLiveRegion="polite" style={styles.alertStatus}>{status}</Text>}
     </View>
@@ -561,6 +648,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   compareStart: { justifyContent: 'center', minHeight: 44, padding: spacing.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong, flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   compareStartText: { color: colors.accentDeep, fontSize: 14, lineHeight: 20, fontWeight: '700', flexShrink: 1 },
   watchList: { paddingHorizontal: spacing.md },
+  headerActions: { marginVertical: -6, flexDirection: 'row', alignItems: 'center', gap: 2 },
+  headerCompare: { minWidth: 44, minHeight: 44, flexDirection: 'row', gap: 5, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 5 },
+  headerLabel: { color: boardInk },
   routeTotal: { fontSize: 14, fontWeight: '600', color: boardInk },
   // Keep Android's keyboard scroll viewport above the actions. Overlaying
   // the list makes the OS scroll focused controls behind the bar.

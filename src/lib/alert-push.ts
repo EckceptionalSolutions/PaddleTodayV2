@@ -1,3 +1,4 @@
+import { phoneAlertManagementToken } from './alert-links';
 import { requireAffirmativeAlert, thresholdPushExpiration } from './alert-policy';
 import type { RiverThresholdAlert } from './alerts';
 import type { RiverDetailSnapshot } from './river-snapshots';
@@ -50,6 +51,8 @@ export async function sendRiverAlertPush(args: {
           url: `/river/${args.alert.riverSlug}`,
           riverSlug: args.alert.riverSlug,
           alertId: args.alert.id,
+          threshold: args.alert.threshold,
+          managementToken: phoneAlertManagementToken(args.alert),
           deliveryKey,
         },
         sound: 'default',

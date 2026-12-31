@@ -27,6 +27,7 @@ test('postal state searches work in Today, Saved, Explore and the state picker',
   await expect(dialog.getByRole('button', { name: 'View River 0: Park to bridge', exact: true })).toBeVisible();
   await expect(dialog.getByRole('button', { name: 'View River 1: Park to bridge', exact: true })).toHaveCount(0);
   await page.goto('/saved');
+  await page.getByRole('button', { name: 'Search saved routes' }).click();
   await page.getByRole('textbox', { name: 'Search saved routes', exact: true }).fill('NJ');
   await expect(page.getByText('Showing 1 of 2 saved routes.', { exact: true })).toBeVisible();
   await expect(page.getByText('River 0', { exact: true })).toBeVisible();
@@ -70,6 +71,7 @@ test('Green River KY finds Kentucky from Today, Saved, Explore and Trips', async
     await expect(page.getByRole('button', { name: /^View Green River: Rocky/ })).toHaveCount(0);
   }
   await page.goto('/saved');
+  await page.getByRole('button', { name: 'Search saved routes' }).click();
   await page.getByRole('textbox', { name: 'Search saved routes' }).fill('Green River, KY');
   await expect(page.getByText('Showing 1 of 2 saved routes.', { exact: true })).toBeVisible();
   await page.goto('/explore?intent=no-call');

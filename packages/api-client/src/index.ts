@@ -10,6 +10,7 @@ import type {
   CreateRouteReportResponse,
   CreateRiverAlertRequest,
   CreateRiverAlertResponse,
+  UnsubscribeRiverAlertResponse,
   CreateRouteContributionRequest,
   CreateRouteContributionResponse,
   AreaNotificationSubscriptionInput,
@@ -113,6 +114,7 @@ export interface PaddleTodayApiClient {
   getRiverGaugeContext(slug: string, options?: RequestOptions): Promise<RiverGaugeContextResponse>;
   getRiverHistory(slug: string, options?: RiverHistoryRequestOptions): Promise<RiverHistoryResponse>;
   getRouteCommunity(slug: string, options?: RequestOptions): Promise<RouteCommunityResponse>;
+  unsubscribeRiverAlert(input: { alertId: string; token: string }, options?: RequestOptions): Promise<UnsubscribeRiverAlertResponse>;
   createRiverAlert(input: CreateRiverAlertRequest, options?: RequestOptions): Promise<CreateRiverAlertResponse>;
   createAreaNotificationSubscription(
     input: AreaNotificationSubscriptionInput,
@@ -291,6 +293,11 @@ export function createPaddleTodayApiClient(args: {
         `/api/rivers/${encodeURIComponent(slug)}/community.json`,
         options
       );
+    },
+    unsubscribeRiverAlert(input, options) {
+      return requestJson<UnsubscribeRiverAlertResponse>('/api/alerts/unsubscribe', {
+        ...options, method: 'POST', body: input,
+      });
     },
     createRiverAlert(input, options) {
       return requestJson<CreateRiverAlertResponse>('/api/alerts', {

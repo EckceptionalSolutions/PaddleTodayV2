@@ -873,7 +873,15 @@ export interface SnapshotResponseMetadata {
   snapshotAgeSeconds?: number;
 }
 
+export interface UnlistedRoute {
+  slug: string;
+  status: 'review' | 'retired' | 'moved' | 'unlisted';
+  riverId?: string;
+}
+
 export interface RiverSummaryResponse extends SnapshotResponseMetadata {
+  /** Catalog status for explicitly requested slugs only. Missing data alone is not evidence of retirement. */
+  unlistedRoutes?: UnlistedRoute[];
   requestId: string;
   generatedAt: string;
   riverCount: number;
@@ -979,6 +987,13 @@ export interface CreateRiverAlertRequest {
   company?: string;
 }
 
+export interface UnsubscribeRiverAlertResponse {
+  ok: true;
+  unsubscribed?: boolean;
+  alreadyInactive?: boolean;
+  alert: { id: string; threshold: RiverAlertThreshold; riverSlug: string };
+}
+
 export interface CreateRiverAlertResponse {
   requestId: string;
   ok: true;
@@ -986,6 +1001,7 @@ export interface CreateRiverAlertResponse {
   reactivated: boolean;
   alert: {
     id: string;
+    managementToken?: string;
     threshold: RiverAlertThreshold;
     riverSlug: string;
     lastState: RiverAlertState;

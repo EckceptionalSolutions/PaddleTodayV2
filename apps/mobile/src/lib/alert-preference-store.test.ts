@@ -73,3 +73,21 @@ describe('local alert preference recovery', () => {
     expect(disk.writes).toBe(0);
   });
 });
+
+it('removes only the confirmed phone registration and retries a failed local write', async () => {
+  const disk = storage();
+  const store = createAlertPreferenceStore(disk);
+  await store.load();
+  await store.recordRouteAlert(newAlert);
+  const previous = store.getSnapshot().routeAlerts[0];
+  await store.recordRouteAlert(newAlert);
+  await store.removeRouteAlert(previous);
+  expect(store.getSnapshot().routeAlerts).toHaveLength(2);
+  await store.recordRouteAlert({ ...newAlert, deliveryMethod: 'email' });
+  disk.writeFails = true;
+  await store.removeRouteAlert(store.getSnapshot().routeAlerts[1]);
+  expect(store.getSnapshot().saveError).toBe(true);
+  disk.writeFails = false;
+  await store.retry();
+  expect(JSON.parse(disk.raw!).routeAlerts).toMatchObject([{ ...newAlert, deliveryMethod: 'email' }, existing.routeAlerts[0]]);
+});

@@ -20,6 +20,7 @@ test('long personal notes have a compact preview while full text stays searchabl
   await expect(collapse).toHaveAttribute('aria-expanded', 'true');
   await expect(page.getByText(note, { exact: true })).toBeVisible();
   await collapse.click();
+  await page.getByRole('button', { name: 'Search saved routes' }).click();
   await page.getByRole('textbox', { name: 'Search saved routes', exact: true }).fill('unicorn');
   await expect(page.getByText('Showing 1 of 2 saved routes.', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Route options: QA Creek, Long reach' }).click();
