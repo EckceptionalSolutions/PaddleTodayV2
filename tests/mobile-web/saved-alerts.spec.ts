@@ -23,6 +23,11 @@ test('saved alerts show both independent phone thresholds and distinguish email 
   const summary = page.getByText('Phone alerts: Good, Strong · Email alerts: Strong', { exact: true });
   await expect(summary).toBeVisible();
   await expect(page.getByText(/Delivery is unconfirmed/)).toBeVisible();
+  const bell = page.getByRole('button', { name: /^Phone alerts for Rice Creek:/ });
+  await expect(bell).toHaveAttribute('aria-expanded', 'false');
+  await expect(page.getByRole('button', { name: /^Good phone alert/ })).toHaveCount(0);
+  await bell.click();
+  await expect(bell).toHaveAttribute('aria-expanded', 'true');
   for (const threshold of ['Good', 'Strong']) {
     const button = page.getByRole('button', { name: `${threshold} phone alert for Rice Creek: ${fixture.result.river.reach}`, exact: true });
     await expect(button).toHaveAttribute('aria-pressed', 'true');
@@ -81,6 +86,7 @@ test('saved alert controls identify their route and retain the current selection
   await routesTab.press('ArrowRight');
   await expect(alertsTab).toHaveAttribute('tabindex', '0');
   await expect(routesTab).toHaveAttribute('tabindex', '-1');
+  await page.getByRole('button', { name: /^Phone alerts for Rice Creek:/ }).press('Enter');
   const good = page.getByRole('button', { name: `Good phone alert for Rice Creek: ${fixture.result.river.reach}`, exact: true });
   const strong = page.getByRole('button', { name: `Strong phone alert for Rice Creek: ${fixture.result.river.reach}`, exact: true });
   await expect(good).toHaveAttribute('aria-pressed', 'true');
@@ -88,11 +94,11 @@ test('saved alert controls identify their route and retain the current selection
   expect((await strong.boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await strong.press('Enter');
   await expect(page.getByText('Phone alerts are not available on web.', { exact: true })).toBeVisible();
-  await expect(good).toBeEnabled();
+  await expect(good).toBeDisabled();
   await expect(strong).toBeEnabled();
   await expect(strong).toHaveAttribute('aria-busy', 'false');
   await expect(good).toHaveAttribute('aria-pressed', 'true');
-  await good.press('Enter');
+  await expect(good).toHaveAttribute('aria-disabled', 'true');
   await expect(good).toHaveAttribute('aria-busy', 'false');
   expect(submissions).toBe(0);
 });

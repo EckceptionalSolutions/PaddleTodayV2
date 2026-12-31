@@ -90,7 +90,8 @@ test('downloads a trip packet, reopens it after the live cache is removed, and p
   await page.context().setOffline(false);
   await page.getByRole('button', { name: /Remove offline trip for Rice Creek:/ }).click();
   await page.getByRole('button', { name: 'Remove offline copy', exact: true }).click();
-  await expect(page.getByText('Offline trips', { exact: true })).toBeVisible();
+  await expect(page.getByText('No downloads yet', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Find a route', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: /Open offline trip for Rice Creek:/ })).toHaveCount(0);
   expect(await page.evaluate(() => Object.keys(localStorage).some(key => key.startsWith('paddletoday:trip-draft:v1:')))).toBe(true);
 });

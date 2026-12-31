@@ -14,6 +14,7 @@ test('changed routes appear once, with compact deltas, and filtering stays local
   await page.addInitScript(records => {
     localStorage.setItem('paddletoday:welcome-completed:v1', '1');
     localStorage.setItem('paddletoday:saved-rivers', JSON.stringify(records));
+    if (localStorage.getItem('paddletoday:saved-route-changes:v1')) return;
     const routes = Object.fromEntries(records.map((r, i) => [r.slug, {
       savedAt: r.savedAt, snapshot: {
         generatedAt: '2025-10-10T00:00:00Z', score: i === 0 ? 75 : i === 1 ? 83 : 64,
@@ -30,7 +31,7 @@ test('changed routes appear once, with compact deltas, and filtering stays local
     return fulfillMobile(route, { json: { generatedAt, rivers } });
   });
   await page.goto('/saved');
-  await expect(page.getByRole('heading', { name: 'Since your last visit' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Changes today' })).toBeVisible();
   const rows = page.getByRole('button', { name: /^Open route:/ });
   await expect(rows).toHaveCount(4);
   await expect(rows.nth(0)).toContainText('Score +8');
@@ -49,6 +50,69 @@ test('changed routes appear once, with compact deltas, and filtering stays local
   await expect(rows).not.toContainText('64');
   await page.getByRole('button', { name: 'No call, 1 route' }).click();
   await expect(rows).toHaveCount(4);
-  await expect(page.getByRole('heading', { name: 'Since your last visit' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Changes today' })).toBeVisible();
   expect(requests).toBe(initial);
+  const review = page.getByRole('button', { name: 'Mark as reviewed' });
+  await page.reload();
+  await expect(review).toBeVisible();
+  await expect(rows.nth(0)).toContainText('Score +8');
+  await review.click();
+  await expect(review).toHaveCount(0);
+  await page.reload();
+  await expect(rows).toHaveCount(4);
+  await expect(review).toHaveCount(0);
+  rivers[0].score = 78;
+  rivers[0].generatedAt = new Date(Date.now() + 1000).toISOString();
+  await page.reload();
+  await expect(rows.nth(0)).toContainText('Score -5');
+  await expect(review).toBeVisible();
+  await page.evaluate(() => {
+    const key = 'paddletoday:saved-route-changes:v1';
+    const stored = JSON.parse(localStorage.getItem(key)!);
+    localStorage.setItem(key, JSON.stringify({ ...stored, day: 'yesterday' }));
+  });
+  await page.reload();
+  await expect(rows.nth(0)).toContainText('78');
+  await expect(review).toHaveCount(0);
+});
+
+test('No call keeps missing details and distinct safety warnings in one watchlist', async ({ page }) => {
+  const generatedAt = new Date().toISOString();
+  const saved = ['Des Moines River', 'Cannon River', 'Comal River'].map((name, i) => ({
+    slug: 'missing-' + i, name, reach: 'First landing to last landing', savedAt: generatedAt,
+  }));
+  const warning = 'Direct gauge data is unavailable, so this river needs a manual check today.';
+  const rivers = saved.slice(0, 2).map((record, i) => ({
+    ...fixture.result, generatedAt, winter: null,
+    river: { ...fixture.result.river, ...record, scoreEligibility: 'scored' },
+    readiness: { status: 'withheld', reason: i ? 'Take-out closed.' : 'A current gauge reading is required before Paddle Today issues launch readiness.' },
+    liveData: { overall: 'unavailable', summary: warning },
+    summary: { gaugeNow: 'Unavailable', shortExplanation: 'Check the gauge' },
+  }));
+  await page.addInitScript(records => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:saved-rivers', JSON.stringify(records));
+  }, saved);
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  const fulfillMobile = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/summary.json**', route => fulfillMobile(route, { json: { generatedAt, rivers } }));
+  await page.goto('/saved');
+  await page.getByRole('button', { name: 'No call, 3 routes' }).click();
+  const row = page.getByRole('button', { name: /^Open route: Des Moines River/ });
+  await expect(row).toContainText(warning);
+  await expect(row).not.toContainText('A current gauge reading');
+  await expect(row.getByText('Unavailable', { exact: true })).toHaveCount(0);
+  const missing = page.getByRole('link', { name: /^Open Comal River:/ });
+  await expect(missing).toContainText('No call');
+  await expect(missing).toContainText('Route details unavailable');
+  await expect(page.getByRole('button', { name: /^Route options: Comal River/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Compare saved routes' }).click();
+  const closed = page.getByRole('checkbox', { name: /^Compare route: Cannon River/ });
+  await expect(closed).toContainText('Take-out closed.');
+  await expect(closed).toContainText(warning);
+  await closed.click();
+  await expect(page.getByText('1 of 3 selected')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Compare 1 selected saved route' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Cancel comparison' }).click();
+  await expect(row).toBeVisible();
 });

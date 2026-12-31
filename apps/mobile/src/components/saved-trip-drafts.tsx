@@ -67,7 +67,7 @@ export function SavedTripDrafts({ routeNames, onResume }: { routeNames: Record<s
     finally { removal.current = false; if (focused.current) setRemoving(null); }
   }
   if (!records.length && !error && !unreadable && !feedback) return null;
-  return <SectionCard title="Trip drafts" subtitle="Timing and group details saved on this device. Check current conditions before you go.">
+  return <SectionCard title="Trip drafts">
     {error || unreadable ? <View style={styles.feedback}>
       <Text accessibilityLiveRegion="polite" style={styles.body}>{error ? 'Trip drafts could not be loaded. Nothing has been removed.' : 'Some trip drafts could not be read. They have not been removed.'}</Text>
       <AppButton label="Retry trip drafts" onPress={() => void refresh()} busy={loading} busyLabel="Loading drafts…" disabled={Boolean(removing)} />
@@ -101,7 +101,7 @@ export function SavedTripDrafts({ routeNames, onResume }: { routeNames: Record<s
   </SectionCard>;
 }
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  draft: { borderTopWidth: 1, borderTopColor: colors.border, paddingTop: spacing.md, gap: spacing.xs },
+  draft: { borderTopWidth: 1, borderTopColor: colors.border, paddingVertical: spacing.sm, gap: spacing.sm },
   name: { ...typography.label, color: colors.text }, body: { ...typography.supporting, color: colors.textMuted },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm, marginTop: spacing.xs }, action: { flexGrow: 1, flexBasis: 100 },
   feedback: { gap: spacing.sm },

@@ -49,8 +49,9 @@ export function SavedCallFilters({ counts, active, onChange }: {
   </View>;
 }
 
-export function SavedWatchRow({ item, record, change, comparison, onOpen, onMenu, first, last }: {
-  item: RiverSummaryApiItem;
+export function SavedWatchRow({ item, loading, record, change, comparison, onOpen, onMenu, first, last }: {
+  item?: RiverSummaryApiItem;
+  loading: boolean;
   record: SavedRiverRecord;
   change: ReturnType<typeof savedRouteDelta>;
   comparison?: { actions: ComparisonActions; slugs: string[]; toggle: (slug: string) => void };
@@ -62,6 +63,30 @@ export function SavedWatchRow({ item, record, change, comparison, onOpen, onMenu
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const { width, fontScale } = useWindowDimensions();
+  const scoreStyle = [styles.score, width / fontScale < 300 && { width: 74 }];
+  const menu = (label: string) => !comparison && <Pressable style={styles.corner} accessibilityRole="button"
+    accessibilityLabel={'Route options: ' + label} onPress={onMenu}>
+    <MaterialCommunityIcons name="dots-horizontal" size={23} color={colors.textMuted} />
+  </Pressable>;
+  const note = !comparison && !!record.notes && <View style={styles.note}><SavedRouteNotes river={record} /></View>;
+  if (!item) {
+    const status = loading ? 'Loading route details…' : 'Route details unavailable. Pull down to retry.';
+    return <View style={[styles.row, first && styles.first, last && styles.last]}>
+      <Pressable style={styles.main} accessibilityRole="link" accessibilityLabel={`Open ${record.name}: ${record.reach}`}
+        accessibilityHint={status} onPress={onOpen} android_ripple={foregroundRipple}>
+        <View style={[scoreStyle, { backgroundColor: colors.canvasMuted }]}>
+          <Text style={[styles.value, { color: colors.text }]}>—</Text>
+          <Text style={[styles.call, { color: colors.text }]}>{loading ? 'Loading' : 'No call'}</Text>
+        </View>
+        <View style={styles.copy}>
+          <Text style={styles.name}>{record.name}</Text>
+          <Text style={styles.reach}>{record.reach}</Text>
+          <Text style={styles.reason}>{status}</Text>
+        </View>
+      </Pressable>
+      {menu(record.name + ', ' + record.reach)}{note}
+    </View>;
+  }
   const river = item.river;
   const decision = routeDecisionPresentation(item);
   const tone = decisionColors(item.rating, decision.readiness, colors);
@@ -73,21 +98,27 @@ export function SavedWatchRow({ item, record, change, comparison, onOpen, onMenu
     : river.reach;
   const segment = facts ? facts.connected ? selectedSegmentLine(facts) : 'Review saved access points' : '';
   const time = pair ? '' : compactPaddleTime(river.estimatedPaddleTime);
-  const gauge = item.summary.gaugeNow || item.gaugeBandLabel;
+  const reading = item.summary.gaugeNow || item.gaugeBandLabel;
+  const noCall = decision.call === 'unavailable';
+  const gauge = noCall && /^(?:gauge )?unavailable$/i.test(reading?.trim()) ? '' : reading;
   const score = decision.score === null ? null : change?.score;
   const rise = change?.gauge;
   const delta = score ? 'Score ' + (score.delta > 0 ? '+' : '') + score.delta : '';
   const increase = rise ? '↑ ' + Number((rise.to - rise.from).toPrecision(10)) + ' ' + rise.unit : '';
-  const reason = boardReason(item, decision.call === 'unavailable' ? item.readiness.reason : normalizeApiText(item.summary.shortExplanation));
-  const caution = change?.cautions ?? [];
   const warning = item.liveData.overall !== 'live' ? normalizeApiText(item.liveData.summary) || 'Check source' : '';
-  const showReason = reason && !caution.includes(reason) && (decision.call !== 'paddle' || !!item.winter?.reason);
+  // Only collapse the standard missing-reading pair. Keep custom warnings and winter timing.
+  const duplicate = noCall && warning.startsWith('Direct gauge data is unavailable') &&
+    item.readiness.reason === 'A current gauge reading is required before Paddle Today issues launch readiness.';
+  const reason = boardReason(item, duplicate ? '' : noCall || comparison ? item.readiness.reason : normalizeApiText(item.summary.shortExplanation));
+  const caution = change?.cautions ?? [];
+  const showReason = reason && !caution.includes(reason) && (noCall || !!item.winter?.reason ||
+    (decision.call !== 'paddle' && (!comparison || item.readiness.status !== 'ready')));
   const selected = !!comparison?.slugs.includes(river.slug);
   const disabled = !!comparison && !selected && comparison.slugs.length >= ROUTE_COMPARISON_LIMIT;
   const press = () => comparison ? comparison.toggle(river.slug) : onOpen();
   const label = river.name + ', ' + reach;
   const hint = [decision.description, segment, gauge, time, delta, rise && 'Gauge higher by ' + increase.slice(2),
-    ...caution, reason, warning, item.confidence?.label && 'Evidence ' + item.confidence.label].filter(Boolean).join('. ');
+    ...caution, showReason && reason, warning, item.confidence?.label && 'Evidence ' + item.confidence.label].filter(Boolean).join('. ');
   const row = <View style={[styles.row, first && styles.first, last && styles.last, selected && styles.selected, disabled && styles.disabled]}>
     <Pressable onPress={press} android_ripple={foregroundRipple} style={styles.main}
       accessibilityRole={comparison ? 'checkbox' : 'button'}
@@ -95,7 +126,7 @@ export function SavedWatchRow({ item, record, change, comparison, onOpen, onMenu
       accessibilityHint={disabled ? 'Remove a route from the comparison to choose another.' : hint}
       disabled={disabled} accessibilityState={comparison ? { checked: selected, disabled } : undefined}
       aria-checked={comparison ? selected : undefined} {...(comparison ? selectionKeyboardProps(press, disabled) : {})}>
-      <View style={[styles.score, { backgroundColor: tone.backgroundColor }, width / fontScale < 300 && { width: 74 }]}>
+      <View style={[scoreStyle, { backgroundColor: tone.backgroundColor }]}>
         <Text style={[styles.value, { color: tone.textColor }]}>{decision.score ?? '—'}</Text>
         <Text style={[styles.call, { color: tone.textColor }]}>{names[decision.call]}</Text>
       </View>
@@ -107,7 +138,7 @@ export function SavedWatchRow({ item, record, change, comparison, onOpen, onMenu
           {!!gauge && <View style={styles.fact}><MaterialCommunityIcons name="waves" size={15} color={colors.accent} /><Text style={styles.meta}>{gauge}</Text></View>}
           {!!increase && <Text style={styles.delta}>{increase}</Text>}
           {!!time && <View style={styles.fact}><MaterialCommunityIcons name="clock-outline" size={14} color={colors.accent} /><Text style={styles.meta}>{time}</Text></View>}
-          {!!delta && <Text style={styles.delta}>{delta}</Text>}
+          {score && <Text style={[styles.delta, styles.scoreDelta, score.delta > 0 ? styles.up : styles.down]}>{delta}</Text>}
         </View>
         {river.scoreEligibility === 'planning' && <Text style={styles.segment}>Planning only</Text>}
         {caution.length > 0 && <Text style={styles.caution}>New {caution.length === 1 ? 'caution' : 'cautions'} · {caution.join(' · ')}</Text>}
@@ -116,10 +147,7 @@ export function SavedWatchRow({ item, record, change, comparison, onOpen, onMenu
       </View>
       {comparison && <View style={styles.corner}><MaterialCommunityIcons name={selected ? 'checkbox-marked-outline' : 'checkbox-blank-outline'} size={22} color={colors.accent} /></View>}
     </Pressable>
-    {!comparison && <Pressable style={styles.corner} accessibilityRole="button" accessibilityLabel={'Route options: ' + label} onPress={onMenu}>
-      <MaterialCommunityIcons name="dots-horizontal" size={23} color={colors.textMuted} />
-    </Pressable>}
-    {!comparison && !!record.notes && <View style={styles.note}><SavedRouteNotes river={record} /></View>}
+    {menu(label)}{note}
   </View>;
   return comparison ? <ComparisonChoice actions={comparison.actions}>{row}</ComparisonChoice> : row;
 }
@@ -178,7 +206,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   disabled: { opacity: 0.6 },
   main: { flexDirection: 'row', alignItems: 'flex-start', gap: 11, padding: 12 },
   score: { alignItems: 'center', justifyContent: 'center', width: 58, minHeight: 59, borderRadius: 13, paddingVertical: 6 },
-  value: { fontWeight: '800', fontSize: 23 },
+  value: { fontWeight: '800', fontSize: 25 },
   call: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
   copy: { flex: 1, gap: 4 },
   name: { fontSize: 17, fontWeight: '800', color: colors.text, paddingRight: 32 },
@@ -188,6 +216,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   fact: { flexDirection: 'row', gap: 4, alignItems: 'center', maxWidth: '100%' },
   meta: { fontSize: 12, color: colors.textMuted, fontWeight: '600', flexShrink: 1 },
   delta: { fontSize: 12, color: colors.text, fontWeight: '700' },
+  scoreDelta: { borderRadius: 6, paddingHorizontal: 6, paddingVertical: 2, fontWeight: '800' },
+  up: { backgroundColor: colors.strongSoft, color: colors.accentDeep },
+  down: { backgroundColor: colors.noGoSoft, color: colors.noGo },
   reason: { fontSize: 12, lineHeight: 17, color: colors.textMuted },
   caution: { fontSize: 13, fontWeight: '600', color: colors.degraded },
   corner: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

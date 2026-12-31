@@ -186,9 +186,11 @@ export function SavedOfflineTrips() {
     finally { if (epoch.current === generation) setLoading(false); }
   }, []);
   useFocusEffect(useCallback(() => { void refresh(); return () => { epoch.current++; }; }, [refresh]));
-  return <SectionCard title="Offline trips" subtitle="Open downloaded trip plans without a connection. Current conditions are unavailable in saved copies.">
+  const empty = !loading && !records.length && !error;
+  return <SectionCard title={empty ? 'No downloads yet' : 'Offline trips'}
+    subtitle={empty ? 'Choose Download trip from a route’s ••• menu to save it without live conditions.' : 'Downloaded trips don’t include live conditions.'}>
     {loading ? <Text style={styles.body}>Loading offline trips…</Text> : null}
-    {!loading && !records.length && !error ? <><Text style={styles.body}>Open a route, choose your landings, then choose Download trip from the three-dot menu.</Text><AppButton label="Find a route" onPress={() => router.push('/explore')} /></> : null}
+    {empty && <AppButton label="Find a route" onPress={() => router.push('/explore')} />}
     {error ? <><Text accessibilityLiveRegion="polite" style={styles.body}>{error}</Text><AppButton label="Retry offline trips" busy={loading} variant="secondary" onPress={() => void refresh()} /></> : null}
     {records.map(packet => {
       const draft = draftsByTarget.get(offlineTripId(packet.target));
