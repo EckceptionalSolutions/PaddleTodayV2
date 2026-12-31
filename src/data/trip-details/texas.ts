@@ -1,5 +1,6 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import { redBudBridge } from '../routes/brushy-creek-hold.js';
+import { cueroNotice } from '../routes/cuero-review.js';
 import type { RiverTripDetails } from '../../lib/types';
 
 export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
@@ -298,24 +299,24 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "logistics": {
       "distanceLabel": "About 6.6 mi",
-      "estimatedPaddleTime": "About 2 hr to 4 hr at ordinary levels, longer if low water, wood, weather, or the dam-remnant portage slows the day",
+      "estimatedPaddleTime": "About 2 hr to 4 hr at ordinary levels, longer if low water, wood, weather, or scouting the dam remnants slows the day",
       "shuttle": "Stage the SH 72 take-out first, then drive back to FM 766. Inspect both bridge-side access points before leaving vehicles because they are simple highway accesses rather than staffed ramps or park marinas.",
       "permits": "No route-specific paddling permit is known for this segment. Follow Texas boating and PFD rules, use only the named public launches, and obey posted bridge-access signs and any current TPWD guidance.",
       "camping": "Treat this as a day trip. No established route camping or endpoint campground is documented in the current TPWD trail material for FM 766 to SH 72.",
       "campingClassification": "none",
-      "summary": "Launch at Hell's Gate and take out at SH 72 for the shorter Cuero segment of the Guadalupe Valley Paddling Trail. Use USGS 08175800 at Cuero with a conservative 200 cfs floor, then make a same-day call on weather, current, wood, and the remnant-dam portage before committing.",
+      "summary": "Launch at Hell's Gate and take out at SH 72 for the shorter Cuero segment of the Guadalupe Valley Paddling Trail. Use USGS 08175800 at Cuero with a conservative 200 cfs floor, then make a same-day call on weather, current, wood, and the dam remnants before committing.",
       "accessCaveats": [
         "TPWD identifies FM 766 and SH 72 as public access points with posted GPS coordinates, but both are still bridge-side highway accesses rather than improved park ramps.",
         "TPWD identifies Hwy 183 as an emergency take-out about 2.6 miles below SH 72 if the planned exit becomes unusable or the group continues only with a separate downstream plan.",
         "The Cuero Guadalupe can see rainfall-driven high flows and undesirable water-quality conditions. Bring your own drinking water and treat storm runoff conservatively.",
-        "This route uses a conservative minimum-only threshold, not a full ideal-range recommendation. Even at moderate readings, the remnant-dam portage and low-water wood still require attention."
+        "This route uses a conservative minimum-only threshold, not a full ideal-range recommendation. Even at moderate readings, the dam remnants and low-water wood still require attention."
       ],
       "watchFor": [
-        "Mandatory portage around the remnants of a dam about 2.5 miles below FM 766; scout early, land with margin, and do not run it blindly.",
+        cueroNotice,
         "Flows near or below about 200 cfs, when TPWD warns snags can be more prominent and the run can get scrape-prone.",
-        "High or rising water after rainfall, when current speeds up, water quality can degrade, and the portage line becomes less forgiving.",
+        "High or rising water after rainfall, when current speeds up, water quality can degrade, and avoiding the dam remnants becomes harder.",
         "Faster riffles, floating wood, sweepers, strainers, and changing lines around bridge approaches and bends.",
-        "Private banks outside the public launches and any narrow legal portage corridor around hazards."
+        "Private banks outside the public launches. No landing or carry around the remnants has been verified."
       ]
     }
   },
@@ -369,22 +370,22 @@ export const texasRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "logistics": {
       "distanceLabel": "About 13.8 mi",
-      "estimatedPaddleTime": "About 4 hr to 8 hr depending on level, weather, the dam-remnant portage, and how efficiently the group moves",
+      "estimatedPaddleTime": "About 4 hr to 8 hr depending on level, weather, scouting the dam remnants, and how efficiently the group moves",
       "shuttle": "Stage FM 236 first, then drive back to FM 766. Inspect both bridge-side access points before leaving vehicles because they are simple highway accesses rather than staffed ramps or park marinas.",
       "permits": "No route-specific paddling permit is known for this segment. Follow Texas boating and PFD rules, use only the named public launches, and obey posted bridge-access signs and any current TPWD guidance.",
       "camping": "Treat this as a long day trip. No established route camping or endpoint campground is documented in the current TPWD trail material for the full FM 766 to FM 236 run.",
       "campingClassification": "none",
-      "summary": "Launch at Hell's Gate and take out at FM 236 for the full official Guadalupe Valley trail. Use USGS 08175800 at Cuero with a conservative 200 cfs floor, then make a same-day call on weather, current, wood, and the remnant-dam portage before committing to the full distance.",
+      "summary": "Launch at Hell's Gate and take out at FM 236 for the full official Guadalupe Valley trail. Use USGS 08175800 at Cuero with a conservative 200 cfs floor, then make a same-day call on weather, current, wood, and the dam remnants before committing to the full distance.",
       "accessCaveats": [
         "TPWD identifies FM 766, SH 72, and FM 236 as public access points with posted GPS coordinates, but all are still bridge-side highway accesses rather than improved park ramps.",
         "TPWD identifies Hwy 183 as an emergency take-out between SH 72 and FM 236 if the planned finish becomes impractical or the group needs to shorten the day.",
         "The Cuero Guadalupe can see rainfall-driven high flows and undesirable water-quality conditions. Bring your own drinking water and treat storm runoff conservatively.",
-        "This route uses a conservative minimum-only threshold, not a full ideal-range recommendation. Even at moderate readings, the remnant-dam portage and long shuttle still require attention."
+        "This route uses a conservative minimum-only threshold, not a full ideal-range recommendation. Even at moderate readings, the dam remnants and long shuttle still require attention."
       ],
       "watchFor": [
-        "Mandatory portage around the remnants of a dam about 2.5 miles below FM 766; scout early, land with margin, and do not run it blindly.",
+        cueroNotice,
         "Flows near or below about 200 cfs, when TPWD warns snags can be more prominent and the run can get scrape-prone.",
-        "High or rising water after rainfall, when current speeds up, water quality can degrade, and the portage line becomes less forgiving.",
+        "High or rising water after rainfall, when current speeds up, water quality can degrade, and avoiding the dam remnants becomes harder.",
         "Faster riffles, floating wood, sweepers, strainers, and changing lines around bridge approaches and bends.",
         "Private banks outside the public launches and a long downstream finish that can punish a late start in heat or headwind."
       ]

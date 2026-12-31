@@ -1,4 +1,5 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
+import { cueroNotice } from './cuero-review.js';
 import type { River } from '../../lib/types';
 
 import { brushyNotice, redBudBridge } from './brushy-creek-hold.js';
@@ -1096,23 +1097,22 @@ export const texasRoutes: River[] = [
     ],
     "state": "Texas",
     "region": "South Texas",
-    "summary": "Short Cuero Guadalupe run from Hell's Gate to SH 72. TPWD still documents the exact 6.6-mile segment and direct access points, and the Cuero USGS gauge gives a same-river condition check before the remnant-dam portage.",
-    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for FM 766 to SH 72. Skip at 2,000 cfs or higher. High or rising water makes the remnant-dam portage and faster riffles more consequential.",
+    "summary": "Short Cuero Guadalupe run from Hell's Gate to SH 72. TPWD still documents the exact 6.6-mile segment and direct access points, and the Cuero USGS gauge gives a same-river condition check before the dam remnants.",
+    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for FM 766 to SH 72. Skip at 2,000 cfs or higher. High or rising water makes the dam remnants and faster riffles more consequential.",
     "latitude": 29.1472,
     "longitude": -97.3177,
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
         "dam",
-        "mandatory_takeout",
         "strainers",
         "fast_rise",
         "private_banks"
       ],
       "safetyNotes": [
-        "Mandatory portage around the remnant dam about 2.5 miles below FM 766; scout early and do not run it blindly.",
+        cueroNotice,
         "Low water can expose more wood and make the remnant-dam line awkward, while high or rising water can turn the whole reach pushy quickly.",
-        "Use only the named public bridge accesses and respect private banks except when a hazard portage within the navigable corridor is necessary."
+        "Use the named public accesses and respect private banks. Do not assume a bank is available for landing."
       ],
       "reviewStatus": "reviewed"
     },
@@ -1126,7 +1126,7 @@ export const texasRoutes: River[] = [
       "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This route can work much of the year, but the Cuero reach is rainfall-sensitive. Runoff can create temporary high flows, stronger current, and poorer water quality, so same-day weather and river checks matter.",
       "difficulty": "moderate",
-      "difficultyNotes": "The mileage is short, but this is not a lazy beginner drift. TPWD describes faster riffles on a reach that also requires a mandatory portage around remnant dam structure, so paddlers need to recognize hazards, manage eddies, and handle short carries.",
+      "difficultyNotes": "The mileage is short, but this is not a lazy beginner drift. Faster riffles and the need to avoid dam remnants require boat control and early hazard recognition.",
       "confidenceNotes": "Confidence is good for a conservative Texas add: TPWD currently names the exact FM 766-to-SH 72 segment with coordinates, mileage, route description, and hazard guidance; USGS 08175800 is the direct same-river gauge at Cuero; and the legacy Texas River Flows table ties a 200 cfs minimum to that same gauge. Confidence stays intentionally conservative because the threshold floor comes from an older corridor-wide flow table rather than a modern route-specific band, so the route ships minimum-only and does not claim an upper scoring range."
     },
     "evidenceNotes": [
@@ -1156,7 +1156,7 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "Hazard and bailout context",
-        "value": "Remnant-dam portage plus Hwy 183 emergency take-out",
+        "value": "Dam remnants and Hwy 183 access",
         "note": "TPWD warns that the remnants of a dam about 2.5 miles below FM 766 must be paddled around, notes possible low-water snags, and identifies Hwy 183 as an emergency take-out 2.6 miles below SH 72.",
         "sourceUrl": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/"
       }
@@ -1192,7 +1192,7 @@ export const texasRoutes: River[] = [
         "private_banks"
       ],
       "safetyNotes": [
-        "This lower Cuero segment skips the remnant-dam portage but remains rainfall-sensitive, with faster current and murkier water after storms.",
+        "This lower Cuero segment starts downstream of the dam remnants but remains rainfall-sensitive, with faster current and murkier water after storms.",
         "Low water can expose more wood and shallow riffles, while higher flows can make the long open bends and simple bridge accesses feel less forgiving.",
         "Use only the named public bridge accesses and respect private banks except when portaging a hazard within the navigable corridor is necessary."
       ],
@@ -1262,23 +1262,22 @@ export const texasRoutes: River[] = [
     ],
     "state": "Texas",
     "region": "South Texas",
-    "summary": "Complete official Guadalupe Valley trail from Hell's Gate to FM 236. TPWD still documents the full 13.8-mile route and all three public accesses, and the Cuero USGS gauge gives a direct same-river condition check before the remnant-dam portage and long downstream finish.",
-    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for the full FM 766 to FM 236 trail. Skip at 2,000 cfs or higher. High or rising water makes the remnant-dam portage, wood, and long downstream finish more consequential.",
+    "summary": "Complete official Guadalupe Valley trail from Hell's Gate to FM 236. TPWD still documents the full 13.8-mile route and all three public accesses, and the Cuero USGS gauge gives a direct same-river condition check before the dam remnants and long downstream finish.",
+    "statusText": "Use the Guadalupe River at Cuero gauge. Around 200 cfs is the conservative low-water floor for the full FM 766 to FM 236 trail. Skip at 2,000 cfs or higher. High or rising water makes the dam remnants, wood, and long downstream finish more consequential.",
     "latitude": 29.1472,
     "longitude": -97.3177,
     "safetyProfile": {
       "riskLevel": "advanced",
       "hazards": [
         "dam",
-        "mandatory_takeout",
         "strainers",
         "fast_rise",
         "private_banks"
       ],
       "safetyNotes": [
-        "Mandatory portage around the remnant dam about 2.5 miles below FM 766; scout early and do not run it blindly.",
+        cueroNotice,
         "This full trail adds mileage below SH 72, so high or rising water can turn a short technical issue into a longer judgment problem with fewer easy bank options.",
-        "Use only the named public bridge accesses and respect private banks except when a hazard portage within the navigable corridor is necessary."
+        "Use the named public accesses and respect private banks. Do not assume a bank is available for landing."
       ],
       "reviewStatus": "reviewed"
     },
@@ -1292,7 +1291,7 @@ export const texasRoutes: River[] = [
       "seasonMonths": monthsInRange(1, 12),
       "seasonNotes": "This full trail can work much of the year, but the Cuero reach is rainfall-sensitive. Runoff can create temporary high flows, stronger current, and poorer water quality, so same-day weather and river checks matter.",
       "difficulty": "moderate",
-      "difficultyNotes": "The river itself stays mostly straightforward, but 13.8 miles plus the remnant-dam portage create a longer day that demands shuttle discipline, hazard recognition, and energy management even when the gauge looks friendly.",
+      "difficultyNotes": "The river itself stays mostly straightforward, but 13.8 miles plus the dam remnants create a longer day that demands shuttle discipline, hazard recognition, and energy management even when the gauge looks friendly.",
       "confidenceNotes": "Confidence is good for a conservative Texas add: TPWD currently names the full FM 766-to-FM 236 trail with all three public access coordinates, route mileage, float times, and hazard guidance; USGS 08175800 is the direct same-river gauge at Cuero; and the legacy Texas River Flows table ties a 200 cfs minimum to that same Cuero gauge. Confidence stays intentionally conservative because the threshold floor comes from an older corridor-wide flow table rather than a modern route-specific band, so the route ships minimum-only and does not claim an upper scoring range."
     },
     "evidenceNotes": [
@@ -1322,7 +1321,7 @@ export const texasRoutes: River[] = [
       },
       {
         "label": "Dam and bailout context",
-        "value": "Remnant-dam portage plus Hwy 183 emergency take-out",
+        "value": "Dam remnants and Hwy 183 access",
         "note": "TPWD warns that the remnants of a dam about 2.5 miles below FM 766 must be paddled around and identifies Hwy 183 as an emergency take-out between SH 72 and FM 236.",
         "sourceUrl": "https://tpwd.texas.gov/boating/paddling-trails/prairies-and-lakes/guadalupe-valley/"
       }

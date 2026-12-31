@@ -93,6 +93,7 @@ apps/mobile/*.tsbuildinfo
 !/src/data/routes/pawcatuck-holds.js
 !/src/data/routes/gila-box-review.js
 !/src/data/routes/cave-falls-review.js
+!/src/data/routes/cuero-review.js
 !/src/data/routes/lower-delaware-review.js
 !/src/data/routes/north-branch-potomac-review.js
 !/src/data/routes/hulls-falls-hold.js

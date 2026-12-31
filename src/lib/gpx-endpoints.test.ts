@@ -258,6 +258,9 @@ it.each([
   ['raquette-river-forked-lake-deerland', false],
   ['delaware-river-bulls-island-lambertville', true],
   ['delaware-river-firemens-eddy-washington-crossing', true],
+  ['guadalupe-river-fm766-sh72', false],
+  ['guadalupe-river-fm766-fm236', false],
+  ['guadalupe-river-sh72-fm236', true],
   ['delaware-river-lambertville-firemens-eddy', false],
   ['delaware-river-firemens-eddy-trenton', false],
   ['north-branch-potomac-westernport-mccoole', true],
@@ -1095,4 +1098,11 @@ it.each([
     expect(line.at(-1)).not.toEqual(line[0]);
     expect(route.logistics?.distanceLabel).toContain('one way');
   }
+});
+
+it.each(['guadalupe-river-fm766-sh72', 'guadalupe-river-fm766-fm236'])('explains the unverified Cuero bypass on %s', slug => {
+  const route = getRiverBySlug(slug)!;
+  expect(route.safetyProfile?.safetyNotes?.join(' ')).toContain('dam remnants');
+  expect(route.safetyProfile?.hazards).not.toContain('mandatory_takeout');
+  expect(JSON.stringify(route)).not.toMatch(/mandatory portage|remnant.dam portage|dam.remnant portage/i);
 });
