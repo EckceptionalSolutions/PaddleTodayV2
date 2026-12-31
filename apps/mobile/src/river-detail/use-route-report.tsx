@@ -29,7 +29,8 @@ export function useRouteReport(
   const [reportPhotos, setReportPhotos] = useState<SelectedReportPhoto[]>([]);
   const [reportPhotoRights, setReportPhotoRights] = useState(false);
   const [reportConsent, setReportConsent] = useState(false);
-  const [reportStatus, setReportStatus] = useState('We review reports before publishing.');
+  const [reportStatus, setReportStatus] = useState('');
+  const [photoStatus, setPhotoStatus] = useState('');
   const [reportValidationAttempted, setReportValidationAttempted] = useState(false);
   const reportValidationError = validateRouteReport({ name: reportName, email: reportEmail, tripDate: reportDate, report: reportText,
     photoCount: reportPhotos.length, waterLevel: reportWaterLevel, completion: reportCompletion, verdict: reportVerdict,
@@ -42,6 +43,9 @@ export function useRouteReport(
     || reportPhotos.length > 0 || reportPhotoRights || reportConsent;
   const reportPickerInFlight = useRef(false);
   useEffect(() => {
+    if (hasReportChanges) setReportStatus('');
+  }, [hasReportChanges]);
+  useEffect(() => {
     if (!reportEmail) {
       setReportEmail(storedEmail);
       setReportContactBaseline(current => ({ ...current, email: storedEmail }));
@@ -52,7 +56,7 @@ export function useRouteReport(
     if (reportPickerInFlight.current || reportSubmissionInFlight.current) return;
     const remainingSlots = ROUTE_REPORT_MAX_PHOTOS - reportPhotos.length;
     if (remainingSlots <= 0) {
-      setReportStatus(`You can attach up to ${ROUTE_REPORT_MAX_PHOTOS} photos per report.`);
+      setPhotoStatus(`You can attach up to ${ROUTE_REPORT_MAX_PHOTOS} photos per report.`);
       return;
     }
 
@@ -61,7 +65,7 @@ export function useRouteReport(
     try {
       const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (!permission.granted) {
-        setReportStatus('Photo access is off. You can still send a text-only report, or enable photos in system settings.');
+        setPhotoStatus('Photo access is off. You can still send a text-only report, or enable photos in system settings.');
         return;
       }
 
@@ -82,16 +86,16 @@ export function useRouteReport(
 
       if (selected.length > 0) {
         setReportPhotos((current) => [...current, ...selected].slice(0, ROUTE_REPORT_MAX_PHOTOS));
-        setReportStatus(
+        setPhotoStatus(
           skipped > 0
             ? `Added ${selected.length} photo${selected.length === 1 ? '' : 's'}. Some photos could not be added.`
             : `Added ${selected.length} photo${selected.length === 1 ? '' : 's'}.`
         );
       } else if (skipped > 0) {
-        setReportStatus('Those photos could not be added.');
+        setPhotoStatus('Those photos could not be added.');
       }
     } catch {
-      setReportStatus('Photos could not be opened. You can still send a text-only report.');
+      setPhotoStatus('Photos could not be opened. You can still send a text-only report.');
     } finally {
       reportPickerInFlight.current = false;
       setReportPickingPhotos(false);
@@ -100,6 +104,7 @@ export function useRouteReport(
 
   function removeReportPhoto(id: string) {
     if (reportSubmissionInFlight.current) return;
+    setPhotoStatus('');
     setReportPhotos((current) => current.filter((photo) => photo.id !== id));
   }
 
@@ -111,7 +116,7 @@ export function useRouteReport(
 
     setReportValidationAttempted(true);
     if (reportValidationError) {
-      setReportStatus('We review reports before publishing.');
+      setReportStatus('');
       return reportValidationError.field;
     }
     // Keep the API payload narrowed to actual choices after field validation.
@@ -120,7 +125,8 @@ export function useRouteReport(
     reportSubmissionInFlight.current = true;
     setReportSubmitting(true);
     try {
-      setReportStatus('Sending route report...');
+      setPhotoStatus('');
+      setReportStatus('');
       trackAppEvent('route_report_submitted', {
         slug: riverSlug,
         hasPhotos: reportPhotos.length > 0,
@@ -193,6 +199,7 @@ export function useRouteReport(
 
   const reportSheet = (
     <RouteReportSheet
+      routeName={detail?.river.name}
       validationError={reportValidationAttempted ? reportValidationError : null}
       visible={reportSheetVisible}
       name={reportName}
@@ -210,6 +217,7 @@ export function useRouteReport(
       contactConsentConfirmed={reportConsent}
       isSubmitting={reportSubmitting}
       isPickingPhotos={reportPickingPhotos}
+      photoStatus={photoStatus}
       status={reportStatus}
       onClose={() => setReportSheetVisible(false)}
       onNameChange={setReportName}

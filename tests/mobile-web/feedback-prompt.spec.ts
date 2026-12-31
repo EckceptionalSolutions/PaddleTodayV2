@@ -19,6 +19,7 @@ for (const [path, label] of [['/', 'How can we improve PaddleToday?'], ['/more',
     const dialog = page.getByRole('dialog');
     const message = dialog.getByRole('textbox', { name: 'What should we know?' });
     await expect(message).toBeVisible();
+    await expect(dialog.getByRole('heading', { name: 'Private feedback' })).toBeVisible();
     await expect(dialog.getByRole('button', { name: /Back to feedback choices|Rate PaddleToday/ })).toHaveCount(0);
     await message.fill('A draft for testing');
     await dialog.getByRole('button', { name: 'Cancel', exact: true }).click();

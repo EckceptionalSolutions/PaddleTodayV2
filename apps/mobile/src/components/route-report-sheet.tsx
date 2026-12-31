@@ -1,3 +1,4 @@
+import { ContributionHeading } from './contribution-heading';
 import type { CreateRouteContributionRequest } from '@paddletoday/api-contract';
 import { useRef } from 'react';
 import {
@@ -33,6 +34,8 @@ export interface SelectedReportPhoto {
 }
 
 interface RouteReportSheetProps {
+  routeName?: string;
+  photoStatus: string;
   validationError: RouteReportValidationError | null;
   visible: boolean;
   name: string;
@@ -69,6 +72,8 @@ interface RouteReportSheetProps {
 }
 
 export function RouteReportSheet({
+  routeName,
+  photoStatus,
   validationError,
   visible,
   name,
@@ -116,7 +121,6 @@ export function RouteReportSheet({
   const reportInput = useRef<TextInput | null>(null);
   const formOffset = useRef(0);
   const inputOffsets = useRef<Record<string, number>>({});
-  const keyboardBottomPadding = Platform.OS === 'android' ? 280 : 180 + insets.bottom;
   const errorFor = (field: RouteReportValidationField) => validationError?.field === field ? validationError.message : '';
   const fieldError = (field: RouteReportValidationField) => errorFor(field)
     ? <Text accessibilityLiveRegion="polite" style={styles.fieldError}>{errorFor(field)}</Text> : null;
@@ -131,28 +135,17 @@ export function RouteReportSheet({
         >
         <View style={[styles.reportSheet, { paddingBottom: spacing.md + bottomSheetInset }]}>
           <View style={styles.sheetHandle} />
-          <View style={styles.sheetHeader}>
-            <View style={styles.sheetTitleCopy}>
-              <Text style={styles.sheetTitle}>Send a route report</Text>
-              <Text style={styles.sheetSubtitle}>Share what would help another paddler make the call.</Text>
-            </View>
-            <Pressable style={styles.sheetCloseButton} accessibilityRole="button" accessibilityLabel="Close route report" onPress={onClose}>
-              <Text style={styles.sheetCloseText}>Close</Text>
-            </Pressable>
-          </View>
+          <ContributionHeading title="Route report" icon="clipboard-text-outline" closeLabel="Close route report" onClose={onClose} />
           <ScrollView
             ref={scrollRef}
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled"
             keyboardDismissMode={Platform.OS === 'web' ? 'none' : Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
-            contentContainerStyle={[styles.sheetContent, { paddingBottom: keyboardBottomPadding }]}
+            contentContainerStyle={styles.sheetContent}
           >
             <View style={styles.reviewPanel}>
-              <Text style={styles.reviewTitle}>Reviewed first</Text>
-              <Text style={styles.reviewText}>
-                Your email is only for follow-up. Reports and photos stay private until reviewed.
-              </Text>
-              <Text style={styles.reviewText}>Required fields are marked *.</Text>
+              <Text style={styles.reviewTitle}>{routeName ?? 'Community updates'}</Text>
+              <Text style={styles.reviewText}>Reports and photos may appear publicly after review. Your email is only for follow-up.</Text>
             </View>
             <View
               style={styles.reportForm}
@@ -161,6 +154,7 @@ export function RouteReportSheet({
               }}
             >
               <View style={styles.reportGrid}>
+                <Text accessibilityRole="header" style={styles.contactTitle}>Your details</Text>
                 <Text style={styles.choiceLabel}>Name or paddling handle *</Text>
                 <TextInput
                   autoCapitalize="words"
@@ -204,12 +198,82 @@ export function RouteReportSheet({
                 <CharacterCount value={email} limit={160} />
                 {fieldError('email')}
               </View>
-              <View onLayout={(event) => recordInputOffset('tripDate', event)}>
-                <TripTimeField label="Trip date" manualLabel="Trip date (optional)" value={tripDate} onChange={onTripDateChange}
-                  editable={visible && !isSubmitting} inputRef={dateInput} optional dateOnly error={errorFor('tripDate')} />
+              <Text accessibilityRole="header" style={styles.section}>What you saw</Text>
+              <Text style={styles.reviewText}>Write at least a sentence or add photos below.</Text>
+              <TextInput
+                multiline
+                placeholder="Describe access, obstacles, pace or river conditions."
+                placeholderTextColor={colors.textMuted}
+                style={[styles.reportInput, styles.reportTextArea]}
+                accessibilityLabel="Route report"
+                aria-invalid={Boolean(errorFor('report'))}
+                accessibilityHint="Up to 1800 characters."
+                maxLength={1800}
+                value={report}
+                ref={reportInput}
+                editable={!isSubmitting}
+                onChangeText={onReportChange}
+                onFocus={() => scrollFocusedInputIntoView('report')}
+                onLayout={(event) => recordInputOffset('report', event)}
+                textAlignVertical="top"
+              />
+              <CharacterCount value={report} limit={1800} />
+              {fieldError('report')}
+              <View style={styles.reportPhotoPanel}>
+                <View style={styles.reportPhotoHeader}>
+                  <View style={styles.reportPhotoCopy}>
+                    <Text style={styles.reportPhotoTitle}>Route photos</Text>
+                    <Text style={styles.reportPhotoMeta}>
+                      {photos.length}/{maxPhotos} attached
+                    </Text>
+                  </View>
+                  <Pressable
+                    style={[styles.reportPhotoButton, photoLimitReached || isSubmitting || isPickingPhotos ? styles.reportPhotoButtonDisabled : null]}
+                    disabled={photoLimitReached || isSubmitting || isPickingPhotos}
+                    accessibilityRole="button"
+                    accessibilityLabel="Add report photos"
+                    onPress={onPickPhotos}
+                  >
+                    <Text style={styles.reportPhotoButtonText}>Add</Text>
+                  </Pressable>
+                </View>
+                {photos.length > 0 ? (
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reportPhotoStrip}>
+                    {photos.map((photo) => (
+                      <View key={photo.id} style={styles.reportPhotoThumbCard}>
+                        <Image source={{ uri: photo.uri }} style={styles.reportPhotoThumb} resizeMode="cover" />
+                        <Pressable style={styles.reportPhotoRemove} disabled={isSubmitting} accessibilityRole="button" accessibilityLabel={`Remove ${photo.name}`} onPress={() => onRemovePhoto(photo.id)}>
+                          <Text style={styles.reportPhotoRemoveText}>Remove</Text>
+                        </Pressable>
+                      </View>
+                    ))}
+                  </ScrollView>
+                ) : null}
               </View>
-              <Text style={styles.choiceLabel}>Trip experience (optional)</Text>
-              <SentimentPicker value={sentiment ?? ''} disabled={isSubmitting} onChange={onSentimentChange} />
+              {photoStatus ? <Text accessibilityLiveRegion="polite" style={styles.reviewText}>{photoStatus}</Text> : null}
+              {photos.length > 0 ? (
+                <Pressable
+                  style={styles.reportConsentRow}
+                  onPress={onTogglePhotoRights}
+                  accessibilityRole="checkbox"
+                  accessibilityLabel="I own these photos or have permission to share them with Paddle Today."
+                  accessibilityState={{ checked: photoRightsConfirmed }}
+                  aria-checked={photoRightsConfirmed}
+                  aria-invalid={Boolean(errorFor('rights'))}
+                  onLayout={event => recordInputOffset('rights', event)}
+                  disabled={isSubmitting}
+                  {...selectionKeyboardProps(onTogglePhotoRights, isSubmitting)}
+                >
+                  <View style={[styles.checkbox, photoRightsConfirmed ? styles.checkboxChecked : null]}>
+                    {photoRightsConfirmed ? <Text style={styles.checkboxMark}>✓</Text> : null}
+                  </View>
+                  <Text style={styles.reportConsentText}>
+                    I own these photos or have permission to share them with Paddle Today.
+                  </Text>
+                </Pressable>
+              ) : null}
+              {fieldError('rights')}
+              <Text accessibilityRole="header" style={styles.section}>Trip conditions</Text>
               <ChoicePicker
                 label="Observed water level"
                 error={errorFor('waterLevel')}
@@ -255,27 +319,13 @@ export function RouteReportSheet({
                 ]}
                 onChange={onOverallVerdictChange}
               />
-              <Text style={styles.choiceLabel}>Route report</Text>
-              <Text style={styles.reviewText}>Write at least a sentence, or attach photos below.</Text>
-              <TextInput
-                multiline
-                placeholder="What did you see? Access, wood, level, crowding, pace, or anything useful."
-                placeholderTextColor={colors.textMuted}
-                style={[styles.reportInput, styles.reportTextArea]}
-                accessibilityLabel="Route report"
-                aria-invalid={Boolean(errorFor('report'))}
-                accessibilityHint="Up to 1800 characters."
-                maxLength={1800}
-                value={report}
-                ref={reportInput}
-                editable={!isSubmitting}
-                onChangeText={onReportChange}
-                onFocus={() => scrollFocusedInputIntoView('report')}
-                onLayout={(event) => recordInputOffset('report', event)}
-                textAlignVertical="top"
-              />
-              <CharacterCount value={report} limit={1800} />
-              {fieldError('report')}
+              <Text accessibilityRole="header" style={styles.section}>Optional details</Text>
+              <View onLayout={(event) => recordInputOffset('tripDate', event)}>
+                <TripTimeField label="Trip date" manualLabel="Trip date (optional)" value={tripDate} onChange={onTripDateChange}
+                  editable={visible && !isSubmitting} inputRef={dateInput} optional dateOnly error={errorFor('tripDate')} />
+              </View>
+              <Text style={styles.choiceLabel}>Trip experience (optional)</Text>
+              <SentimentPicker value={sentiment ?? ''} disabled={isSubmitting} onChange={onSentimentChange} />
               <Text style={styles.choiceLabel}>Extra notes (optional)</Text>
               <TextInput
                 multiline
@@ -293,63 +343,7 @@ export function RouteReportSheet({
                 textAlignVertical="top"
               />
               <CharacterCount value={notes} limit={1200} />
-              <View style={styles.reportPhotoPanel}>
-                <View style={styles.reportPhotoHeader}>
-                  <View style={styles.reportPhotoCopy}>
-                    <Text style={styles.reportPhotoTitle}>Route photos</Text>
-                    <Text style={styles.reportPhotoMeta}>
-                      {photos.length}/{maxPhotos} attached
-                    </Text>
-                  </View>
-                  <Pressable
-                    style={[styles.reportPhotoButton, photoLimitReached || isSubmitting || isPickingPhotos ? styles.reportPhotoButtonDisabled : null]}
-                    disabled={photoLimitReached || isSubmitting || isPickingPhotos}
-                    accessibilityRole="button"
-                    accessibilityLabel="Add report photos"
-                    onPress={onPickPhotos}
-                  >
-                    <Text style={styles.reportPhotoButtonText}>Add</Text>
-                  </Pressable>
-                </View>
-                {photos.length > 0 ? (
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.reportPhotoStrip}>
-                    {photos.map((photo) => (
-                      <View key={photo.id} style={styles.reportPhotoThumbCard}>
-                        <Image source={{ uri: photo.uri }} style={styles.reportPhotoThumb} resizeMode="cover" />
-                        <Pressable style={styles.reportPhotoRemove} disabled={isSubmitting} accessibilityRole="button" accessibilityLabel={`Remove ${photo.name}`} onPress={() => onRemovePhoto(photo.id)}>
-                          <Text style={styles.reportPhotoRemoveText}>Remove</Text>
-                        </Pressable>
-                      </View>
-                    ))}
-                  </ScrollView>
-                ) : (
-                  <Text style={styles.reportPhotoEmpty}>
-                    Optional. Useful for strainers, access changes, water clarity, and gauge checks.
-                  </Text>
-                )}
-              </View>
-              {photos.length > 0 ? (
-                <Pressable
-                  style={styles.reportConsentRow}
-                  onPress={onTogglePhotoRights}
-                  accessibilityRole="checkbox"
-                  accessibilityLabel="I own these photos or have permission to share them with Paddle Today."
-                  accessibilityState={{ checked: photoRightsConfirmed }}
-                  aria-checked={photoRightsConfirmed}
-                  aria-invalid={Boolean(errorFor('rights'))}
-                  onLayout={event => recordInputOffset('rights', event)}
-                  disabled={isSubmitting}
-                  {...selectionKeyboardProps(onTogglePhotoRights, isSubmitting)}
-                >
-                  <View style={[styles.checkbox, photoRightsConfirmed ? styles.checkboxChecked : null]}>
-                    {photoRightsConfirmed ? <Text style={styles.checkboxMark}>✓</Text> : null}
-                  </View>
-                  <Text style={styles.reportConsentText}>
-                    I own these photos or have permission to share them with Paddle Today.
-                  </Text>
-                </Pressable>
-              ) : null}
-              {fieldError('rights')}
+              <Text accessibilityRole="header" style={styles.section}>Before sending</Text>
               <Pressable
                 style={styles.reportConsentRow}
                 onPress={onToggleContactConsent}
@@ -380,7 +374,8 @@ export function RouteReportSheet({
               >
                 <Text style={styles.reportSubmitText}>{isSubmitting ? 'Sending...' : isPickingPhotos ? 'Preparing photos...' : 'Send report'}</Text>
               </Pressable>
-              <Text accessibilityLiveRegion="polite" style={styles.reportStatus}>{status}</Text>
+              {status ? <Text accessibilityLiveRegion="polite" style={styles.reportStatus}
+                onLayout={() => scrollRef.current?.scrollToEnd({ animated: !reducedMotion })}>{status}</Text> : null}
             </View>
           </ScrollView>
         </View>
@@ -390,7 +385,7 @@ export function RouteReportSheet({
   );
 
   function recordInputOffset(key: string, event: LayoutChangeEvent) {
-    inputOffsets.current[key] = formOffset.current + event.nativeEvent.layout.y;
+    inputOffsets.current[key] = event.nativeEvent.layout.y;
   }
 
   async function submitAndFocusInvalidField() {
@@ -403,7 +398,7 @@ export function RouteReportSheet({
   }
 
   function scrollFocusedInputIntoView(key: string) {
-    const fieldOffset = inputOffsets.current[key] ?? 0;
+    const fieldOffset = formOffset.current + (inputOffsets.current[key] ?? 0);
     const targetY = Math.max(0, fieldOffset - 80);
     setTimeout(() => {
       scrollRef.current?.scrollTo({ y: targetY, animated: !reducedMotion });
@@ -482,7 +477,7 @@ function ChoicePicker<T extends string>({
           return (
             <Pressable
               key={option.value}
-              style={[styles.sentimentChip, selected ? styles.sentimentChipSelected : null]}
+              style={[styles.sentimentChip, options.length === 4 ? styles.half : styles.third, selected ? styles.sentimentChipSelected : null]}
               onPress={() => onChange(option.value)}
               disabled={disabled}
               accessibilityRole="button"
@@ -530,50 +525,10 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.border,
     marginBottom: spacing.md,
   },
-  sheetHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    justifyContent: 'space-between',
-    gap: spacing.md,
-    marginBottom: spacing.md,
-  },
-  sheetTitleCopy: {
-    flex: 1,
-    gap: 3,
-  },
-  sheetTitle: {
-    color: colors.text,
-    fontSize: 19,
-    lineHeight: 24,
-    fontWeight: '900',
-  },
-  sheetSubtitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 18,
-  },
-  sheetCloseButton: {
-    minHeight: 44,
-    justifyContent: 'center',
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceStrong,
-    paddingHorizontal: 13,
-    paddingVertical: 8,
-  },
-  sheetCloseText: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  sheetContent: {
-    paddingBottom: spacing.lg,
-    gap: spacing.sm,
-  },
-  reportForm: {
-    gap: spacing.sm,
-  },
+  sheetContent: { paddingTop: spacing.md, paddingBottom: spacing.sm, gap: spacing.md },
+  reportForm: { gap: spacing.md, backgroundColor: colors.surfaceStrong, padding: spacing.md, borderRadius: radius.lg },
+  contactTitle: { color: colors.accentDeep, fontSize: 17, lineHeight: 23, fontWeight: '800' },
+  section: { color: colors.accentDeep, fontSize: 17, lineHeight: 23, fontWeight: '800', paddingTop: spacing.md, borderTopWidth: 1, borderTopColor: colors.border },
   reviewPanel: {
     borderRadius: radius.md,
     backgroundColor: colors.accentSoft,
@@ -584,18 +539,19 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   reviewTitle: {
     color: colors.accentDeep,
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: '900',
   },
   reviewText: {
     color: colors.text,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 19,
   },
   reportGrid: {
     gap: spacing.sm,
   },
   reportInput: {
+    minHeight: 48,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
@@ -606,7 +562,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 15,
   },
   reportTextArea: {
-    minHeight: 112,
+    minHeight: 90,
   },
   reportNotesArea: {
     minHeight: 78,
@@ -640,6 +596,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 16,
   },
   reportPhotoButton: {
+    minHeight: 44, justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
     paddingHorizontal: 16,
@@ -668,6 +625,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.canvasMuted,
   },
   reportPhotoRemove: {
+    minHeight: 44, justifyContent: 'center',
     alignItems: 'center',
     borderRadius: radius.pill,
     borderWidth: 1,
@@ -680,17 +638,12 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 11,
     fontWeight: '800',
   },
-  reportPhotoEmpty: {
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
-  },
   choiceGroup: {
     gap: spacing.xs,
   },
   choiceLabel: {
     color: colors.text,
-    fontSize: 12,
+    fontSize: 14,
     fontWeight: '900',
   },
   sentimentRow: {
@@ -698,27 +651,33 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flexWrap: 'wrap',
     gap: spacing.sm,
   },
+  half: { flexBasis: '46%', flexGrow: 1 },
+  third: { flexBasis: '30%', flexGrow: 1 },
   sentimentChip: {
+    minHeight: 44, justifyContent: 'center',
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.pill,
     backgroundColor: colors.surfaceStrong,
-    paddingHorizontal: 12,
-    paddingVertical: 9,
+    paddingHorizontal: 6,
+    paddingVertical: 8,
+    alignItems: 'center',
   },
   sentimentChipSelected: {
-    backgroundColor: colors.accentSoft,
+    backgroundColor: colors.accent,
     borderColor: colors.accent,
   },
   sentimentChipText: {
+    textAlign: 'center',
     color: colors.textMuted,
     fontSize: 12,
     fontWeight: '800',
   },
   sentimentChipTextSelected: {
-    color: colors.accentDeep,
+    color: colors.onAccent,
   },
   reportConsentRow: {
+    minHeight: 44,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: spacing.sm,
@@ -751,6 +710,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 18,
   },
   reportSubmitButton: {
+    minHeight: 44, justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
     paddingVertical: 12,
@@ -765,8 +725,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '900',
   },
   reportStatus: {
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
+    backgroundColor: colors.accentSoft,
+    padding: spacing.md,
+    borderRadius: radius.md,
+    color: colors.text,
+    fontSize: 14,
+    lineHeight: 20,
   },
 });

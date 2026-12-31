@@ -1,3 +1,5 @@
+import { ContributionHeading } from './contribution-heading';
+import { CharacterCount } from './character-count';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { PaddleTodayApiError } from '@paddletoday/api-client';
 import Constants from 'expo-constants';
@@ -210,33 +212,12 @@ export function FeedbackSheet({
         <View style={styles.sheet}>
         <ScrollView style={styles.sheetScroll} contentContainerStyle={[styles.sheetContent, { paddingBottom: Math.max(insets.bottom, spacing.lg) }]} keyboardShouldPersistTaps="handled">
           <View style={styles.handle} />
-          <View style={styles.header}>
-            {automatic && view === 'form' && !confirmDiscard ? (
-              <Pressable
-                style={styles.headerButton}
-                onPress={returnToChoices}
-                disabled={mutation.isPending}
-                accessibilityState={{ disabled: mutation.isPending }}
-                accessibilityRole="button"
-                accessibilityLabel="Back to feedback choices"
-              >
-                <MaterialCommunityIcons name="arrow-left" color={colors.textMuted} size={21} />
-              </Pressable>
-            ) : null}
-            <View style={styles.headerCopy}>
-              <Text style={styles.kicker}>{headerKicker(view, automatic)}</Text>
-              <Text style={styles.title}>{headerTitle(view, automatic)}</Text>
-              <Text style={styles.subtitle}>
-                {headerSubtitle(view, automatic)}
-              </Text>
-            </View>
-            <Pressable style={styles.headerButton} onPress={dismiss} disabled={mutation.isPending} accessibilityState={{ disabled: mutation.isPending }} accessibilityRole="button" accessibilityLabel="Close feedback form">
-              <MaterialCommunityIcons name="close" color={colors.textMuted} size={22} />
-            </Pressable>
-          </View>
-
+          <ContributionHeading title={confirmDiscard ? 'Discard feedback draft?' : headerTitle(view, automatic)}
+            closeLabel="Close feedback form" onClose={dismiss} disabled={mutation.isPending}
+            icon={view === 'form' ? 'message-lock-outline' : 'message-text-outline'}
+            onBack={automatic && view === 'form' && !confirmDiscard ? returnToChoices : undefined} />
+          {!confirmDiscard && view !== 'success' ? <Text style={styles.subtitle}>{headerSubtitle(view, automatic)}</Text> : null}
           {confirmDiscard ? <View style={styles.form}>
-            <Text accessibilityRole="header" style={styles.title}>Discard feedback draft?</Text>
             <Text style={styles.subtitle}>Your message and follow-up email will be cleared.</Text>
             <AppButton label="Keep editing" onPress={() => { setConfirmDiscard(false); setView('form'); }} />
             <AppButton label="Discard draft" variant="secondary" onPress={finishDismiss} />
@@ -348,6 +329,7 @@ export function FeedbackSheet({
                 </View>
                 <TextInput
                   ref={messageInput}
+                  aria-required
                   autoFocus
                   accessibilityLabel="What should we know?"
                   editable={!mutation.isPending}
@@ -366,7 +348,7 @@ export function FeedbackSheet({
                   maxLength={4000}
                   textAlignVertical="top"
                 />
-                <Text style={styles.characterCount}>{message.length}/4000</Text>
+                <CharacterCount value={message} limit={4000} />
               </View>
 
               <View style={styles.field}>
@@ -382,7 +364,7 @@ export function FeedbackSheet({
                   style={styles.input}
                   value={replyEmail}
                   onChangeText={setReplyEmail}
-                  placeholder="you@example.com (optional)"
+                  placeholder="you@example.com"
                   placeholderTextColor={colors.textMuted}
                   keyboardType="email-address"
                   autoCapitalize="none"
@@ -394,7 +376,7 @@ export function FeedbackSheet({
 
               <View style={styles.actions}>
                 <Pressable
-                  style={[styles.primaryButton, mutation.isPending ? styles.buttonDisabled : null]}
+                  style={[styles.primaryButton, styles.send, mutation.isPending ? styles.buttonDisabled : null]}
                   disabled={mutation.isPending}
                   accessibilityRole="button"
                   accessibilityState={{ disabled: mutation.isPending, busy: mutation.isPending }}
@@ -419,27 +401,18 @@ export function FeedbackSheet({
   );
 }
 
-function headerKicker(view: FeedbackView, automatic: boolean) {
+function headerTitle(view: FeedbackView, automatic: boolean) {
   if (view === 'form') return 'Private feedback';
   if (view === 'success') return 'Thank you';
-  return automatic ? 'A quick question' : 'Help PaddleToday';
-}
-
-function headerTitle(view: FeedbackView, automatic: boolean) {
-  if (view === 'form') return 'Send feedback';
-  if (view === 'success') return 'Feedback sent';
-  return automatic ? 'Help make PaddleToday better' : 'How would you like to help?';
+  return automatic ? 'A quick question' : 'How would you like to help?';
 }
 
 function headerSubtitle(view: FeedbackView, automatic: boolean) {
   if (view === 'form') {
-    return "I'm Jeff, the developer behind PaddleToday. I value your feedback and will follow up ASAP if you include your email.";
-  }
-  if (view === 'success') {
-    return 'Your note will help guide future improvements.';
+    return "Your note goes directly to Jeff, the developer of PaddleToday. Include your email if you’d like a reply.";
   }
   return automatic
-    ? "Finding PaddleToday useful? A quick review helps other paddlers discover it. Have an idea or spotted a problem? We’d love your feedback."
+    ? "How is PaddleToday working for you?"
     : 'Share a private note with the developer or leave a public store rating.';
 }
 
@@ -462,7 +435,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     alignSelf: 'center',
   },
   sheetScroll: { flexGrow: 0 },
-  sheetContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.lg },
+  sheetContent: { paddingHorizontal: spacing.lg, paddingTop: spacing.sm, gap: spacing.md },
   handle: {
     width: 42,
     height: 4,
@@ -470,41 +443,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.border,
     alignSelf: 'center',
   },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-  },
-  headerCopy: {
-    flex: 1,
-    gap: 4,
-  },
-  kicker: {
-    color: colors.accent,
-    fontSize: 11,
-    fontWeight: '900',
-    letterSpacing: 0.7,
-    textTransform: 'uppercase',
-  },
-  title: {
-    color: colors.text,
-    fontSize: 23,
-    lineHeight: 28,
-    fontWeight: '900',
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 13,
-    lineHeight: 19,
-  },
-  headerButton: {
-    width: 44,
-    height: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.canvasMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  subtitle: { color: colors.textMuted, fontSize: 14, lineHeight: 20 },
   form: {
     gap: spacing.lg,
     paddingBottom: spacing.sm,
@@ -603,14 +542,16 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   labelRow: {
+    flexWrap: 'wrap',
     minHeight: 24,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
   },
   label: {
+    flexShrink: 1,
     color: colors.text,
-    fontSize: 13,
+    fontSize: 14,
     fontWeight: '800',
   },
   requiredLabel: {
@@ -628,6 +569,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     textTransform: 'uppercase',
   },
   input: {
+    minHeight: 48,
     borderWidth: 1,
     borderColor: colors.border,
     borderRadius: radius.md,
@@ -638,12 +580,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     paddingVertical: spacing.md,
   },
   textarea: {
-    minHeight: 150,
-  },
-  characterCount: {
-    color: colors.textMuted,
-    fontSize: 11,
-    textAlign: 'right',
+    minHeight: 120,
   },
   status: {
     color: colors.noGo,
@@ -651,12 +588,14 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     lineHeight: 18,
     fontWeight: '700',
   },
+  send: { flex: 1, paddingHorizontal: spacing.sm },
   actions: {
-    gap: spacing.sm,
+    flexDirection: 'row-reverse', alignItems: 'center',
+    gap: spacing.md,
   },
   primaryButton: {
     minHeight: 48,
-    borderRadius: radius.md,
+    borderRadius: radius.pill,
     backgroundColor: colors.accent,
     alignItems: 'center',
     justifyContent: 'center',
@@ -669,6 +608,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   secondaryButton: {
     minHeight: 44,
+    minWidth: 48,
     borderRadius: radius.md,
     alignItems: 'center',
     justifyContent: 'center',
