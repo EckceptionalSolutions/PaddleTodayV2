@@ -43,7 +43,8 @@ import { tripSyncRecovery } from '../lib/trip-sync-recovery';
 import { createStyles } from './styles';
 import { PaddleRecap } from './paddle-recap';
 import { SharingCard } from './sharing-card';
-import { LibraryTools } from './library-tools';
+import { tripAction, tripPhase } from '../lib/trip-presentation';
+import { LibraryTools, TripMenu, type MenuAction } from './library-tools';
 import { JournalSummary, TripTabs, TripRow, PaddleLogCard, TripsEmptyState } from './library-cards';
 import { RecordingControls } from './recording-controls';
 import { InvitationCard } from './invitation-card';
@@ -510,9 +511,36 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     <AppButton label="Plan a trip" icon="map-marker-plus-outline" disabled={busy} onPress={() => startPlanning()} style={styles.planAction} />
     <AppButton label="Record paddle" icon="record-rec" variant="secondary" disabled={busy} onPress={() => startLog(featuredTrip, 'record')} style={styles.planAction} />
   </View>;
+  function openPanel(value: TripPanel) {
+    setMemberName(trip?.members.find(m => m.uid === repo?.uid)?.name || '');
+    setPanel(value); setVehicleFormOpen(false); setShareLink('');
+  }
+  function tripActions(plan: Trip) {
+    const phase = tripPhase(plan, new Date(calendarNow));
+    const actions = {
+      edit: { label: phase === 'undated' ? 'Set trip date' : 'Edit trip', icon: 'pencil-outline', onPress: editTrip },
+      view: { label: 'View recap', icon: 'notebook-outline', onPress: () => setViewLogId(tripRecap!.id) },
+      record: { label: tripRecap ? 'Record another paddle' : 'Record paddle', icon: 'record-rec', onPress: () => startLog(plan, 'record') },
+      log: { label: 'Log a past paddle', icon: 'notebook-plus-outline', onPress: () => startLog(plan) },
+      repeat: { label: 'Plan this route again', icon: 'replay', onPress: () => startPlanning(plan.route) },
+    } satisfies Record<string, MenuAction>;
+    const primary = actions[tripAction(phase, !!tripRecap)];
+    const menu: MenuAction[] = [actions.edit, actions.record, ...(tripRecap ? [] : [actions.log]), actions.repeat,
+      { label: 'Recent changes', icon: 'history', onPress: () => openPanel('activity') },
+      { label: 'Manage trip', icon: 'tune-variant', onPress: () => openPanel('manage') }];
+    if (phase === 'completed' || phase === 'past' || phase === 'cancelled') {
+      if (plan.ownerUid === repo?.uid) menu.push({ label: 'Invite & share', icon: 'share-variant-outline', onPress: () => openPanel('sharing') });
+      if (!plan.shuttle.length) menu.push({ label: 'Add shuttle', icon: 'car-outline', onPress: () => openPanel('shuttle') });
+    }
+    return { phase, primary, menu: menu.filter(action => action !== primary) } as const;
+  }
+  const detail = trip && !planning && !log && !viewLogId && !panel ? tripActions(trip) : null;
+  const pageTitle = detail ? 'Trip overview' : null;
+  const pageMenu = detail?.menu;
+  const pageBack = 'All trips';
   const header = <>
     {overview && stackScreen && tools}
-    {!overview && !planning ? <TripScreenHeader
+    {!overview && !planning && !pageTitle ? <TripScreenHeader
       title={log ? (tracking ? 'Paddle recording' : logMode === 'record' ? 'Record a paddle' : logMode === 'past' ? 'Log a past paddle' : 'Edit paddle recap') : viewLogId ? 'Paddle recap' : panel ? ({ crew: 'Paddling crew', shuttle: vehicleFormOpen ? (vehicleEdit ? 'Edit vehicle' : 'Add vehicle') : 'Shuttle', sharing: 'Invite & share', activity: 'Recent changes', manage: 'Trip options' })[panel] : 'Trip overview'}
       context={log ? log.route.name : viewLogId ? savedLog?.route.name : panel ? trip?.title : undefined}
       backLabel={log && tracking ? 'Close recording' : log ? 'Save draft & close' : vehicleFormOpen ? 'Shuttle' : panel || (viewLogId && trip) ? 'Trip overview' : 'All trips'}
@@ -692,11 +720,9 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
         </> : <AppButton disabled={busy} label="Leave trip" variant="secondary" onPress={() => confirm('Leave this trip?', async () => { await command({ type: 'remove-member', uid: repo.uid }); setPanel(null); setSelected(''); router.setParams({ id: undefined }); })} />}
       </SectionCard>}
     </> : trip && repo ? <>
-      <TripOverview trip={trip} uid={repo.uid} recap={tripRecap} disabled={busy} onEdit={editTrip} onRecap={() => startLog(trip)} onRecord={() => startLog(trip, 'record')}
-        onOpenRecap={() => setViewLogId(tripRecap!.id)}
-        onPanel={value => { setMemberName(trip.members.find(m => m.uid === repo.uid)?.name || ''); setPanel(value); setVehicleFormOpen(false); setShareLink(''); }}
-        onRoute={() => router.push({ pathname: '/river/[slug]', params: { slug: trip.route.slug, putin: trip.route.putInId, takeout: trip.route.takeOutId } })}
-        onPlanAgain={() => startPlanning(trip.route)} />
+      {detail && <TripOverview trip={trip} uid={repo.uid} primary={detail.primary} phase={detail.phase} disabled={busy}
+        onPanel={openPanel}
+        onRoute={() => router.push({ pathname: '/river/[slug]', params: { slug: trip.route.slug, putin: trip.route.putInId, takeout: trip.route.takeOutId } })} />}
       {state?.recovery[trip.id] ? <SectionCard title="Recovered plan"><Text style={styles.hint}>Confirm the time zone before sharing.</Text><Text selectable style={styles.hint}>{state.recovery[trip.id]}</Text></SectionCard> : null}
     </> : libraryVisible ? <>
       {tab === 'upcoming' ? <>
@@ -723,10 +749,19 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     </> : null}
   </>;
   const showBoard = overview && !stackScreen;
-  const pageStyle = { marginTop: stackScreen || showBoard || planning ? 0 : insets.top, backgroundColor: colors.canvas };
+  const pageStyle = { marginTop: stackScreen || showBoard || planning || pageTitle ? 0 : insets.top, backgroundColor: colors.canvas };
   const contentStyle = [styles.page, { paddingTop: spacing.md, paddingBottom: planning ? 16 : 32 + bottomContentInset }];
   return <>
   <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={headerHeight}>
+  {pageTitle && <View style={{ paddingTop: stackScreen ? 0 : insets.top, backgroundColor: boardGreen }}>
+    <View style={styles.detailBar}>
+      <Pressable accessibilityRole="button" accessibilityLabel={pageBack} disabled={busy} onPress={back} style={styles.detailBack}>
+        <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
+      </Pressable>
+      <Text accessibilityRole="header" style={styles.detailTitle}>{pageTitle}</Text>
+      {pageMenu && <TripMenu key={pageTitle} actions={pageMenu} disabled={busy} />}
+    </View>
+  </View>}
   {planning && <View style={{ paddingTop: stackScreen ? 0 : insets.top, backgroundColor: boardGreen }}>
     <View style={styles.plannerBar}>
       <Text accessibilityRole="header" style={styles.plannerTitle}>{choosingRoute && editing ? 'Change route' : editId && editing ? 'Edit trip' : 'Plan a trip'}</Text>

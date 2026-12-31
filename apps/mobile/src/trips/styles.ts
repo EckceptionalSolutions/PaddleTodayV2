@@ -2,6 +2,9 @@ import { StyleSheet } from 'react-native';
 import { radius, shadowForColors, spacing, typography, type AppColors } from '../theme/tokens';
 
 export const createStyles = (colors: AppColors) => StyleSheet.create({
+  detailBar: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 7, paddingVertical: 9, gap: 4 },
+  detailBack: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  detailTitle: { flex: 1, color: '#FFFFFF', fontSize: 23, fontWeight: '800', letterSpacing: -0.5 },
   plannerBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 10, gap: 8 },
   plannerTitle: { flex: 1, color: '#FFFFFF', fontSize: 25, fontWeight: '800', letterSpacing: -0.6 },
   plannerExit: { flexDirection: 'row', alignItems: 'center', gap: 6, maxWidth: '48%', minWidth: 44, minHeight: 44, justifyContent: 'flex-end' },
