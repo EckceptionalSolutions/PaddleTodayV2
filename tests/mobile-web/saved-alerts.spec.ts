@@ -100,7 +100,17 @@ test('saved alert controls identify their route and retain the current selection
   await expect(good).toHaveAttribute('aria-pressed', 'true');
   await good.click();
   await expect(page.getByText(/Turn off Good alerts/)).toBeVisible();
-  await page.getByRole('button', { name: 'Keep alert' }).click();
+  const keep = page.getByRole('button', { name: 'Keep alert', exact: true });
+  const stop = page.getByRole('button', { name: 'Turn off', exact: true });
+  await expect(stop).toHaveText('Turn off');
+  await stop.scrollIntoViewIfNeeded();
+  await expect(stop).toBeInViewport({ ratio: 1 });
+  const bounds = await Promise.all([keep.boundingBox(), stop.boundingBox()]);
+  for (const button of bounds) {
+    expect(button!.width).toBeGreaterThanOrEqual(116);
+    expect(button!.height).toBeGreaterThanOrEqual(44);
+  }
+  await keep.click();
   await expect(good).toHaveAttribute('aria-pressed', 'true');
   await good.click();
   await page.getByRole('button', { name: 'Turn off', exact: true }).click();

@@ -1,4 +1,16 @@
-import type { UnlistedRoute } from '@paddletoday/api-contract';
+import { savedRouteDelta, type SavedRouteSnapshot, type UnlistedRoute } from '@paddletoday/api-contract';
+
+// Suppress small movements only in the watchlist. Keep the daily baseline so
+// several small rises can accumulate, and never filter scores or cautions.
+export function savedWatchlistDelta(previous: SavedRouteSnapshot, current: SavedRouteSnapshot) {
+  const change = savedRouteDelta(previous, current);
+  if (!change?.gauge) return change;
+  const { from, to, unit } = change.gauge;
+  const threshold = unit === 'cfs' ? Math.max(2, Math.abs(from) / 20) : 0.1;
+  // Avoid losing an exact 0.10 ft rise to floating-point subtraction.
+  if (Number((to - from).toPrecision(10)) >= threshold) return change;
+  return change.score || change.cautions.length ? { ...change, gauge: null } : null;
+}
 
 // Compact only the forecast phrases we produce. Keep every measurement and
 // leave other hazards, missing inputs, closures and free text untouched.

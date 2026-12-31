@@ -1,6 +1,7 @@
 import { AppState } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-import { advanceSavedRouteSnapshot, parseSavedRouteSnapshots, savedRouteDelta, savedRouteSnapshot, type RiverSummaryApiItem, type SavedRouteSnapshots } from '@paddletoday/api-contract';
+import { advanceSavedRouteSnapshot, parseSavedRouteSnapshots, savedRouteSnapshot, type RiverSummaryApiItem, type SavedRouteSnapshots } from '@paddletoday/api-contract';
+import { savedWatchlistDelta } from '../lib/saved-display';
 import { routeDecisionCall } from '../lib/map-decision';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -62,7 +63,7 @@ export function useSavedRouteChanges(saved: SavedRiverRecord[], rivers: RiverSum
     const lookup = new Map(rivers.map(river => [river.river.slug, river]));
     const routes: SavedRouteSnapshots = Object.create(null);
     const baseline: SavedRouteSnapshots = Object.create(null);
-    const changes: Record<string, ReturnType<typeof savedRouteDelta>> = {};
+    const changes: Record<string, ReturnType<typeof savedWatchlistDelta>> = {};
     for (const { slug, savedAt } of saved) {
       const previous = history.routes[slug];
       if (previous?.savedAt === savedAt) routes[slug] = previous;
@@ -73,7 +74,7 @@ export function useSavedRouteChanges(saved: SavedRiverRecord[], rivers: RiverSum
       const start = history.baseline[slug];
       baseline[slug] = start?.savedAt === savedAt ? start : routes[slug];
       if (snapshot && routes[slug].snapshot.generatedAt === snapshot.generatedAt) {
-        changes[slug] = savedRouteDelta(baseline[slug].snapshot, snapshot);
+        changes[slug] = savedWatchlistDelta(baseline[slug].snapshot, snapshot);
       }
     }
     return { changes, next: { day, routes, baseline } };

@@ -8,7 +8,7 @@ test('changed routes appear once, with compact deltas, and filtering stays local
     ...fixture.result, generatedAt, rating: i < 2 ? 'Good' : 'Fair', score: i < 2 ? 83 : 64,
     readiness: { status: i < 2 ? 'ready' : i === 2 ? 'verify' : 'withheld', reason: i === 2 ? 'Rising water' : 'Gauge unavailable' },
     river: { ...fixture.result.river, slug: 'watch-' + i, name, safetyProfile: { hazards: [] }, scoreEligibility: 'scored' },
-    liveData: { overall: 'live', summary: 'Live' }, summary: { gaugeNow: '713 cfs', shortExplanation: 'Check the forecast' },
+    liveData: { overall: 'live', summary: 'Live' }, summary: { gaugeNow: i < 2 ? '440 cfs' : '713 cfs', shortExplanation: 'Check the forecast' },
   }));
   const saved = rivers.map(({river: {slug, name, reach}}) => ({slug, name, reach, savedAt: generatedAt}));
   await page.addInitScript(records => {
@@ -18,7 +18,7 @@ test('changed routes appear once, with compact deltas, and filtering stays local
     const routes = Object.fromEntries(records.map((r, i) => [r.slug, {
       savedAt: r.savedAt, snapshot: {
         generatedAt: '2025-10-10T00:00:00Z', score: i === 0 ? 75 : i === 1 ? 83 : 64,
-        gauge: { value: i === 2 ? 653 : 713, unit: 'cfs' }, cautions: i === 3 ? ['Gauge unavailable'] : [],
+        gauge: { value: i < 2 ? 439 : i === 2 ? 653 : 713, unit: 'cfs' }, cautions: i === 3 ? ['Gauge unavailable'] : [],
       },
     }]));
     localStorage.setItem('paddletoday:saved-route-changes:v1', JSON.stringify({ version: 1, routes }));
@@ -35,6 +35,8 @@ test('changed routes appear once, with compact deltas, and filtering stays local
   const rows = page.getByRole('button', { name: /^Open route:/ });
   await expect(rows).toHaveCount(4);
   await expect(rows.nth(0)).toContainText('Score +8');
+  await expect(rows.nth(0)).toContainText('440 cfs');
+  await expect(page.getByText('↑ 1 cfs', { exact: true })).toHaveCount(0);
   await expect(rows.nth(1)).toContainText('↑ 60 cfs');
   await expect(rows.nth(1)).toContainText('New caution · Rising water');
   await expect(rows.nth(2)).toContainText('Rum River');
@@ -60,6 +62,14 @@ test('changed routes appear once, with compact deltas, and filtering stays local
   await expect(review).toHaveCount(0);
   await page.reload();
   await expect(rows).toHaveCount(4);
+  await expect(review).toHaveCount(0);
+  // Rum River was not marked reviewed: its 1 cfs step remains part of the day's rise.
+  rivers[1].summary.gaugeNow = '461 cfs';
+  rivers[1].generatedAt = new Date(Date.now() + 1000).toISOString();
+  await page.reload();
+  await expect(rows.nth(0)).toContainText('Rum River');
+  await expect(rows.nth(0)).toContainText('↑ 22 cfs');
+  await review.click();
   await expect(review).toHaveCount(0);
   rivers[0].score = 78;
   rivers[0].generatedAt = new Date(Date.now() + 1000).toISOString();
