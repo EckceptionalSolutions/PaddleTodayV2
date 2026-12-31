@@ -1,13 +1,14 @@
 import { FormExitGuard } from '../components/form-exit-guard';
 import { CharacterCount } from '../components/character-count';
 import { submissionFailureMessage } from '../lib/submission-results';
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState, type Ref } from 'react';
 import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCreateRiverRequestMutation } from '../api/queries';
 import { AppButton } from '../components/app-button';
-import { SectionCard } from '../components/section-card';
+import { BoardHeader } from '../components/board-design';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { isValidEmailAddress } from '../lib/alerts';
 import { androidBottomInset } from '../lib/safe-area';
 import { radius, spacing, type AppColors } from '../theme/tokens';
@@ -15,6 +16,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 export default function RequestRouteScreen() {
   const styles = useThemedStyles(createStyles);
+  const { colors } = useAppTheme();
   const params = useLocalSearchParams<{ name?: string | string[] }>();
   const requestedName = (Array.isArray(params.name) ? params.name[0] : params.name)?.trim().slice(0, 240) ?? '';
   const prefillApplied = useRef(false);
@@ -32,7 +34,15 @@ export default function RequestRouteScreen() {
   const [accessPoints, setAccessPoints] = useState('');
   const [notes, setNotes] = useState('');
   const [replyEmail, setReplyEmail] = useState('');
-  const [status, setStatus] = useState('City, state, access points, and gauge links help most.');
+  const [status, setStatus] = useState('');
+  const [received, setReceived] = useState('');
+  function edit(setValue: (value: string) => void) {
+    return (value: string) => {
+      setReceived('');
+      setValue(value);
+    };
+  }
+  const scroll = useRef<ScrollView>(null);
 
   useEffect(() => {
     if (!requestedName || prefillApplied.current) return;
@@ -49,31 +59,28 @@ export default function RequestRouteScreen() {
   async function submitRequest() {
     if (submitting.current) return;
     setValidationAttempted(true);
+    setStatus('');
     const cleanRiverName = riverName.trim();
     const cleanArea = area.trim();
     const cleanAccessPoints = accessPoints.trim();
     const cleanNotes = notes.trim();
 
     if (cleanRiverName.length < 3) {
-      setStatus('Add a river or route name with at least three characters.');
       riverInput.current?.focus();
       return;
     }
     if (!cleanArea) {
-      setStatus('Add a state, city, or general area. A state abbreviation is enough.');
       areaInput.current?.focus();
       return;
     }
 
     const cleanReplyEmail = replyEmail.trim().toLowerCase();
     if (cleanReplyEmail && !isValidEmailAddress(cleanReplyEmail)) {
-      setStatus('Enter a valid email address or leave the email field blank.');
       emailInput.current?.focus();
       return;
     }
 
     submitting.current = true;
-    setStatus('Sending your request…');
     try {
       await createRequestMutation.mutateAsync({
         routeName: cleanRiverName,
@@ -85,7 +92,8 @@ export default function RequestRouteScreen() {
         replyEmail: cleanReplyEmail,
       });
 
-      setStatus('Request received. Thanks for the lead.');
+      setReceived(cleanRiverName);
+      scroll.current?.scrollTo({ y: 0, animated: false });
       setValidationAttempted(false);
 
       setInitialName('');
@@ -103,79 +111,76 @@ export default function RequestRouteScreen() {
 
   return (
     <>
-      <Stack.Screen options={{ title: 'Request route' }} />
       <FormExitGuard title="Leave route request?" busy={createRequestMutation.isPending}
         hasChanges={riverName !== initialName || [area, accessPoints, notes, replyEmail].some(value => Boolean(value.trim()))} />
       <KeyboardAvoidingView style={styles.keyboardWrap} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
-        <ScrollView
-          style={styles.screen}
-          keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[
-            styles.content,
-            {
-              paddingTop: spacing.lg + insets.top,
-              paddingBottom: spacing.xl + bottomContentInset,
-            },
-          ]}
-        >
-        <View style={styles.hero}>
-          <Text style={styles.kicker}>Route request</Text>
-          <Text accessibilityRole="header" style={styles.title}>Request a route</Text>
-          <Text style={styles.subtitle}>
-            Clear access points and source notes make review faster.
-          </Text>
-        </View>
-
-        <SectionCard title="Route basics" subtitle="Required fields are marked.">
-          <View style={styles.form}>
-            <Field maxLength={240} error={errors.river} label="River name *" value={riverName} onChangeText={setRiverName} placeholder="St. Croix River" inputRef={riverInput} editable={!createRequestMutation.isPending} />
-            <Field
-              label="City, state, or general area *"
-              maxLength={64}
-              error={errors.area}
-              inputRef={areaInput}
-              editable={!createRequestMutation.isPending}
-              value={area}
-              onChangeText={setArea}
-              placeholder="Taylors Falls, MN / Osceola, WI"
-            />
-            <Field
-              label="Access points"
-              maxLength={240}
-              editable={!createRequestMutation.isPending}
-              value={accessPoints}
-              onChangeText={setAccessPoints}
-              placeholder="Put-ins, take-outs, launches, parks, or bridges"
-              multiline
-            />
-            <Field
-              label="Notes"
-              maxLength={4000}
-              editable={!createRequestMutation.isPending}
-              value={notes}
-              onChangeText={setNotes}
-              placeholder="Optional: distance, hazards, shuttle notes, gauge links, or local demand."
-              multiline
-            />
-            <Field
-              label="Your email"
-              maxLength={240}
-              error={errors.email}
-              inputRef={emailInput}
-              editable={!createRequestMutation.isPending}
-              value={replyEmail}
-              onChangeText={setReplyEmail}
-              placeholder="you@example.com"
-              keyboardType="email-address"
-              autoCapitalize="none"
-            />
-
-            <AppButton label="Send request" busyLabel="Sending…" busy={createRequestMutation.isPending}
-              style={styles.submitButton} onPress={() => void submitRequest()} />
-            <Text style={styles.statusText} accessibilityLiveRegion="polite">{status}</Text>
+        <ScrollView ref={scroll} style={styles.screen} keyboardShouldPersistTaps="handled">
+          <BoardHeader title="Request a route" subtitle="All we need is the river name and area." />
+          <View style={styles.content}>
+            {received ? <View style={styles.receipt} accessibilityLiveRegion="polite">
+              <MaterialCommunityIcons name="check-circle-outline" size={26} color={colors.accent} accessible={false} />
+              <View style={styles.receiptCopy}>
+                <Text style={styles.fieldLabel}>Request received. Thanks for the lead.</Text>
+                <Text style={styles.receiptName}>{received}</Text>
+              </View>
+            </View> : null}
+            <View style={styles.form}>
+              <Field maxLength={240} error={errors.river} label="River name *" value={riverName}
+                onChangeText={edit(setRiverName)} placeholder="St. Croix River" inputRef={riverInput}
+                editable={!createRequestMutation.isPending} />
+              <Field
+                label="City, state, or general area *"
+                maxLength={64}
+                error={errors.area}
+                inputRef={areaInput}
+                editable={!createRequestMutation.isPending}
+                value={area}
+                onChangeText={edit(setArea)}
+                placeholder="Taylors Falls, MN"
+              />
+            </View>
+            <View style={styles.form}>
+              <Text accessibilityRole="header" style={styles.groupTitle}>Optional details</Text>
+              <Field
+                label="Access points"
+                maxLength={240}
+                editable={!createRequestMutation.isPending}
+                value={accessPoints}
+                onChangeText={edit(setAccessPoints)}
+                placeholder="Launches, parks or bridges"
+                multiline
+              />
+              <Field
+                label="Notes"
+                maxLength={4000}
+                editable={!createRequestMutation.isPending}
+                value={notes}
+                onChangeText={edit(setNotes)}
+                placeholder="Distance, hazards, shuttle tips or gauge links"
+                multiline
+              />
+              <Field
+                label="Your email"
+                maxLength={240}
+                error={errors.email}
+                inputRef={emailInput}
+                editable={!createRequestMutation.isPending}
+                value={replyEmail}
+                onChangeText={edit(setReplyEmail)}
+                placeholder="you@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+              />
+            </View>
           </View>
-        </SectionCard>
         </ScrollView>
+        <View style={[styles.footer, { paddingBottom: spacing.md + bottomContentInset }]}>
+          {status ? <Text style={styles.statusText} accessibilityRole="alert">{status}</Text> : null}
+          {received ? <AppButton label="Request another route" variant="secondary" style={styles.submitButton}
+            onPress={() => { setReceived(''); riverInput.current?.focus(); }} />
+            : <AppButton label="Send request" busyLabel="Sending…" busy={createRequestMutation.isPending}
+              style={styles.submitButton} onPress={() => void submitRequest()} />}
+        </View>
       </KeyboardAvoidingView>
     </>
   );
@@ -249,33 +254,15 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-    paddingHorizontal: spacing.lg,
-    gap: spacing.lg,
-  },
-  hero: {
-    gap: spacing.sm,
-  },
-  kicker: {
-    color: colors.accentDeep,
-    fontSize: 12,
-    fontWeight: '800',
-    letterSpacing: 0.5,
-    textTransform: 'uppercase',
-  },
-  title: {
-    color: colors.text,
-    fontSize: 32,
-    lineHeight: 38,
-    fontWeight: '900',
-  },
-  subtitle: {
-    color: colors.textMuted,
-    fontSize: 16,
-    lineHeight: 24,
-  },
-  form: {
+    padding: spacing.md,
     gap: spacing.md,
   },
+  groupTitle: { color: colors.accentDeep, fontSize: 17, lineHeight: 23, fontWeight: '800' },
+  form: { gap: spacing.md, padding: spacing.lg, borderRadius: radius.lg, backgroundColor: colors.surfaceStrong },
+  receipt: { flexDirection: 'row', gap: spacing.sm, padding: spacing.md, borderRadius: radius.lg, backgroundColor: colors.accentSoft },
+  receiptCopy: { flex: 1, gap: spacing.xs },
+  receiptName: { color: colors.accentDeep, fontSize: 15, lineHeight: 21 },
+  footer: { backgroundColor: colors.surfaceStrong, borderTopColor: colors.border, borderTopWidth: 1, padding: spacing.md, gap: spacing.sm },
   field: {
     gap: 7,
   },
@@ -290,19 +277,20 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderRadius: radius.md,
     backgroundColor: colors.surface,
     color: colors.text,
+    minHeight: 48,
     paddingHorizontal: 14,
     paddingVertical: 12,
     fontSize: 16,
   },
   textarea: {
-    minHeight: 110,
+    minHeight: 76,
     lineHeight: 22,
   },
   inputError: { borderColor: colors.noGo },
   fieldError: { color: colors.noGo, fontSize: 13, lineHeight: 18 },
-  submitButton: { alignSelf: 'flex-start' },
+  submitButton: { minHeight: 48, width: '100%', maxWidth: 608, alignSelf: 'center' },
   statusText: {
-    color: colors.textMuted,
+    color: colors.noGo,
     fontSize: 14,
     lineHeight: 20,
   },
