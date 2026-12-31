@@ -1,13 +1,18 @@
-import { boardGreen, BoardHeader } from '../components/board-design';
+import { boardGreen, BoardHeader, boardInk, boardTint } from '../components/board-design';
 import { WebReady } from '../components/web-ready';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
+import { StatusBar } from 'expo-status-bar';
+import { useIsFocused } from '@react-navigation/native';
+import { useOnlineStatus } from '../hooks/use-online-status';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RiverCatalogItem } from '@paddletoday/api-contract';
 import { useRiverCatalogQuery } from '../api/queries';
 import { SectionCard } from '../components/section-card';
+import { SettingsRow } from '../components/settings-row';
+import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { AppearanceSettings } from '../components/appearance-settings';
 import { AppRefreshNotice } from '../components/app-state';
 import { SupportedStatePicker } from '../components/supported-state-picker';
@@ -23,6 +28,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { useAccountStatus } from '../hooks/use-account-status';
 import { accountSupportSubtitle } from '../lib/account-status';
 
+type Panel = 'appearance' | 'safety' | 'rivers' | 'help' | 'diagnostics';
 type DiagnosticState = 'idle' | 'checking' | 'ok' | 'error';
 
 const FREQUENT_SOURCES = [
@@ -34,7 +40,18 @@ const FREQUENT_SOURCES = [
 ];
 
 export default function SupportScreen() {
-  return <WebReady title="Loading app help"><SupportContent /></WebReady>;
+  const focused = useIsFocused();
+  const online = useOnlineStatus();
+  const insets = useSafeAreaInsets();
+  return (
+    <WebReady title="Loading app help">
+      {focused && online ? <StatusBar style="light" /> : null}
+      <View style={{ paddingTop: online ? insets.top : 0, backgroundColor: boardGreen }}>
+        <BoardHeader title="Settings and help" />
+      </View>
+      <SupportContent />
+    </WebReady>
+  );
 }
 
 function SupportContent() {
@@ -42,10 +59,41 @@ function SupportContent() {
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const account = useAccountStatus();
+  const accountStatus = accountSupportSubtitle(account);
   const feedback = useFeedbackEntry('/more');
   const insets = useSafeAreaInsets();
   const bottomContentInset = androidBottomInset(insets.bottom);
-  const [panel, setPanel] = useState<'safety' | 'help' | 'rivers' | 'diagnostics' | null>(null);
+  const { width, fontScale } = useWindowDimensions();
+  const stackShortcuts = width / fontScale < 340;
+  const reducedMotion = useReducedMotion();
+  const scroll = useRef<ScrollView>(null);
+  const [panel, setPanel] = useState<Panel | null>(null);
+  const [showBuild, setShowBuild] = useState(false);
+  const opening = useRef<Panel | null>(null);
+  const [viewportHeight, setViewportHeight] = useState(0);
+  const [accountHeight, setAccountHeight] = useState(0);
+  const supportOpen = panel === 'help' || panel === 'diagnostics';
+
+  function toggle(next: Panel) {
+    const selected = panel === next ? null : next;
+    opening.current = selected === 'appearance' ? null : selected;
+    setPanel(selected);
+    setShowBuild(false);
+  }
+
+  // Only reveal the newly opened group. A retry or a state change must not reset the scroll position.
+  function revealGroup(first: Panel, second: Panel, { nativeEvent }: LayoutChangeEvent) {
+    if (opening.current !== first && opening.current !== second) return;
+    opening.current = null;
+    const { y, height } = nativeEvent.layout;
+    let offset = Math.max(0, y - spacing.md);
+    if (supportOpen) {
+      const overflow = y + height + spacing.md - viewportHeight;
+      if (overflow <= accountHeight) offset = overflow <= 0 ? 0 : accountHeight;
+    }
+    scroll.current?.scrollTo({ y: offset, animated: !reducedMotion });
+  }
+
   const summaryQuery = useRiverCatalogQuery(panel === 'rivers');
   const [summaryRetrying, setSummaryRetrying] = useState(false);
   const summaryRetryInFlight = useRef(false);
@@ -56,7 +104,7 @@ function SupportContent() {
     diagnosticRequest.current = null;
     request?.abort();
   }, []);
-  const [diagnosticText, setDiagnosticText] = useState('Ready to check the route feed.');
+  const [diagnosticText, setDiagnosticText] = useState('Check whether PaddleToday can load routes.');
   const [selectedSupportedState, setSelectedSupportedState] = useState<string | null>(null);
   const rivers = summaryQuery.data?.rivers ?? [];
   const routeCounts = useMemo(() => buildRouteGroupMeta(rivers), [rivers]);
@@ -140,44 +188,82 @@ function SupportContent() {
     }
   }
 
+  const sendFeedback = (
+    <Pressable accessibilityRole="button" accessibilityLabel="Send feedback" accessibilityHint="Share an idea or report a problem"
+      onPress={feedback.open} android_ripple={foregroundRipple}
+      style={({ pressed }) => [styles.shortcut, !stackShortcuts && styles.paired, pressed && styles.pressed]}>
+      <MaterialCommunityIcons name="message-text-outline" color={colors.accentDeep} size={21} accessible={false} />
+      <Text style={styles.shortcutTitle}>Send feedback</Text>
+    </Pressable>
+  );
+  const requestRoute = (
+    <Pressable accessibilityRole="button" accessibilityLabel="Request a route" accessibilityHint="Suggest a river or reach"
+      onPress={() => router.push('/request-route')} android_ripple={foregroundRipple}
+      style={({ pressed }) => [styles.shortcut, !stackShortcuts && styles.paired, pressed && styles.pressed]}>
+      <MaterialCommunityIcons name="map-marker-plus-outline" color={colors.accentDeep} size={22} accessible={false} />
+      <Text style={styles.shortcutTitle}>Request a route</Text>
+    </Pressable>
+  );
+
   return (
     <ScrollView
+      ref={scroll}
       {...feedback.scrollProps}
+      onLayout={event => {
+        feedback.scrollProps.onLayout(event);
+        setViewportHeight(event.nativeEvent.layout.height);
+      }}
       style={styles.screen}
       contentContainerStyle={[
         styles.content,
-        {
-          paddingTop: 0,
-          paddingBottom: spacing.xl + bottomContentInset,
-        },
+        { paddingBottom: spacing.xl + bottomContentInset },
+        // Leave room to scroll the whole account row past the pinned title when revealing support.
+        supportOpen && { minHeight: viewportHeight + accountHeight },
       ]}
     >
-      <View style={[styles.header, { paddingTop: insets.top }]}>
-        <BoardHeader title="Settings and help" />
+      <Pressable accessibilityRole="button" accessibilityLabel="Account & backup"
+        onLayout={event => setAccountHeight(event.nativeEvent.layout.height)}
+        accessibilityHint={accountStatus} onPress={() => router.push('/account' as never)}
+        android_ripple={foregroundRipple} style={({ pressed }) => [styles.account, pressed && styles.pressed]}>
+        <View style={styles.avatar}>
+          <MaterialCommunityIcons name={account.auth === 'signed-in' ? 'account-check-outline' : 'account-outline'}
+            color={boardGreen} size={27} accessible={false} />
+        </View>
+        <View style={styles.rowCopy}>
+          <Text style={styles.accountTitle}>Account &amp; backup</Text>
+          <Text style={styles.accountStatus}>{accountStatus}</Text>
+        </View>
+        <MaterialCommunityIcons name="chevron-right" color={boardInk} size={22} accessible={false} />
+      </Pressable>
+
+      <Text accessibilityRole="header" style={styles.groupTitle}>Preferences</Text>
+      <View style={styles.group}>
+        <AppearanceSettings expanded={panel === 'appearance'} onToggle={() => toggle('appearance')} />
+        <View style={styles.divider} />
+        <SettingsRow icon="bell-outline" title="Notification settings" hint="Choose nearby Today and Weekend alerts."
+          onPress={() => router.push('/notifications' as never)} />
       </View>
-      <Text accessibilityRole="header" style={styles.groupTitle}>Settings</Text>
-      <ActionRow icon="account-circle-outline" title="Account & backup" body={accountSupportSubtitle(account)} onPress={() => router.push('/account' as never)} />
-      <AppearanceSettings />
-      <ActionRow icon="bell-outline" title="Notification settings" body="Choose nearby Today and Weekend alerts." onPress={() => router.push('/notifications' as never)} />
 
       <Text accessibilityRole="header" style={styles.groupTitle}>On the water</Text>
-      <ActionRow icon="shield-check-outline" title="Before you launch" body="Safety checklist and official sources"
-        expanded={panel === 'safety'} onPress={() => setPanel(panel === 'safety' ? null : 'safety')} />
-      {panel === 'safety' ? <>
-        <SectionCard title="Launch checklist" subtitle="Use PaddleToday to plan. Check conditions at the launch.">
+      <View style={styles.group} onLayout={event => revealGroup('safety', 'rivers', event)}>
+        <SettingsRow icon="shield-check-outline" title="Before you launch" hint="Safety checklist and official sources"
+          expanded={panel === 'safety'} onPress={() => toggle('safety')} />
+        {panel === 'safety' ? <View style={styles.details}>
+          <Text accessibilityRole="header" style={styles.panelTitle}>Launch checklist</Text>
+          <Text style={styles.rowBody}>Use PaddleToday to plan. Check conditions at the launch.</Text>
           <View style={styles.list}>
             <SafetyRow icon="waves" title="Check official sources" body="Confirm gauges, weather, closures, and access status before launching." />
             <SafetyRow icon="weather-lightning" title="Conditions change fast" body="Strainers, storms, construction, and water levels can change after the app refreshes." />
             <SafetyRow icon="shield-check-outline" title="Match the route to your group" body="Bring proper gear and skip routes that do not fit the paddlers, season, or current conditions." />
           </View>
-        </SectionCard>
 
-        <SectionCard title="Frequently used sources" subtitle="Official places to verify conditions before a trip.">
+          <Text accessibilityRole="header" style={styles.panelTitle}>Official sources</Text>
           <View style={styles.sourceList}>
             {FREQUENT_SOURCES.map((source) => (
               <Pressable
                 key={source.label}
                 style={styles.sourceRow}
+                android_ripple={foregroundRipple}
                 onPress={() => openUrl(source.url)}
                 accessibilityRole="button"
                 accessibilityLabel={`Open ${source.label}`}
@@ -190,13 +276,12 @@ function SupportContent() {
               </Pressable>
             ))}
           </View>
-        </SectionCard>
-      </> : null}
-
-      <ActionRow icon="map-search-outline" title="Supported rivers" body="Browse by state"
-        expanded={panel === 'rivers'} onPress={() => setPanel(panel === 'rivers' ? null : 'rivers')} />
-      {panel === 'rivers' ? <>
-        <SectionCard title="Rivers by state">
+        </View> : null}
+        <View style={styles.divider} />
+        <SettingsRow icon="map-search-outline" title="Supported rivers" hint="Browse by state"
+          expanded={panel === 'rivers'} onPress={() => toggle('rivers')} />
+        {panel === 'rivers' ? <View style={styles.details}>
+          <Text accessibilityRole="header" style={styles.panelTitle}>Rivers by state</Text>
           <AppRefreshNotice
             isError={summaryQuery.isError || summaryRetrying}
             retrying={summaryRetrying}
@@ -262,34 +347,35 @@ function SupportContent() {
               ) : null}
             </View>
           ) : null}
-        </SectionCard>
-      </> : null}
+        </View> : null}
+      </View>
 
       <Text accessibilityRole="header" style={styles.groupTitle}>Support</Text>
-      <View onLayout={feedback.onEntryLayout}>
-        <ActionRow icon="message-text-outline" title="Send feedback" body="Share an idea or report a problem." onPress={feedback.open} />
-      </View>
-      <ActionRow icon="help-circle-outline" title="Help and support" body="App tour, email, route requests and policies"
-        expanded={panel === 'help'} onPress={() => setPanel(panel === 'help' ? null : 'help')} />
-      {panel === 'help' ? <>
-        <SectionCard title="Help and policies">
-          <View style={styles.actionList}>
-            <ActionRow icon="information-outline" title="Take the app tour" body="Review scores, conditions, and route details whenever you like." onPress={() => router.push('/tour' as never)} />
-            <ActionRow icon="email-outline" title="Email support" body="hello@paddletoday.com" onPress={() => openUrl('mailto:hello@paddletoday.com')} />
-            {showReleaseDiagnostics ? (
-              <ActionRow icon="bug-outline" title="Email app diagnostics" body="Send build, connection, and environment details." onPress={() => openUrl(buildDiagnosticsEmailUrl())} />
-            ) : null}
-            <ActionRow icon="plus-circle-outline" title="Request a route" body="Send river, area, access, and notes." onPress={() => router.push('/request-route')} />
-            <ActionRow icon="shield-check-outline" title="Privacy policy" body="How app and route information is handled." onPress={() => router.push('/privacy')} />
-            <ActionRow icon="file-document-outline" title="Terms and safety" body="Use, safety, and submission terms." onPress={() => router.push('/terms')} />
-          </View>
-        </SectionCard>
-      </> : null}
-
-      <ActionRow icon="connection" title="Troubleshooting" body="Check the connection when routes fail to load"
-        expanded={panel === 'diagnostics'} onPress={() => setPanel(panel === 'diagnostics' ? null : 'diagnostics')} />
-      {panel === 'diagnostics' ? <>
-        <SectionCard title="Connection check" subtitle="Use this when routes do not load.">
+      {stackShortcuts ? (
+        <>
+          <View onLayout={feedback.onEntryLayout}>{sendFeedback}</View>
+          {requestRoute}
+        </>
+      ) : (
+        <View style={styles.shortcuts} onLayout={feedback.onEntryLayout}>
+          {sendFeedback}
+          {requestRoute}
+        </View>
+      )}
+      <View style={styles.group} onLayout={event => revealGroup('help', 'diagnostics', event)}>
+        <SettingsRow icon="help-circle-outline" title="Help & policies" hint="App tour, email, privacy and terms"
+          expanded={panel === 'help'} onPress={() => toggle('help')} />
+        {panel === 'help' ? <View style={styles.help}>
+          <SettingsRow icon="information-outline" title="Take the app tour" onPress={() => router.push('/tour' as never)} />
+          <SettingsRow icon="email-outline" title="Email support" hint="hello@paddletoday.com"
+            onPress={() => openUrl('mailto:hello@paddletoday.com')} />
+          <SettingsRow icon="shield-lock-outline" title="Privacy policy" onPress={() => router.push('/privacy')} />
+          <SettingsRow icon="file-document-outline" title="Terms and safety" onPress={() => router.push('/terms')} />
+        </View> : null}
+        <View style={styles.divider} />
+        <SettingsRow icon="connection" title="Troubleshooting" hint="Check the connection when routes fail to load"
+          expanded={panel === 'diagnostics'} onPress={() => toggle('diagnostics')} />
+        {panel === 'diagnostics' ? <View style={styles.details}>
           <View style={styles.diagnosticCard}>
             <View style={[styles.diagnosticIcon, diagnosticTone(diagnosticState, styles)]}>
               <MaterialCommunityIcons name={diagnosticIcon(diagnosticState)} color={colors.onAccent} size={20} />
@@ -311,38 +397,39 @@ function SupportContent() {
             <MaterialCommunityIcons name="refresh" color={colors.onAccent} size={18} />
             <Text style={styles.primaryButtonText}>{diagnosticState === 'checking' ? 'Checking...' : 'Check connection'}</Text>
           </Pressable>
-        </SectionCard>
 
-        {showReleaseDiagnostics ? (
-          <SectionCard title="Observability" subtitle={diagnostics.enabled
-            ? 'Release diagnostics are enabled for this build.'
-            : 'Release diagnostics are not enabled for this build.'}>
-          <View style={styles.observabilityCard}>
-            <Text style={styles.observabilityLabel}>Status</Text>
-            <Text style={styles.observabilityValue}>
-              {diagnostics.enabled ? 'Enabled' : 'Not configured'}
-            </Text>
-            <Text style={styles.observabilityMeta}>
-              {diagnostics.environment} · {diagnostics.release}
-            </Text>
-          </View>
-          </SectionCard>
-        ) : null}
-
-        {showReleaseDiagnostics ? (
-          <SectionCard title="Build details" subtitle="Share these values when a TestFlight or Play test build has an issue.">
-          <View style={styles.diagnosticTable}>
-            {appDiagnosticRows().map((row) => (
-              <View key={row.label} style={styles.diagnosticRow}>
-                <Text style={styles.diagnosticRowLabel}>{row.label}</Text>
-                <Text selectable style={styles.diagnosticRowValue}>{row.value}</Text>
+          {showReleaseDiagnostics ? (
+            <SettingsRow icon="bug-outline" title="App diagnostics" expanded={showBuild} onPress={() => setShowBuild(value => !value)} />
+          ) : null}
+          {showReleaseDiagnostics && showBuild ? <>
+            <SettingsRow icon="email-outline" title="Email app diagnostics" hint="Send build, connection, and environment details."
+              onPress={() => openUrl(buildDiagnosticsEmailUrl())} />
+            <SectionCard title="Observability" subtitle={diagnostics.enabled
+              ? 'Release diagnostics are enabled for this build.'
+              : 'Release diagnostics are not enabled for this build.'}>
+              <View style={styles.observabilityCard}>
+                <Text style={styles.observabilityLabel}>Status</Text>
+                <Text style={styles.observabilityValue}>
+                  {diagnostics.enabled ? 'Enabled' : 'Not configured'}
+                </Text>
+                <Text style={styles.observabilityMeta}>
+                  {diagnostics.environment} · {diagnostics.release}
+                </Text>
               </View>
-            ))}
-          </View>
-          </SectionCard>
-        ) : null}
-      </> : null}
-
+            </SectionCard>
+            <SectionCard title="Build details" subtitle="Share these values when a TestFlight or Play test build has an issue.">
+              <View style={styles.diagnosticTable}>
+                {appDiagnosticRows().map((row) => (
+                  <View key={row.label} style={styles.diagnosticRow}>
+                    <Text style={styles.diagnosticRowLabel}>{row.label}</Text>
+                    <Text selectable style={styles.diagnosticRowValue}>{row.value}</Text>
+                  </View>
+                ))}
+              </View>
+            </SectionCard>
+          </> : null}
+        </View> : null}
+      </View>
     </ScrollView>
   );
 }
@@ -371,41 +458,11 @@ function SafetyRow({
   );
 }
 
-function ActionRow({
-  icon,
-  title,
-  body,
-  expanded,
-  onPress,
-}: {
-  icon: keyof typeof MaterialCommunityIcons.glyphMap;
-  title: string;
-  body: string;
-  expanded?: boolean;
-  onPress: () => void;
-}) {
-  const { colors } = useAppTheme();
-  const styles = useThemedStyles(createStyles);
-  return (
-    <Pressable style={styles.actionRow} onPress={onPress} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={body}
-      accessibilityState={{ expanded }} aria-expanded={expanded}>
-      <View style={styles.rowIcon}>
-        <MaterialCommunityIcons name={icon} color={colors.accent} size={19} />
-      </View>
-      <View style={styles.rowCopy}>
-        <Text style={styles.rowTitle}>{title}</Text>
-        <Text style={styles.rowBody}>{body}</Text>
-      </View>
-      <MaterialCommunityIcons name={expanded === undefined ? 'chevron-right' : expanded ? 'chevron-up' : 'chevron-down'} color={colors.textMuted} size={22} />
-    </Pressable>
-  );
-}
-
 function diagnosticTitle(state: DiagnosticState) {
   if (state === 'checking') return 'Checking connection';
   if (state === 'ok') return 'Route feed is reachable';
   if (state === 'error') return 'Connection check failed';
-  return 'Ready to check';
+  return 'Connection check';
 }
 
 function diagnosticIcon(state: DiagnosticState): keyof typeof MaterialCommunityIcons.glyphMap {
@@ -487,22 +544,37 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flex: 1,
     backgroundColor: colors.canvas,
   },
-  content: {
-    paddingHorizontal: spacing.md,
-    gap: spacing.sm,
-    paddingBottom: spacing.xl,
+  content: { paddingHorizontal: spacing.md, gap: spacing.sm },
+  account: {
+    flexDirection: 'row', alignItems: 'center', gap: spacing.md,
+    paddingTop: spacing.xs, paddingBottom: spacing.lg, paddingHorizontal: 16,
+    marginHorizontal: -spacing.md, backgroundColor: boardGreen,
   },
-  header: { marginHorizontal: -spacing.md, backgroundColor: boardGreen },
+  avatar: {
+    width: 44, height: 44, borderRadius: radius.pill, backgroundColor: boardTint,
+    alignItems: 'center', justifyContent: 'center',
+  },
+  accountTitle: { color: boardInk, fontSize: 17, lineHeight: 23, fontWeight: '700' },
+  accountStatus: { color: boardTint, fontSize: 14, lineHeight: 19 },
+  pressed: { opacity: 0.75 },
   groupTitle: {
     color: colors.accentDeep, fontSize: 16, lineHeight: 22, fontWeight: '800',
-    marginTop: spacing.sm, paddingHorizontal: spacing.xs,
+    marginTop: spacing.md, paddingHorizontal: spacing.xs,
   },
-  list: {
-    gap: spacing.md,
+  group: { borderRadius: radius.lg, backgroundColor: colors.surfaceStrong, overflow: 'hidden' },
+  divider: { height: 1, marginLeft: 46, marginRight: spacing.md, backgroundColor: colors.canvasMuted },
+  shortcuts: { flexDirection: 'row', gap: spacing.sm },
+  paired: { flex: 1 },
+  shortcut: {
+    minHeight: 52, padding: spacing.sm, gap: spacing.sm,
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    borderRadius: radius.md, backgroundColor: colors.accentSoft,
   },
-  actionList: {
-    gap: spacing.sm,
-  },
+  shortcutTitle: { color: colors.accentDeep, fontSize: 14, lineHeight: 20, fontWeight: '700', flexShrink: 1 },
+  details: { gap: spacing.md, padding: spacing.md },
+  panelTitle: { fontSize: 17, lineHeight: 23, fontWeight: '700', color: colors.text },
+  help: { paddingLeft: spacing.md },
+  list: { gap: spacing.md },
   supportedStates: {
     gap: spacing.md,
   },
@@ -534,6 +606,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   supportedStateHeader: {
+    flexWrap: 'wrap',
     minHeight: 26,
     flexDirection: 'row',
     alignItems: 'center',
@@ -541,6 +614,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
   },
   supportedStateTitle: {
+    flexShrink: 1,
     color: colors.text,
     fontSize: 17,
     fontWeight: '900',
@@ -579,8 +653,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   supportedRiverName: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '700',
   },
   supportedRiverMeta: {
     color: colors.textMuted,
@@ -596,15 +670,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   safetyRow: {
     flexDirection: 'row',
     gap: spacing.sm,
-  },
-  actionRow: {
-    minHeight: 56,
-    borderRadius: radius.md,
-    backgroundColor: colors.surface,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.sm,
-    paddingHorizontal: spacing.md, paddingVertical: spacing.sm,
   },
   sourceList: {
     gap: spacing.sm,
@@ -625,13 +690,13 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   sourceTitle: {
     color: colors.text,
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '700',
   },
   sourceDetail: {
     color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
   },
   rowIcon: {
     width: 34,
@@ -648,7 +713,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   rowTitle: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   rowBody: {
     color: colors.textMuted,
@@ -686,31 +751,31 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   diagnosticTitle: {
     color: colors.text,
     fontSize: 15,
-    fontWeight: '900',
+    fontWeight: '700',
   },
   diagnosticText: {
     color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
+    fontSize: 13,
+    lineHeight: 18,
   },
   primaryButton: {
-    alignSelf: 'flex-start',
-    minHeight: 44,
+    justifyContent: 'center',
+    minHeight: 48,
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
     paddingHorizontal: 15,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    marginTop: spacing.md,
+    gap: spacing.sm,
   },
   primaryButtonDisabled: {
     opacity: 0.64,
   },
   primaryButtonText: {
+    flexShrink: 1,
     color: colors.onAccent,
-    fontSize: 14,
-    fontWeight: '900',
+    fontSize: 15,
+    fontWeight: '700',
   },
   observabilityCard: {
     borderRadius: radius.md,
