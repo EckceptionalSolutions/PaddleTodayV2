@@ -83,6 +83,12 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
   emptyCopy: { ...typography.supporting, color: colors.textMuted, textAlign: 'center', maxWidth: 290 },
   emptyAction: { alignSelf: 'stretch', marginTop: spacing.xs },
   section: { gap: 8, paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border },
+  journalEntry: { borderWidth: 1, borderColor: colors.border, borderRadius: radius.lg, backgroundColor: colors.surfaceStrong, padding: spacing.md, gap: 12 },
+  journalHeading: { gap: 3 },
+  journalName: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5, color: colors.text },
+  journalNote: { fontSize: 16, lineHeight: 24, color: colors.text },
+  photoNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  photoArrow: { minWidth: 46, minHeight: 46, justifyContent: 'center', alignItems: 'center' },
   photoItem: { gap: spacing.xs },
   row: { flexDirection: 'row', gap: 12 },
 });

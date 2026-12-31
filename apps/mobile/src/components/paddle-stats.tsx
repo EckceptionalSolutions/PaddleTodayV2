@@ -5,13 +5,14 @@ import { useThemedStyles } from '../theme/theme-provider';
 export function PaddleStats({ distanceMeters, elapsedSeconds, live = false }: { distanceMeters: number; elapsedSeconds: number; live?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const { hours, minutes, seconds, duration, miles } = paddleStats(distanceMeters, elapsedSeconds, live);
+  const distance = miles > 0 && miles < 0.05 ? '<0.1' : miles < 10 ? miles.toFixed(1) : String(Math.round(miles));
   return <View style={styles.row}>
-    <View style={styles.stat} accessible accessibilityLabel={`Recorded distance: ${miles.toFixed(1)} miles`}>
-      <Text style={styles.value}>{miles < 10 ? miles.toFixed(1) : Math.round(miles)}<Text style={styles.unit}> mi</Text></Text>
+    <View style={styles.stat} accessible accessibilityLabel={`Recorded distance: ${distance === '<0.1' ? 'less than 0.1' : distance} miles`}>
+      <Text style={styles.value}>{distance}<Text style={styles.unit}> mi</Text></Text>
       <Text style={styles.label}>Recorded distance</Text>
     </View>
     <View style={styles.stat} accessible accessibilityLabel={`Paddle time: ${hours} hours, ${minutes} minutes, ${seconds % 60} seconds`}>
-      <Text style={[styles.value, live && styles.clock]}>{duration}</Text>
+      <Text style={[styles.value, live && styles.clock]}>{!live && hours ? `${hours}h ${minutes}m` : duration}</Text>
       <Text style={styles.label}>Paddle time</Text>
     </View>
   </View>;

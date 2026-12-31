@@ -535,9 +535,15 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     return { phase, primary, menu: menu.filter(action => action !== primary) } as const;
   }
   const detail = trip && !planning && !log && !viewLogId && !panel ? tripActions(trip) : null;
-  const pageTitle = detail ? 'Trip overview' : null;
-  const pageMenu = detail?.menu;
-  const pageBack = 'All trips';
+  const recapping = !!savedLog && !planning && !log;
+  const pageTitle = detail ? 'Trip overview' : recapping ? 'Paddle recap' : null;
+  const recapActions: MenuAction[] = [{ label: 'Edit paddle recap', icon: 'pencil-outline', onPress: editRecap }];
+  if (savedLog?.sourceTripId && state?.trips[savedLog.sourceTripId]) {
+    const id = savedLog.sourceTripId;
+    recapActions.push({ label: 'Open trip plan', icon: 'calendar-outline', onPress: () => { setSelected(id); setViewLogId(''); } });
+  }
+  const pageMenu = recapping ? recapActions : detail?.menu;
+  const pageBack = recapping && trip ? 'Trip overview' : 'All trips';
   const header = <>
     {overview && stackScreen && tools}
     {!overview && !planning && !pageTitle ? <TripScreenHeader
@@ -664,8 +670,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     </SectionCard> : savedLog && repo ? <>
       <PaddleRecap repo={repo} savedLog={savedLog} busy={busy} editRecap={editRecap}
         onAddPhotos={() => run(() => addPhotos(savedLog.id))} />
-      <AppButton disabled={busy} label="Plan this route again" variant="secondary" onPress={() => startPlanning(savedLog.route)} />
-      {savedLog.sourceTripId && state?.trips[savedLog.sourceTripId] ? <AppButton disabled={busy} label="Open trip plan" variant="secondary" onPress={() => { setSelected(savedLog.sourceTripId!); setViewLogId(''); }} /> : null}
+      <AppButton disabled={busy} label="Plan this route again" icon="replay" variant="secondary" onPress={() => startPlanning(savedLog.route)} />
     </> : trip && repo && panel ? <>
       {panel === 'crew' ? <>
         <SectionCard title="Your place in the crew">
@@ -759,7 +764,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
         <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
       </Pressable>
       <Text accessibilityRole="header" style={styles.detailTitle}>{pageTitle}</Text>
-      {pageMenu && <TripMenu key={pageTitle} actions={pageMenu} disabled={busy} />}
+      {pageMenu && <TripMenu key={pageTitle} title={recapping ? 'Recap options' : 'Trip options'} actions={pageMenu} disabled={busy} />}
     </View>
   </View>}
   {planning && <View style={{ paddingTop: stackScreen ? 0 : insets.top, backgroundColor: boardGreen }}>
