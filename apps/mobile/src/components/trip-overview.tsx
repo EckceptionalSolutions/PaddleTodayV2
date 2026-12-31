@@ -6,7 +6,7 @@ import { AppButton } from './app-button';
 import { SectionCard } from './section-card';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
-import { tripClock, tripDay, type TripPhase } from '../lib/trip-presentation';
+import { isActivePlan, tripClock, tripDay, type TripPhase } from '../lib/trip-presentation';
 import { tripRowTitle } from '../lib/trip-library-rows';
 import type { MenuAction } from '../trips/library-tools';
 import { TripRoutePreview } from './trip-route-preview';
@@ -71,12 +71,12 @@ export function TripOverview({ trip, uid, disabled, primary, phase, onPanel, onR
   const finish = tripClock(end, trip.expected, trip.timeZone);
   const detail = useRiverDetailQuery(trip.route.slug);
   const accessWarning = routeWindowRestriction(trip.route.slug, trip.date, trip.expectedDate || trip.date);
-  const winter = detail.data?.snapshotStatus === 'stale' && detail.data.result.winterTrip
+  const organizing = isActivePlan(phase);
+  const winter = !organizing ? null : detail.data?.snapshotStatus === 'stale' && detail.data.result.winterTrip
     ? 'Saved winter conditions. Reconnect and refresh before launch.' : tripWinterMessage(trip, detail.data?.result);
   const going = trip.members.filter(m => m.rsvp === 'going');
   const me = trip.members.find(m => m.uid === uid);
   const preparation = trip.preparation;
-  const organizing = phase !== 'cancelled' && phase !== 'completed' && phase !== 'past';
   return <>
     <View style={styles.summary}>
       <View style={styles.line}>
