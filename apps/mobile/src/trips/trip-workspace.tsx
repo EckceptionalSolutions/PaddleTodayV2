@@ -758,7 +758,8 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     renderItem={({ item }) => {
       if (item.kind === 'heading') {
         if (!item.toggleCount || searchTerm) return <Text accessibilityRole="header" style={styles.groupHeading}>{item.title}</Text>;
-        return <Pressable accessibilityRole="button" accessibilityState={{ expanded: earlierExpanded }}
+        return <Pressable accessibilityRole="button" accessibilityLabel={`${item.title} (${item.toggleCount})`}
+          accessibilityState={{ expanded: earlierExpanded }} aria-expanded={earlierExpanded}
           style={styles.earlierToggle} onPress={() => setEarlierExpanded(value => !value)}>
           <Text style={styles.earlierTitle}>{item.title} ({item.toggleCount})</Text>
           <MaterialCommunityIcons name={earlierExpanded ? 'chevron-up' : 'chevron-down'} size={22} color={colors.accentDeep} />
