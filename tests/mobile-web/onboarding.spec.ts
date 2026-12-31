@@ -14,8 +14,9 @@ test('a guest without a location can browse and open a route with no current cal
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers: [river] } }));
   await page.route(`**/api/rivers/${river.river.slug}.json*`, route => route.fulfill({ json: { ...fixture, result: river } }));
   await page.goto('/welcome');
-  await page.getByRole('button', { name: 'Explore PaddleToday', exact: true }).click();
-  await page.getByRole('button', { name: 'Browse all routes without setting a location' }).click();
+  await page.getByRole('button', { name: 'Browse all routes', exact: true }).click();
+  await expect(page).toHaveURL(/\/explore(?:\?|$)/);
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:user-location'))).toBeNull();
   await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).press('Enter');
   await expect(page.getByText('Gauge reading unavailable.')).toBeVisible();
   await page.getByRole('button', { name: /^Open route: Rice Creek/ }).click();
@@ -39,7 +40,7 @@ for (const mode of ['analytics', 'progress']) {
     }, mode);
     await page.route('**/api/**', (route) => route.fulfill({ status: 503, json: { error: 'offline', message: 'Offline test' } }));
     await page.goto('/welcome');
-    const proceed = page.getByRole('button', { name: 'Explore PaddleToday', exact: true });
+    const proceed = page.getByRole('button', { name: 'Browse all routes', exact: true });
     await proceed.click();
     if (mode === 'progress') {
       await expect(page.getByText("Couldn't save your choice. Please try again.")).toBeVisible();
@@ -47,7 +48,7 @@ for (const mode of ['analytics', 'progress']) {
       await page.evaluate(() => localStorage.removeItem('qa:fail-storage'));
       await proceed.click();
     }
-    await expect(page).toHaveURL('/');
+    await expect(page).toHaveURL(/\/explore(?:\?|$)/);
     expect(errors).toEqual([]);
   });
 }
@@ -83,3 +84,62 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     expect(await page.evaluate(() => localStorage.getItem('paddletoday:user-location'))).toBeNull();
   });
 }
+
+test('Welcome uses a city without GPS and opens Today with that choice', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 568 });
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers: [] } }));
+  await page.route('https://geocoding-api.open-meteo.com/**', route => route.fulfill({ json: {
+    results: [{ latitude: 45.755, longitude: -93.654, name: 'Milaca', admin1: 'Minnesota' }],
+  } }));
+  await page.goto('/welcome');
+  await expect(page.getByText('SAMPLE ROUTE')).toBeVisible();
+  const nearby = page.getByRole('button', { name: 'Find nearby routes' });
+  await expect(nearby).toBeInViewport({ ratio: 1 });
+  await nearby.click();
+  await page.getByRole('button', { name: 'Close location search' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:welcome-completed:v1'))).toBeNull();
+  await nearby.click();
+  await page.getByRole('textbox', { name: 'City, state, or ZIP code' }).fill('Milaca');
+  await page.getByRole('button', { name: 'Use this location' }).click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('button', { name: 'Search for a river or route' })).toBeVisible();
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!)))
+    .toMatchObject({ label: 'Milaca, Minnesota', source: 'search' });
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:welcome-choice:v1'))).toBe('guest');
+});
+
+test('Welcome requests GPS only on demand and keeps browsing available after denial', async ({ page }) => {
+  await page.addInitScript(() => {
+    const deny = (_ok: PositionCallback, fail: PositionErrorCallback) => {
+      sessionStorage.setItem('qa:asked-for-gps', '1');
+      fail({ code: 1, message: 'Permission denied', PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 });
+    };
+    Object.defineProperty(navigator.geolocation, 'getCurrentPosition', { value: deny });
+  });
+  await page.route('**/api/**', route => route.fulfill({ status: 503 }));
+  await page.goto('/welcome');
+  await page.getByRole('button', { name: 'Find nearby routes' }).click();
+  expect(await page.evaluate(() => sessionStorage.getItem('qa:asked-for-gps'))).toBeNull();
+  await page.getByRole('button', { name: 'Use my current location' }).click();
+  await expect(page.getByRole('dialog').getByText(/Location access is off|Location unavailable/)).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'City, state, or ZIP code' })).toBeEditable();
+  await page.getByRole('button', { name: 'Close location search' }).click();
+  await page.getByRole('button', { name: 'Browse all routes' }).click();
+  await expect(page).toHaveURL(/\/explore(?:\?|$)/);
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:user-location'))).toBeNull();
+});
+
+test('an explicit device location choice opens Today and persists the fix', async ({ page, context }) => {
+  await context.grantPermissions(['geolocation']);
+  await context.setGeolocation({ latitude: 45.755, longitude: -93.654, accuracy: 50 });
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
+  await page.goto('/welcome');
+  await page.getByRole('button', { name: 'Find nearby routes' }).click();
+  expect(await page.evaluate(() => localStorage.getItem('paddletoday:user-location'))).toBeNull();
+  await page.getByRole('button', { name: 'Use my current location' }).click();
+  await expect(page).toHaveURL('/');
+  await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!)))
+    .toMatchObject({ latitude: 45.755, longitude: -93.654, source: 'device' });
+});

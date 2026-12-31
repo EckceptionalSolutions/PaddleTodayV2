@@ -14,7 +14,8 @@ for (const query of ['Quarry Road', 'Quarry Road to Long Lake', 'Rice Creek']) {
     await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers } }));
     await page.route(`**/api/rivers/${row.river.slug}.json*`, route => route.fulfill({ json: detail }));
     await page.goto('/welcome');
-    await page.getByRole('button', { name: 'Explore PaddleToday', exact: true }).click();
+    await page.getByRole('button', { name: 'Browse all routes', exact: true }).click();
+    await page.getByRole('tab').getByText('Today', { exact: true }).click();
     await page.getByRole('button', { name: 'Search for a river or route' }).click();
     const search = page.getByRole('textbox', { name: 'Search rivers and routes' });
     await search.fill(query);
