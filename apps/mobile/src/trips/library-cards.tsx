@@ -2,7 +2,7 @@ import { type ComponentProps } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { type Trip, type PaddleLog } from '@paddletoday/api-contract';
-import { tripRowTitle } from '../lib/trip-library-rows';
+import { type journalTotals, tripRowTitle } from '../lib/trip-library-rows';
 import { tripSession } from '../lib/trip-session';
 import { AppButton } from '../components/app-button';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -53,8 +53,8 @@ function DateTile({ date }: { date: string }) {
   </View>;
 }
 
-export function TripRow({ trip, unread, onOpen, onLog }: {
-  trip: Trip; unread?: boolean; onOpen: () => void; onLog?: () => void;
+export function TripRow({ trip, update, onOpen, onLog }: {
+  trip: Trip; update?: string; onOpen: () => void; onLog?: () => void;
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
@@ -64,12 +64,12 @@ export function TripRow({ trip, unread, onOpen, onLog }: {
   const { title, subtitle } = tripRowTitle(trip);
   return <View style={styles.tripCard}>
     <Pressable accessibilityRole="button" onPress={onOpen} style={styles.entry}
-      accessibilityLabel={['Open trip', title, subtitle, readableTripDate(trip.date), trip.launch, status, unread && 'New update'].filter(Boolean).join(', ')}>
+      accessibilityLabel={['Open trip', title, subtitle, readableTripDate(trip.date), trip.launch, status, update].filter(Boolean).join(', ')}>
       <DateTile date={trip.date} />
       <View style={styles.entryCopy}>
         <View style={styles.cardTopline}>
           <Text style={styles.entryName}>{title}</Text>
-          {unread && <View style={styles.updatedPill}><Text style={styles.updatedText}>New update</Text></View>}
+          {update && <View style={styles.updatedPill}><Text style={styles.updatedText}>{update}</Text></View>}
         </View>
         {!!subtitle && <Text style={styles.logPreviewMuted}>{subtitle}</Text>}
         <Text style={styles.meta}>{details}</Text>
@@ -78,6 +78,23 @@ export function TripRow({ trip, unread, onOpen, onLog }: {
     </Pressable>
     {onLog && <Pressable accessibilityRole="button" accessibilityLabel={'Add recap for ' + trip.title}
       onPress={onLog} style={styles.addRecap}><Text style={styles.linkText}>Add recap</Text></Pressable>}
+  </View>;
+}
+
+export function JournalSummary({ totals }: { totals: ReturnType<typeof journalTotals> }) {
+  const styles = useThemedStyles(createStyles);
+  const { paddles, tracked, meters, seconds } = totals;
+  const stats = paddleStats(meters, seconds);
+  const miles = !tracked ? '—' : meters > 0 && stats.miles < 0.05 ? '<0.1' : stats.miles.toFixed(1);
+  const time = !tracked ? '—' : stats.hours ? `${stats.hours}h ${stats.minutes}m`
+    : stats.minutes ? `${stats.minutes} min` : `${stats.seconds} sec`;
+  return <View style={styles.totals} accessible
+    accessibilityLabel={`All time, ${paddles} paddles. ` + (tracked ? `${miles} miles and ${stats.duration} recorded by GPS` : 'No GPS recordings')}>
+    {[[String(paddles), paddles === 1 ? 'Paddle' : 'Paddles'], [miles, 'GPS miles'], [time, 'GPS time']].map(([value, label]) =>
+      <View key={label} style={styles.total}>
+        <Text style={styles.totalValue}>{value}</Text>
+        <Text style={styles.totalLabel}>{label}</Text>
+      </View>)}
   </View>;
 }
 

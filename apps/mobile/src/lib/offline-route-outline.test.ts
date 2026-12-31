@@ -17,6 +17,18 @@ describe('offline route outline', () => {
 });
 
 describe('recorded paddle track previews', () => {
+  it('only rounds corners in thumbnails, keeping gaps and endpoints intact', () => {
+    const segment = [{ latitude: 0, longitude: 0 }, { latitude: 1, longitude: 0 }, { latitude: 1, longitude: 1 }];
+    const segments = [segment, [...segment].reverse()];
+    const full = projectTrackOutline(segments, 160, 160)!;
+    const thumb = projectTrackOutline(segments, 160, 160, true)!;
+    expect(full.path).not.toContain('Q');
+    expect(thumb.markers).toEqual(full.markers);
+    expect(thumb.path.match(/Q/g)).toHaveLength(2);
+    expect(thumb.path.match(/M/g)).toHaveLength(2);
+    expect(thumb.path.split(' ').at(-1)).toEqual(full.path.split(' ').at(-1));
+  });
+
   it('skips empty recordings and centers a stationary track', () => {
     expect(projectTrackOutline([[], []], 300, 108)).toBeNull();
     const outline = projectTrackOutline([[{ latitude: 45, longitude: -93 }]], 300, 108)!;
