@@ -25,10 +25,12 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     const card = page.getByRole('button', { name: /^Open route:/ }).first();
     await expect(card).toBeVisible();
     const nav = page.getByRole('tab', { name: 'Today', exact: true });
-    const reason = card.getByText(first.summary.shortExplanation, { exact: true });
-    await expect(reason).toBeInViewport({ ratio: 1 });
-    expect((await reason.boundingBox())!.y + (await reason.boundingBox())!.height).toBeLessThan((await nav.boundingBox())!.y);
-    await expect(card.getByText(/scouting/)).toHaveText('At least 5 hours including scouting');
+    const duration = card.getByText('At least 5 hours including scouting', { exact: true });
+    await expect(duration).toBeInViewport({ ratio: 1 });
+    expect((await duration.boundingBox())!.y + (await duration.boundingBox())!.height).toBeLessThan((await nav.boundingBox())!.y);
+    const search = await page.getByRole('textbox', { name: 'Search saved routes' }).boundingBox();
+    const compare = await page.getByRole('button', { name: 'Compare saved routes' }).boundingBox();
+    expect(Math.abs(search!.y - compare!.y)).toBeLessThan(6);
     await expect(card.getByText('5h', { exact: true })).toHaveCount(0);
     await page.getByRole('button', { name: 'Compare saved routes' }).click();
     const firstChoice = page.getByRole('checkbox', { name: /^Compare route:/ }).first();

@@ -30,7 +30,10 @@ test('offline status follows device connectivity without clearing saved plans', 
   await expect(notice).toBeHidden();
   await context.setOffline(true);
   await expect(notice).toBeVisible();
+  await expect(page.getByText('Keep the launch note.', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: /^Route options: Rice Creek/ }).click();
   await expect(page.getByRole('button', { name: /^Remove saved route: Rice Creek/ })).toBeEnabled();
+  await page.getByRole('button', { name: 'Close route options' }).click();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:saved-rivers')!)[0].notes)).toBe('Keep the launch note.');
   await page.screenshot({ path: test.info().outputPath('offline-saved-plans.png') });
   await context.setOffline(false);

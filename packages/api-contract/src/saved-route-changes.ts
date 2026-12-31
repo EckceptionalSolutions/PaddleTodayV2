@@ -23,19 +23,25 @@ export function savedRouteSnapshot(item: RiverSummaryApiItem): SavedRouteSnapsho
   return { generatedAt: item.generatedAt, score, gauge: gauge && Number.isFinite(gauge.value) ? gauge : null, cautions: [...new Set(cautions)] };
 }
 
+// Keep the mobile watchlist and the full change descriptions on the same evidence.
+export function savedRouteDelta(previous: SavedRouteSnapshot | undefined, current: SavedRouteSnapshot | null) {
+  if (!previous || !current || Date.parse(current.generatedAt) <= Date.parse(previous.generatedAt)) return null;
+  const score = previous.score !== null && current.score !== null && previous.score !== current.score
+    ? { from: previous.score, to: current.score, delta: current.score - previous.score } : null;
+  const gauge = previous.gauge && current.gauge && previous.gauge.unit === current.gauge.unit && current.gauge.value > previous.gauge.value
+    ? { from: previous.gauge.value, to: current.gauge.value, unit: current.gauge.unit } : null;
+  const cautions = current.cautions.filter(caution => !previous.cautions.includes(caution));
+  return score || gauge || cautions.length ? { score, gauge, cautions } : null;
+}
+
 export function savedRouteChanges(previous: SavedRouteSnapshot | undefined, current: SavedRouteSnapshot | null): string[] {
-  if (!previous || !current || Date.parse(current.generatedAt) <= Date.parse(previous.generatedAt)) return [];
+  const change = savedRouteDelta(previous, current);
+  if (!change) return [];
+  const { score, gauge, cautions } = change;
   const changes: string[] = [];
-  if (previous.score !== null && current.score !== null && previous.score !== current.score) {
-    const delta = current.score - previous.score;
-    changes.push(`Score ${delta > 0 ? '+' : ''}${delta} (${previous.score} → ${current.score})`);
-  }
-  if (previous.gauge && current.gauge && previous.gauge.unit === current.gauge.unit && current.gauge.value > previous.gauge.value) {
-    changes.push(`Gauge higher: ${previous.gauge.value} → ${current.gauge.value} ${current.gauge.unit}`);
-  }
-  for (const caution of current.cautions) {
-    if (!previous.cautions.includes(caution)) changes.push(`New caution: ${caution}`);
-  }
+  if (score) changes.push(`Score ${score.delta > 0 ? '+' : ''}${score.delta} (${score.from} → ${score.to})`);
+  if (gauge) changes.push(`Gauge higher: ${gauge.from} → ${gauge.to} ${gauge.unit}`);
+  for (const caution of cautions) changes.push(`New caution: ${caution}`);
   return changes;
 }
 

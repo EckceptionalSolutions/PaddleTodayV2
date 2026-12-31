@@ -67,7 +67,7 @@ test('Saved keeps the same section controls above a long list and after switchin
   const tabs = page.getByRole('tablist', { name: 'Saved route sections' });
   await expect(tabs).toBeVisible();
   const top = (await tabs.boundingBox())!.y;
-  await page.getByRole('button', { name: /^Add personal note: Creek/ }).last().scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: /^Route options: Creek/ }).last().scrollIntoViewIfNeeded();
   await expect(tabs).toBeInViewport({ ratio: 1 });
   for (const name of ['Alerts', 'Offline', 'Saved routes']) {
     const tab = tabs.getByRole('tab', { name, exact: true });
