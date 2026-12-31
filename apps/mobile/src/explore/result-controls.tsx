@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { AppButton } from '../components/app-button';
-import type { ExploreFilters } from '../components/explore-filter-sheet';
+import { activeFilterLabels, type ExploreFilters } from '../components/explore-filter-sheet';
 import { tabKeyboardProps } from '../lib/selection-keyboard';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
@@ -79,20 +79,24 @@ export function ExploreViewToggle({
   );
 }
 
-export function ExploreFilterButton({ status, count, onPress, floating = false }: {
-  status: ExploreFilters['status'];
-  count: number;
+export function ExploreFilterButton({ filters, onPress, floating = false }: {
+  filters: ExploreFilters;
   onPress: () => void;
   floating?: boolean;
 }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
+  // Search and area are already shown. The badge counts only choices hidden in the sheet.
+  const labels = activeFilterLabels({ ...filters, query: '' }, true);
+  const call = filters.status === 'any' ? '' : callFilterLabel(filters.status);
+  const extra = activeFilterLabels({ ...filters, query: '', state: '', status: 'any' }, false).length;
+  const badge = extra ? (call ? `${call} +${extra}` : String(extra)) : call;
   return (
     <Pressable style={[styles.filterButton, floating && styles.floating]} accessibilityRole="button"
-      accessibilityLabel={filterButtonLabel(count)} accessibilityHint={callFilterLabel(status)} onPress={onPress}>
+      accessibilityLabel={filterButtonLabel(labels.length)} accessibilityHint={labels.join(', ') || 'All calls'} onPress={onPress}>
       <MaterialCommunityIcons name="tune-variant" color={colors.accent} size={17} />
       <Text style={styles.filterText}>Filters</Text>
-      {count > 0 && <Text style={styles.filterValue}>{status === 'any' ? count : callFilterLabel(status)}</Text>}
+      {!!badge && <Text style={styles.filterValue}>{badge}</Text>}
     </Pressable>
   );
 }

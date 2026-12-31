@@ -18,7 +18,6 @@ export function ExploreListView({
   preferenceNotice,
   locationControl,
   callRecovery,
-  activeFilterCount,
   bottomInset,
   filters,
   searchQuery,
@@ -41,7 +40,6 @@ export function ExploreListView({
   preferenceNotice: ReactNode;
   locationControl: ReactNode;
   callRecovery: CallRecovery | null;
-  activeFilterCount: number;
   bottomInset: number;
   filters: ExploreFilters;
   searchQuery: string;
@@ -106,7 +104,7 @@ export function ExploreListView({
             {previewControl}
             <View style={styles.filterActions}>
               <View style={styles.listLocation}>{locationControl}</View>
-              <ExploreFilterButton status={filters.status} count={activeFilterCount} onPress={onFilterPress} />
+              <ExploreFilterButton filters={filters} onPress={onFilterPress} />
             </View>
           </View>
         )}

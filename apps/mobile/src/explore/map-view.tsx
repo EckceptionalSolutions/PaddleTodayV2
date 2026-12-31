@@ -38,7 +38,6 @@ import { createStyles } from './styles';
 export function FullScreenExploreMap({
   preferenceNotice,
   callRecovery,
-  activeFilterCount,
   filters,
   nationwide,
   searchQuery,
@@ -67,7 +66,6 @@ export function FullScreenExploreMap({
 }: {
   preferenceNotice: ReactNode;
   callRecovery: CallRecovery | null;
-  activeFilterCount: number;
   filters: ExploreFilters;
   nationwide: boolean;
   searchQuery: string;
@@ -177,7 +175,6 @@ export function FullScreenExploreMap({
         locationControl={locationControl()}
         previewControl={previewControl}
         callRecovery={callRecovery}
-        activeFilterCount={activeFilterCount}
         bottomInset={bottomInset}
         filters={filters}
         searchQuery={searchQuery}
@@ -258,7 +255,7 @@ export function FullScreenExploreMap({
         <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
         {searchArea}
         <View pointerEvents="box-none" style={styles.mapUnderSearchRow}>
-          <ExploreFilterButton status={filters.status} count={activeFilterCount} onPress={onFilterPress} floating />
+          <ExploreFilterButton filters={filters} onPress={onFilterPress} floating />
           <ExploreViewToggle compact mode={viewMode} onChange={onViewModeChange} />
         </View>
         </>}

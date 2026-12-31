@@ -72,7 +72,7 @@ export function ExploreRoutePreview({
         {routeCount > 1 && !segment && (
           <Pressable style={styles.group} accessibilityRole="button" onPress={onOpenRiverRoutes}
             accessibilityLabel={'See all ' + routeCount + ' ' + river.name + ' routes'}>
-            <Text style={styles.link}>{routeCount} routes ›</Text>
+            <Text style={styles.link}>See all {routeCount} routes ›</Text>
           </Pressable>
         )}
         <Pressable style={styles.open} accessibilityRole="button" onPress={onOpenRoute}
