@@ -22,11 +22,13 @@ import { useIsFocused } from '@react-navigation/native';
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Platform, Pressable, RefreshControl, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useWeekendSummaryQuery } from '../api/queries';
+import { useRiverGeometryQuery, useWeekendSummaryQuery } from '../api/queries';
 import { useBoardQueryState } from '../hooks/use-board-query-state';
 import { AppLoadingState } from '../components/app-state';
 import { boardPlaceholder, BoardRefreshNotice, refreshBoard } from '../components/board-state';
-import { RoutePlotMap, type RoutePlotPoint } from '../components/route-plot-map';
+import { WeekendComparison } from '../components/weekend-comparison';
+import { endpointSnappedRouteCoordinates } from '../lib/river-geometry';
+import { RoutePlotMap, type RoutePlotMapHandle, type RoutePlotPoint } from '../components/route-plot-map';
 import { SectionCard } from '../components/section-card';
 import { WeekendRiverCard } from '../components/weekend-river-card';
 import { useStoredLocation } from '../hooks/use-stored-location';
@@ -66,9 +68,12 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const bottomContentInset = androidBottomInset(insets.bottom);
   const { location, status, requestLocation, clearLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
   const [locationSearchOpen, setLocationSearchOpen] = useState(false);
-  const [openPanel, setOpenPanel] = useState<'filters' | 'map' | 'location' | null>(null);
+  const [openPanel, setOpenPanel] = useState<'filters' | 'location' | null>(null);
   const filtersOpen = openPanel === 'filters';
-  const showMap = openPanel === 'map';
+  const [showMap, setShowMap] = useState(false);
+  const [comparing, setComparing] = useState(false);
+  const { width, fontScale } = useWindowDimensions();
+  const compactTools = width / fontScale < 370;
   const isStale = weekendQuery.data?.snapshotStatus === 'stale';
   const [distanceSaveError, setDistanceSaveError] = useState(false);
   const distanceChanged = useRef(false);
@@ -109,8 +114,9 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   }, [weekendFilter, topPicks, lowerCommitment, expandedPicks, visibleCampingRoutes, hasWeekendPlan, nearbyWatch,
     watchList, skipList, location, isStale, distanceLimit]);
   const weekendMapRoutes = useMemo(() => uniqueWeekendRoutes(rows.map(row => row.river)), [rows]);
-  const weekendMapPoints = useMemo(() => showMap ? weekendRouteMapPoints(weekendMapRoutes, isStale) : [], [showMap, weekendMapRoutes, isStale]);
-  const weekendMapSpans = useMemo(() => weekendMapPoints.flatMap((point) => point.spanSegments ?? []), [weekendMapPoints]);
+  useEffect(() => {
+    if (isStale || weekendMapRoutes.length < 2) setComparing(false);
+  }, [isStale, weekendMapRoutes.length]);
   const boardLabel = weekendQuery.data?.label || '';
   const openWeekend = useCallback((river: WeekendSummaryApiItem) => {
     // A local forecast can differ from the board's first route near a weekend boundary.
@@ -119,6 +125,8 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     router.push({ pathname: '/river/[slug]', params: { slug: river.river.slug, source: 'weekend', weekendLabel } });
   }, [boardLabel, router]);
   const locationLabel = location ? locationDescription(location, status) : null;
+  const shortLocation = location?.source === 'device'
+    ? locationDescription({ ...location, label: location.label.split(',')[0] }, status) : locationLabel;
 
   useEffect(() => {
     let active = true;
@@ -151,17 +159,28 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   }
 
   const browse = <AppButton label="Browse all routes in Explore" variant="secondary" onPress={() => router.push('/explore')} />;
+  const date = /^Weekend \((.+)\)$/.exec(boardLabel)?.[1];
+  const showing = weekendMapRoutes.length;
+  const spotlight = !isStale && rows.length > 0 &&
+    (topPicks.includes(rows[0].river) || (weekendFilter === 'camping' && campingPicks.includes(rows[0].river)));
+  const filtered = weekendFilter !== 'all' || (location && distanceLimit !== DEFAULT_WEEKEND_DISTANCE_LIMIT);
+  const compareAvailable = !isStale && showing > 1;
+  const reset = <AppButton label="Reset weekend filters" variant="secondary" onPress={() => {
+    setWeekendFilter('all');
+    if (location && distanceLimit !== DEFAULT_WEEKEND_DISTANCE_LIMIT) chooseDistance(DEFAULT_WEEKEND_DISTANCE_LIMIT);
+  }} />;
   const header = (
     <View style={styles.list}>
       <View style={styles.banner}>
-        <BoardHeader title={isStale ? 'Saved weekend outlook' : boardLabel || 'Plan the weekend'}
+        <BoardHeader title={isStale ? 'Saved weekend outlook' : date ? 'Weekend' : boardLabel || 'Plan the weekend'}
+          actions={!isStale && date ? <Text style={styles.date}>{date}</Text> : undefined}
           subtitle={isStale && boardLabel ? boardLabel : undefined}>
           <Pressable accessibilityRole="button" style={styles.cityButton}
             accessibilityLabel={locationLabel ? 'Planning from ' + locationLabel : 'Set weekend location'}
             accessibilityState={{ expanded: openPanel === 'location' }} aria-expanded={openPanel === 'location'}
             onPress={() => setOpenPanel(openPanel === 'location' ? null : 'location')}>
             <MaterialCommunityIcons name="map-marker-outline" color={boardTint} size={18} />
-            <Text style={styles.cityTitle}>{locationLabel ?? 'Set location'}</Text>
+            <Text style={styles.cityTitle}>{shortLocation ?? 'Set location'}</Text>
             <MaterialCommunityIcons name={openPanel === 'location' ? 'chevron-up' : 'chevron-down'} color={boardTint} size={19} />
           </Pressable>
         </BoardHeader>
@@ -171,20 +190,33 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
       <View style={styles.hero}>
         {isStale ? <Text style={styles.emptyText}>These forecasts need a fresh update before you make a plan.</Text> : null}
         <View style={styles.controls}>
-          <Text style={styles.resultCount} accessibilityLiveRegion="polite">
-            {location ? rangeFreshnessLabel(distanceLimit) : 'Nationwide'} · {weekendMapRoutes.length} shortlisted {weekendFilterLabel(weekendFilter)} {weekendMapRoutes.length === 1 ? 'route' : 'routes'}
-          </Text>
-          <AppButton label={filtersOpen ? 'Done' : 'Filters'} variant={filtersOpen ? 'primary' : 'secondary'}
-            expanded={filtersOpen} onPress={() => setOpenPanel(filtersOpen ? null : 'filters')} />
-          {weekendMapRoutes.length > 0 ? <AppButton label={showMap ? 'Done with map' : 'Map'} variant={showMap ? 'primary' : 'secondary'}
-            expanded={showMap} onPress={() => setOpenPanel(showMap ? null : 'map')} /> : null}
+          <View style={styles.counts}>
+            <Text style={styles.resultCount} accessibilityLiveRegion="polite">
+              {showing} {weekendFilter === 'all' ? 'shortlisted' : weekendFilter === 'rechecks' ? 'to watch' : weekendFilter === 'camping' ? 'camping' : showing === 1 ? 'day trip' : 'day trips'}
+            </Text>
+            <Text style={styles.area}>{location ? rangeFreshnessLabel(distanceLimit) : 'Nationwide'}</Text>
+          </View>
+          <Pressable accessibilityRole="button" accessibilityLabel={filtersOpen ? 'Done' : 'Filters'}
+            accessibilityState={{ expanded: filtersOpen }} aria-expanded={filtersOpen}
+            style={styles.tool} onPress={() => setOpenPanel(filtersOpen ? null : 'filters')}>
+            {!compactTools && <MaterialCommunityIcons name={filtersOpen ? 'check' : 'tune-variant'} size={17} color={colors.accent} />}
+            <Text style={styles.toolText}>{filtersOpen ? 'Done' : 'Filters'}</Text>
+            {!!filtered && !filtersOpen && <View style={styles.dot} />}
+          </Pressable>
+          {compareAvailable && <Pressable accessibilityRole="button" accessibilityLabel="Compare trips"
+            style={styles.tool} onPress={() => setComparing(true)}>
+            {!compactTools && <MaterialCommunityIcons name="compare-horizontal" size={18} color={colors.accent} />}
+            <Text style={styles.toolText}>Compare</Text>
+          </Pressable>}
+          {(showMap || showing > 0) && <Pressable accessibilityRole="button" accessibilityLabel={showMap ? 'List' : 'Map'} style={styles.tool} onPress={() => {
+            setOpenPanel(null);
+            setShowMap(!showMap);
+          }}>
+            {!compactTools && <MaterialCommunityIcons name={showMap ? 'format-list-bulleted' : 'map-outline'} size={17} color={colors.accent} />}
+            <Text style={styles.toolText}>{showMap ? 'List' : 'Map'}</Text>
+          </Pressable>}
         </View>
-        {weekendFilter !== 'all' || (location && distanceLimit !== DEFAULT_WEEKEND_DISTANCE_LIMIT) ? (
-          <AppButton label="Reset weekend filters" variant="secondary" onPress={() => {
-            setWeekendFilter('all');
-            if (location && distanceLimit !== DEFAULT_WEEKEND_DISTANCE_LIMIT) chooseDistance(DEFAULT_WEEKEND_DISTANCE_LIMIT);
-          }} />
-        ) : null}
+        {filtered && !filtersOpen && !showing ? reset : null}
         {openPanel === 'location' ? (
           <WeekendLocationStrip
             locationLabel={locationLabel}
@@ -216,6 +248,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
               onSelect={setWeekendFilter}
             />
           )}
+          {filtered ? reset : null}
           <Text style={styles.planLanesHint}>{isStale ? 'Previous forecast totals' : 'Forecast totals'} · {inRangeCount} {inRangeCount === 1 ? 'route' : 'routes'} {location && distanceLimit !== null ? 'in range' : 'nationwide'}</Text>
           <View style={styles.snapshotRow}>
             <SnapshotStat label="Paddle" value={paddleCount} tone={styles.snapshotStrong} />
@@ -229,27 +262,9 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
         </View> : null}
       </View>
 
-      {showMap && weekendMapRoutes.length > 0 ? (
-        <SectionCard title={isStale ? 'Saved forecast on the map' : 'Weekend routes on the map'}
-          subtitle={isStale ? 'Scores are from the previous forecast.' : 'Tap a score to open a route.'}>
-          <View style={styles.mapFrame}>
-            <RoutePlotMap
-              points={weekendMapPoints}
-              interactive
-              showAllControl={Platform.OS !== 'web'}
-              backgroundSpanSegments={weekendMapSpans}
-              height={270}
-              showFooter={false}
-              fitToAllOnReady
-              fullBleed
-              onSelectPoint={(point) => {
-                const route = weekendMapRoutes.find(item => item.river.slug === point.id);
-                if (route) openWeekend(route);
-              }}
-            />
-          </View>
-        </SectionCard>
-      ) : null}
+      {showMap && showing > 0 && <WeekendMap
+        key={[weekendFilter, distanceLimit, location?.latitude, location?.longitude].join(':')}
+        routes={weekendMapRoutes} stale={isStale} onOpen={openWeekend} />}
 
       {weekendFilter === 'all' && weekendMapRoutes.length === 0 ? (
         <Text accessibilityLiveRegion="polite" style={styles.emptyText}>
@@ -286,7 +301,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
             }}
           />
         }
-        data={rows}
+        data={showMap ? [] : rows}
         keyExtractor={item => item.river.river.slug}
         initialNumToRender={3}
         // Prepare variable-height photo cards farther ahead of a native fling.
@@ -295,19 +310,23 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
         updateCellsBatchingPeriod={Platform.OS === 'web' ? 50 : 25}
         windowSize={Platform.OS === 'web' ? 5 : 9}
         ListHeaderComponent={header}
-        renderItem={({ item, index }) => (
-          <View style={styles.list}>
-            {item.title && <View style={styles.sectionHeading}>
-              <Text accessibilityRole="header" style={styles.sectionTitle}>{item.title}</Text>
+        renderItem={({ item, index }) => {
+          const featured = spotlight && index === 0;
+          const heading = featured ? null : item.title || (index === 1 && spotlight ? 'More to consider' : null);
+          return <View style={styles.list}>
+            {heading && <View style={styles.sectionHeading}>
+              <Text accessibilityRole="header" style={styles.sectionTitle}>{heading}</Text>
               {item.subtitle && <Text style={styles.subtitle}>{item.subtitle}</Text>}
             </View>}
-            <WeekendRoute river={item.river} isStale={isStale} onOpen={openWeekend} />
-            {/* Don't flash the end of the list while variable-height rows are still being measured. */}
+            <WeekendRoute river={item.river} isStale={isStale} onOpen={openWeekend}
+              mode={featured ? 'spotlight' : 'compact'} tag={weekendFilter === 'camping' ? 'Camping pick' : 'Top weekend pick'} />
             {index === rows.length - 1 && browse}
-          </View>
-        )}
-        ListEmptyComponent={browse}
+          </View>;
+        }}
+        ListEmptyComponent={!showing ? browse : null}
       />
+      {comparing && compareAvailable && <WeekendComparison routes={weekendMapRoutes}
+        onClose={() => setComparing(false)} onOpen={route => { setComparing(false); openWeekend(route); }} />}
       <ManualLocationModal visible={locationSearchOpen}
         subtitle="Enter a city or ZIP code to plan weekend routes and estimate drive times."
         onDismiss={() => { cancelLocationRequest(); setLocationSearchOpen(false); }}
@@ -316,7 +335,9 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   );
 });
 
-const WeekendRoute = memo(function WeekendRoute({ river, isStale, onOpen }: {
+const WeekendRoute = memo(function WeekendRoute({ river, isStale, onOpen, mode, tag }: {
+  mode: 'spotlight' | 'compact' | 'map';
+  tag?: string;
   river: RankedWeekendRoute;
   isStale: boolean;
   onOpen: (river: WeekendSummaryApiItem) => void;
@@ -326,7 +347,8 @@ const WeekendRoute = memo(function WeekendRoute({ river, isStale, onOpen }: {
     <WeekendRiverCard
       river={river}
       isStale={isStale}
-      travelLabel={river.travelLabel}
+      mode={mode}
+      tag={tag}
       saved={isSaved(river.river.slug)}
       onToggleSaved={() =>
         void toggleSavedRiver({
@@ -340,6 +362,71 @@ const WeekendRoute = memo(function WeekendRoute({ river, isStale, onOpen }: {
     />
   );
 });
+
+function WeekendMap({ routes, stale, onOpen }: {
+  routes: RankedWeekendRoute[];
+  stale: boolean;
+  onOpen: (route: WeekendSummaryApiItem) => void;
+}) {
+  const { colors } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
+  const { height } = useWindowDimensions();
+  const map = useRef<RoutePlotMapHandle>(null);
+  const [slug, setSlug] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
+  const focused = useIsFocused();
+  const onReady = useCallback(() => { requestAnimationFrame(() => setReady(true)); }, []);
+  const index = Math.max(0, routes.findIndex(r => r.river.slug === slug));
+  const selected = routes[index];
+  const selectedId = selected.river.slug === slug ? slug : null;
+  // Landings frame the camera. Only the matched river track is drawn.
+
+  const points = useMemo(() => weekendRouteMapPoints(routes, stale), [routes, stale]);
+  const geometry = useRiverGeometryQuery(selectedId ?? '', !!selectedId && ready && focused);
+  const spans = useMemo(() => {
+    if (!selectedId) return;
+    const span = endpointSnappedRouteCoordinates(geometry.data, points[index].spanSegments?.[0]);
+    return span ? new Map([[selectedId, span]]) : undefined;
+  }, [selectedId, geometry.data, points, index]);
+  useEffect(() => {
+    if (!ready) return;
+    const frame = requestAnimationFrame(() => {
+      if (selectedId) map.current?.focusSelected();
+      else map.current?.focusAll();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [selectedId, ready]);
+  function select(id: string) {
+    if (id === selectedId) map.current?.focusSelected();
+    else setSlug(id);
+  }
+  function move(step: number) {
+    select(routes[(index + step + routes.length) % routes.length].river.slug);
+  }
+  return <View style={styles.mapFrame}>
+    <RoutePlotMap ref={map} points={points} height={Math.min(400, Math.max(224, Math.round(height * 0.34)))}
+      onReady={onReady} exploreTopInset={0} selectedId={selectedId} canonicalSpans={spans}
+      interactive fullBleed declutterScores clusterMarkers showFooter={false}
+      onSelectPoint={point => select(point.id)} />
+    <View style={styles.pager}>
+      {routes.length > 1 && <Pressable accessibilityRole="button" accessibilityLabel="Previous weekend route"
+        style={styles.arrow} onPress={() => move(-1)}>
+        <MaterialCommunityIcons name="chevron-left" size={22} color={colors.accent} />
+      </Pressable>}
+      <Text accessibilityLiveRegion="polite" style={styles.pagerText}>Route {index + 1} of {routes.length}</Text>
+      {routes.length > 1 && <Pressable accessibilityRole="button" accessibilityLabel="Next weekend route"
+        style={styles.arrow} onPress={() => move(1)}>
+        <MaterialCommunityIcons name="chevron-right" size={22} color={colors.accent} />
+      </Pressable>}
+      <Pressable accessibilityRole="button" accessibilityLabel="Show all weekend routes" style={styles.tool}
+        onPress={() => { if (selectedId) setSlug(null); else map.current?.focusAll(); }}>
+        <MaterialCommunityIcons name="fit-to-screen-outline" size={16} color={colors.accent} />
+        <Text style={styles.toolText}>Show all</Text>
+      </Pressable>
+    </View>
+    <WeekendRoute river={selected} isStale={stale} onOpen={onOpen} mode="map" />
+  </View>;
+}
 
 function WeekendLocationStrip({
   locationLabel,
@@ -603,7 +690,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   banner: { marginHorizontal: -spacing.md },
   cityButton: { flexDirection: 'row', gap: spacing.xs, minHeight: 44, alignItems: 'center' },
-  cityTitle: { color: boardInk, fontWeight: '600', fontSize: 15, flexShrink: 1 },
+  date: { color: boardInk, fontSize: 15, fontWeight: '700', flexShrink: 1 },
+  cityTitle: { color: boardInk, fontWeight: '600', fontSize: 13, flexShrink: 1 },
   subtitle: {
     color: colors.textMuted,
     fontSize: 14,
@@ -797,13 +885,17 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   routeTypeTextActive: {
     color: colors.onAccent,
   },
-  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm },
-  resultCount: { flexGrow: 1, flexBasis: 112, color: colors.textMuted, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  mapFrame: {
-    minHeight: 270,
-    borderRadius: radius.md,
-    overflow: 'hidden',
-  },
+  controls: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  counts: { flexGrow: 1, gap: 1 },
+  resultCount: { color: colors.text, fontSize: 13, fontWeight: '800' },
+  area: { color: colors.textMuted, fontSize: 12 },
+  tool: { minWidth: 44, minHeight: 44, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 4, paddingHorizontal: 6 },
+  toolText: { color: colors.accent, fontWeight: '800', fontSize: 13 },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent },
+  mapFrame: { borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, overflow: 'hidden', backgroundColor: colors.surfaceStrong },
+  pager: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44, paddingHorizontal: 4 },
+  arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
+  pagerText: { color: colors.text, fontWeight: '800', fontSize: 13, flexShrink: 1, textAlign: 'center' },
   snapshotRow: {
     flexDirection: 'row',
     gap: spacing.sm,
@@ -837,8 +929,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   sectionHeading: { gap: spacing.xs },
   sectionTitle: { fontSize: 19, fontWeight: '900', color: colors.text },
   list: {
-    paddingBottom: spacing.md,
-    gap: spacing.md,
+    paddingBottom: 9,
+    gap: spacing.xs,
   },
   emptyText: {
     color: colors.textMuted,

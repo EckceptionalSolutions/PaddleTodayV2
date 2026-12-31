@@ -109,7 +109,7 @@ for (const path of ['/river/rice-creek-peltier-to-long-lake', '/saved', '/weeken
         summary: { gaugeNow: 'Check source', shortExplanation: 'QA fixture.' },
         liveData: { overall: 'stale', summary: 'Check current conditions.' },
       }] } }));
-      await page.route('**/api/mobile/weekend.json**', (route) => fulfillMobile(route, { json: { rivers: [{
+      await page.route('**/api/mobile/weekend.json**', (route) => fulfillMobile(route, { json: { generatedAt: new Date().toISOString(), rivers: [{
         river: { ...fixture.result.river, difficulty: 'easy' },
         current: { score: 80, rating: 'Good', gaugeBandLabel: 'QA fixture' },
         weekend: { label: 'Weekend', score: 80, rating: 'Good', confidence: 'High', explanation: 'QA fixture.', summary: 'QA fixture.', signalLine: '' },

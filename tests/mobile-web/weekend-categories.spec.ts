@@ -99,19 +99,21 @@ for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }]) {
     await expect(card.getByText('Paddle', { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(card.getByLabel('Score 80 out of 100')).toBeInViewport({ ratio: 1 });
     await expect(card.getByText('Weekend estimate')).toBeInViewport({ ratio: 1 });
-    await expect(page.getByText('Best in range', { exact: true })).toBeVisible();
+    await expect(page.getByText('Top weekend pick', { exact: true })).toBeVisible();
     await expect(card.getByText('Recheck the forecast', { exact: true })).toBeVisible();
-    await expect(page.getByText('Weekend (Dec 12–Dec 13)')).toBeVisible();
+    await expect(page.getByText('Dec 12–Dec 13')).toBeVisible();
     await expect(page.getByRole('radiogroup')).toHaveCount(0);
     await page.screenshot({ path: 'tmp/weekend-shortlist-' + size.width + '.png' });
     await page.getByRole('button', { name: 'Filters', exact: true }).click();
     await page.getByRole('radio', { name: 'Weekend range 100 mi', exact: true }).click();
     await page.getByRole('tab', { name: 'Camping, 0 routes' }).click();
     await page.getByRole('button', { name: 'Done', exact: true }).click();
-    await expect(page.getByText('100 mi · 0 shortlisted camping-friendly routes')).toBeVisible();
+    await expect(page.getByText('100 mi', { exact: true })).toBeVisible();
+    await expect(page.getByText('0 camping', { exact: true })).toBeVisible();
     await expect(page.getByText('No camping-friendly routes', { exact: true })).toBeInViewport({ ratio: 1 });
     await page.getByRole('button', { name: 'Reset weekend filters' }).click();
-    await expect(page.getByText('300 mi · 1 shortlisted weekend route')).toBeVisible();
+    await expect(page.getByText('300 mi', { exact: true })).toBeVisible();
+    await expect(page.getByText('1 shortlisted', { exact: true })).toBeVisible();
     await expect(card).toBeVisible();
   });
 }
@@ -154,7 +156,7 @@ test('Weekend mounts a window of a long shortlist and can scroll through all cat
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/weekend.json**', route => fulfillMobile(route, { json: { generatedAt: rivers[0].generatedAt, rivers } }));
   await page.goto('/weekend');
-  await expect(page.getByText(/15 shortlisted weekend routes/)).toBeVisible();
+  await expect(page.getByText('15 shortlisted', { exact: true })).toBeVisible();
   const cards = page.getByRole('button', { name: /^River \d+,.*score/ });
   await expect(cards.first()).toBeInViewport();
   expect(await cards.count()).toBeLessThan(15);
@@ -241,6 +243,10 @@ for (const entry of ['card', 'map'] as const) {
     if (entry === 'map') await page.getByRole('button', { name: 'Map', exact: true }).click();
     const target = page.getByRole('button', { name: entry === 'map' ? /^Rice Creek,.*weekend score 80$/ : /^Rice Creek,.*score 80$/ });
     await target.click();
+    if (entry === 'map') {
+      await expect(page.getByText('Route 1 of 1')).toBeVisible();
+      await page.getByRole('button', { name: /^Rice Creek,.*weekend estimate, score 80$/ }).click();
+    }
     await expect(page.getByRole('button', { name: 'Show Outlook section' })).toHaveAttribute('aria-pressed', 'true');
     expect(new URL(page.url()).searchParams.get('weekendLabel')).toBe(label);
     const dates = page.getByRole('heading', { name: /^(Tomorrow|Weekend [(])/ });
@@ -249,7 +255,40 @@ for (const entry of ['card', 'map'] as const) {
     await expect(page.getByText('74–86', { exact: true })).toBeVisible();
     await expect(page.getByText(/The weekend you selected is no longer available/)).toHaveCount(0);
     await page.getByRole('link', { name: 'Go back' }).click();
-    await expect(page.getByText(/1 shortlisted camping-friendly route/)).toBeVisible();
+    await expect(page.getByText('1 camping', { exact: true })).toBeVisible();
     await expect(target).toBeVisible();
   });
 }
+
+test('Weekend compares two distinct shortlist entries and pages across the same routes on the map', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  const generatedAt = new Date().toISOString();
+  const rivers = [weekendRoute('Pine', 'Good'), weekendRoute('Cedar', 'Good'), weekendRoute('Willow', 'Fair')];
+  rivers[0].weekend.explanation = 'Weekend: No thunderstorm signal is showing, 10% rain chance, winds up to 9 mph, gusts to 20 mph.';
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/weekend.json**', request => fulfill(request, { json: { generatedAt, rivers } }));
+  await page.goto('/weekend');
+  const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
+  await expect(page.getByText('Rain 10% · Wind to 9 mph · Gusts 20 mph')).toBeVisible();
+  await button('Compare trips').click();
+  await button(/^Change route 2, Cedar,/).click();
+  await expect(button(/^Choose Pine,/)).toHaveCount(0);
+  await button(/^Choose Willow,/).click();
+  await expect(button(/^Open weekend outlook for Willow,/)).toBeVisible();
+  await button('Done').click();
+  await button('Map').click();
+  const preview = (river: string) => button(new RegExp('^' + river + ',.*weekend estimate, score'));
+  await expect(preview('Pine')).toBeVisible();
+  await button('Previous weekend route').click();
+  await expect(preview('Willow')).toBeVisible();
+  await expect(page.getByText('Route 3 of 3')).toBeVisible();
+  await button('Next weekend route').click();
+  await expect(preview('Pine')).toBeVisible();
+  await button('Next weekend route').click();
+  await expect(preview('Cedar')).toBeVisible();
+  await button('Show all weekend routes').click();
+  await expect(preview('Pine')).toBeVisible();
+  await button('List').click();
+  await expect(page.getByText('Top weekend pick')).toBeVisible();
+});
