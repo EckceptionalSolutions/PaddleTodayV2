@@ -15,6 +15,8 @@ test('route reports preserve drafts and show confirmation after retry', async ({
   const email = dialog.getByRole('textbox', { name: 'Email address', exact: true });
   const report = dialog.getByRole('textbox', { name: 'Route report', exact: true });
   const send = dialog.getByRole('button', { name: 'Send report', exact: true });
+  await expect(dialog.getByText('Rice Creek', { exact: true })).toBeInViewport();
+  await expect(dialog.getByText(/Reports and photos may appear publicly/)).toBeInViewport();
   await send.click();
   await expect(name).toBeFocused();
   await expect(name).toHaveAttribute('aria-invalid', 'true');
@@ -58,7 +60,7 @@ test('route reports preserve drafts and show confirmation after retry', async ({
   await page.getByRole('button', { name: 'View pending route report', exact: true }).click();
   await expect(report).not.toBeEditable();
   await pending!.fulfill({ json: { ok: true, stored: true } });
-  await expect(dialog.getByText('Thank you. Your report was sent for review.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('Thank you. Your report was sent for review.', { exact: true })).toBeInViewport();
   await expect(report).toHaveValue('');
   await dialog.getByRole('button', { name: 'Close route report', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Add report', exact: true })).toBeVisible();
