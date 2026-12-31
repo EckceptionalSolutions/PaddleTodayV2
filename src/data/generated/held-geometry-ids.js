@@ -55,6 +55,8 @@ export const heldGeometryIds = [
   "fall-river-cave-falls-concrete",
   "gila-river-old-safford-dry-canyon",
   "grass-river-pyrites-canton",
+  "guadalupe-river-fm766-fm236",
+  "guadalupe-river-fm766-sh72",
   "gunnison-river-almont-north-bridge",
   "hudson-river-hadley-lake-luzerne",
   "hudson-river-newcomb-indian-confluence",

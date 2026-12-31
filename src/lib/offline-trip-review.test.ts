@@ -36,6 +36,8 @@ it.each([
   ['erie-canal-lock-e7-waterford-flight', 'Crescent', 9.95],
   ['erie-canal-waterford-flight', 'Lock E5', 2.74],
   ['fall-river-cave-falls-concrete', 'Concrete CCC Bridge', 14.7],
+  ['guadalupe-river-fm766-sh72', 'dam remnants', 6.6],
+  ['guadalupe-river-fm766-fm236', 'dam remnants', 13.8],
   ['delaware-river-lambertville-firemens-eddy', 'wing dam', 1.8],
   ['delaware-river-firemens-eddy-trenton', 'Scudders', 14.5],
   ['north-branch-potomac-black-oak-fairgrounds', 'Black Oak', 16.4],
