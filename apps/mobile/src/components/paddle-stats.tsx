@@ -4,11 +4,7 @@ import { useThemedStyles } from '../theme/theme-provider';
 
 export function PaddleStats({ distanceMeters, elapsedSeconds, live = false }: { distanceMeters: number; elapsedSeconds: number; live?: boolean }) {
   const styles = useThemedStyles(createStyles);
-  const seconds = Math.max(0, Math.floor(elapsedSeconds));
-  const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds / 60) % 60;
-  const duration = live ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
-    : hours ? `${hours} hr ${minutes} min` : seconds < 60 ? `${seconds} sec` : `${minutes} min`;
-  const miles = distanceMeters / 1609.344;
+  const { hours, minutes, seconds, duration, miles } = paddleStats(distanceMeters, elapsedSeconds, live);
   return <View style={styles.row}>
     <View style={styles.stat} accessible accessibilityLabel={`Recorded distance: ${miles.toFixed(1)} miles`}>
       <Text style={styles.value}>{miles < 10 ? miles.toFixed(1) : Math.round(miles)}<Text style={styles.unit}> mi</Text></Text>
@@ -19,6 +15,15 @@ export function PaddleStats({ distanceMeters, elapsedSeconds, live = false }: { 
       <Text style={styles.label}>Paddle time</Text>
     </View>
   </View>;
+}
+
+export function paddleStats(distanceMeters: number, elapsedSeconds: number, live = false) {
+  const seconds = Math.max(0, Math.floor(elapsedSeconds));
+  const hours = Math.floor(seconds / 3600), minutes = Math.floor(seconds / 60) % 60;
+  const duration = live ? `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`
+    : hours ? `${hours} hr ${minutes} min` : seconds < 60 ? `${seconds} sec` : `${minutes} min`;
+  const miles = distanceMeters / 1609.344;
+  return { hours, minutes, seconds, duration, miles };
 }
 const createStyles = (colors: AppColors) => StyleSheet.create({
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },

@@ -19,6 +19,9 @@ export function PrivatePaddlePhoto({ repo, logId, id, height = 220, thumbnail = 
     return () => { active = false; };
   }, [repo, logId, id, attempt, thumbnail]);
   const current = photo?.repo === repo && photo.logId === logId && photo.id === id ? photo : null;
+  if (thumbnail && !current?.uri) return <View style={[styles.placeholder, { height }]}>
+    {current?.error ? <Text style={styles.copy} accessibilityLabel="Photo unavailable">—</Text> : <ActivityIndicator color={colors.accent} />}
+  </View>;
   return current?.uri ? <Image source={{ uri: current.uri }} style={[styles.image, { height }]} accessibilityLabel="Photo from your paddle" onError={() => setPhoto({ repo, logId, id, error: true })} /> : <View style={[styles.placeholder, { minHeight: height }]}>
     {current?.error ? <><Text style={styles.copy}>This private photo couldn’t load. Try again when connected.</Text><AppButton label="Retry photo" variant="secondary" onPress={() => setAttempt(value => value + 1)} /></> : <><ActivityIndicator color={colors.accent} /><Text style={styles.copy}>Loading your photo…</Text></>}
   </View>;
