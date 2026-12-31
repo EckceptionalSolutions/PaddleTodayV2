@@ -24,7 +24,8 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCreateRouteContributionMutation, useRiverDetailQuery } from '../api/queries';
 import { AppErrorState, AppLoadingState } from '../components/app-state';
-import { RoutePhotoCard } from '../components/route-photo-card';
+import { BoardHeader } from '../components/board-design';
+import { androidBottomInset } from '../lib/safe-area';
 import type { SelectedReportPhoto } from '../components/route-report-sheet';
 import { isValidEmailAddress } from '../lib/alerts';
 import { captureAppException, trackAppEvent } from '../lib/observability';
@@ -38,6 +39,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { selectionKeyboardProps } from '../lib/selection-keyboard';
 
 type PhotoValidationField = 'photos' | 'name' | 'email' | 'rights' | 'contact';
+const SENT = 'Thank you. Your photos were sent for review.';
 const PHOTO_FORM_GUIDANCE = 'Photos are reviewed before they appear publicly.';
 
 export default function ContributePhotoScreen() {
@@ -82,8 +84,10 @@ export default function ContributePhotoScreen() {
     rights: !rightsConfirmed ? 'Confirm that you own or have permission to share these photos.' : '',
     contact: !contactConsent ? "Confirm that it's okay to contact you about this contribution." : '',
   };
-  const validationMessage = validation ? validationErrors[validation] : '';
+  const consentError = validation === 'rights' || validation === 'contact' ? validationErrors[validation] : '';
+  const submitError = !submitting && status !== SENT && status !== PHOTO_FORM_GUIDANCE ? status : '';
   function showValidation(field: PhotoValidationField) {
+    if (field === 'photos') scrollRef.current?.scrollTo({ y: 0, animated: !reducedMotion });
     setValidation(field);
     setStatus(PHOTO_FORM_GUIDANCE);
   }
@@ -165,8 +169,9 @@ export default function ContributePhotoScreen() {
       const { selected, skipped } = await normalizeReportPhotoBatch(result.assets, remainingSlots);
 
       if (selected.length > 0) {
+        setStatus(PHOTO_FORM_GUIDANCE);
         setPhotos((current) => [...current, ...selected].slice(0, ROUTE_REPORT_MAX_PHOTOS));
-        setPhotoStatus(skipped > 0 ? 'Some photos could not be added.' : 'Photo added.');
+        setPhotoStatus(skipped > 0 ? 'Some photos could not be added.' : '');
       } else if (skipped > 0) {
         setPhotoStatus('Those photos could not be added.');
       }
@@ -180,6 +185,7 @@ export default function ContributePhotoScreen() {
 
   function removePhoto(id: string) {
     if (submissionInFlight.current) return;
+    setPhotoStatus('');
     setPhotos((current) => current.filter((photo) => photo.id !== id));
   }
 
@@ -243,7 +249,9 @@ export default function ContributePhotoScreen() {
           dataUrl: photo.dataUrl,
         })),
       });
-      setStatus('Thank you. Your photos were sent for review.');
+      setStatus(SENT);
+      if (focusScrollTimer.current !== null) clearTimeout(focusScrollTimer.current);
+      scrollRef.current?.scrollTo({ y: 0, animated: false });
       setPhotos([]);
       setPhotoStatus('');
       setBlockedPermission(null);
@@ -266,7 +274,7 @@ export default function ContributePhotoScreen() {
   }
 
   const photoLimitReached = photos.length >= ROUTE_REPORT_MAX_PHOTOS;
-  const keyboardBottomPadding = Platform.OS === 'android' ? 280 : 180 + insets.bottom;
+  const keyboardBottomPadding = spacing.xl + androidBottomInset(insets.bottom);
 
   return (
     <>
@@ -285,19 +293,18 @@ export default function ContributePhotoScreen() {
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode={Platform.OS === 'web' ? 'none' : Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
         >
+          <BoardHeader title={detail.river.name} subtitle={detail.river.reach} />
           <AlertPreferencesNotice />
-          <RoutePhotoCard
-            river={detail.river}
-            height={164}
-            onContributePhotos={() => void pickPhotos('library')}
-          />
-
+          {status === SENT ? <View style={styles.receipt} accessibilityLiveRegion="polite">
+            <MaterialCommunityIcons name="check-circle-outline" color={colors.accent} size={24} accessible={false} />
+            <Text style={styles.receiptText}>{SENT}</Text>
+          </View> : null}
           <View style={styles.panel}>
-            <Text accessibilityRole="header" style={styles.title}>Add route photos</Text>
-            <Text style={styles.body}>
-              Photos help paddlers spot access points, conditions, strainers, and route character.
-            </Text>
-
+            <View style={styles.panelTitle}>
+              <Text accessibilityRole="header" style={styles.title}>Add route photos</Text>
+              <Text accessibilityLiveRegion="polite" style={styles.photoCount}>{photos.length}/{ROUTE_REPORT_MAX_PHOTOS} attached</Text>
+            </View>
+            <Text style={styles.body}>Show a landing, obstacle or stretch of river. {PHOTO_FORM_GUIDANCE}</Text>
             <View style={styles.actionRow}>
               <Pressable
                 style={[styles.sourceButton, photoLimitReached || pickingPhotos || submitting ? styles.disabledButton : null]}
@@ -330,12 +337,11 @@ export default function ContributePhotoScreen() {
               </View>
             ) : null}
             {validation === 'photos' && validationErrors.photos ? <Text style={styles.fieldError} accessibilityLiveRegion="polite">{validationErrors.photos}</Text> : null}
-            <Text style={styles.photoCount}>{photos.length}/{ROUTE_REPORT_MAX_PHOTOS} attached</Text>
             {photos.length > 0 ? (
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.photoStrip}>
+              <View style={styles.photoStrip}>
                 {photos.map((photo) => (
-                  <View key={photo.id} style={styles.photoThumbCard}>
-                    <Image source={{ uri: photo.uri }} style={styles.photoThumb} resizeMode="cover" />
+                  <View key={photo.id} style={[styles.photoThumbCard, photos.length === 1 && styles.single]}>
+                    <Image source={{ uri: photo.uri }} accessibilityLabel={photo.name} style={[styles.photoThumb, photos.length === 1 && styles.feature]} resizeMode="contain" />
                     <Pressable
                       style={styles.removeButton}
                       onPress={() => removePhoto(photo.id)}
@@ -343,27 +349,24 @@ export default function ContributePhotoScreen() {
                       accessibilityLabel={`Remove ${photo.name}`}
                       disabled={submitting}
                     >
+                      <MaterialCommunityIcons name="trash-can-outline" color={colors.accentDeep} size={17} accessible={false} />
                       <Text style={styles.removeButtonText}>Remove</Text>
                     </Pressable>
                   </View>
                 ))}
-              </ScrollView>
-            ) : (
-              <View style={styles.emptyPhotos}>
-                <MaterialCommunityIcons name="image-outline" color={colors.textMuted} size={24} />
-                <Text style={styles.emptyPhotosText}>Add photos from the route or access area.</Text>
               </View>
-            )}
+            ) : null}
           </View>
 
           <View style={styles.panel} onLayout={(event) => {
             formPanelOffset.current = event.nativeEvent.layout.y;
           }}>
+            <Text accessibilityRole="header" style={styles.title}>Photo details</Text>
             <Text style={styles.fieldLabel}>Photo caption (optional)</Text>
             <TextInput
               autoCapitalize="sentences"
               multiline
-              placeholder="What should paddlers know? Access, level, obstacles, or date."
+              placeholder="What did you see, and when?"
               placeholderTextColor={colors.textMuted}
               style={[styles.input, styles.captionInput]}
               value={caption}
@@ -420,6 +423,7 @@ export default function ContributePhotoScreen() {
             <CharacterCount value={email} limit={160} />
             {validation === 'email' && validationErrors.email ? <Text style={styles.fieldError} accessibilityLiveRegion="polite">{validationErrors.email}</Text> : null}
 
+            <Text accessibilityRole="header" style={styles.consentTitle}>Permissions</Text>
             <ConsentRow
               checked={rightsConfirmed}
               disabled={submitting}
@@ -445,7 +449,7 @@ export default function ContributePhotoScreen() {
                 {submitting ? 'Sending...' : pickingPhotos ? 'Preparing photos...' : 'Submit photos'}
               </Text>
             </Pressable>
-            <Text accessibilityLiveRegion="polite" style={styles.status}>{validationMessage || status}</Text>
+            {consentError || submitError ? <Text accessibilityRole="alert" style={styles.fieldError}>{consentError || submitError}</Text> : null}
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
@@ -453,12 +457,12 @@ export default function ContributePhotoScreen() {
   );
 
   function recordInputOffset(key: string, event: LayoutChangeEvent) {
-    inputOffsets.current[key] = formPanelOffset.current + event.nativeEvent.layout.y;
+    inputOffsets.current[key] = event.nativeEvent.layout.y;
   }
 
   function scrollFocusedInputIntoView(key: string) {
     if (focusScrollTimer.current !== null) clearTimeout(focusScrollTimer.current);
-    const fieldOffset = inputOffsets.current[key] ?? 0;
+    const fieldOffset = formPanelOffset.current + (inputOffsets.current[key] ?? 0);
     const targetY = Math.max(0, fieldOffset - 80);
     focusScrollTimer.current = setTimeout(() => {
       focusScrollTimer.current = null;
@@ -512,23 +516,20 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     width: '100%',
     maxWidth: 640,
     alignSelf: 'center',
-    padding: spacing.lg,
-    gap: spacing.lg,
-  },
-  panel: {
-    borderRadius: radius.lg,
-    backgroundColor: colors.surfaceStrong,
-    borderWidth: 1,
-    borderColor: colors.border,
-    padding: spacing.md,
     gap: spacing.md,
   },
-  title: {
-    color: colors.text,
-    fontSize: 24,
-    lineHeight: 29,
-    fontWeight: '900',
+  panel: {
+    marginHorizontal: spacing.md,
+    borderRadius: radius.lg,
+    backgroundColor: colors.surfaceStrong,
+    padding: spacing.lg,
+    gap: spacing.md,
   },
+  panelTitle: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: spacing.xs },
+  title: { color: colors.text, fontSize: 17, lineHeight: 23, fontWeight: '800' },
+  consentTitle: { color: colors.accentDeep, fontSize: 16, fontWeight: '800', borderTopColor: colors.border, borderTopWidth: 1, paddingTop: spacing.md },
+  receipt: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, padding: spacing.md, marginHorizontal: spacing.md, backgroundColor: colors.accentSoft, borderRadius: radius.md },
+  receiptText: { color: colors.accentDeep, fontSize: 15, lineHeight: 21, fontWeight: '700', flex: 1 },
   body: {
     color: colors.textMuted,
     fontSize: 14,
@@ -549,6 +550,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: 7,
   },
   sourceButtonText: {
+    flexShrink: 1,
     color: colors.onAccent,
     fontSize: 13,
     fontWeight: '900',
@@ -566,6 +568,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: 7,
   },
   sourceButtonSecondaryText: {
+    flexShrink: 1,
     color: colors.accent,
     fontSize: 13,
     fontWeight: '900',
@@ -586,47 +589,16 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   permissionRecovery: {
     gap: spacing.sm,
   },
-  photoStrip: {
-    gap: spacing.sm,
-    paddingRight: spacing.sm,
-  },
-  photoThumbCard: {
-    width: 128,
-    gap: 6,
-  },
-  photoThumb: {
-    width: 128,
-    height: 94,
-    borderRadius: radius.md,
-    backgroundColor: colors.canvasMuted,
-  },
+  photoStrip: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: spacing.sm },
+  photoThumbCard: { width: '48%', gap: spacing.xs },
+  single: { width: '100%' },
+  photoThumb: { width: '100%', height: 110, borderRadius: radius.md, backgroundColor: colors.canvasMuted },
+  feature: { height: 180 },
   removeButton: {
-    minHeight: 44,
-    borderRadius: radius.pill,
-    backgroundColor: colors.canvasMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
+    minHeight: 44, alignSelf: 'center', paddingHorizontal: spacing.sm, flexDirection: 'row',
+    gap: spacing.xs, alignItems: 'center', justifyContent: 'center',
   },
-  removeButtonText: {
-    color: colors.text,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  emptyPhotos: {
-    minHeight: 92,
-    borderRadius: radius.md,
-    backgroundColor: colors.canvasMuted,
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: 6,
-    padding: spacing.md,
-  },
-  emptyPhotosText: {
-    color: colors.textMuted,
-    fontSize: 13,
-    fontWeight: '800',
-    textAlign: 'center',
-  },
+  removeButtonText: { color: colors.accentDeep, fontSize: 14, fontWeight: '700', flexShrink: 1 },
   fieldError: { color: colors.noGo, fontSize: 13, lineHeight: 18, marginTop: -spacing.sm },
   fieldLabel: { color: colors.text, fontSize: 14, fontWeight: '800', marginBottom: -spacing.sm },
   input: {
@@ -635,14 +607,13 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     borderColor: colors.border,
     backgroundColor: colors.surface,
     color: colors.text,
-    minHeight: 46,
+    minHeight: 48,
     paddingHorizontal: spacing.md,
     paddingVertical: spacing.sm,
     fontSize: 16,
-    fontWeight: '700',
   },
   captionInput: {
-    minHeight: 92,
+    minHeight: 72,
     lineHeight: 20,
   },
   consentRow: {
@@ -675,7 +646,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '700',
   },
   submitButton: {
-    minHeight: 44,
+    minHeight: 48,
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
     alignItems: 'center',
@@ -685,11 +656,5 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.onAccent,
     fontSize: 14,
     fontWeight: '900',
-  },
-  status: {
-    color: colors.textMuted,
-    fontSize: 12,
-    lineHeight: 17,
-    textAlign: 'center',
   },
 });
