@@ -1,6 +1,6 @@
 import { routeOutlineNotice } from './route-outline';
 import { accessCoordinate } from '@paddletoday/geo';
-import { isRouteLanding, type RiverSummaryApiItem, type RouteSegment } from '@paddletoday/api-contract';
+import { distanceMiles, isRouteLanding, type RiverSummaryApiItem, type RouteSegment } from '@paddletoday/api-contract';
 import type { RoutePlotPoint } from '../components/route-plot-map-model';
 import { coverageAnchorForRoute, coverageCenter, groupRoutesByConditionScore } from './river-coverage';
 import { riverGroupKeyForRoute, routeGroupMetaForRoute } from './route-groups';
@@ -124,6 +124,19 @@ export function buildExploreMapPoints(
       }];
     });
   });
+}
+
+// Keep the starting pin fixed while paging, otherwise every step can reorder
+// the neighbors and bounce between the same two routes.
+export function nearbyRouteSlugs(points: ExploreMapPoint[], anchorSlug: string | null) {
+  const anchor = anchorSlug && points.find(point => point.routeSlug === anchorSlug);
+  if (!anchor || points.length < 2) return [];
+  const neighbors = points.filter(point => point !== anchor).map(point => ({
+    slug: point.routeSlug,
+    miles: distanceMiles(anchor.latitude, anchor.longitude, point.latitude, point.longitude),
+  }));
+  neighbors.sort((a, b) => a.miles - b.miles || a.slug.localeCompare(b.slug));
+  return [anchor.routeSlug, ...neighbors.map(point => point.slug)];
 }
 
 export function dedupeExploreRoutes(results: ExploreRiver[]) {

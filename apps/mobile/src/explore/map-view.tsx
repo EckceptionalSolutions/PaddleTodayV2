@@ -23,6 +23,7 @@ import { endpointSnappedRouteCoordinates } from '../lib/river-geometry';
 import {
   buildExploreMapPoints,
   dedupeExploreRoutes,
+  nearbyRouteSlugs,
   routeSpanCoordinatesForRiver,
   type ExploreRiver,
 } from '../lib/explore-map-model';
@@ -33,7 +34,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import {
   type CallRecovery,
   callFilterLabel,
-  filterButtonLabel, ResetExploreFilters,
+  filterButtonLabel, QuickCalls,
   ExploreEmptyResults,
   ExploreViewToggle,
 } from './result-controls';
@@ -62,7 +63,7 @@ export function FullScreenExploreMap({
   userLocation,
   routeCounts,
   refreshNotice,
-  onFilterPress,
+  onFilterPress, onCallChange,
   onContributePhotos,
   onOpenRiverRoutes,
   onOpenRoute,
@@ -90,7 +91,7 @@ export function FullScreenExploreMap({
   results: ExploreRiver[];
   selectedRiver: ExploreRiver | null;
   selectedSlug: string | null;
-  locationControl: ReactNode;
+  locationControl: (summary?: string) => ReactNode;
   previewControl: ReactNode;
   locateRequest: number;
   onLocated: () => void;
@@ -100,6 +101,7 @@ export function FullScreenExploreMap({
   routeCounts: ReadonlyMap<string, number>;
   refreshNotice: ReactNode;
   onFilterPress: () => void;
+  onCallChange: (status: ExploreFilters['status']) => void;
   onContributePhotos: (slug: string) => void;
   onOpenRiverRoutes: (route: ExploreRiver) => void;
   onOpenRoute: (route: ExploreRiver) => void;
@@ -135,13 +137,21 @@ export function FullScreenExploreMap({
   const resultLabel = callRecovery
     ? '0 ' + callRecovery.label + ' · ' + callRecovery.count + (callRecovery.count === 1 ? ' other route' : ' other routes')
     : callFilterLabel(filters.status) + ' · ' + routeTotal + ' · ' + riverTotal;
+  const calls = <QuickCalls status={filters.status} onChange={onCallChange}
+    onReset={activeFilterCount > (filters.status === 'any' ? 0 : 1) ? onResetFilters : undefined} />;
+  const [anchorSlug, setAnchorSlug] = useState<string | null>(null);
   const selectedMapPointId = useMemo(
-    () => points.find((point) => point.routeSlugs.includes(selectedSlug ?? ''))?.id ?? null,
+    () => selectedSlug ? points.find(point => point.routeSlug === selectedSlug)?.id ?? null : null,
     [points, selectedSlug]
   );
+  const browseAnchor = selectedMapPointId ? anchorSlug : null;
+  const nearby = useMemo(() => nearbyRouteSlugs(points, browseAnchor), [points, browseAnchor]);
+  const index = selectedSlug ? nearby.indexOf(selectedSlug) : -1;
   const selectMapPoint = useCallback((point: RoutePlotPoint) => {
+    const slug = points.find(candidate => candidate.id === point.id)?.routeSlug ?? null;
     setSheetSnap('peek');
-    onSelectSlug(points.find(candidate => candidate.id === point.id)?.routeSlug ?? null);
+    setAnchorSlug(slug);
+    onSelectSlug(slug);
   }, [onSelectSlug, points]);
   const selectedCanonicalSpan = useMemo(() => {
     if (!selectedRiver) return null;
@@ -187,7 +197,8 @@ export function FullScreenExploreMap({
         locationReady={Boolean(userLocation)}
         preferenceNotice={preferenceNotice}
         scopeControl={scopeControl}
-        locationControl={<>{locationControl}{previewControl}</>}
+        locationControl={locationControl()}
+        previewControl={previewControl}
         callRecovery={callRecovery}
         activeFilterCount={activeFilterCount}
         bottomInset={bottomInset}
@@ -195,7 +206,7 @@ export function FullScreenExploreMap({
         searchQuery={searchQuery}
         searchArea={searchArea}
         onRemoveFilter={onRemoveFilter}
-        onResetFilters={onResetFilters}
+        calls={calls}
         onSearchSubmit={onSearchSubmit}
         refreshNotice={refreshNotice}
         groupedResults={groupedResults}
@@ -256,7 +267,7 @@ export function FullScreenExploreMap({
       <View pointerEvents="box-none" onLayout={event => setControlsHeight(Math.round(event.nativeEvent.layout.height))} style={{ paddingTop: topInset + spacing.md, gap: spacing.sm }}>
         {selectedRiver && refreshNotice}
         {selectedRiver ? <View pointerEvents="box-none" style={styles.selectionBar}>
-          <View style={styles.selectionLocation}>{locationControl}</View>
+          <View style={styles.selectionLocation}>{locationControl()}</View>
           <Pressable style={styles.mapFab} accessibilityRole="button" accessibilityLabel="Center selected route"
             onPress={() => {
               setSheetSnap('peek');
@@ -273,10 +284,10 @@ export function FullScreenExploreMap({
         {refreshNotice}
         <ExploreSearchBar query={searchQuery} onQueryChange={onSearchChange} onSubmit={onSearchSubmit} />
         {searchArea}
-        <View style={styles.mapToolbar}>
-          <View style={styles.mapUnderSearchRow}>
+        <View pointerEvents="box-none" style={styles.mapToolbar}>
+          <View pointerEvents="box-none" style={styles.mapUnderSearchRow}>
             <Pressable
-              style={[styles.mapFilterButton, activeFilterCount > 0 && styles.mapFilterButtonActive]}
+              style={[styles.mapFilterButton, styles.floating, activeFilterCount > 0 && styles.mapFilterButtonActive]}
               onPress={onFilterPress} accessibilityRole="button" accessibilityLabel={filterButtonLabel(activeFilterCount)}>
               <MaterialCommunityIcons name="tune-variant" color={activeFilterCount > 0 ? colors.onAccent : colors.accent} size={17} />
               <Text style={[styles.mapFilterButtonText, activeFilterCount > 0 && styles.mapFilterButtonTextActive]}>Filters</Text>
@@ -287,16 +298,7 @@ export function FullScreenExploreMap({
             {scopeControl}
             <ExploreViewToggle compact mode={viewMode} onChange={onViewModeChange} />
           </View>
-          <View style={styles.mapSummary}>
-            <Pressable style={styles.mapStatusChip} disabled={filters.status === 'any'}
-              accessibilityRole={filters.status === 'any' ? 'text' : 'button'}
-              accessibilityLabel={filters.status === 'any' ? resultLabel : `${resultLabel}. Show all calls`}
-              onPress={() => onRemoveFilter('status')}>
-              <Text style={styles.mapStatusChipText} accessibilityLiveRegion="polite">{resultLabel}</Text>
-              {filters.status !== 'any' && <MaterialCommunityIcons name="close" size={15} color={colors.accent} />}
-            </Pressable>
-            {activeFilterCount > 0 && <ResetExploreFilters onReset={onResetFilters} />}
-          </View>
+          {calls}
           <ActiveFilterStrip filters={{ ...filters, status: 'any', distance: hasRadius ? 'any' : filters.distance }}
             onRemove={onRemoveFilter} locationReady={Boolean(userLocation)} />
         </View>
@@ -314,17 +316,23 @@ export function FullScreenExploreMap({
       </Controls>
       {!selectedRiver && <View pointerEvents="box-none" style={[styles.mapLocationDock, { bottom: spacing.md }]}
         onLayout={event => setDockHeight(Math.round(event.nativeEvent.layout.height))}>
-        {results.length > 0 && <Pressable style={[styles.mapFab, { alignSelf: 'flex-end' }]}
-          onPress={() => mapRef.current?.focusAll()} accessibilityRole="button" accessibilityLabel="Show all rivers">
-          <MaterialCommunityIcons name="map-marker-multiple" color={colors.accent} size={20} />
-        </Pressable>}
         {previewControl}
-        {locationControl}
+        <View style={styles.locationRow} pointerEvents="box-none">
+          <View style={styles.selectionLocation}>{locationControl(resultLabel)}</View>
+          {results.length > 0 && <Pressable style={styles.mapFab}
+            onPress={() => mapRef.current?.focusAll()} accessibilityRole="button" accessibilityLabel="Show all rivers">
+            <MaterialCommunityIcons name="map-marker-multiple" color={colors.accent} size={20} />
+          </Pressable>}
+        </View>
       </View>}
 
       {selectedRiver ? (
         <ExploreRouteDrawer
           selectedRiver={selectedRiver}
+          navigation={index < 0 ? undefined : {
+            index, count: nearby.length,
+            move: delta => onSelectSlug(nearby[(index + delta + nearby.length) % nearby.length]),
+          }}
           sheetSnap={sheetSnap}
           collapsedHeight={collapsedHeight}
           onMeasure={setCollapsedHeight}

@@ -31,6 +31,7 @@ export interface ExploreDrawerRiver extends RiverSummaryApiItem {
 
 interface ExploreRouteDrawerProps {
   selectedRiver: ExploreDrawerRiver;
+  navigation?: { index: number; count: number; move: (delta: 1 | -1) => void };
   sheetSnap: MapSheetSnap;
   setSheetSnap: Dispatch<SetStateAction<MapSheetSnap>>;
   bottomInset?: number;
@@ -49,6 +50,7 @@ interface ExploreRouteDrawerProps {
 
 export function ExploreRouteDrawer({
   selectedRiver,
+  navigation,
   sheetSnap,
   setSheetSnap,
   bottomInset = 0,
@@ -107,9 +109,26 @@ export function ExploreRouteDrawer({
   return (
     <Animated.View style={[styles.mapSheet, styles.fullMapSheet, sheetGesture.animatedStyle]}>
       <View style={styles.preview} onLayout={event => { if (!full) onMeasure(Math.ceil(event.nativeEvent.layout.height) + 1); }}>
-        <View style={styles.mapSheetHandleWrap} collapsable={false} {...sheetGesture.panHandlers}>
-          <View style={styles.mapSheetHandle} />
-        </View>
+        {!full && navigation ? (
+          <View style={styles.browseRow}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Previous route" style={styles.browseButton}
+              onPress={() => navigation.move(-1)}>
+              <MaterialCommunityIcons name="chevron-left" color={colors.accent} size={23} />
+            </Pressable>
+            <View style={styles.browseCenter} collapsable={false} {...sheetGesture.panHandlers}>
+              <View style={styles.mapSheetHandle} />
+              <Text accessibilityLiveRegion="polite" style={styles.snapLabel}>Route {navigation.index + 1} of {navigation.count}</Text>
+            </View>
+            <Pressable accessibilityRole="button" accessibilityLabel="Next route" style={styles.browseButton}
+              onPress={() => navigation.move(1)}>
+              <MaterialCommunityIcons name="chevron-right" color={colors.accent} size={23} />
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.mapSheetHandleWrap} collapsable={false} {...sheetGesture.panHandlers}>
+            <View style={styles.mapSheetHandle} />
+          </View>
+        )}
         <View style={styles.mapPreviewHeader}>
           <View style={styles.mapPreviewDragRegion} collapsable={false} {...sheetGesture.panHandlers}>
             <View style={[styles.mapPreviewScore, { backgroundColor: tone.backgroundColor }]}>
@@ -385,6 +404,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     zIndex: 20,
   },
   preview: { gap: 3, paddingBottom: 8, flexShrink: 0 },
+  browseRow: { flexDirection: 'row', alignItems: 'center', borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border },
+  browseCenter: { flex: 1, gap: 5, alignItems: 'center', paddingVertical: 6 },
+  browseButton: { minWidth: 48, minHeight: 44, justifyContent: 'center', alignItems: 'center' },
   mapSheetHandleWrap: { alignItems: 'center', paddingTop: 9, paddingBottom: 5 },
   snapLabel: { fontSize: 12, fontWeight: '800', color: colors.accent },
   mapSheetHandle: {
