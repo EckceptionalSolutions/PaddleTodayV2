@@ -2,7 +2,7 @@ import { formatTravelDuration } from '@paddletoday/api-contract';
 import { boardReason } from '../lib/board-reason';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRef, useState } from 'react';
-import { ImageBackground, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { normalizeApiText } from '../lib/format';
@@ -15,6 +15,7 @@ import type { TodaySlide } from '../lib/today-slides';
 import { useSavedRivers } from '../providers/saved-rivers-provider';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
+import { decisionColors } from './rating-pill';
 import { SaveToggleButton } from './save-toggle-button';
 
 type Props = { slides: TodaySlide[]; onOpen: (route: NearbyRiverPick) => void };
@@ -28,26 +29,30 @@ export function TodayPager({ slides, onOpen }: Props) {
   const pages = rest.map(({ route, label }) => label + '/' + route.river.slug).join('|');
   return (
     <>
-      {best && <RouteCard slide={best} featured active loadPhoto onOpen={onOpen} />}
+      {best && (
+        <View style={styles.section}>
+          <Text accessibilityRole="header" style={styles.heading}>Best Today</Text>
+          <RouteCard slide={best} spotlight active loadPhoto onOpen={onOpen} />
+        </View>
+      )}
       {rest.length > 0 && (
         <View style={styles.section} onLayout={event => setWidth(event.nativeEvent.layout.width)}>
           {width > 0 && <Pages key={width + pages} width={width} slides={rest} onOpen={onOpen}
-            title={best ? 'More trips today' : 'Rivers to watch'} />}
+            spotlight={!best} />}
         </View>
       )}
     </>
   );
 }
 
-function Pages({ slides, width, title, onOpen }: Props & { width: number; title: string }) {
+function Pages({ slides, width, spotlight, onOpen }: Props & { width: number; spotlight: boolean }) {
   const pager = useRef<ScrollView>(null);
   const [index, setIndex] = useState(0);
   const reducedMotion = useReducedMotion();
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const multiple = slides.length > 1;
-  const cardWidth = multiple ? Math.round(width * 0.76) : width;
-  const stride = cardWidth + spacing.sm;
+  const stride = width + spacing.sm;
 
   function arrow(step: -1 | 1) {
     const target = index + step;
@@ -66,20 +71,24 @@ function Pages({ slides, width, title, onOpen }: Props & { width: number; title:
   return (
     <>
       <View style={styles.headingRow}>
-        <Text accessibilityRole="header" style={styles.heading}>{title}</Text>
-        {multiple && <>{arrow(-1)}{arrow(1)}</>}
+        <Text accessibilityRole="header" style={styles.heading}>{spotlight ? 'Rivers to watch' : 'More trips today'}</Text>
+        {multiple && <>
+          {arrow(-1)}
+          <Text style={styles.counter} accessibilityLiveRegion="polite">{index + 1} / {slides.length}</Text>
+          {arrow(1)}
+        </>}
       </View>
       <ScrollView ref={pager} testID="today-pager" horizontal directionalLockEnabled
         snapToInterval={stride} decelerationRate="fast" showsHorizontalScrollIndicator={false}
-        contentContainerStyle={{ gap: spacing.sm, paddingRight: width - cardWidth }}
+        contentContainerStyle={{ gap: spacing.sm }}
         scrollEnabled={multiple} bounces={false} scrollEventThrottle={32} onScroll={event => {
           const page = Math.round(event.nativeEvent.contentOffset.x / stride);
           if (page >= 0 && page < slides.length) setIndex(page);
         }}>
         {slides.map((slide, i) => (
-          <View key={slide.route.river.slug} style={{ width: cardWidth }} aria-hidden={i !== index}
+          <View key={slide.route.river.slug} style={{ width }} aria-hidden={i !== index}
             accessibilityElementsHidden={i !== index} importantForAccessibility={i === index ? 'auto' : 'no-hide-descendants'}>
-            <RouteCard slide={slide} active={i === index} loadPhoto={Math.abs(index - i) <= 1} onOpen={onOpen} />
+            <RouteCard slide={slide} spotlight={spotlight} active={i === index} loadPhoto={Math.abs(index - i) <= 1} onOpen={onOpen} />
           </View>
         ))}
       </ScrollView>
@@ -87,59 +96,78 @@ function Pages({ slides, width, title, onOpen }: Props & { width: number; title:
   );
 }
 
-function RouteCard({ slide, featured = false, active, loadPhoto, onOpen }: {
-  slide: TodaySlide; featured?: boolean; active: boolean; loadPhoto: boolean; onOpen: Props['onOpen'];
+function RouteCard({ slide, spotlight, active, loadPhoto, onOpen }: {
+  slide: TodaySlide; spotlight: boolean; active: boolean; loadPhoto: boolean; onOpen: Props['onOpen'];
 }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const { route, label } = slide;
   const { slug, riverId, name, reach, state } = route.river;
-  const image = useRoutePhoto(route.river, featured ? 'hero' : 'card');
+  const image = useRoutePhoto(route.river, spotlight ? 'hero' : 'card');
   const decision = routeDecisionPresentation(route);
   const watch = decision.call === 'watch';
   const reason = boardReason(route, normalizeApiText(route.winter?.reason || (watch && route.readiness?.reason) || route.summary.shortExplanation));
-  const category = featured ? 'Best Today' : watch ? 'Conditions only' : label;
+  const { height, width, fontScale } = useWindowDimensions();
+  const short = height / fontScale < 620;
+  const narrow = width / fontScale < 290;
+  const tone = decisionColors(route.rating, decision.readiness, colors);
   const drive = formatTravelDuration(route.travelMinutes);
   const duration = compactPaddleTime(route.river.estimatedPaddleTime);
   const journey = [drive && 'Drive ' + drive, duration && 'Paddle ' + duration].filter(Boolean).join(', ');
   const displayPhoto = loadPhoto && !image.unavailable && !image.photo.isPlaceholder;
   const stateLabel = stateAbbreviation(state);
 
-  const cover = featured && displayPhoto;
-  const badge = <Text style={[styles.badge, featured && styles.best, watch && styles.watch]}>{category}</Text>;
+  const call = (
+    <View style={styles.call}>
+      <Text style={[styles.pill, { backgroundColor: tone.backgroundColor, color: tone.textColor }]}>
+        {watch ? 'Watch' : decision.label}
+      </Text>
+      {decision.score !== null && (
+        <Text style={[styles.score, { color: tone.textColor }]} accessibilityLabel={'Score ' + decision.score + ' out of 100'}>
+          {decision.score}/100
+        </Text>
+      )}
+    </View>
+  );
+  const photo = displayPhoto ? (
+    <Image style={StyleSheet.absoluteFill} resizeMode="cover"
+      onError={image.onError} resizeMethod="resize" fadeDuration={0} source={{ uri: image.photo.uri }} />
+  ) : null;
 
   return (
-    <View style={cover ? styles.feature : styles.card}>
+    <View style={styles.card}>
       <Pressable accessibilityRole="button" focusable={active} tabIndex={active ? 0 : -1}
-        accessibilityLabel={`View conditions for ${name}: ${reach}. ${featured ? category : label}. ${decision.label}. ${decision.scoreLabel}. ${journey}. ${reason}`}
+        accessibilityLabel={`View conditions for ${name}: ${reach}. ${label === 'Recommended' ? 'Best Today' : label}. ${decision.label}. ${decision.scoreLabel}. ${journey}. ${reason}`}
         onLayout={active && nativeTiming ? () => nativeTiming?.finish('home') : undefined}
-        style={styles.content} onPress={() => onOpen(route)} android_ripple={foregroundRipple}>
-        {displayPhoto ? (
-          <ImageBackground style={featured ? styles.cover : styles.thumb} onError={image.onError}
-            resizeMethod="resize" fadeDuration={0} source={{ uri: image.photo.uri }} />
-        ) : null}
-        <View style={cover ? styles.overlay : displayPhoto ? styles.thumbnailLabel : styles.noPhotoLabel}>
-          {badge}
-        </View>
-        <View style={cover ? styles.featureCopy : styles.copy}>
-          <View style={styles.row}>
-            <Text style={cover ? styles.featureName : styles.name}>{name}</Text>
-            {cover && <MaterialCommunityIcons name="chevron-right" color={colors.onImage} size={26} />}
+        style={spotlight ? styles.feature : styles.quick} onPress={() => onOpen(route)} android_ripple={foregroundRipple}>
+        {spotlight ? (
+          <View style={[styles.banner, displayPhoto && (short ? styles.shortPhoto : styles.fullPhoto)]}>
+            {photo}
+            {call}
           </View>
-          <Text style={cover ? styles.reach : styles.meta}>{[reach, stateLabel].filter(Boolean).join(' · ')}</Text>
-          <View style={styles.details}>
-            <Text style={cover ? styles.score : watch ? styles.warning : styles.call}>{watch ? 'Watch' : decision.label}</Text>
-            {decision.score !== null && <Text style={cover ? styles.score : styles.meta}
-              accessibilityLabel={'Score ' + decision.score + ' out of 100'}>{decision.score}/100</Text>}
+        ) : !narrow && photo ? <View style={styles.thumbnail}>{photo}</View> : null}
+        <View style={[styles.copy, spotlight && styles.featureCopy]}>
+          {!spotlight && <Text style={styles.category}>{label}</Text>}
+          <Text style={spotlight ? styles.featureName : styles.name}>{name}</Text>
+          <Text style={styles.meta}>{[reach, stateLabel].filter(Boolean).join(' · ')}</Text>
+          {!spotlight && call}
+          <View style={styles.times}>
+            {drive ? (
+              <View style={styles.time}>
+                <MaterialCommunityIcons name="car-outline" size={17} color={colors.accent} />
+                <Text style={styles.meta} accessibilityLabel={'Drive · ' + drive}>{drive}</Text>
+              </View>
+            ) : null}
+            {duration ? (
+              <View style={styles.time}>
+                <MaterialCommunityIcons name="waves" size={17} color={colors.accent} />
+                <Text style={styles.meta} accessibilityLabel={'Paddle · ' + duration}>{duration}</Text>
+              </View>
+            ) : null}
           </View>
-          <View style={featured ? styles.times : styles.details}>
-            {drive ? <Text style={cover ? styles.score : styles.meta}>Drive · {drive}</Text> : null}
-            {duration ? <Text style={cover ? styles.score : styles.meta}>Paddle · {duration}</Text> : null}
-          </View>
-          {reason && (featured || watch || route.winter?.reason) ? (
-            <Text style={cover ? styles.reach : watch || route.winter?.reason ? styles.warning : styles.meta}>{reason}</Text>
-          ) : null}
+          {watch && <Text style={styles.emphasis}>Conditions only</Text>}
+          {reason ? <Text style={watch || route.winter?.reason ? styles.warning : styles.reason}>{reason}</Text> : null}
         </View>
       </Pressable>
       {active && <View style={styles.bookmark}>
@@ -151,39 +179,38 @@ function RouteCard({ slide, featured = false, active, loadPhoto, onOpen }: {
 }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  feature: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.canvasMuted },
+  section: { gap: spacing.sm },
+  headingRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
+  heading: { flex: 1, color: colors.text, fontSize: 18, lineHeight: 22, fontWeight: '800' },
+  counter: { fontSize: 12, fontWeight: '600', color: colors.textMuted, fontVariant: ['tabular-nums'] },
   card: {
-    flexGrow: 1, borderRadius: radius.md, overflow: 'hidden', backgroundColor: colors.surfaceStrong,
+    flexGrow: 1, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceStrong,
     borderWidth: 1, borderColor: colors.border,
   },
-  content: { flexGrow: 1 },
-  cover: { ...StyleSheet.absoluteFillObject },
-  thumb: { height: 92, backgroundColor: colors.canvasMuted },
-  overlay: { backgroundColor: 'rgba(15, 25, 22, 0.43)', minHeight: 90, padding: spacing.md, paddingRight: 64 },
-  thumbnailLabel: { position: 'absolute', top: spacing.sm, left: spacing.sm, right: 64 },
-  noPhotoLabel: { paddingHorizontal: 12, paddingTop: 8, minHeight: 44, paddingRight: 60 },
-  details: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.sm, alignItems: 'center' },
-  times: { gap: 2 },
-  call: { color: colors.text, fontSize: 13, fontWeight: '700' },
-  badge: {
-    alignSelf: 'flex-start', color: colors.accentDeep, backgroundColor: colors.surfaceStrong, borderRadius: radius.pill,
-    paddingVertical: 6, paddingHorizontal: 10, fontWeight: '800', fontSize: 12,
-  },
-  best: { backgroundColor: colors.strongSoft, textTransform: 'uppercase', letterSpacing: 0.6 },
-  watch: { backgroundColor: colors.fairSoft, color: colors.fair },
+  feature: { flexGrow: 1 },
+  quick: { flexGrow: 1, flexDirection: 'row', gap: spacing.md, padding: 10 },
+  banner: { minHeight: 58, padding: 10, paddingRight: 64, alignItems: 'flex-start' },
+  shortPhoto: { minHeight: 84 },
+  fullPhoto: { minHeight: 132 },
+  thumbnail: { width: '25%', borderRadius: radius.md, overflow: 'hidden' },
   bookmark: { position: 'absolute', top: spacing.sm, right: spacing.sm },
-  featureCopy: { backgroundColor: colors.photoScrim, padding: spacing.md, gap: 4 },
-  copy: { padding: 12, gap: 4 },
-  row: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
-  featureName: { flex: 1, color: colors.onImage, fontSize: 27, lineHeight: 32, fontWeight: '900' },
-  name: { flex: 1, color: colors.text, fontSize: 16, lineHeight: 21, fontWeight: '800' },
-  reach: { color: colors.onImage, fontSize: 14, lineHeight: 19, fontWeight: '700' },
-  score: { color: colors.onImage, fontSize: 13, fontWeight: '600' },
-  meta: { color: colors.textMuted, fontSize: 13, lineHeight: 18 },
-  warning: { color: colors.fair, fontSize: 13, lineHeight: 18, fontWeight: '600' },
-  section: { borderTopWidth: 1, borderColor: colors.border, paddingTop: spacing.xs, gap: spacing.xs },
-  headingRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44 },
-  heading: { flex: 1, color: colors.text, fontSize: 20, fontWeight: '800' },
+  copy: { flex: 1, gap: 4 },
+  featureCopy: { padding: spacing.md },
+  featureName: { color: colors.text, fontSize: 22, lineHeight: 26, fontWeight: '800' },
+  category: { paddingRight: 48, color: colors.accentDeep, fontWeight: '700', fontSize: 12, lineHeight: 16 },
+  name: { paddingRight: 48, color: colors.text, fontSize: 18, lineHeight: 22, fontWeight: '800' },
+  call: {
+    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6,
+    borderRadius: radius.lg, backgroundColor: colors.surfaceStrong, padding: 3,
+  },
+  pill: { overflow: 'hidden', borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 9, fontSize: 13, fontWeight: '800' },
+  score: { fontWeight: '800', fontSize: 14, paddingRight: 6 },
+  meta: { color: colors.textMuted, fontSize: 13, lineHeight: 18, flexShrink: 1 },
+  times: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, rowGap: 4, marginVertical: 2 },
+  time: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5 },
+  reason: { color: colors.text, fontSize: 14, lineHeight: 19 },
+  warning: { color: colors.fair, fontSize: 14, lineHeight: 19 },
+  emphasis: { color: colors.fair, fontSize: 13, fontWeight: '700' },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   circle: {
     width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',

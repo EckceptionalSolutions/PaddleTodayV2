@@ -306,8 +306,10 @@ function BoardHero({
         {(!refreshNotice || snapshot.skip > 0) && <Text style={styles.emptyText}>{emptyHeadline.reason}</Text>}
       </View>}
       {watchOnly && <View style={styles.watchPanel}>
-        <MaterialCommunityIcons name="alert-outline" size={23} color={colors.fair} />
-        <Text accessibilityRole="header" style={styles.watchTitle}>No recommended trips nearby{'\u00a0'}today</Text>
+        <View style={styles.watchTitleRow}>
+          <MaterialCommunityIcons name="alert-outline" size={18} color={colors.fair} />
+          <Text accessibilityRole="header" style={styles.watchTitle}>No recommended trips nearby{'\u00a0'}today</Text>
+        </View>
         <Text style={styles.watchReason}>{watchExplanation(slides)}</Text>
         <Pressable accessibilityRole="button" accessibilityLabel="Check Weekend" style={styles.weekendLink} onPress={onWeekend}>
           <Text style={styles.weekendLabel}>Check Weekend</Text>
@@ -524,8 +526,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     backgroundColor: colors.fairSoft, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.warningBorder,
     padding: spacing.md, paddingBottom: spacing.xs, gap: spacing.xs,
   },
-  watchTitle: { color: colors.text, fontSize: 22, lineHeight: 27, fontWeight: '800' },
-  watchReason: { color: colors.text, fontSize: 14, lineHeight: 20 },
+  watchTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  watchTitle: { flex: 1, color: colors.fair, fontSize: 16, lineHeight: 20, fontWeight: '800' },
+  watchReason: { color: colors.text, fontSize: 13, lineHeight: 18 },
   weekendLink: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   weekendLabel: { color: colors.accentDeep, fontSize: 15, fontWeight: '800' },
   locationSetup: {

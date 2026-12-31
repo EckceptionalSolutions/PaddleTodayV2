@@ -103,18 +103,19 @@ test('updates the open sheet and Today controls when switching between themes', 
   await page.screenshot({ path: 'tmp/appearance-dark-today.png' });
 
   const count = page.getByRole('button', { name: /^\d+ Recommended routes?$/ });
-  const best = page.getByText('Best Today', { exact: true });
+  const best = page.getByRole('heading', { name: 'Best Today' });
+  const badge = page.getByText('Paddle today', { exact: true }).first();
   const next = page.getByRole('button', { name: /^View conditions for Second river/ });
   await page.getByRole('button', { name: 'Find a different trip' }).click();
   const plan = page.getByRole('button', { name: 'Full day', exact: true });
   await expect(count).toHaveCSS('background-color', 'rgb(35, 62, 49)');
-  await expect(best).toHaveCSS('background-color', 'rgb(35, 62, 49)');
-  await expect(next.getByText('Closest')).toHaveCSS('background-color', 'rgb(33, 49, 40)');
+  await expect(badge).toHaveCSS('background-color', 'rgb(35, 62, 49)');
+  await expect(next.getByText('Closest')).toHaveCSS('color', 'rgb(163, 221, 194)');
 
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' });
   await expect(count).toHaveCSS('background-color', 'rgb(224, 239, 233)');
   await expect(count.getByText('Recommended', { exact: true })).toHaveCSS('color', 'rgb(31, 42, 36)');
-  await expect(best).toHaveCSS('background-color', 'rgb(224, 239, 233)');
+  await expect(badge).toHaveCSS('background-color', 'rgb(224, 239, 233)');
   await expect(plan).toHaveCSS('background-color', 'rgb(255, 255, 255)');
   await expect(plan.getByText('Full day')).toHaveCSS('color', 'rgb(31, 42, 36)');
 
@@ -123,7 +124,7 @@ test('updates the open sheet and Today controls when switching between themes', 
   await best.scrollIntoViewIfNeeded();
   await expect(best).toBeInViewport({ ratio: 1 });
   await expect(next).toBeInViewport({ ratio: 1 });
-  await expect(next.getByText('Closest')).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(next.getByText('Closest')).toHaveCSS('color', 'rgb(34, 77, 64)');
 });
 
 test('a preference read failure falls back to the device and allows a new choice', async ({ page }) => {
