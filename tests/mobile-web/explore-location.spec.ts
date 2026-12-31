@@ -38,7 +38,7 @@ test('Explore focuses a saved planning city without replacing it with GPS', asyn
   await showAll.click();
   const allBox = (await showAll.boundingBox())!;
   const locateBox = (await locate.boundingBox())!;
-  expect(locateBox.y + locateBox.height).toBeLessThanOrEqual(allBox.y);
+  expect(allBox.y + allBox.height).toBeLessThanOrEqual(locateBox.y);
   await locate.click();
   await expect(page.getByRole('button', { name: 'Plan from here' })).toBeVisible();
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:user-location')!))).toEqual(location);

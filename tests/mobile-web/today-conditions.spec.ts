@@ -77,6 +77,11 @@ test('Today explains a winter Watch before opt-in and keeps its warning after op
   await expect(option).not.toBeChecked();
   await expect(page.getByRole('button', { name: 'Search for a river or route' })).toBeInViewport({ ratio: 1 });
   await expect(hero.getByText(row.winter.reason)).toBeInViewport({ ratio: 1 });
+  const photo = hero.locator('img').first();
+  await expect(photo).toBeVisible();
+  const name = hero.getByText('Rice Creek', { exact: true });
+  expect((await photo.boundingBox())!.y).toBeLessThan((await name.boundingBox())!.y);
+  await expect(page.getByRole('button', { name: '2 Watch routes' })).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'tmp/today-watch.png' });
   await page.setViewportSize({ width: 320, height: 568 });
   await expect(page.getByRole('button', { name: 'Search for a river or route' })).toBeInViewport({ ratio: 1 });

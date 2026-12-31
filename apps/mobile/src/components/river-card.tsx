@@ -6,7 +6,8 @@ import { routeDecisionPresentation } from '../lib/map-decision';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { routeDecisionLine, routeFactItems } from '../lib/route-facts';
 import { foregroundRipple, radius, spacing, type AppColors } from '../theme/tokens';
-import { useThemedStyles } from '../theme/theme-provider';
+import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { decisionColors } from './rating-pill';
 import { CallBand } from './board-design';
 import { boardReason } from '../lib/board-reason';
 import { SaveToggleButton } from './save-toggle-button';
@@ -53,6 +54,17 @@ export function RiverCard({
     ? river.readiness.reason : routeDecisionLine(river.summary.shortExplanation));
   const showDataWarning = river.liveData.overall !== 'live';
 
+  const { colors } = useAppTheme();
+  const tone = decisionColors(river.rating, decision.readiness, colors);
+  const identity = (
+    <View style={compact && styles.copy}>
+      <Text style={styles.name}>{river.river.name}</Text>
+      <Text style={styles.reach}>
+        {routeCount > 1 ? `Best matching route: ${river.river.reach}` : river.river.reach}
+      </Text>
+    </View>
+  );
+
   return (
     <Pressable
       style={({ pressed }) => [styles.card, compact && styles.compact, pressed ? { opacity: 0.75 } : null]}
@@ -64,16 +76,20 @@ export function RiverCard({
       android_ripple={foregroundRipple}
     >
       <View style={styles.topRow}>
-        <View style={styles.copy}>
-          <Text style={styles.name}>{river.river.name}</Text>
-          <Text style={styles.reach}>
-            {routeCount > 1 ? `Best matching route: ${river.river.reach}` : river.river.reach}
-          </Text>
-        </View>
+        {compact ? identity : (
+          <View style={styles.actions}>
+            <Text style={[styles.callPill, { backgroundColor: tone.backgroundColor, color: tone.textColor }]}>{decision.label}</Text>
+            {decision.score !== null && (
+              <Text style={styles.scoreLabel} accessibilityLabel={'Score ' + decision.score + ' out of 100'}>
+                {decision.scoreLabel}
+              </Text>
+            )}
+          </View>
+        )}
         {rowAction}
         {onToggleSaved ? <SaveToggleButton routeSlug={river.river.slug} routeLabel={`${river.river.name}: ${river.river.reach}`} compact saved={saved} onPress={onToggleSaved} /> : null}
       </View>
-      <CallBand label={decision.label} call={decision.call} score={decision.score} compact />
+      {compact ? <CallBand label={decision.label} call={decision.call} score={decision.score} compact /> : identity}
       {segmentLabel ? (
         <View style={styles.segmentContext}>
           <Text style={styles.segmentLabel}>{segmentLabel}</Text>
@@ -187,6 +203,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   compact: { gap: 6, padding: spacing.md },
   groupLink: { color: colors.accentDeep, fontWeight: '700', fontSize: 14 },
+  callPill: { borderRadius: radius.pill, overflow: 'hidden', paddingHorizontal: 9, paddingVertical: 5, fontSize: 12, fontWeight: '700' },
+  scoreLabel: { color: colors.textMuted, fontSize: 11, textTransform: 'uppercase', letterSpacing: 0.4 },
+  actions: { flex: 1, flexWrap: 'wrap', flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   copy: {
     flex: 1,
     gap: 4,

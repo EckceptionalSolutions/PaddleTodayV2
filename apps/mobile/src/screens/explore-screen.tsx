@@ -335,7 +335,7 @@ export default function ExploreScreen() {
   const origin = location ? locationDescription(location, status) : 'Choose city';
   const locateLabel = requesting ? 'Finding location' : status === 'denied' ? 'Location off · Retry'
     : status === 'error' ? 'Location unavailable · Retry' : 'Locate me';
-  const compactLocator = locateLabel === 'Locate me';
+  const compactLocator = selectedRiver && viewMode === 'map' && locateLabel === 'Locate me';
   const locationControl = (
     <View style={styles.locationRow}>
       <Pressable style={styles.originButton} accessibilityRole="button"

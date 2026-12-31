@@ -73,8 +73,10 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
     await page.getByRole('tab', { name: 'list view', exact: true }).click();
     const card = page.getByRole('button', { name: /^Open route: Rice Creek/ });
     await expect(card).toBeVisible();
-    if (scenario === 'ready') await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toBeVisible();
-    else {
+    if (scenario === 'ready') {
+      await expect(card.getByText('Paddle today', { exact: true })).toBeVisible();
+      await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toBeVisible();
+    } else {
       await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(0);
       await expect(card).toContainText('Verify source coverage before choosing this route.');
       await expect(card).not.toContainText('A favorable old explanation.');

@@ -38,20 +38,23 @@ export function ExploreEmptyResults({ map = false, query, callRecovery, onClear,
 
 export function ExploreViewToggle({
   mode,
+  compact = false,
   onChange,
 }: {
   mode: 'map' | 'list';
+  compact?: boolean;
   onChange: (mode: 'map' | 'list') => void;
 }) {
+  const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
-    <View style={styles.viewModeToggle} accessibilityRole="tablist" accessibilityLabel="Explore view">
+    <View style={[styles.viewModeToggle, compact && styles.compactViewToggle]} accessibilityRole="tablist" accessibilityLabel="Explore view">
       {(['map', 'list'] as const).map((option, index) => {
         const selected = mode === option;
         return (
           <Pressable
             key={option}
-            style={[styles.viewModeButton, selected ? styles.viewModeButtonSelected : null]}
+            style={[styles.viewModeButton, compact && styles.compactViewButton, selected ? styles.viewModeButtonSelected : null]}
             onPress={() => onChange(option)}
             accessibilityRole="tab"
             accessibilityLabel={`${option} view`}
@@ -59,9 +62,14 @@ export function ExploreViewToggle({
             aria-selected={selected}
             {...tabKeyboardProps(index, selected, 2, (next) => onChange(next === 0 ? 'map' : 'list'))}
           >
-            <Text style={[styles.viewModeButtonText, selected ? styles.viewModeButtonTextSelected : null]}>
+            <MaterialCommunityIcons
+              name={option === 'map' ? 'map-outline' : 'format-list-bulleted'}
+              color={selected ? colors.onAccent : colors.accent}
+              size={compact ? 20 : 16}
+            />
+            {!compact && <Text style={[styles.viewModeButtonText, selected ? styles.viewModeButtonTextSelected : null]}>
               {option === 'map' ? 'Map' : 'List'}
-            </Text>
+            </Text>}
           </Pressable>
         );
       })}
