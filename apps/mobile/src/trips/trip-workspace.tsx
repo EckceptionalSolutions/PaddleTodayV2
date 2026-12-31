@@ -1,3 +1,4 @@
+import { BoardTopInset, useBoardTopInset } from '../components/board-top-inset';
 import { discardSharedTrip, readSharedTrip } from '../lib/shared-trip-entry';
 import { useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { Alert, AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
@@ -62,6 +63,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
+  const topInset = useBoardTopInset();
   const headerHeight = useHeaderHeight();
   const navigation = useNavigation();
   const stackScreen = navigation.getState()?.type === 'stack';
@@ -783,11 +785,12 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     </> : null}
   </>;
   const showBoard = overview && !stackScreen;
-  const pageStyle = { marginTop: stackScreen || showBoard || planning || pageTitle ? 0 : insets.top, backgroundColor: colors.canvas };
+  const pageStyle = { marginTop: stackScreen || showBoard || planning || pageTitle ? 0 : topInset, backgroundColor: colors.canvas };
   const contentStyle = [styles.page, { paddingTop: spacing.md, paddingBottom: planning ? 16 : 32 + bottomContentInset }];
   return <>
   <KeyboardAvoidingView style={{ flex: 1, backgroundColor: colors.canvas }} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined} keyboardVerticalOffset={headerHeight}>
-  {pageTitle && <View style={{ paddingTop: stackScreen ? 0 : insets.top, backgroundColor: boardGreen }}>
+  {!stackScreen && (pageTitle || planning || showBoard) ? <BoardTopInset /> : null}
+  {pageTitle && <View style={{ backgroundColor: boardGreen }}>
     <View style={styles.detailBar}>
       <Pressable accessibilityRole="button" accessibilityLabel={pageBack} disabled={busy} onPress={back} style={styles.detailBack}>
         <MaterialCommunityIcons name="arrow-left" size={24} color="#FFFFFF" />
@@ -796,7 +799,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       {pageMenu && <TripMenu key={pageTitle} title={recording ? 'Recording options' : recapping ? 'Recap options' : 'Trip options'} actions={pageMenu} disabled={busy} />}
     </View>
   </View>}
-  {planning && <View style={{ paddingTop: stackScreen ? 0 : insets.top, backgroundColor: boardGreen }}>
+  {planning && <View style={{ backgroundColor: boardGreen }}>
     <View style={styles.plannerBar}>
       <Text accessibilityRole="header" style={styles.plannerTitle}>{choosingRoute && editing ? 'Change route' : editId && editing ? 'Edit trip' : 'Plan a trip'}</Text>
       <Pressable accessibilityRole="button" disabled={busy} style={styles.plannerExit} onPress={back}
@@ -806,7 +809,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       </Pressable>
     </View>
   </View>}
-  {showBoard ? <View style={{ paddingTop: insets.top, backgroundColor: boardGreen }}>
+  {showBoard ? <View style={{ backgroundColor: boardGreen }}>
     <BoardHeader title="My trips" actions={tools} />
   </View> : null}
   {libraryVisible ? <FlatList<TripLibraryRow>

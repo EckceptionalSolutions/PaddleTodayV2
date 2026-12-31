@@ -9,14 +9,15 @@ export const boardGreen = '#164F42';
 export const boardInk = '#FFFFFF';
 export const boardTint = '#C5EDDB';
 
-export function BoardHeader({ title, subtitle, actions, children }: {
+export function BoardHeader({ title, subtitle, actions, compact, children }: {
   title: string;
   subtitle?: string;
   actions?: ReactNode;
+  compact?: boolean;
   children?: ReactNode;
 }) {
   return (
-    <View style={styles.header}>
+    <View style={[styles.header, compact && { paddingVertical: spacing.xs }]}>
       <View style={styles.bar}>
         <Text accessibilityRole="header" style={styles.title}>{title}</Text>
         {actions}

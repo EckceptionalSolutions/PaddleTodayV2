@@ -10,6 +10,8 @@ test.beforeEach(async ({ page }) => {
 
 test('Back leaves untouched forms and protects edited route requests', async ({ page }) => {
   const back = page.getByRole('link', { name: 'Go back', exact: true });
+  const target = (await back.boundingBox())!;
+  expect(Math.min(target.width, target.height)).toBeGreaterThanOrEqual(44);
   await back.click();
   await expect(page).toHaveURL(/\/more$/);
   await page.getByRole('button', { name: /Request a route/ }).click();

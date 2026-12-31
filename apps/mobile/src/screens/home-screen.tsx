@@ -1,3 +1,5 @@
+import { useBoardTopInset } from '../components/board-top-inset';
+import { BoardHeader, boardInk, boardTint } from '../components/board-design';
 import { boardReason } from '../lib/board-reason';
 import { nativeTiming } from '../lib/native-timing';
 import { TodayPager } from '../components/today-pager';
@@ -69,6 +71,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   const router = useRouter();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
+  const topInset = useBoardTopInset();
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
   const [coldWaterOuting, setColdWaterOuting] = useState<string | null>(null);
@@ -143,7 +146,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
     <ScrollView
       {...feedback.scrollProps}
       onScrollBeginDrag={nativeTiming?.scroll}
-      style={[styles.screen, { marginTop: Math.max(insets.top, 0) }]}
+      style={[styles.screen, { marginTop: topInset }]}
       contentContainerStyle={[
         styles.listContent,
         {
@@ -165,6 +168,23 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
         /> : undefined}
     >
       <View style={styles.headerStack}>
+        {location && (
+          <View style={styles.todayHeader}>
+            <BoardHeader title="Today" compact actions={
+              <Pressable accessibilityRole="button" accessibilityLabel="Search for a river or route"
+                style={styles.searchButton} onPress={() => setSearchOpen(true)}>
+                <MaterialCommunityIcons name="magnify" size={26} color={boardInk} />
+              </Pressable>
+            }>
+              <Pressable accessibilityRole="button" accessibilityLabel="Change planning location"
+                accessibilityHint={snapshotContext} onPress={() => setLocationSearchOpen(true)} style={styles.snapshotContextRow}>
+                <MaterialCommunityIcons name="map-marker-outline" size={17} color={boardTint} />
+                <Text style={styles.snapshotContext}>{snapshotContext}</Text>
+                <MaterialCommunityIcons name="chevron-down" size={17} color={boardTint} />
+              </Pressable>
+            </BoardHeader>
+          </View>
+        )}
         <LocationStorageNotice />
         {location ? (
           <BoardRefreshNotice query={summaryQuery} />
@@ -176,12 +196,9 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
               refreshNotice={summaryQuery.isRefetchError || summaryQuery.data?.snapshotStatus === 'stale'}
               slides={slides}
               snapshot={snapshot}
-              snapshotContext={snapshotContext}
               onOpen={openBoardRoute}
               onOpenStatus={(statusIntent) => openExploreIntent(statusIntent)}
-              onSetLocation={() => setLocationSearchOpen(true)}
               onWeekend={() => router.push('/weekend')}
-              onSearch={() => setSearchOpen(true)}
             />
           </MotionReveal>
           {showNextSteps && (
@@ -259,23 +276,17 @@ function BoardHero({
   refreshNotice,
   slides,
   snapshot,
-  snapshotContext,
   onOpen,
   onOpenStatus,
-  onSetLocation,
   onWeekend,
-  onSearch,
 }: {
   refreshNotice: boolean;
   emptyHeadline?: { title: string; reason: string };
   slides: TodaySlide[];
   snapshot: ReturnType<typeof buildBoardSnapshot>;
-  snapshotContext: string;
   onOpen: (river: NearbyRiverPick) => void;
   onOpenStatus: (intent: ExploreIntentId) => void;
-  onSetLocation: () => void;
   onWeekend: () => void;
-  onSearch: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
@@ -286,21 +297,6 @@ function BoardHero({
 
   return (
     <View style={styles.heroShell}>
-      <View>
-        <View style={styles.heroTitleRow}>
-          <Text accessibilityRole="header" style={styles.appName}>Today</Text>
-          <Pressable accessibilityRole="button" accessibilityLabel="Search for a river or route"
-            style={styles.searchButton} onPress={onSearch}>
-            <MaterialCommunityIcons name="magnify" size={26} color={colors.text} />
-          </Pressable>
-        </View>
-        <Pressable accessibilityRole="button" accessibilityLabel="Change planning location"
-          accessibilityHint={snapshotContext} onPress={onSetLocation} style={styles.snapshotContextRow}>
-          <MaterialCommunityIcons name="map-marker-outline" size={17} color={colors.accent} />
-          <Text style={styles.snapshotContext}>{snapshotContext}</Text>
-          <MaterialCommunityIcons name="chevron-down" size={17} color={colors.accent} />
-        </Pressable>
-      </View>
       {emptyHeadline && <View style={styles.emptySummary}>
         <Text accessibilityRole="header" style={styles.emptyTitle}>{emptyHeadline.title}</Text>
         {(!refreshNotice || snapshot.skip > 0) && <Text style={styles.emptyText}>{emptyHeadline.reason}</Text>}
@@ -517,6 +513,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flexShrink: 1,
     textAlign: 'center',
   },
+  todayHeader: { marginHorizontal: -spacing.md, marginTop: -spacing.md },
   headerStack: {
     gap: spacing.sm,
   },
@@ -587,12 +584,10 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '800',
     textAlign: 'center',
   },
-  heroTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   searchButton: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
-  appName: { flex: 1, color: colors.text, fontSize: 28, lineHeight: 33, fontWeight: '900' },
   snapshotSummary: { gap: spacing.sm, paddingBottom: spacing.sm },
   snapshotTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
-  snapshotContext: { flexShrink: 1, color: colors.textMuted, fontSize: 14, fontWeight: '600' },
+  snapshotContext: { flexShrink: 1, color: boardTint, fontSize: 14, fontWeight: '600' },
   snapshotContextRow: { flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: spacing.xs },
   snapshotRow: { flexDirection: 'row', gap: spacing.sm },
   stackedCounts: { flexDirection: 'column' },

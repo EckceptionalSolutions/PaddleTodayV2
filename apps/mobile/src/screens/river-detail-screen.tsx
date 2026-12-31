@@ -427,7 +427,7 @@ export default function RiverDetailScreen() {
     <SafeAreaView edges={['bottom']} style={styles.screenSafeArea}>
       <Stack.Screen options={{ title: detail.river.name, headerShown: false }} />
       {/* Android paints the themed canvas behind its status icons in the root layout. */}
-      {focused && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
+      {focused && online && Platform.OS === 'ios' ? <StatusBar style="light" /> : null}
       <RouteBar river={detail.river} siblingRouteCount={siblingRouteCount} compact={compact}>
         <RouteActions key={riverSlug} sharePending={sharePending}
           feedback={shareStatus || shareCopy ? (

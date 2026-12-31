@@ -21,7 +21,8 @@ export function AppThemeProvider({ children }: PropsWithChildren) {
   const [ready, setReady] = useState(false);
   const [storageError, setStorageError] = useState(false);
   const writes = useRef(Promise.resolve());
-  const colorScheme = resolveColorScheme(preference, systemScheme);
+  // Hydrate the light static HTML before applying a dark system or saved preference.
+  const colorScheme = Platform.OS === 'web' && !ready ? 'light' : resolveColorScheme(preference, systemScheme);
   const colors = colorScheme === 'dark' ? darkColors : lightColors;
 
   useEffect(() => {

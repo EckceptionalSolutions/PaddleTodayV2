@@ -1,6 +1,6 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Tabs } from 'expo-router';
-import { Platform, useWindowDimensions } from 'react-native';
+import { Platform, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAppTheme } from '../../src/theme/theme-provider';
 import { useReducedMotion } from '../../src/hooks/use-reduced-motion';
@@ -14,6 +14,16 @@ export default function TabLayout() {
   // Reserve extra width for the two longest destinations on narrow screens.
   const tight = Platform.OS !== 'web' && width / fontScale < 310;
   const itemStyle = { flex: 1, minWidth: 0, paddingHorizontal: 0 };
+
+  const tabIcon = (name: keyof typeof MaterialCommunityIcons.glyphMap) =>
+    ({ focused, color, size }: { focused: boolean; color: string; size: number }) => (
+      <View style={{
+        width: 42, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center',
+        backgroundColor: focused ? colors.accent : 'transparent',
+      }}>
+        <MaterialCommunityIcons name={name} color={focused ? colors.onAccent : color} size={Math.min(size, 23)} accessible={false} />
+      </View>
+    );
 
   return (
     <Tabs
@@ -32,7 +42,7 @@ export default function TabLayout() {
           paddingBottom: Math.max(bottomInset, 4),
         },
         tabBarItemStyle: itemStyle,
-        tabBarIconStyle: { width: 28, alignItems: 'center' },
+        tabBarIconStyle: { width: 42, alignItems: 'center' },
         tabBarLabelPosition: 'below-icon',
         tabBarLabelStyle: {
           // The navigator pads each side by 5 dp. Use that space for Weekend.
@@ -49,9 +59,7 @@ export default function TabLayout() {
         options={{
           title: 'Today',
           tabBarAccessibilityLabel: 'Today',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="kayaking" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('kayaking'),
         }}
       />
       <Tabs.Screen
@@ -60,9 +68,7 @@ export default function TabLayout() {
           title: 'Explore',
           tabBarItemStyle: tight ? { ...itemStyle, flex: 1.18 } : itemStyle,
           tabBarAccessibilityLabel: 'Explore',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="map-search-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('map-search-outline'),
         }}
       />
       <Tabs.Screen
@@ -71,9 +77,7 @@ export default function TabLayout() {
           title: 'Weekend',
           tabBarItemStyle: tight ? { ...itemStyle, flex: 1.4 } : itemStyle,
           tabBarAccessibilityLabel: 'Weekend',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="calendar-weekend-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('calendar-weekend-outline'),
         }}
       />
       <Tabs.Screen
@@ -82,20 +86,16 @@ export default function TabLayout() {
           title: 'Saved routes',
           tabBarAccessibilityLabel: 'Saved routes',
           tabBarLabel: 'Saved',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="bookmark-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('bookmark-outline'),
         }}
       />
-      <Tabs.Screen name="trips" options={{ title: 'My trips', tabBarLabel: 'Trips', tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="calendar-check-outline" color={color} size={size} /> }} />
+      <Tabs.Screen name="trips" options={{ title: 'My trips', tabBarLabel: 'Trips', tabBarIcon: tabIcon('calendar-check-outline') }} />
       <Tabs.Screen
         name="more"
         options={{
           title: 'More',
           tabBarAccessibilityLabel: 'More',
-          tabBarIcon: ({ color, size }) => (
-            <MaterialCommunityIcons name="dots-horizontal-circle-outline" color={color} size={size} />
-          ),
+          tabBarIcon: tabIcon('dots-horizontal-circle-outline'),
         }}
       />
     </Tabs>
