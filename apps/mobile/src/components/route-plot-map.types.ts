@@ -1,3 +1,4 @@
+import type { EdgePadding } from 'react-native-maps';
 import type { MapViewport } from '../lib/map-viewport';
 import type { RoutePlotPoint, RouteSpanCoordinate } from './route-plot-map-model';
 
@@ -31,7 +32,7 @@ export interface RoutePlotMapProps {
   fullBleed?: boolean;
   markerMode?: 'score' | 'pin';
   fitToAllOnReady?: boolean;
-  fitToAllEdgePadding?: number;
+  fitToAllEdgePadding?: number | EdgePadding;
   fitToSelectedOnReady?: boolean;
   focusOnSelect?: boolean;
   selectedFocusBottomInset?: number;

@@ -1,5 +1,5 @@
 import { useMemo, type ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import type { TripRoute } from '@paddletoday/api-contract';
 import { useRiverDetailQuery, useRiverGeometryQuery } from '../api/queries';
 import { tripDurationLabel, tripRoutePreview } from '../lib/trip-route-preview';
@@ -7,6 +7,9 @@ import { radius, spacing, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { AppButton } from './app-button';
 import { RoutePlotMap, type RoutePlotPoint } from './route-plot-map';
+
+// Keep the 18-point radius of either endpoint above the Apple Maps credit.
+const previewPadding = Platform.OS === 'ios' ? { top: 24, right: 24, bottom: 50, left: 24 } : 24;
 
 export function TripRoutePreview({ route, onOpenRoute, disabled, children }: { children: ReactNode; route: TripRoute; onOpenRoute: () => void; disabled: boolean }) {
   const styles = useThemedStyles(createStyles);
@@ -22,7 +25,7 @@ export function TripRoutePreview({ route, onOpenRoute, disabled, children }: { c
   if (!route.slug) return null;
   return <View style={styles.card}>
     {markers.length ? <View accessibilityLabel={`Selected route preview. ${markers.map(point => point.label).join('. ')}.`}>
-      <RoutePlotMap key={`${route.slug}:${route.putInId}:${route.takeOutId}:${route.putInName}:${route.takeOutName}:${geometry.data?.requestId || 'no-path'}`} points={markers} backgroundSpanSegments={preview?.lines} interactive={false} dimUnselectedMarkers={false} showFooter={false} fitToAllOnReady fitToAllEdgePadding={24} height={162} markerMode="score" />
+      <RoutePlotMap key={`${route.slug}:${route.putInId}:${route.takeOutId}:${route.putInName}:${route.takeOutName}:${geometry.data?.requestId || 'no-path'}`} points={markers} backgroundSpanSegments={preview?.lines} interactive={false} dimUnselectedMarkers={false} showFooter={false} fitToAllOnReady fitToAllEdgePadding={previewPadding} height={162} markerMode="score" />
 
     </View> : <Text style={styles.hint}>{detail.isPending ? 'Loading your route preview…' : detail.isError ? 'Route preview unavailable. Your saved plan is still here.' : 'Set access points to show this route on the map.'}</Text>}
     {preview?.missingEndpoints && markers.length ? <Text style={styles.hint}>One selected access point could not be located. Edit the route to confirm it.</Text> : null}

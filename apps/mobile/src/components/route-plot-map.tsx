@@ -772,9 +772,10 @@ function mapEdgePadding(
   showFooter: boolean,
   mode: 'selected' | 'all' | 'user',
   selectedFocusBottomInset = 0,
-  fitToAllEdgePadding?: number
+  fitToAllEdgePadding?: RoutePlotMapProps['fitToAllEdgePadding']
 ) {
   if (mode === 'all' && fitToAllEdgePadding !== undefined) {
+    if (typeof fitToAllEdgePadding !== 'number') return fitToAllEdgePadding;
     const padding = Math.max(0, fitToAllEdgePadding);
     return { top: padding, right: padding, bottom: padding, left: padding };
   }
