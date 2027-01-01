@@ -1,4 +1,4 @@
-import { amana, amanaNotice, tailwaterEast, tailwaterNotice } from '../../../../src/data/routes/iowa-dam-holds.js';
+import { fertile, fertileNotice, amana, amanaNotice, tailwaterEast, tailwaterNotice } from '../../../../src/data/routes/iowa-dam-holds.js';
 import { oatka, oatkaNotice } from '../../../../src/data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../../../../src/data/routes/mcadenville-hold.js';
 import { rancocasHolds } from '../../../../src/data/routes/rancocas-holds.js';
@@ -40,6 +40,7 @@ const notices = new Map([
   [orePondRoute, orePondNotice],
   [hoffmanPondRoute, hoffmanPondNotice],
   [msuRoute, msuNotice],
+  [fertile, fertileNotice],
   [amana, amanaNotice],
   [tailwaterEast, tailwaterNotice],
   [oatka, oatkaNotice],

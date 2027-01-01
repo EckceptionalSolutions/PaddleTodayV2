@@ -1675,14 +1675,14 @@ export const michiganRoutes: River[] = [
     "region": "West Michigan",
     "summary": "A documented lower Pigeon River corridor from the public Hemlock Crossing kayak launch through Pine Bend to Port Sheldon Township's Sheldon Landing.",
     "statusText": "Use direct USGS 04108862 at 120th Avenue as a conservative discharge check. Ottawa County watershed documentation reports a 2.85 cfs low monthly mean for the gauge period; treat 3 cfs as a planning floor, not a runnable or safe-passage guarantee. Check current flow, trend, weather, temperature, wood, and launch conditions before going.",
-    "latitude": 42.90377,
-    "longitude": -86.19734,
+    "latitude": 42.90312,
+    "longitude": -86.19612,
     "routeType": "recreational",
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": ["low_water", "strainers", "cold_water", "fast_rise", "access_uncertain"],
       "safetyNotes": [
-        "Hemlock Crossing and Sheldon Landing are named public access points; verify hours, parking, carry conditions, and closures before launching.",
+        "Replace saved directions and the old GPX. The take-out is on the north bank off Crab Drive, east of Lake Shore Drive. Check landing conditions and park hours before launching.",
         "The low-flow reference is derived from Ottawa County watershed reporting for USGS 04108862, not an agency paddling recommendation or safety guarantee.",
         "The river is a small, low-gradient coastal stream with rapidly changing flow after rain; scout wood, shallow sections, and blockages same day.",
         "Use only the named public endpoints and do not infer private-bank landings, camping, or portage rights.",
@@ -1715,10 +1715,10 @@ export const michiganRoutes: River[] = [
       "confidenceNotes": "High confidence for the distinct public endpoint pair and live gauge: Ottawa County documentation describes paddling between Hemlock Crossing and Sheldon Landing, township and county sources identify public access, and USGS 04108862 directly measures the upper corridor. The 3 cfs planning floor is a conservative hydrologic reference, not a safety guarantee."
     },
     "putIn": {"id": "hemlock-crossing-kayak-launch", "name": "Hemlock Crossing County Park public kayak/canoe launch", "latitude": 42.91593, "longitude": -86.14705},
-    "takeOut": {"id": "sheldon-landing-pigeon-river", "name": "Sheldon Landing public boat launches, Crab Drive", "latitude": 42.90377, "longitude": -86.19734},
+    "takeOut": {"id": "sheldon-landing-pigeon-river", "name": "Sheldon Landing public boat launches, Crab Drive", "latitude": 42.90312, "longitude": -86.19612},
     "evidenceNotes": [
       {"label": "Exact route and endpoints", "value": "Hemlock Crossing to Sheldon Landing via Pine Bend; established lower Pigeon River paddle corridor", "note": "Ottawa County recreation documentation describes paddlers using the Hemlock Crossing launch and Sheldon Landing downstream access; county activity listings describe the guided corridor.", "sourceUrl": "https://app.miottawa.org/CalendarDocs/2015/1428679705903-packet.PDF"},
-      {"label": "Public access and coordinates", "value": "Hemlock Crossing kayak launch to Sheldon Landing public boat launches", "note": "Ottawa County identifies the Hemlock launch; Outdoor Michigan publishes coordinates for the carry-in launch and Sheldon Shores launch, while Port Sheldon Township identifies the public Crab Drive landing.", "sourceUrl": "https://www.portsheldontwp.org/parks-recreation/"},
+      {"label": "Public access and coordinates", "value": "Hemlock Crossing kayak launch to Sheldon Landing public boat launches", "note": "Port Sheldon Township places the launches on Crab Drive east of Lake Shore Drive. The pin marks the approximate approach to the landing on aerial imagery.", "sourceUrl": "https://www.portsheldontwp.org/parks-recreation/"},
       {"label": "Live gauge and threshold", "value": "USGS 04108862; 3 cfs conservative planning floor", "note": "USGS supplies direct discharge telemetry. The Ottawa County watershed plan reports a 2.85 cfs low monthly mean for the gauge period; this is a hydrologic planning reference, not a paddling or safety certification.", "sourceUrl": "https://ottawacd.org/wp-content/uploads/2022/10/Final-PRWMP_-220815.pdf"},
       {"label": "Safety and river character", "value": "Small low-gradient coastal stream with shallow water, wood, cold water, and rapid rain response", "note": "Ottawa County watershed documentation describes rapid fluctuation and lower-river recreational use; same-day inspection controls.", "sourceUrl": "https://ottawacd.org/wp-content/uploads/2022/10/Final-PRWMP_-220815.pdf"},
       {"label": "Camping and logistics", "value": "Day route with shuttle between named public parks; no on-route camping assumed", "note": "Hemlock Crossing and Sheldon Landing are public endpoints; stage the take-out and use designated nearby camping or lodging rather than informal riverbank sites.", "sourceUrl": "https://miottawa.org/park-locations/hemlock-crossing/"}

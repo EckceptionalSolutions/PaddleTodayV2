@@ -4201,27 +4201,27 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
     },
     "takeOut": {
       "id": "mason-city-east-park",
-      "name": "Mason City East Park / Winnebago River corridor",
-      "latitude": 43.1546609,
-      "longitude": -93.1832896
+      "name": "East Park Access, Mason City",
+      "latitude": 43.156164,
+      "longitude": -93.183519
     },
     "logistics": {
-      "distanceLabel": "About 15 mi by the mapped endpoint anchors; CanWePaddle lists the nominal town-to-town reach as 13 mi",
-      "estimatedPaddleTime": "About 4.5 hr to 6 hr, longer with low water, wind, or wood",
-      "shuttle": "Stage the Mason City vehicle first, then return to Fertile. Confirm the exact Mason City take-out and parking status before launching because this card uses a practical East Park corridor anchor.",
+      "distanceLabel": "About 19.4 river miles excluding carries",
+      "estimatedPaddleTime": "Allow a full day and extra time for scouting, carries and the shuttle",
+      "shuttle": "Locate East Park Access on the Winnebago River and verify a legal landing above East Park Dam with a carry to the vehicle. Confirm access below Fertile Mill Dam before launching.",
       "permits": "No route-specific paddling permit is known. Follow Iowa boating/PFD rules and use only public, signed access points.",
       "camping": "Treat this as a day route. No on-route camping is assumed between Fertile and Mason City.",
       "campingClassification": "none",
-      "summary": "Paddle the Winnebago River from Fertile toward Mason City using the direct Mason City gauge. Dam proximity at Fertile and take-out verification at Mason City are the key planning controls.",
+      "summary": "Plan for about 19.4 river miles to the East Park area. The marked access is below the East Park Dam site. Verify the exit and carry before launching. Do not turn up Willow Creek.",
       "accessCaveats": [
         "Iowa DNR maps a City-owned natural access at Fertile Mill Park and reports a 13-foot parking-to-access carry; use only after confirming it is the safe below-dam entry and stay clear of dam hydraulics.",
-        "Mason City endpoint access should be verified locally on the day of the trip; East Park is used as the practical endpoint anchor from available public mapping.",
+        "The former track entered Willow Creek. Use the Iowa DNR East Park Access marker only for staging. Identify the upstream exit and a legal carry in advance.",
         "Private banks, wood, and shallow riffles can limit emergency exits."
       ],
       "watchFor": [
         "Fast water or dam turbulence around Fertile after rain.",
         "Strainers, cutbanks, shallow gravel below the 100 cfs floor, and cold spring flows.",
-        "Urban debris, bridges, and take-out uncertainty near Mason City."
+        "Wheelerwood Mill Dam site, 12th Street rapids, bridges, debris and the approach to East Park Dam."
       ]
     },
     "accessPoints": [
@@ -4236,12 +4236,12 @@ export const iowaRiverTripDetails: Record<string, RiverTripDetails> = {
       },
       {
         "id": "mason-city-east-park",
-        "name": "Mason City East Park / Winnebago River corridor",
-        "latitude": 43.1546609,
-        "longitude": -93.1832896,
-        "mileFromStart": 13,
+        "name": "East Park Access, Mason City",
+        "latitude": 43.156164,
+        "longitude": -93.183519,
+        "mileFromStart": 19.4,
         "segmentKind": "creek",
-        "note": "Practical Mason City endpoint anchor; verify exact public landing and access status before launching."
+        "note": "Iowa DNR East Park Access on the Winnebago. Confirm the upstream landing and carry to this staging area. Do not run the dam."
       }
     ]
   },

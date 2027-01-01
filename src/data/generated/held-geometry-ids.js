@@ -151,6 +151,7 @@ export const heldGeometryIds = [
   "west-fork-trinity-river-panther-island-handley-ederville",
   "west-fork-white-river-henderson-ford-paragon",
   "willimantic-river-commuter-route-66",
+  "winnebago-river-fertile-mason-city",
   "wood-river-switch-bradford",
   "wood-river-switch-westerly"
 ];

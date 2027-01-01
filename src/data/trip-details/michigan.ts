@@ -493,16 +493,16 @@ export const michiganRiverTripDetails: Record<string, RiverTripDetails> = {
   },
   "pigeon-river-hemlock-crossing-sheldon-landing": {
     "putIn": {"id": "hemlock-crossing-kayak-launch", "name": "Hemlock Crossing County Park public kayak/canoe launch", "latitude": 42.91593, "longitude": -86.14705},
-    "takeOut": {"id": "sheldon-landing-pigeon-river", "name": "Sheldon Landing public boat launches, Crab Drive", "latitude": 42.90377, "longitude": -86.19734},
+    "takeOut": {"id": "sheldon-landing-pigeon-river", "name": "Sheldon Landing public boat launches, Crab Drive", "latitude": 42.90312, "longitude": -86.19612},
     "logistics": {
-      "distanceLabel": "Approximately 5 to 6 river miles through Hemlock Crossing, Pine Bend, and Pigeon River corridor",
+      "distanceLabel": "About 3.8 river miles",
       "estimatedPaddleTime": "About 2 to 3 hours depending on flow, stops, wood, and carries",
       "shuttle": "Stage the Sheldon Landing take-out before launching at Hemlock Crossing; Ottawa County guided trips provide established shuttle context.",
       "permits": "No route-specific paddling permit is identified. Verify current Ottawa County, Port Sheldon Township, Michigan boating, parking, and launch rules.",
       "camping": "Treat this as a day route. Use designated nearby campgrounds or lodging and do not camp on park or private river frontage.",
       "campingClassification": "nearby_basecamp",
       "summary": "A documented lower Pigeon River day route from Hemlock Crossing's public kayak launch to Sheldon Landing, using direct USGS 04108862 telemetry. The 3 cfs reference is a conservative hydrologic planning floor, not a runnable or safety guarantee.",
-      "accessCaveats": ["Hemlock Crossing has a public carry-in kayak/canoe launch; confirm hours, parking, carry conditions, and closures before loading boats.", "Sheldon Landing has three land boat launches on Crab Drive; confirm current township access and parking conditions.", "The 3 cfs planning floor is derived from Ottawa County watershed reporting for USGS 04108862, not an agency-certified paddling threshold; pair it with trend, weather, and same-day scouting.", "Do not assume intermediate private-bank landings, portage rights, or camping; use only named public endpoints."],
+      "accessCaveats": ["Hemlock Crossing has a public carry-in kayak/canoe launch; confirm hours, parking, carry conditions, and closures before loading boats.", "Use the updated pin at the Crab Drive landing east of Lake Shore Drive. Confirm the usable shoreline and parking before launching.", "The 3 cfs planning floor is derived from Ottawa County watershed reporting for USGS 04108862, not an agency-certified paddling threshold; pair it with trend, weather, and same-day scouting.", "Do not assume intermediate private-bank landings, portage rights, or camping; use only named public endpoints."],
       "watchFor": ["Low water, shallow sections, strainers, and newly fallen wood.", "Rapid rises after storms and cold water.", "Shuttle timing and seasonal access hours at both public endpoints."]
     },
     "corridorId": "pigeon-river-hemlock-crossing-sheldon-landing",
