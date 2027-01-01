@@ -1,0 +1,73 @@
+name: Native iPhone checks
+on:
+  push:
+    branches: [codex/iphone58-simulator-1231]
+    paths: ['.github/workflows/iphone58-checks.yml','sim-check/**']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  ui:
+    runs-on: macos-26
+    timeout-minutes: 32
+    env:
+      HOMEBREW_NO_AUTO_UPDATE: '1'
+      EXPO_NO_TELEMETRY: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Prepare simulator
+        run: |
+          if test -d /Applications/Xcode_27.2.app; then sudo xcode-select -s /Applications/Xcode_27.2.app; fi
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          python3 - <<'PY'
+          import os,json
+          choices=[]
+          for runtime,devices in json.load(open(os.environ['RUNNER_TEMP']+'/devices.json'))['devices'].items():
+            if '.iOS-' not in runtime: continue
+            for device in devices:
+              if device['name'].startswith('iPhone'):
+                choices.append((tuple(map(int,runtime.split('.iOS-')[1].split('-'))), device['name'] in ('iPhone 16','iPhone 17','iPhone 15','iPhone 14','iPhone 13'), device['name'],device['udid']))
+          print('Targets:',[x[:3] for x in choices])
+          choice=max(choices)
+          print('Selected:',choice[:3])
+          with open(os.environ['GITHUB_ENV'],'a') as f: print('UDID='+choice[3],file=f)
+          PY
+      - name: Launch and prepare XCTest
+        run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b > "$RUNNER_TEMP/boot.log" &
+          pid=$!
+          brew install xcodegen
+          cd sim-check
+          xcodegen generate
+          mkdir -p "$RUNNER_TEMP/results"
+          wait "$pid"
+          xcrun simctl status_bar "$UDID" override --time '9:41' || true
+          xcrun simctl location "$UDID" set 44.9277,-93.3066
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/boot.png"
+          xcodebuild build-for-testing -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -quiet
+      - name: Verify XCTest
+        run: |
+          cd sim-check
+          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testProbe -resultBundlePath "$RUNNER_TEMP/probe.xcresult"
+      - name: Collect evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          for f in "$RUNNER_TEMP"/*.xcresult; do
+            if test -d "$f"; then
+              dir="$RUNNER_TEMP/results/$(basename "$f" .xcresult)"
+              xcrun xcresulttool export attachments --path "$f" --output-path "$dir" || true
+            fi
+          done
+          if test -n "$UDID"; then xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/end.png" || true; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: walkthrough
+          path: ${{ runner.temp }}/results/
+          retention-days: 1
