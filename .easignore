@@ -97,6 +97,7 @@ apps/mobile/*.tsbuildinfo
 !/src/data/routes/cave-falls-review.js
 !/src/data/routes/ford-dam-hold.js
 !/src/data/routes/ore-pond-hold.js
+!/src/data/routes/michigan-portage-holds.js
 !/src/data/routes/cuero-review.js
 !/src/data/routes/lower-delaware-review.js
 !/src/data/routes/north-branch-potomac-review.js

@@ -1,5 +1,6 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { RiverTripDetails } from '../../lib/types';
+import { hoffmanPondNotice, msuNotice } from '../routes/michigan-portage-holds.js';
 
 export const michiganRiverTripDetails: Record<string, RiverTripDetails> = {
   "looking-glass-riverfront-riverside-dewitt": {
@@ -536,8 +537,8 @@ export const michiganRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific permit is known. Follow Michigan boating rules, city park rules, posted roadside parking limits, and any current closure or dam-portage notices.",
       "camping": "Treat this as a day route. Use designated nearby campgrounds or lodging after verifying current season and reservations; do not camp on river frontage.",
       "campingClassification": "nearby_basecamp",
-      "summary": "A documented Portage River day route from North Fisher Lake Road to Conservation Park with direct USGS 04097345 telemetry near the lower endpoint. The 50 cfs screen is a conservative planning aid, not a safety guarantee.",
-      "accessCaveats": ["The North Fisher Lake Road launch is a small roadside access; verify parking, bank condition, and public use before loading boats.", "Conservation Park is public but hours, parking, and launch conditions can change.", "The corridor includes a dam portage, shallow water, fallen trees, and limited intermediate exits; scout and turn around when conditions are unclear."],
+      "summary": hoffmanPondNotice + " The take-out is the Conservation Park boat ramp on the St. Joseph River, downstream of the Portage River confluence.",
+      "accessCaveats": ["The North Fisher Lake Road launch is a small roadside access; verify parking, bank condition, and public use before loading boats.", "The Conservation Park pin marks the park access area. Locate the ramp on the east bank of the St. Joseph River before launching and check park hours and parking.", "The corridor includes a dam portage, shallow water, fallen trees, and limited intermediate exits; scout and turn around when conditions are unclear."],
       "watchFor": ["Low water, shallow bars, fallen trees, strainers, and narrow channels.", "Dam portage and moderate-to-fast current below the dam.", "Rapid rises after storms, cold water, and limited take-outs."]
     },
     "corridorId": "portage-river-north-fisher-three-rivers",
@@ -572,9 +573,9 @@ export const michiganRiverTripDetails: Record<string, RiverTripDetails> = {
       "permits": "No route-specific permit is known. Follow Michigan boating rules, campus access rules, park hours, and any posted launch or construction restrictions.",
       "camping": "Treat this as a day route. Use designated nearby lodging or campgrounds after verifying current season and reservations; do not camp on campus or river frontage.",
       "campingClassification": "nearby_basecamp",
-      "summary": "A Red Cedar River Water Trail reach from Red Cedar Roadside Park through Okemos to the seasonal MSU launch, using direct USGS 04112500 telemetry near the take-out. The 30 cfs screen is a planning aid, not a safety guarantee.",
+      "summary": msuNotice + " The seasonal take-out near Jenison Field House is downstream of the portage.",
       "accessCaveats": ["Red Cedar Roadside Park is a public launch with vault toilets; verify current parking and access conditions.", "The MSU Canoe & Kayak Launch is seasonal; confirm campus access, hours, parking, and construction restrictions before staging.", "Urban bridges, wood, current changes, and weather can change the line; use only named public endpoints and do not assume private-bank exits."],
-      "watchFor": ["Low water, shallow sections, fallen trees, and bridge hazards.", "Rapid rises after storms, cold water, and urban current changes.", "Seasonal MSU access and shuttle timing."]
+      "watchFor": ["Use the portage at the MSU weir near the Hannah Administration Building.", "Low water, shallow sections, fallen trees, and bridge hazards.", "Rapid rises after storms, cold water, and urban current changes.", "Seasonal MSU access and shuttle timing."]
     },
     "corridorId": "red-cedar-river-roadside-msu",
     "corridorLabel": "Red Cedar River / Red Cedar Roadside Park to MSU",

@@ -8,6 +8,7 @@ import { gilaBoxRoute, gilaBoxNotice } from '../../../../src/data/routes/gila-bo
 import { caveFallsRoute, caveFallsNotice } from '../../../../src/data/routes/cave-falls-review.js';
 import { fordDamRoute, fordDamNotice } from '../../../../src/data/routes/ford-dam-hold.js';
 import { orePondRoute, orePondNotice } from '../../../../src/data/routes/ore-pond-hold.js';
+import { hoffmanPondRoute, hoffmanPondNotice, msuRoute, msuNotice } from '../../../../src/data/routes/michigan-portage-holds.js';
 import { cueroGeometryHolds } from '../../../../src/data/routes/cuero-review.js';
 import { lowerDelawareHolds } from '../../../../src/data/routes/lower-delaware-review.js';
 import { northBranchPotomacHolds } from '../../../../src/data/routes/north-branch-potomac-review.js';
@@ -37,6 +38,8 @@ const notices = new Map([
   [caveFallsRoute, caveFallsNotice],
   [fordDamRoute, fordDamNotice],
   [orePondRoute, orePondNotice],
+  [hoffmanPondRoute, hoffmanPondNotice],
+  [msuRoute, msuNotice],
   [amana, amanaNotice],
   [tailwaterEast, tailwaterNotice],
   [oatka, oatkaNotice],
