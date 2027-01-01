@@ -22,7 +22,8 @@ export async function handleRiverTripPack(
   const points = routeAccessPoints(river);
   const requestedPutIn = requestUrl.searchParams.get('putin');
   const putInId = format === 'gpx' ? gpxPutInId(slug, requestedPutIn, points) : requestedPutIn;
-  const previous = format === 'gpx' ? previousGpxPairs(slug) : [];
+  // Saved Village Park calendars and GPX files both used a coordinate-based landing ID.
+  const previous = format === 'gpx' || slug === 'milwaukee-river-lime-kiln-village-park' ? previousGpxPairs(slug) : [];
   const requestedTakeOut = requestUrl.searchParams.get('takeout');
   const legacyPair = previous.some(pair => requestedPutIn === pair.putin && requestedTakeOut === pair.takeout);
   const takeOutId = requestedTakeOut && legacyPair

@@ -1202,3 +1202,43 @@ it('ends the Pigeon River download off the Crab Drive landing east of the bridge
     expect(trackMiles(points, 115)).toBeCloseTo(3.8, 1);
   }
 });
+
+it('ends the Lime Kiln trip off Village Park above the dam, including saved links', async () => {
+  const slug = 'milwaukee-river-lime-kiln-village-park';
+  const route = getRiverBySlug(slug)!;
+  const [a, b] = routeAccessPoints(route);
+  expect(b).toMatchObject({ latitude: 43.23106, longitude: -87.97861 });
+  expect(route.safetyProfile?.hazards).toContain('dam');
+  expect(route.logistics?.distanceLabel).toBe('About 10 river miles');
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  const old = { putin: 'Lime Kiln Park canoe ramp:43.30534:-87.95358', takeout: 'Village Park boat launch (Thiensville):43.23164:-87.97648' };
+  const legacy = new URLSearchParams(old);
+  const traced = new URLSearchParams({ ...old, putin: old.putin + '-trace-20261230' });
+  const current = tripGpxPath(slug, a.id, b.id);
+  expect(current).not.toContain('43.23164');
+  for (const path of [current, '/trip.gpx', '/trip.gpx?' + legacy, '/trip.gpx?' + traced,
+    '/trip.ics?' + legacy, '/trip.ics?' + new URLSearchParams({ putin: a.id, takeout: b.id })]) {
+    const url = new URL(path, 'https://example.test');
+    const format = url.pathname.endsWith('.ics') ? 'ics' : 'gpx';
+    if (format === 'ics') {
+      url.searchParams.set('start', '2027-06-01T12:00:00Z');
+      url.searchParams.set('end', '2027-06-01T17:00:00Z');
+    }
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(url, response, 'fixture', true, slug, format);
+    expect(status, path).toBe(200);
+    expect(body).toContain('10.0 mi');
+    expect(body).not.toContain('43.23164');
+    if (format === 'ics') continue;
+    expect(body).toContain('Mequon-Thiensville Dam');
+    expect(body).toContain('<wpt lat="43.23106" lon="-87.97861">');
+    const line = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)].map(m => [+m[2], +m[1]]);
+    expect(line.at(-1)).toEqual([-87.97838, 43.23088]);
+    expect(line.every(([lon]) => lon >= -87.97838)).toBe(true);
+    expect(trackMiles(line, 275)).toBeCloseTo(10, 1);
+  }
+});

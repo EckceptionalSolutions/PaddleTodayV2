@@ -95,6 +95,8 @@ const corrected = new Map<string, {
     pins: [30.51307, -97.68939, redBudBridge.latitude, redBudBridge.longitude], miles: 5.7 }],
   [paragonRoute, { start: 'Henderson Ford Public Access', end: burnettLanding.name,
     pins: [39.49870436, -86.35706695, burnettLanding.latitude, burnettLanding.longitude], miles: 23.5 }],
+  ['milwaukee-river-lime-kiln-village-park', { start: 'Lime Kiln Park canoe ramp', end: 'Thiensville Village Park boat ramp above the dam',
+    pins: [43.30534, -87.95358, 43.23106, -87.97861], miles: 10 }],
   ['winnebago-river-fertile-mason-city', { start: 'Fertile Mill Park natural access / William Rhodes Island Park below-dam area',
     end: 'East Park Access, Mason City', pins: [43.263450373072416, -93.4209717300344, 43.156164, -93.183519], miles: 19.4,
     distanceLabel: 'About 19.4 river miles excluding carries' }],

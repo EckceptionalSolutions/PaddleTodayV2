@@ -5014,7 +5014,7 @@ export const wisconsinRoutes: River[] = [
     "reach": "Lime Kiln Park to Village Park",
     "state": "Wisconsin",
     "region": "Southeast Wisconsin",
-    "summary": "Grafton-to-Thiensville Milwaukee run with a livelier opening than most easy river shuttles. The main decision is still water level first, but this route also deserves an honest skill check because the opening island split and Class I ledge are not beginner-flatwater features.",
+    "summary": "Paddle about 10 river miles from Lime Kiln Park in Grafton past Villa Grove Park to the Village Park ramp in Thiensville. Scout the opening island split and Class I ledge, and identify the take-out above the dam before launching.",
     "statusText": "Around 260 cfs at Cedarburg is the low-water marker for this route. Skip above 7.5 ft at Cedarburg. The opening miles through Garrison Glen are for experienced paddlers above this stage.",
     "latitude": 43.30534,
     "longitude": -87.95358,
@@ -5030,9 +5030,12 @@ export const wisconsinRoutes: River[] = [
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
-        "whitewater"
+        "whitewater",
+        "dam",
+        "mandatory_takeout"
       ],
       "safetyNotes": [
+        "Replace saved tracks and directions. Take out on river right at the Village Park boat ramp above the Mequon-Thiensville Dam. Stay upstream of the marked barrier and obey all signs. Do not approach or run the dam.",
         "Opening island split includes riffles on one side and a Class I ledge/drop on the other; choose conservatively and scout before committing.",
         "Low water adds scraping, while higher water makes the opening features less forgiving.",
         "The lower half has more development, slower current, and possible powerboat traffic near Thiensville."
@@ -5052,19 +5055,19 @@ export const wisconsinRoutes: River[] = [
       "seasonNotes": "Spring through early fall is the practical window. The route is more likely to lose quality from low water and summer weediness than from a narrow official sweet spot.",
       "difficulty": "moderate",
       "difficultyNotes": "The first mile asks for more boat control than the average easy Milwaukee route because of the island split, riffles, and a Class I ledge option. The lower half then slows down and picks up more suburban and motorboat context.",
-      "confidenceNotes": "Confidence is solid on the route, gauge, and endpoint naming. The weak point is threshold quality: the app has a route-specific recommendable day at 260 cfs, but not a stronger published minimum-to-maximum ladder for this exact reach."
+      "confidenceNotes": "The gauge reference covers the shared reach to Villa Grove Park. The final stretch to Village Park adds about 1.2 river miles. Check the ramp, dam markings and wind before launching."
     },
     "evidenceNotes": [
       {
         "label": "Route-day floor",
         "value": "260 cfs",
-        "note": "MilesPaddled ran this exact Lime Kiln Park to Thiensville route at 260 cfs on the Cedarburg gauge and recommended that level for the trip.",
+        "note": "MilesPaddled reports 260 cfs at Cedarburg for the shorter trip from Lime Kiln Park to Villa Grove Park.",
         "sourceUrl": "https://milespaddled.com/milwaukee-river-iii/"
       },
       {
         "label": "Route shape",
-        "value": "8.75 river miles",
-        "note": "MilesPaddled documents the route as an 8.75-mile shuttle from Lime Kiln Park in Grafton to Thiensville.",
+        "value": "About 10 river miles",
+        "note": "The 8.75-mile MilesPaddled trip ends at Villa Grove Park. The mapped route continues downstream to the Village Park ramp above the dam.",
         "sourceUrl": "https://milespaddled.com/milwaukee-river-iii/"
       },
       {
@@ -5072,6 +5075,12 @@ export const wisconsinRoutes: River[] = [
         "value": "Village park with canoe ramp",
         "note": "The Village of Grafton identifies a canoe ramp at Lime Kiln Park and upper and lower parking lots.",
         "sourceUrl": "https://www.villageofgraftonwi.gov/387/Lime-Kiln-Park"
+      },
+      {
+        "label": "Final stretch",
+        "value": "Villa Grove Park to Village Park",
+        "note": "Treasures of Oz describes this additional stretch as about 30 minutes on calm water. Allow extra time for wind and motorboat traffic.",
+        "sourceUrl": "https://treasuresofoz.org/canoeing-kayaking/item/45-route-m-12-milwaukee-river-mequon-to-thiensville"
       },
       {
         "label": "Take-out authority",
