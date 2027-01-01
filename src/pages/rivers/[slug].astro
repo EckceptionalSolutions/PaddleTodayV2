@@ -26,12 +26,11 @@ import { findNearestRouteOnAnotherRiver, getRiverGroupById, listRivers } from '.
 import { isIndexableRoutePage, routePageHref } from '../../data/route-page-consolidations';
 import { gaugeDisplayForSource } from '../../lib/source-adapters';
 import { evidenceNoteDetail, evidenceNoteLabel } from '../../lib/route-evidence';
+import { previousGpxPair, hasRestitchedGpx } from '@paddletoday/api-contract/gpx-downloads';
 import {
   isRouteLanding,
   routeAccessPoints,
   routeSelectionFacts,
-  previousGpxPair,
-  hasRestitchedGpx,
   buildRiverDetailLogisticsViewModel,
   buildRouteSafetyViewModel,
   buildSourceStrengthViewModel,

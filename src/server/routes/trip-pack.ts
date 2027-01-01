@@ -1,6 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { allowsUnverifiedTrace, gpxSegment, prepareGpxTrace } from '../../lib/gpx-segments';
-import { hasRestitchedGpx, gpxPutInId, gpxTakeOutId, previousGpxPairs, isRouteLanding, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
+import { hasRestitchedGpx, gpxPutInId, gpxTakeOutId, previousGpxPairs } from '@paddletoday/api-contract/gpx-downloads';
+import { isRouteLanding, routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 import { buildGpx, buildIcs, tripPackFilename, type TripPackAccessPoint } from '@paddletoday/trip-pack';
 import { getRiverBySlug } from '../../lib/rivers';
 import { sendBinary, sendJson } from '../http';

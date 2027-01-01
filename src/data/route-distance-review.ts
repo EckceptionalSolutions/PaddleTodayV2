@@ -40,3 +40,17 @@ export const missoulaMiles = {
   'clark-fork-river-sharon-silver-park': 5,
   'clark-fork-river-milltown-silver-park': 7.5,
 } as const;
+
+// Public GPX distance between the two reviewed Lower American access points.
+export const lowerAmericanMiles = {
+  'american-river-sailor-bar-harrington': 10.2,
+  'american-river-sailor-bar-upper-sunrise': 1.8,
+  'american-river-harrington-watt': 2.5,
+  'american-river-watt-howe': 1.6,
+  'american-river-sailor-bar-watt': 12.8,
+  'american-river-upper-sunrise-harrington': 8.4,
+  'american-river-sailor-bar-howe': 14.3,
+  'american-river-harrington-howe': 4.1,
+  'american-river-upper-sunrise-watt': 10.9,
+  'american-river-upper-sunrise-howe': 12.5,
+} as const;

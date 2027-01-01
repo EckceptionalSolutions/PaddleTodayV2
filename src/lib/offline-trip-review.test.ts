@@ -326,6 +326,7 @@ it('removes saved Lane City Dam crossings and rejects the old Hollywood Bottom p
 
 it.each([
   ['delaware-river-port-jervis-milford', 8, 9.1],
+  ['american-river-harrington-howe', 6.3, 4.1],
   ['clark-fork-river-milltown-sharon', 5, 2.5],
   ['clark-fork-river-sharon-jacobs-island', 5, 3.6],
   ['clark-fork-river-jacobs-silver-park', 3.5, 1.4],
@@ -360,4 +361,15 @@ it.each([[0, 2, 18.7], [0, 1, 11], [1, 2, 7.7]])('flags old Delhi–Walton milea
   expect(offlineReview(target, packet)).toBe('distance');
   packet.segment!.distanceMiles = routeSelectionFacts(route, points, putIn.id, takeOut.id).distanceMiles;
   expect(offlineReview(target, packet)).toBeUndefined();
+});
+
+it('keeps a valid Little Fork bailout while rejecting truncated mileage to Lofgren', () => {
+  const routeSlug = 'little-fork-river-fiedler-lofgren-park';
+  const [putIn, midway, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { putIn, takeOut, segment: { distanceMiles: 7.7 } } as unknown as OfflineTrip;
+  expect(offlineReview(target, packet)).toBe('distance');
+  expect(offlineReview({ ...target, takeOutId: midway.id }, { ...packet, takeOut: midway })).toBeUndefined();
+  packet.segment!.distanceMiles = 16.1;
+  expect(offlineReview({ ...target, putInId: midway.id }, { ...packet, putIn: midway })).toBeUndefined();
 });

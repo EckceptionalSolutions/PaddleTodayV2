@@ -1,4 +1,5 @@
-import { gpxPutInId, routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
+import { gpxPutInId, tripGpxPath } from '@paddletoday/api-contract/gpx-downloads';
+import { routeAccessPoints } from '@paddletoday/api-contract';
 import type { ServerResponse } from 'node:http';
 import { expect, it, vi } from 'vitest';
 import { getRiverBySlug } from '../../lib/rivers';

@@ -1,5 +1,6 @@
 import type { River } from './types';
-import { routeLandings, tripGpxPath } from '@paddletoday/api-contract';
+import { tripGpxPath } from '@paddletoday/api-contract/gpx-downloads';
+import { routeLandings } from '@paddletoday/api-contract';
 import { routePageHref } from '../data/route-page-consolidations';
 
 type Point = { noVehicleAccess?: boolean; latitude?: number; longitude?: number } | undefined;

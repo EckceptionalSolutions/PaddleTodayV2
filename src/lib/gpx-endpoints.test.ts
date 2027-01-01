@@ -1,7 +1,8 @@
 import type { ServerResponse } from 'node:http';
 import { expect, it } from 'vitest';
 import { acceptsRouteGeometry, pendingTraceMarker } from './route-geometry-review-holds.js';
-import { previousGpxPair, previousGpxPairs, routeAccessPoints, tripGpxPath } from '@paddletoday/api-contract';
+import { previousGpxPair, previousGpxPairs, tripGpxPath } from '@paddletoday/api-contract/gpx-downloads';
+import { routeAccessPoints } from '@paddletoday/api-contract';
 import { getRiverBySlug, listAllRiversForAudit } from './rivers';
 import { canonicalRiverRouteLineFromFeature } from './canonical-river-geometries.js';
 import { availableGpxSegments, gpxSegment, prepareGpxTrace } from './gpx-segments';

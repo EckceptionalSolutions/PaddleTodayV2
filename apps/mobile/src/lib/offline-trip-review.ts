@@ -5,9 +5,10 @@ import { bibbys, germanys, horseshoe, petersIsland, jayBird } from '../../../../
 import { franklin, boscawen, intervale, riverland, sewall, everett } from '../../../../src/data/merrimack-access';
 import { fifeBrook, zoarPicnic, shunpike, eastCharlemont } from '../../../../src/data/deerfield-access';
 import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
-import { isChannelRevision, boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
+import { isChannelRevision } from '@paddletoday/api-contract/gpx-downloads';
+import { boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
 import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
-import { distanceReview, missoulaMiles } from '../../../../src/data/route-distance-review';
+import { distanceReview, lowerAmericanMiles, missoulaMiles } from '../../../../src/data/route-distance-review';
 import { plum, fallCityPark, neal, toltBoatLaunch } from '../../../../src/data/snoqualmie-access';
 import { fullRouteOnly, mileageExceptions, navigationWaypoints } from './offline-access.generated';
 import type { OfflineTrip } from './offline-trips';
@@ -19,6 +20,17 @@ const bases = new Map(mileageExceptions);
 const revisedMiles = new Map<string, number>([
   ['delaware-river-port-jervis-milford', 9.1],
   ...Object.entries(missoulaMiles),
+  ...Object.entries(lowerAmericanMiles),
+]);
+// Former packets used the last intermediate landing as the finish. Check
+// only segments ending at the real take-out, preserving shorter upstream trips.
+const revisedFinishes = new Map<string, { miles: number; stops: Record<string, number> }>([
+  ['little-fork-river-fiedler-lofgren-park', { miles: 23.8, stops: { devereaux: 7.7 } }],
+  ['little-fork-river-dentaybow-devereaux', { miles: 20.8, stops: { fiedler: 13.1 } }],
+  ['little-fork-river-highway-73-silverdale', { miles: 26.9, stops: { samuelson: 22.8 } }],
+  ['loup-river-monroe-adm-access', { miles: 20.5, stops: { 'columbus-hotel-side-finish': 16 } }],
+  ['st-louis-river-forbes-toivola', { miles: 31.7, stops: { 'st-louis-zim': 12.9 } }],
+  ['vermilion-river-dam-county-road-24', { miles: 13.8, stops: { 'vermilion-shively-access': 0.7, 'twomile-creek-access': 5.5 } }],
 ]);
 const sections = new Map<string, typeof fullRouteOnly[number]>(fullRouteOnly.map(row => [row[0], row]));
 export type OfflineReview = 'withdrawn' | 'pair' | 'landing' | 'distance' | 'section' | 'waypoint';
@@ -160,6 +172,10 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
       : routeSlug.startsWith('braddock-bay-') ? 'NYS imagery and access review - ' : 'USGS NHD and access review - ';
     if (!packet || ((packet.geometry || packet.segment?.geometry) &&
       !packet.geometry?.source?.startsWith(sourcePrefix))) return 'landing';
+    if (routeSlug.startsWith('american-river-') && routeSlug.includes('upper-sunrise')) {
+      const ramp = routeSlug.endsWith('upper-sunrise') ? packet.takeOut : packet.putIn;
+      if (ramp.latitude !== 38.63634 || ramp.longitude !== -121.26417) return 'landing';
+    }
     if (routeSlug.startsWith('braddock-bay-') &&
       [packet.putIn, packet.takeOut].some(p => p.latitude !== 43.30637 || p.longitude !== -77.70809)) return 'landing';
     if (routeSlug === 'wapsipinicon-river-independence-quasqueton' && [packet.putIn, packet.takeOut].some(p =>
@@ -222,6 +238,11 @@ export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip
     const miles = takeOutId === hamden ? 8.4 : putInId === hamden ? 8.5 : 16.9;
     if ((saved && publishedMiles(saved.text) !== 16.9) ||
       (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'distance';
+  }
+  const finish = revisedFinishes.get(routeSlug);
+  if (finish && packet?.segment && !Object.hasOwn(finish.stops, takeOutId ?? packet.takeOut.id)) {
+    const start = finish.stops[putInId ?? packet.putIn.id] ?? 0;
+    if (packet.segment.distanceMiles !== Number((finish.miles - start).toFixed(1))) return 'distance';
   }
   const miles = revisedMiles.get(routeSlug);
   if (miles !== undefined && packet) {

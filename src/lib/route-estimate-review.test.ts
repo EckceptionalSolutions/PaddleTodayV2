@@ -1,7 +1,7 @@
 import type { ServerResponse } from 'node:http';
 import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { expect, it } from 'vitest';
-import { distanceMiles, boundedPaddleTimeHours, fullRouteDistanceMiles, paddleTimeBucketForRoute, routeAccessPoints, routeMatchesPaddleFilters } from '@paddletoday/api-contract';
+import { distanceMiles, boundedPaddleTimeHours, fullRouteDistanceMiles, routeSelectionFacts, paddleTimeBucketForRoute, routeAccessPoints, routeMatchesPaddleFilters } from '@paddletoday/api-contract';
 import { routeAccessReviewHolds } from '../data/route-access-review-holds';
 import { listAllRiversForAudit, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 import { distanceReview } from './route-estimate-review';
@@ -191,17 +191,28 @@ it.each([
 });
 
 it.each([
+  ['little-fork-river-fiedler-lofgren-park', 23.8, null],
+  ['american-river-sailor-bar-harrington', 10.2, null],
+  ['american-river-sailor-bar-upper-sunrise', 1.8, null],
+  ['american-river-harrington-watt', 2.5, null],
+  ['american-river-watt-howe', 1.6, null],
+  ['american-river-sailor-bar-watt', 12.8, null],
+  ['american-river-upper-sunrise-harrington', 8.4, null],
+  ['american-river-sailor-bar-howe', 14.3, null],
+  ['american-river-harrington-howe', 4.1, null],
+  ['american-river-upper-sunrise-watt', 10.9, null],
+  ['american-river-upper-sunrise-howe', 12.5, null],
   ['clark-fork-river-milltown-sharon', 2.5, 2],
   ['clark-fork-river-sharon-jacobs-island', 3.6, 2],
   ['clark-fork-river-jacobs-silver-park', 1.4, 1],
   ['clark-fork-river-milltown-jacobs-island', 6.1, 4],
   ['clark-fork-river-sharon-silver-park', 5, 3],
   ['clark-fork-river-milltown-silver-park', 7.5, 4],
-] as const)('matches the Missoula guide and exported track for %s', async (slug, miles, hours) => {
+] as const)('matches the guide and exported track for %s', async (slug, miles, hours) => {
   const route = listRivers().find(r => r.slug === slug)!;
   expect(fullRouteDistanceMiles(route)).toBe(miles);
-  expect(route.logistics?.distanceLabel).toBe(`About ${miles} river miles`);
-  expect(route.logistics?.estimatedPaddleTime).toContain(`About ${hours} hour`);
+  expect(route.logistics?.distanceLabel).toBe(slug === 'little-fork-river-fiedler-lofgren-park' ? '23.8 mi' : `About ${miles} river miles`);
+  if (hours !== null) expect(route.logistics?.estimatedPaddleTime).toContain(`About ${hours} hour`);
   for (const format of ['gpx', 'ics'] as const) {
     const url = new URL('https://example.test/trip.' + format);
     if (format === 'ics') {
@@ -224,5 +235,33 @@ it.each([
         sum + distanceMiles(track[i][0], track[i][1], lat, lon), 0);
       expect(Number(length.toFixed(1))).toBe(miles);
     }
+  }
+});
+
+it.each([
+  ['little-fork-river-fiedler-lofgren-park', 23.8],
+  ['little-fork-river-dentaybow-devereaux', 20.8],
+  ['little-fork-river-highway-73-silverdale', 26.9],
+  ['loup-river-monroe-adm-access', 20.5],
+  ['st-louis-river-forbes-toivola', 31.7],
+  ['vermilion-river-dam-county-road-24', 13.8],
+] as const)('does not stop counting at the final intermediate access on %s', (slug, miles) => {
+  const route = listRivers().find(r => r.slug === slug)!;
+  const points = routeAccessPoints(route);
+  expect(fullRouteDistanceMiles(route)).toBe(miles);
+  expect(points.at(-1)?.mileFromStart).toBe(miles);
+  expect(points.at(-2)!.mileFromStart).toBeLessThan(miles);
+  if (slug === 'little-fork-river-fiedler-lofgren-park') {
+    expect(routeSelectionFacts(route, points, 'fiedler', 'devereaux').distanceMiles).toBe(7.7);
+    expect(routeSelectionFacts(route, points, 'devereaux', 'lofgren-park').distanceMiles).toBe(16.1);
+  }
+});
+
+it('uses the same Upper Sunrise ramp on all four routes', () => {
+  const routes = listRivers().filter(route => route.slug.startsWith('american-river-') && route.slug.includes('upper-sunrise'));
+  expect(routes).toHaveLength(4);
+  for (const r of routes) {
+    const ramp = r.slug.endsWith('upper-sunrise') ? r.takeOut : r.putIn;
+    expect(ramp).toMatchObject({ latitude: 38.63634, longitude: -121.26417 });
   }
 });
