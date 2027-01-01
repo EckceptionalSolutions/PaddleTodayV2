@@ -1,6 +1,7 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 import { minnesotaAccessPoints } from '../access-points/minnesota';
+import { fordDamNotice } from './ford-dam-hold.js';
 
 import { monthsInRange } from '../route-season';
 
@@ -8607,6 +8608,7 @@ export const minnesotaRoutes: River[] = [
         "remote"
       ],
       "safetyNotes": [
+        fordDamNotice,
         "MN DNR recommends this route but explicitly calls out swift current, large wakes, and lock-and-dam procedure.",
         "Lock and Dam 1 has limited/reduced lock operation; verify current USACE lockage before launch and plan the portage/shuttle if lockage is unavailable.",
         "Do not improvise via Minnehaha Creek; use current NPS/USACE guidance for locks, portages, restricted zones, and dam approaches."
