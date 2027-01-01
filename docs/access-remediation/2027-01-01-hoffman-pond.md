@@ -1,0 +1,7 @@
+# Portage River at Hoffman Pond, 1 January 2027
+
+The North Fisher Lake Road to Conservation Park GPX contained one continuous 1,204-point USGS flowline with only the two endpoint waypoints. It followed the south side of Hoffman Pond toward a road near 41.95465° N, 85.62430° W. Compare the [pond and dam imagery](https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/export?bbox=-85.6285%2C41.9515%2C-85.6185%2C41.9615&bboxSR=4326&imageSR=4326&size=650%2C650&format=jpg&f=image) with the [route guide](https://kayakswmich.com/2020/05/02/portage-river-north-fisher-lake-road-to-three-rivers-st-joseph-county/). The guide describes a landing on the left and a carry over a hill at Boy's Dam. The track misses the landing, trail and re-entry. Discard the old GPX.
+
+Keep the guide and calendar, but withhold the map line and GPX until the complete route, including the actual walking path, has been verified. Verify both the direct and selected-access downloads and saved outlines before restoring them.
+
+The [City of Three Rivers](https://www.threeriversmi.org/city-departments/parks/conservation-park/) confirms a boat launch at Conservation Park. The [water trail record](https://outdoormichigan.org/feature/4831) identifies the ramp on the St. Joseph River. The existing park access marker is within the recorded 300-foot tolerance. The old GPX ended roughly 160 feet from the published ramp point. Retain the park access marker for directions and distinguish it from the water's edge.

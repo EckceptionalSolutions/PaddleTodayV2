@@ -1,4 +1,6 @@
 import type { ServerResponse } from 'node:http';
+import { readFileSync } from 'node:fs';
+import { heldGeometryIds } from '../data/generated/held-geometry-ids.js';
 import { expect, it } from 'vitest';
 import { acceptsRouteGeometry, pendingTraceMarker } from './route-geometry-review-holds.js';
 import { previousGpxPair, previousGpxPairs, tripGpxPath } from '@paddletoday/api-contract/gpx-downloads';
@@ -291,6 +293,9 @@ it.each([
   ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],
   ['mississippi-river-lum-park-kiwanis', false],
+  ['portage-river-north-fisher-three-rivers', false],
+  ['red-cedar-river-roadside-msu', false],
+  ['red-cedar-river-mccormick-roadside', true],
   ['cedar-creek-ore-pond-dudley-park', false],
   ['mississippi-river-east-river-flats-hidden-falls', false],
   ['mississippi-river-hidden-falls-harriet-island', true],
@@ -1142,4 +1147,30 @@ it('withholds the Ore Pond dam trace and keeps Western Boulevard as a landmark o
     expect(status).toBe(409);
     expect(JSON.parse(body).error).toBe('unverified_access_pair');
   }
+});
+
+it.each([
+  ['portage-river-north-fisher-three-rivers', "Boy's Dam", 'Conservation Park'],
+  ['red-cedar-river-roadside-msu', 'campus weir', 'MSU'],
+])('warns about the missing carry on %s and keeps the calendar', async (slug, obstacle, finish) => {
+  const route = getRiverBySlug(slug)!;
+  expect(route.safetyProfile?.safetyNotes?.[0]).toContain('Discard the old GPX');
+  expect(route.logistics?.summary).toContain(obstacle);
+  expect(route.safetyProfile?.hazards).toEqual(expect.arrayContaining(['dam', 'portage']));
+  expect(await loadBuildRouteGeometry(slug)).toBeNull();
+  let status = 0, body = '';
+  const response = {
+    writeHead(code: number) { status = code; },
+    end(value: Buffer) { body = String(value); },
+  } as unknown as ServerResponse;
+  const url = new URL('https://example.test/trip.ics?start=2027-06-01T12:00:00Z&end=2027-06-01T18:00:00Z');
+  await handleRiverTripPack(url, response, 'fixture', true, slug, 'ics');
+  expect(status).toBe(200);
+  expect(body).toContain(finish);
+});
+
+it('excludes all withheld tracks from the published Explore overview', () => {
+  const overview = JSON.parse(readFileSync('public/data/explore-map-overview.json', 'utf8'));
+  const shown = new Set(overview.features.map((feature: { properties: { routeId: string } }) => feature.properties.routeId));
+  expect(heldGeometryIds.filter(slug => shown.has(slug))).toEqual([]);
 });

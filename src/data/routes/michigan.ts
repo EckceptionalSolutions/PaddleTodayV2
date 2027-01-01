@@ -1,5 +1,6 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
+import { hoffmanPondNotice, msuNotice } from './michigan-portage-holds.js';
 
 import { monthsInRange } from '../route-season';
 
@@ -1811,9 +1812,10 @@ export const michiganRoutes: River[] = [
     "routeType": "recreational",
     "safetyProfile": {
       "riskLevel": "caution",
-      "hazards": ["low_water", "strainers", "fast_rise", "cold_water", "dam"],
+      "hazards": ["low_water", "strainers", "fast_rise", "cold_water", "dam", "portage"],
       "safetyNotes": [
-        "The North Fisher Lake Road guide describes a small roadside launch, shallow 1–3 ft water, fallen trees, and a dam requiring a portage; scout before committing.",
+        hoffmanPondNotice,
+        "Check the roadside launch at North Fisher Lake Road. Expect shallow water and fallen trees.",
         "USGS 04097345 provides direct discharge telemetry near the Three Rivers take-out. The 50 cfs reference is a conservative historical screen from a short record, not an agency paddling threshold or safety guarantee.",
         "Conservation Park is a named public boat launch; confirm hours, parking, carry conditions, dam-portage conditions, and current closures before launch.",
         "Use only the named public endpoints and do not infer private-bank landings or camping along the corridor."
@@ -1943,9 +1945,10 @@ export const michiganRoutes: River[] = [
     "routeType": "recreational",
     "safetyProfile": {
       "riskLevel": "caution",
-      "hazards": ["low_water", "strainers", "fast_rise", "cold_water", "urban_water_quality"],
+      "hazards": ["low_water", "strainers", "fast_rise", "cold_water", "urban_water_quality", "dam", "portage"],
       "safetyNotes": [
-        "The Red Cedar River Water Trail identifies Red Cedar Roadside Park as an easy public launch and the MSU Canoe & Kayak Launch as a seasonal downstream access.",
+        msuNotice,
+        "Check that the seasonal MSU Canoe & Kayak Launch near Jenison Field House is open before leaving Red Cedar Roadside Park.",
         "USGS 04112500 is at Farm Lane Bridge near the MSU end. The 30 cfs reference is a conservative historical low-water screen, not an agency paddling threshold or safety guarantee.",
         "Expect urban bridges, changing wood, current around bends, and seasonal access/parking rules; inspect conditions and confirm the MSU launch is open before launching.",
         "Use only the named public endpoints and do not infer private-bank exits or informal camping."
@@ -1973,7 +1976,7 @@ export const michiganRoutes: River[] = [
       "seasonMonths": [4, 5, 6, 7, 8, 9, 10],
       "seasonNotes": "Spring through fall is the practical window; low summer flows can expose shallow sections while storms raise urban current quickly.",
       "difficulty": "moderate",
-      "difficultyNotes": "Established water-trail corridor with public launches, but urban bridges, wood, current changes, and seasonal MSU access require competent planning.",
+      "difficultyNotes": "Plan for a portage at the MSU weir, urban bridges, wood, current changes and seasonal access.",
       "confidenceNotes": "High confidence for the distinct public endpoint pair and gauge relationship: the Red Cedar River Water Trail identifies both launches and the route's recreational purpose, while USGS 04112500 is at Farm Lane Bridge near the MSU take-out. The 30 cfs value is a conservative historical low-water screen, not a safety certification."
     },
     "putIn": {"id": "red-cedar-roadside-park", "name": "Red Cedar Roadside Park public launch", "latitude": 42.709861, "longitude": -84.364028},
@@ -1986,6 +1989,7 @@ export const michiganRoutes: River[] = [
       {"label": "Camping and logistics", "value": "Day route with shuttle between named public launches; no on-route camping assumed", "note": "Arrange a shuttle and use designated nearby lodging or campgrounds; do not camp on campus, park, or private river frontage.", "sourceUrl": "https://www.redcedarriver.org/"}
     ],
     "sourceLinks": [
+      {"label": "MSU weir portage and seasonal launch", "url": "https://msutoday.msu.edu/news/2025/07/bringing-new-life-to-the-red-cedar-river", "provider": "local"},
       {"label": "USGS 04112500 current conditions", "url": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=04112500", "provider": "usgs"},
       {"label": "Red Cedar River Water Trail", "url": "https://www.redcedarriver.org/", "provider": "local"},
       {"label": "USGS station information", "url": "https://water.usgs.gov/nwc/NWC/sw/man/S04112500.html", "provider": "usgs"},
