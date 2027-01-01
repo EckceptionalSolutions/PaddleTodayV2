@@ -385,3 +385,20 @@ it('rejects old Cedar Creek plans using Western Boulevard as a landing', () => {
   expect(offlineReview({ routeSlug, putInId: 'cedar-western-blvd', takeOutId: 'cedar-dudley-park' })).toBe('waypoint');
   expect(offlineReview({ routeSlug, putInId: 'cedar-white-bridge', takeOutId: 'cedar-western-blvd' })).toBe('waypoint');
 });
+
+it.each([
+  ['winnebago-river-fertile-mason-city', 43.1546609, -93.1832896, 43.156164, -93.183519, 19.4],
+  ['pigeon-river-hemlock-crossing-sheldon-landing', 42.90377, -86.19734, 42.90312, -86.19612, 3.8],
+] as const)('retires the old finish and saved line for %s', (routeSlug, lat, lon, latitude, longitude, miles) => {
+  const route = getRiverBySlug(routeSlug)!;
+  const points = routeAccessPoints(route);
+  const [putIn, takeOut] = points;
+  expect(takeOut).toMatchObject({ latitude, longitude });
+  expect(routeSelectionFacts(route, points, putIn.id, takeOut.id).distanceMiles).toBe(miles);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  expect(offlineReview(target, { putIn, takeOut, facts: [{ label: 'Full route distance', text: route.logistics!.distanceLabel! }] })).toBeUndefined();
+  const packet = { target, putIn, takeOut: { ...takeOut, latitude: lat, longitude: lon },
+    geometry: { lines: [] }, missing: [], facts: [] } as unknown as OfflineTrip;
+  expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null, segment: undefined });
+  expect(offlineReview(target, { putIn, takeOut })).toBeUndefined();
+});

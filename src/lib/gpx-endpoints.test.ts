@@ -292,6 +292,8 @@ it.each([
   ['colorado-river-fm960-hollywood-bottom', false],
   ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],
+  ['winnebago-river-fertile-mason-city', false],
+  ['pigeon-river-hemlock-crossing-sheldon-landing', true],
   ['mississippi-river-lum-park-kiwanis', false],
   ['portage-river-north-fisher-three-rivers', false],
   ['red-cedar-river-roadside-msu', false],
@@ -1152,6 +1154,7 @@ it('withholds the Ore Pond dam trace and keeps Western Boulevard as a landmark o
 it.each([
   ['portage-river-north-fisher-three-rivers', "Boy's Dam", 'Conservation Park'],
   ['red-cedar-river-roadside-msu', 'campus weir', 'MSU'],
+  ['winnebago-river-fertile-mason-city', 'East Park Dam', 'East Park Access'],
 ])('warns about the missing carry on %s and keeps the calendar', async (slug, obstacle, finish) => {
   const route = getRiverBySlug(slug)!;
   expect(route.safetyProfile?.safetyNotes?.[0]).toContain('Discard the old GPX');
@@ -1173,4 +1176,29 @@ it('excludes all withheld tracks from the published Explore overview', () => {
   const overview = JSON.parse(readFileSync('public/data/explore-map-overview.json', 'utf8'));
   const shown = new Set(overview.features.map((feature: { properties: { routeId: string } }) => feature.properties.routeId));
   expect(heldGeometryIds.filter(slug => shown.has(slug))).toEqual([]);
+});
+
+it('ends the Pigeon River download off the Crab Drive landing east of the bridge', async () => {
+  const slug = 'pigeon-river-hemlock-crossing-sheldon-landing';
+  expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+  const [a, b] = routeAccessPoints(getRiverBySlug(slug)!);
+  expect(b).toMatchObject({ latitude: 42.90312, longitude: -86.19612 });
+  const pair = { putin: 'hemlock-crossing-kayak-launch', takeout: 'sheldon-landing-pigeon-river' };
+  expect(previousGpxPair(slug)).toEqual(pair);
+  const current = tripGpxPath(slug, a.id, b.id);
+  expect(current).toContain('-reviewed-20270101');
+  for (const path of [current, '/trip.gpx?' + new URLSearchParams(pair), '/trip.gpx']) {
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+    expect(status).toBe(200);
+    expect(body).toContain('Planned distance: 3.8 mi');
+    const points = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)].map(m => [+m[2], +m[1]]);
+    expect(points.at(-1)).toEqual([-86.19619, 42.90294]);
+    expect(points).not.toContainEqual([-86.195905, 42.903069]);
+    expect(trackMiles(points, 115)).toBeCloseTo(3.8, 1);
+  }
 });

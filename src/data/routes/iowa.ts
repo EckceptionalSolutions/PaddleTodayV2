@@ -1,4 +1,4 @@
-import { amanaNotice, tailwaterNotice } from './iowa-dam-holds.js';
+import { fertileNotice, amanaNotice, tailwaterNotice } from './iowa-dam-holds.js';
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
@@ -2175,14 +2175,15 @@ export const iowaRoutes: River[] = [
     "reach": "Fertile to Mason City",
     "state": "Iowa",
     "region": "North Iowa",
-    "summary": "Thirteen-mile Winnebago River Class I run from Fertile toward Mason City, using the direct Mason City gauge and local river-park access evidence.",
-    "statusText": "Use the Mason City gauge. CanWePaddle estimates 100 to 1,500 cfs as the runnable window; avoid dam hydraulics at Fertile and verify the Mason City take-out before launching.",
+    "summary": "Plan for about 19.4 river miles from below Fertile Mill Dam to the East Park area in Mason City. Verify a legal way around the East Park Dam site before committing to the trip.",
+    "statusText": "The Mason City gauge cannot confirm passage at dams or rapids. Start below Fertile Mill Dam and verify the exits and carries before launching.",
     "latitude": 43.263450373072416,
     "longitude": -93.4209717300344,
     "safetyProfile": {
       "riskLevel": "caution",
       "hazards": [
         "dam",
+        "portage",
         "strainers",
         "fast_rise",
         "access_uncertain",
@@ -2190,8 +2191,9 @@ export const iowaRoutes: River[] = [
         "cold_water"
       ],
       "safetyNotes": [
+        fertileNotice,
         "The Iowa DNR access inventory places a City-owned natural launch at Fertile Mill Park, with gravel parking and a 13-foot parking-to-access carry. City materials place William Rhodes Island Park at the Fertile Dam; use only a confirmed safe below-dam entry and avoid dam hydraulics.",
-        "Confirm the Mason City take-out on the day of the trip. The app uses East Park / Mason City as a practical endpoint anchor, but local signage and access status control.",
+        "Check the Wheelerwood Mill Dam site and scout the converted 12th Street rapids. Arrange safe exits and legal carries before committing. Stay clear of the East Park structure.",
         "The Mason City gauge is direct for downstream conditions but cannot show wood, shallow gravel, or temporary closures."
       ],
       "reviewStatus": "reviewed"
@@ -2222,8 +2224,8 @@ export const iowaRoutes: River[] = [
       "seasonMonths": monthsInRange(5, 9),
       "seasonNotes": "CanWePaddle identifies May through September as the normal season, with spring runoff and late-summer low water as practical limits.",
       "difficulty": "easy",
-      "difficultyNotes": "CanWePaddle rates the reach Class I. Dam proximity at Fertile, access verification at Mason City, wood, and private banks justify the caution classification.",
-      "confidenceNotes": "Confidence is moderate: CanWePaddle provides an exact Fertile-to-Mason-City route and direct Mason City gauge range; the City of Fertile documents William Rhodes Island Park on the Winnebago River at the Fertile Dam, and regional Winnebago River water-trail pages corroborate public paddling use in the corridor. The card keeps explicit launch-below-dam and take-out-verification caveats."
+      "difficultyNotes": "The Class I estimate for the general corridor does not establish passage at Wheelerwood, the 12th Street rapids or East Park Dam.",
+      "confidenceNotes": "Iowa DNR maps the two access areas. The river distance excludes carries and the approach at East Park needs local verification."
     },
     "evidenceNotes": [
       {
@@ -2240,9 +2242,9 @@ export const iowaRoutes: River[] = [
       },
       {
         "label": "Access support",
-        "value": "William Rhodes Island Park / Fertile Dam and Mason City endpoint",
-        "note": "The City of Fertile documents William Rhodes Island Park along the Winnebago River at the Fertile Dam. Mason City endpoint coordinates are a practical East Park / river-corridor anchor and must be verified locally before launch.",
-        "sourceUrl": "https://fertileiowa.us/visitors/parks/"
+        "value": "Fertile Mill Park and East Park Access",
+        "note": "Iowa DNR maps both natural accesses on the Winnebago. The marked East Park facility is downstream of the mapped dam site.",
+        "sourceUrl": "https://services2.arcgis.com/r6iFVcMJeA4kB4GC/arcgis/rest/services/Water_Accesses_NEW_PUBLIC/FeatureServer/0/query?objectIds=275,750&outFields=NAME,ACC_NUMBER,Waterbody&outSR=4326&f=pjson"
       }
     ],
     "sourceLinks": [

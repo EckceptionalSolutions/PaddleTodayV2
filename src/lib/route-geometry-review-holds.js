@@ -1,4 +1,4 @@
-import { amana, amanaNotice, tailwaterEast, tailwaterNotice } from '../data/routes/iowa-dam-holds.js';
+import { fertile, fertileNotice, amana, amanaNotice, tailwaterEast, tailwaterNotice } from '../data/routes/iowa-dam-holds.js';
 import { oatka, oatkaNotice } from '../data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../data/routes/mcadenville-hold.js';
 import { rancocasHolds } from '../data/routes/rancocas-holds.js';
@@ -48,6 +48,7 @@ export const routeGeometryReviewHolds = new Map([
   [orePondRoute, orePondNotice],
   [hoffmanPondRoute, hoffmanPondNotice],
   [msuRoute, msuNotice],
+  [fertile, fertileNotice],
   [amana, amanaNotice],
   [tailwaterEast, tailwaterNotice],
   [oatka, oatkaNotice],
