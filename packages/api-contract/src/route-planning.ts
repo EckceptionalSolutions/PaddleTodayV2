@@ -158,6 +158,10 @@ const reviewedAccessPairs = new Map([
 
 // These reaches use the standard route-specific put-in and take-out IDs.
 const reviewedChannelPairs = new Set([
+  'american-river-sailor-bar-upper-sunrise',
+  'american-river-upper-sunrise-harrington',
+  'american-river-upper-sunrise-watt',
+  'american-river-upper-sunrise-howe',
   'delaware-river-bulls-island-lambertville',
   'delaware-river-firemens-eddy-washington-crossing',
   'willimantic-river-river-park-eagleville-lake',
@@ -192,6 +196,18 @@ const accessCorrections = new Set([
   'ausable-west-branch-wilmington-ausable-forks',
 ]);
 const correctedTracks = new Set([
+  'little-fork-river-fiedler-lofgren-park',
+  'little-fork-river-dentaybow-devereaux',
+  'little-fork-river-highway-73-silverdale',
+  'loup-river-monroe-adm-access',
+  'st-louis-river-forbes-toivola',
+  'vermilion-river-dam-county-road-24',
+  'american-river-sailor-bar-harrington',
+  'american-river-harrington-watt',
+  'american-river-watt-howe',
+  'american-river-sailor-bar-watt',
+  'american-river-sailor-bar-howe',
+  'american-river-harrington-howe',
   ...accessCorrections,
   'lynches-river-indigo-wicklow',
   'taylor-river-five-mile-almont',
@@ -203,6 +219,7 @@ const correctedTracks = new Set([
   'snoqualmie-river-neal-tolt',
 ]);
 const reviewedLaunch = (slug: string, id: string) =>
+  slug.startsWith('american-river-') ? id + '-reviewed-20270101' :
   slug.startsWith('delaware-river-') ? id + '-reviewed-20261230' :
   id + (accessCorrections.has(slug) || slug.startsWith('north-branch-potomac-') || slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
 
@@ -309,7 +326,11 @@ export function routeAccessPoints(river: RoutePlanningRiver): RiverRouteAccessPo
     .reduce((max, value) => Math.max(max, value), 0);
 
   if (river.takeOut && !containsEndpoint(river.takeOut, river.accessPoints?.at(-1))) {
-    points.set(accessPointKey(river.takeOut), asRouteAccessPoint(river.takeOut, lastKnownMile, 'transition'));
+    // A last intermediate stop can be miles upstream of a missing finish marker.
+    // Only extend an existing mileage chain with an unambiguous published total.
+    const total = publishedMiles(river.distanceLabel ?? river.logistics?.distanceLabel);
+    const finish = lastKnownMile > 0 && total && total > lastKnownMile ? total : lastKnownMile;
+    points.set(accessPointKey(river.takeOut), asRouteAccessPoint(river.takeOut, finish, 'transition'));
   }
 
   const ordered = [...points.values()].sort((left, right) => left.mileFromStart - right.mileFromStart);

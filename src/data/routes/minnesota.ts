@@ -1156,8 +1156,8 @@ export const minnesotaRoutes: River[] = [
       },
       {
         "label": "Map support",
-        "value": "Devereaux RM 37.1 to Lofgren RM 21.0",
-        "note": "DNR Map 2 places Devereaux at river mile 37.1 and Lofgren Park at river mile 21.0, making this a 16.1-mile lower-Little-Fork route into town.",
+        "value": "Devereaux RM 37.1 to Lofgren RM 20.8",
+        "note": "DNR Map 2 indicates about 16.3 miles between these access sites. The trip estimate of 16.1 miles follows the mapped route between the selected landings.",
         "sourceUrl": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
       },
       {
@@ -1265,8 +1265,8 @@ export const minnesotaRoutes: River[] = [
       },
       {
         "label": "Map support",
-        "value": "Fiedler RM 44.8 to Lofgren RM 21.0",
-        "note": "DNR Map 2 places Fiedler at river mile 44.8, Devereaux at 37.1, and Lofgren Park at 21.0, making this a 23.8-mile full downstream continuation with a named mid-route bailout.",
+        "value": "Fiedler RM 44.8 to Lofgren RM 20.8",
+        "note": "DNR Map 2 shows about 24 miles from Fiedler to Lofgren Park. The mapped track measures about 23.8 miles. Devereaux at mile 37.1 is the optional exit after 7.7 miles.",
         "sourceUrl": "https://files.dnr.state.mn.us/maps/canoe_routes/littlefork2.pdf"
       },
       {

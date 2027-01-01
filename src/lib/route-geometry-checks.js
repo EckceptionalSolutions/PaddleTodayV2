@@ -17,6 +17,10 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'american-river-sailor-bar-upper-sunrise',
+  'american-river-upper-sunrise-harrington',
+  'american-river-upper-sunrise-watt',
+  'american-river-upper-sunrise-howe',
   'delaware-river-bulls-island-lambertville',
   'delaware-river-firemens-eddy-washington-crossing',
   'north-branch-potomac-westernport-mccoole',
