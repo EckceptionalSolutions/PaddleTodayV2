@@ -1,0 +1,156 @@
+name: iOS 27 guest and native link tests for build 59
+on:
+  push:
+    branches: [codex/ios59-27-check-0101]
+    paths: ['.github/workflows/ios59-simulator.yml', 'apps/mobile/app.config.base.json']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: xcode-27
+    timeout-minutes: 65
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      NODE_ENV: production
+      ENTERPRISE_REPOSITORY: https://repo.reactnative.dev/maven2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.14.0'
+      - name: Inspect Apple tools
+        run: |
+          ls -d /Applications/Xcode*.app
+          if test -d /Applications/Xcode_27.2.app; then sudo xcode-select -s /Applications/Xcode_27.2.app; fi
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | head -45
+          uname -m
+          pod --version
+          df -h /
+          node -e 'for(const [k,v] of Object.entries(require("./apps/mobile/eas.json").build.production.env)) console.log(k+"="+v)' >> "$GITHUB_ENV"
+      - name: Prepare simulator
+        run: |
+          if test -d /Applications/Xcode_27.2.app; then sudo xcode-select -s /Applications/Xcode_27.2.app; fi
+          ls -d /Applications/Xcode*.app
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
+          python3 - <<'PY'
+          import os,json
+          choices=[]
+          for runtime,devices in json.load(open(os.environ['RUNNER_TEMP']+'/devices.json'))['devices'].items():
+            if '.iOS-27-' not in runtime: continue
+            for device in devices:
+              if device['name'].startswith('iPhone'):
+                choices.append((tuple(map(int,runtime.split('.iOS-')[1].split('-'))), device['name'] in ('iPhone 16','iPhone 17','iPhone 15','iPhone 14','iPhone 13'), device['name'],device['udid']))
+          print('Targets:',[x[:3] for x in choices])
+          if not choices: raise SystemExit("No installed iOS 27 simulator")
+          choice=max(choices)
+          print('Selected:',choice[:3])
+          with open(os.environ['GITHUB_ENV'],'a') as f: print('UDID='+choice[3],file=f)
+          PY
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Generate native project
+        working-directory: apps/mobile
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install --repo-update > "$RUNNER_TEMP/pods.log" 2>&1 || { tail -65 "$RUNNER_TEMP/pods.log"; exit 1; }
+          ls *.xcworkspace
+      - name: Compile native release for simulator
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -workspace PaddleToday.xcworkspace -scheme PaddleToday -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Derived" ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf build > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -iE 'error:|fatal:|FAILURE|PhaseScriptExecution failed' "$RUNNER_TEMP/build.log" | cut -c1-450 | tail -45
+            tail -22 "$RUNNER_TEMP/build.log" | cut -c1-300
+            exit 1
+          }
+          app="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/PaddleToday.app"
+          plutil -extract CFBundleIdentifier raw "$app/Info.plist"
+          plutil -extract CFBundleVersion raw "$app/Info.plist"
+          test -s "$app/main.jsbundle"
+          cp -R "$app" "$RUNNER_TEMP/PaddleToday.app"
+      - name: Launch and prepare XCTest
+        run: |
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b > "$RUNNER_TEMP/boot.log" &
+          pid=$!
+          brew install xcodegen
+          cd sim-check
+          xcodegen generate
+          mkdir -p "$RUNNER_TEMP/results"
+          wait "$pid"
+          xcrun simctl status_bar "$UDID" override --time '9:41' || true
+          xcrun simctl location "$UDID" set 44.9277,-93.3066
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/boot.png"
+          xcodebuild build-for-testing -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -quiet
+      - name: Install and verify
+        run: |
+          app="$RUNNER_TEMP/PaddleToday.app"
+          plutil -p "$app/Info.plist" | grep -E 'CFBundleShortVersionString|CFBundleVersion|CFBundleIdentifier|DTSDKName|MinimumOSVersion|UISceneDelegateClassName'
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 59
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.paddletoday.mobile
+          shasum -a 256 "$app/main.jsbundle"
+          xcrun simctl install "$UDID" "$app"
+          xcrun simctl privacy "$UDID" grant location-always com.paddletoday.mobile
+          xcrun simctl launch "$UDID" com.paddletoday.mobile
+          sleep 17
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/cold.png"
+      - name: Unmodified guest walkthrough
+        id: guest
+        continue-on-error: true
+        run: |
+          cd sim-check
+          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testGuest -resultBundlePath "$RUNNER_TEMP/guest.xcresult"
+      - name: Check native links on cold and warm starts
+        id: links
+        continue-on-error: true
+        run: |
+          xcrun simctl terminate "$UDID" com.paddletoday.mobile || true
+          xcrun simctl openurl "$UDID" 'paddletoday://river/rice-creek-peltier-to-long-lake'
+          (for i in {1..160}; do
+            if grep -q 'READY_FOR_WARM' "$RUNNER_TEMP/links.log" 2>/dev/null; then
+              xcrun simctl openurl "$UDID" 'paddletoday://trips'
+              exit 0
+            fi
+            sleep 1
+          done) &
+          pid=$!
+          cd sim-check
+          set -o pipefail
+          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testLinks -resultBundlePath "$RUNNER_TEMP/links.xcresult" | tee "$RUNNER_TEMP/links.log"
+          kill "$pid" 2>/dev/null || true
+          test "${{ steps.guest.outcome }}" = success
+          test "${{ steps.links.outcome }}" = success
+      - name: Collect evidence
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/results"
+          for f in "$RUNNER_TEMP"/*.xcresult; do
+            if test -d "$f"; then
+              dir="$RUNNER_TEMP/results/$(basename "$f" .xcresult)"
+              xcrun xcresulttool export attachments --path "$f" --output-path "$dir" || true
+            fi
+          done
+          if test -n "$UDID"; then xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/end.png" || true; fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        id: capture
+        continue-on-error: true
+        with:
+          name: walkthrough
+          path: ${{ runner.temp }}/results/
+          retention-days: 1
+          overwrite: true
+      - if: always() && steps.capture.outcome == 'failure'
+        run: sleep 25
+      - uses: actions/upload-artifact@v7
+        if: always() && steps.capture.outcome == 'failure'
+        with:
+          name: walkthrough
+          path: ${{ runner.temp }}/results/
+          retention-days: 1
+          overwrite: true
