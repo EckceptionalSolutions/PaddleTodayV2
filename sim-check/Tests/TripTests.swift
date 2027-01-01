@@ -10,6 +10,11 @@ final class TripTests: XCTestCase {
     item.lifetime = .keepAlways
     add(item)
     print("CAPTURE \(name)")
+    if ["route-link","trips-link","recording","gallery","saved","resumed","journal","track","overview"].contains(name) {
+      let visible = app.staticTexts.allElementsBoundByIndex.map { $0.label }.filter { !$0.isEmpty }
+      print("VISIBLE \(name) \(visible.prefix(26))")
+      print("PHOTOS \(name) \(app.images["Photo from your paddle"].exists)")
+    }
     last = name
   }
   override func setUp() { super.setUp(); continueAfterFailure = false }
@@ -61,7 +66,7 @@ final class TripTests: XCTestCase {
     let accept = spring.buttons["Open"]
     if accept.waitForExistence(timeout: 4) { accept.tap() }
     XCTAssertTrue(app.wait(for:.runningForeground,timeout:20))
-    shot("route-link",9)
+    shot("route-link",13)
     print("READY_FOR_WARM")
     for _ in 0..<28 {
       if accept.exists { accept.tap() }
@@ -73,8 +78,10 @@ final class TripTests: XCTestCase {
   func testOverview() {
     trips()
     tap("Open trip")
-    shot("overview", 5)
+    shot("overview", 8)
     XCTAssertTrue(button("Record paddle").exists)
+    app.swipeUp()
+    shot("overview-detail",2)
     tap("More trip options")
     shot("trip-options")
     tap("Recent changes")
@@ -123,7 +130,7 @@ final class TripTests: XCTestCase {
     }
     shot("starting",3)
     XCTAssertTrue(button("Pause").waitForExistence(timeout:25))
-    shot("recording",3)
+    shot("recording",10)
     tap("Pause")
     shot("paused")
     tap("Close recording")
@@ -140,6 +147,6 @@ final class TripTests: XCTestCase {
     if button("Finish & save").exists { tap("Finish & save") }
     else { spring.buttons["Finish & save"].tap() }
     XCTAssertTrue(button("Add photos").waitForExistence(timeout:12))
-    shot("saved", 4)
+    shot("saved", 7)
   }
 }
