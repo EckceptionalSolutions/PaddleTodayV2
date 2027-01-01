@@ -1,0 +1,37 @@
+// Appended exclusively to the isolated simulator fixture bundle.
+{
+  const route = {slug:'rice-creek-peltier-to-long-lake',name:'Rice Creek · Peltier Lake to Long Lake',
+    putInId:'peltier-lake',putInName:'Peltier Lake public boat launch (Lino Lakes)',
+    takeOutId:'long-lake',takeOutName:'Long Lake Boat Landing / Long Lake Regional Park'};
+  const day = new Date().toLocaleDateString('en-CA',{timeZone:'America/Chicago'});
+  const shared = {id:'simulator-trip-01',route,revision:1,activity:[],
+    members:[{uid:'simulator',rsvp:'going',name:'Alex',role:'owner'},{uid:'p2',rsvp:'maybe',name:'Sam',role:'participant'}],
+    itinerary:[],shuttle:[],updatedAt:'2026-10-03',ownerUid:'simulator',status:'planned',timeZone:'America/Chicago',
+    launch:'10:00',expected:'15:30',date:day,title:route.name};
+  const past = {...shared,id:'simulator-trip-02',status:'completed',date:'2026-10-06',launch:'',expected:'',title:'October trip'};
+  function encode(points) {
+    let previous=[0,0], text='';
+    for(const point of points) point.forEach((p,i)=>{
+      const n=Math.round(p*1e5), d=n-previous[i];previous[i]=n;
+      let x=d<0?~(d<<1):d<<1;
+      while(x>=32){text+=String.fromCharCode((32|x&31)+63);x>>=5;}
+      text+=String.fromCharCode(x+63);
+    });
+    return text;
+  }
+  const track={elapsedSeconds:1530,distanceMeters:1460,polylines:[encode([
+    [44.9291,-93.3096],[44.9289,-93.307],[44.9276,-93.3058],[44.9256,-93.3055],
+    [44.9235,-93.3065],[44.9228,-93.3083],[44.9234,-93.3100],[44.9247,-93.311]])],
+    startedAt:'2026-10-06T15:00:00Z',endedAt:'2026-10-06T15:25:30Z'};
+  const lake={name:'Lake Harriet',slug:'',putInId:'',takeOutId:'',putInName:'',takeOutName:''};
+  const entry={id:'simulator-log-001',revision:1,ownerUid:'simulator',date:'2026-10-06',time:'10:00',timeZone:'America/Chicago',
+    updatedAt:'2026-10-06',sourceTripId:null,route:lake,track,water:[],paddleAgain:'yes',photos:[],notes:'Calm water by the shore.'};
+  const journal={...entry,id:'simulator-log-002',route,track:undefined,sourceTripId:past.id,photos:[
+    {id:'sample-one',caption:'Upper bend'},{id:'sample-two',caption:'Lower bend'}]};
+  const sample={trips:{[shared.id]:shared,[past.id]:past},logs:{[entry.id]:entry,[journal.id]:journal},viewed:{},recovery:{},pending:[],lastSync:Date.now()};
+  current={uid:'simulator',storageKey:'simulator',getSnapshot:()=>sample,subscribe:()=>()=>{},
+    client:{photo:async()=>{const uri=require('react-native').Image.resolveAssetSource(require('../../assets/images/welcome-river.jpg')).uri;return (await fetch(uri)).blob();}},
+    markViewed:async()=>{},dispose:()=>{},settle:async()=>{},sync:async()=>{},
+    saveLog:async(value,id)=>{sample.logs={...sample.logs,[id]:{...entry,...value,id}};return id}
+  };
+}

@@ -2,17 +2,121 @@ import XCTest
 
 final class TripTests: XCTestCase {
   let app = XCUIApplication(bundleIdentifier: "com.paddletoday.mobile")
-  func shot(_ name: String) {
+  var last = "start"
+  func shot(_ name: String, _ wait: Double = 0.8) {
+    Thread.sleep(forTimeInterval: wait)
     let item = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
     item.name = name
     item.lifetime = .keepAlways
     add(item)
     print("CAPTURE \(name)")
+    last = name
+  }
+  override func setUp() { super.setUp(); continueAfterFailure = false }
+  override func tearDown() {
+    if testRun?.failureCount ?? 0 > 0 {
+      shot("failed-after-\(last)")
+      print("TREE \(app.debugDescription.prefix(18000))")
+    }
+    super.tearDown()
   }
   func testProbe() {
     let host = XCUIApplication()
     host.launch()
     XCTAssertTrue(host.staticTexts["Simulator test host"].waitForExistence(timeout: 10))
     shot("host")
+  }
+  func button(_ label: String) -> XCUIElement {
+    app.buttons.matching(NSPredicate(format:"label BEGINSWITH[c] %@",label)).firstMatch
+  }
+  func tap(_ label: String, timeout: Double = 7) {
+    let b = button(label)
+    XCTAssertTrue(b.waitForExistence(timeout: timeout),"Missing \(label)")
+    if !b.isHittable { app.swipeUp() }
+    XCTAssertTrue(b.isHittable, "Can't reach \(label)")
+    b.tap()
+    Thread.sleep(forTimeInterval:0.5)
+  }
+  func trips() {
+    app.launch()
+    XCTAssertTrue(app.wait(for:.runningForeground,timeout:20))
+    if button("Browse all routes").waitForExistence(timeout:5) {
+      shot("welcome")
+      tap("Browse all routes")
+    }
+    shot("launch", 4)
+    let tab = app.descendants(matching:.any).matching(NSPredicate(format:"label BEGINSWITH[c] 'Trips' OR label BEGINSWITH[c] 'My trips'"))
+      .allElementsBoundByIndex.first { $0.isHittable && $0.frame.midY > self.app.frame.maxY - 105 }
+    if let tab = tab { tab.tap() }
+    else { app.coordinate(withNormalizedOffset: CGVector(dx:0.75,dy:0.925)).tap() }
+    shot("trips", 2)
+  }
+  func testGuest() {
+    trips()
+    tap("Choose a route")
+    shot("route-search")
+  }
+  func testOverview() {
+    trips()
+    tap("Open trip")
+    shot("overview", 5)
+    XCTAssertTrue(button("Record paddle").exists)
+    tap("More trip options")
+    shot("trip-options")
+    tap("Recent changes")
+    shot("changes")
+    tap("Trip overview")
+    tap("All trips")
+    tap("History")
+    shot("history")
+  }
+  func testRecap() {
+    trips()
+    tap("History")
+    tap("View recap, Lake Harriet")
+    shot("track", 4)
+    XCTAssertEqual(app.buttons.matching(NSPredicate(format:"label == 'Add photos'")).count,1)
+    tap("All trips")
+    tap("View recap, Rice Creek")
+    shot("journal", 3)
+    tap("Next photo")
+    shot("gallery")
+    XCTAssertTrue(app.staticTexts["Lower bend"].exists)
+    tap("More recap options")
+    shot("recap-options")
+    tap("Open trip plan")
+    shot("past", 3)
+    XCTAssertTrue(button("View recap").exists)
+    tap("View recap")
+    XCTAssertTrue(button("Add photos").exists)
+  }
+  func testRecording() {
+    trips()
+    tap("Record paddle")
+    shot("prepare")
+    tap("Change route")
+    shot("choose")
+    tap("Lake Harriet")
+    shot("ready")
+    tap("Start GPS recording")
+    shot("starting",4)
+    XCTAssertTrue(button("Pause").waitForExistence(timeout:25))
+    shot("recording",3)
+    tap("Pause")
+    shot("paused")
+    tap("Close recording")
+    shot("mini")
+    tap("Open recording")
+    tap("Resume")
+    XCTAssertTrue(button("Pause").waitForExistence(timeout:20))
+    XCUIDevice.shared.press(.home)
+    Thread.sleep(forTimeInterval:5)
+    app.activate()
+    shot("resumed",4)
+    tap("Finish paddle")
+    shot("confirm")
+    tap("Finish & save")
+    XCTAssertTrue(button("Add photos").waitForExistence(timeout:12))
+    shot("saved", 4)
   }
 }

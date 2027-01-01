@@ -9,7 +9,7 @@ permissions:
 jobs:
   ui:
     runs-on: macos-26
-    timeout-minutes: 32
+    timeout-minutes: 48
     env:
       HOMEBREW_NO_AUTO_UPDATE: '1'
       EXPO_NO_TELEMETRY: '1'
@@ -20,6 +20,7 @@ jobs:
       - name: Prepare simulator
         run: |
           if test -d /Applications/Xcode_27.2.app; then sudo xcode-select -s /Applications/Xcode_27.2.app; fi
+          ls -d /Applications/Xcode*.app
           xcodebuild -version
           xcrun simctl list runtimes
           xcrun simctl list devices available -j > "$RUNNER_TEMP/devices.json"
@@ -50,10 +51,77 @@ jobs:
           xcrun simctl location "$UDID" set 44.9277,-93.3066
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/boot.png"
           xcodebuild build-for-testing -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -quiet
-      - name: Verify XCTest
+      - name: Wait for the simulator executable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in {1..65}; do
+            result=$(gh run view 53063094665 --json conclusion --jq .conclusion)
+            if [[ "$result" == success ]]; then break; fi
+            if [[ -n "$result" ]]; then echo "Build finished with $result"; exit 1; fi
+            sleep 20
+          done
+      - name: Download native release
+        uses: actions/download-artifact@v8
+        with:
+          name: simulator-58
+          path: ${{ runner.temp }}
+          github-token: ${{ github.token }}
+          run-id: 53063094665
+      - name: Install and verify
+        run: |
+          tar -xzf "$RUNNER_TEMP/simulator.tgz" -C "$RUNNER_TEMP"
+          app="$RUNNER_TEMP/PaddleToday.app"
+          plutil -p "$app/Info.plist" | grep -E 'CFBundleShortVersionString|CFBundleVersion|CFBundleIdentifier|DTSDKName|MinimumOSVersion|UISceneDelegateClassName'
+          test "$(plutil -extract CFBundleVersion raw "$app/Info.plist")" = 58
+          test "$(plutil -extract CFBundleIdentifier raw "$app/Info.plist")" = com.paddletoday.mobile
+          shasum -a 256 "$app/main.jsbundle"
+          xcrun simctl install "$UDID" "$app"
+          xcrun simctl privacy "$UDID" grant location-always com.paddletoday.mobile
+          xcrun simctl launch "$UDID" com.paddletoday.mobile
+          sleep 9
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/cold.png"
+      - name: Unmodified guest walkthrough
+        id: guest
+        continue-on-error: true
         run: |
           cd sim-check
-          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testProbe -resultBundlePath "$RUNNER_TEMP/probe.xcresult"
+          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testGuest -resultBundlePath "$RUNNER_TEMP/guest.xcresult"
+      - name: Check native links on cold and warm starts
+        run: |
+          xcrun simctl terminate "$UDID" com.paddletoday.mobile || true
+          xcrun simctl openurl "$UDID" 'paddletoday://river/rice-creek-peltier-to-long-lake'
+          sleep 12
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/cold-link.png"
+          xcrun simctl openurl "$UDID" 'paddletoday://trips'
+          sleep 5
+          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/warm-trips.png"
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.14.0'
+      - name: Prepare local trip data for simulator only
+        run: |
+          npm ci --no-audit --no-fund
+          node -e 'for(const [k,v] of Object.entries(require("./apps/mobile/eas.json").build.production.env)) console.log(k+"="+v)' >> "$GITHUB_ENV"
+      - name: Inject in-memory repository into the simulator test copy
+        working-directory: apps/mobile
+        env:
+          NODE_ENV: production
+        run: |
+          xcrun simctl terminate "$UDID" com.paddletoday.mobile || true
+          app="$RUNNER_TEMP/PaddleToday.app"
+          echo >> src/lib/trip-session.ts
+          cat ../../sim-check/sample-session.txt >> src/lib/trip-session.ts
+          npx expo export:embed --platform ios --dev false --entry-file "$PWD/index.js" --bundle-output "$app/main.jsbundle" --assets-dest "$app" --minify true
+          shasum -a 256 "$app/main.jsbundle"
+          xcrun simctl install "$UDID" "$app"
+          xcrun simctl privacy "$UDID" grant location-always com.paddletoday.mobile
+          xcrun simctl location "$UDID" set 44.9277,-93.3066
+      - name: Test overview, recap and recording
+        run: |
+          cd sim-check
+          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testOverview -only-testing:Walkthrough/TripTests/testRecap -only-testing:Walkthrough/TripTests/testRecording -resultBundlePath "$RUNNER_TEMP/trips.xcresult"
+          test "${{ steps.guest.outcome }}" = success
       - name: Collect evidence
         if: always()
         run: |
