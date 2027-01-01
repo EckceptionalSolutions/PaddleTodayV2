@@ -43,9 +43,11 @@ final class TripTests: XCTestCase {
     Thread.sleep(forTimeInterval:0.5)
   }
   func trips() {
-    app.launch()
+    if name.contains("testGuest") {
+      if app.state != .runningForeground { app.activate() }
+    } else { app.launch() }
     XCTAssertTrue(app.wait(for:.runningForeground,timeout:20))
-    if button("Browse all routes").waitForExistence(timeout:5) {
+    if button("Browse all routes").waitForExistence(timeout:18) {
       shot("welcome")
       tap("Browse all routes")
     }
@@ -54,7 +56,7 @@ final class TripTests: XCTestCase {
       .allElementsBoundByIndex.first { $0.isHittable && $0.frame.midY > self.app.frame.maxY - 105 }
     if let tab = tab { tab.tap() }
     else { app.coordinate(withNormalizedOffset: CGVector(dx:0.75,dy:0.925)).tap() }
-    shot("trips", 2)
+    shot("trips", 3)
   }
   func testGuest() {
     trips()
@@ -66,14 +68,15 @@ final class TripTests: XCTestCase {
     let accept = spring.buttons["Open"]
     if accept.waitForExistence(timeout: 4) { accept.tap() }
     XCTAssertTrue(app.wait(for:.runningForeground,timeout:20))
-    shot("route-link",13)
+    shot("route-link",18)
     print("READY_FOR_WARM")
     for _ in 0..<28 {
       if accept.exists { accept.tap() }
       if button("Choose a route").exists { break }
       Thread.sleep(forTimeInterval:1)
     }
-    shot("trips-link",3)
+    shot("trips-link",6)
+    XCTAssertTrue(button("Choose a route").exists)
   }
   func testOverview() {
     trips()
@@ -95,7 +98,8 @@ final class TripTests: XCTestCase {
     trips()
     tap("History")
     tap("View recap, Lake Harriet")
-    shot("track", 4)
+    shot("track-initial", 4)
+    shot("track", 16)
     XCTAssertEqual(app.buttons.matching(NSPredicate(format:"label == 'Add photos'")).count,1)
     tap("All trips")
     tap("View recap, Rice Creek")
@@ -147,6 +151,6 @@ final class TripTests: XCTestCase {
     if button("Finish & save").exists { tap("Finish & save") }
     else { spring.buttons["Finish & save"].tap() }
     XCTAssertTrue(button("Add photos").waitForExistence(timeout:12))
-    shot("saved", 7)
+    shot("saved", 10)
   }
 }

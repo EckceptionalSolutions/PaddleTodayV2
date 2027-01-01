@@ -79,7 +79,7 @@ jobs:
           xcrun simctl install "$UDID" "$app"
           xcrun simctl privacy "$UDID" grant location-always com.paddletoday.mobile
           xcrun simctl launch "$UDID" com.paddletoday.mobile
-          sleep 9
+          sleep 17
           xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/cold.png"
       - name: Unmodified guest walkthrough
         id: guest
@@ -88,6 +88,8 @@ jobs:
           cd sim-check
           xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testGuest -resultBundlePath "$RUNNER_TEMP/guest.xcresult"
       - name: Check native links on cold and warm starts
+        id: links
+        continue-on-error: true
         run: |
           xcrun simctl terminate "$UDID" com.paddletoday.mobile || true
           xcrun simctl openurl "$UDID" 'paddletoday://river/rice-creek-peltier-to-long-lake'
@@ -101,7 +103,7 @@ jobs:
           pid=$!
           cd sim-check
           set -o pipefail
-          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testLinks -resultBundlePath "$RUNNER_TEMP/links.xcresult" | tee "$RUNNER_TEMP/links.log" || echo "Inspect launch evidence"
+          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testLinks -resultBundlePath "$RUNNER_TEMP/links.xcresult" | tee "$RUNNER_TEMP/links.log"
           kill "$pid" 2>/dev/null || true
       - uses: actions/setup-node@v7
         with:
@@ -141,6 +143,7 @@ jobs:
           trap 'kill "$location_pid" 2>/dev/null || true' EXIT
           xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testOverview -only-testing:Walkthrough/TripTests/testRecap -only-testing:Walkthrough/TripTests/testRecording -resultBundlePath "$RUNNER_TEMP/trips.xcresult"
           test "${{ steps.guest.outcome }}" = success
+          test "${{ steps.links.outcome }}" = success
       - name: Collect evidence
         if: always()
         run: |
