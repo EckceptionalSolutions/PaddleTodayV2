@@ -1,0 +1,60 @@
+name: iPhone 58 simulator build
+on:
+  push:
+    branches: [codex/iphone58-simulator-1231]
+    paths: ['.github/workflows/iphone58-simulator.yml', 'apps/mobile/app.config.base.json']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 65
+    env:
+      EXPO_NO_TELEMETRY: '1'
+      NODE_ENV: production
+      ENTERPRISE_REPOSITORY: https://repo.reactnative.dev/maven2
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.14.0'
+      - name: Inspect Apple tools
+        run: |
+          ls -d /Applications/Xcode*.app
+          if test -d /Applications/Xcode_27.2.app; then sudo xcode-select -s /Applications/Xcode_27.2.app; fi
+          xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available | head -45
+          uname -m
+          pod --version
+          df -h /
+          node -e 'for(const [k,v] of Object.entries(require("./apps/mobile/eas.json").build.production.env)) console.log(k+"="+v)' >> "$GITHUB_ENV"
+      - run: npm ci --include=dev --no-audit --no-fund
+      - name: Generate native project
+        working-directory: apps/mobile
+        run: |
+          npx expo prebuild --platform ios --no-install
+          cd ios
+          pod install --repo-update > "$RUNNER_TEMP/pods.log" 2>&1 || { tail -65 "$RUNNER_TEMP/pods.log"; exit 1; }
+          ls *.xcworkspace
+      - name: Compile native release for simulator
+        working-directory: apps/mobile/ios
+        run: |
+          xcodebuild -workspace PaddleToday.xcworkspace -scheme PaddleToday -configuration Release -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/Derived" ARCHS="$(uname -m)" ONLY_ACTIVE_ARCH=YES CODE_SIGNING_ALLOWED=NO COMPILER_INDEX_STORE_ENABLE=NO DEBUG_INFORMATION_FORMAT=dwarf build > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -iE 'error:|fatal:|FAILURE|PhaseScriptExecution failed' "$RUNNER_TEMP/build.log" | cut -c1-450 | tail -45
+            tail -22 "$RUNNER_TEMP/build.log" | cut -c1-300
+            exit 1
+          }
+          app="$RUNNER_TEMP/Derived/Build/Products/Release-iphonesimulator/PaddleToday.app"
+          plutil -extract CFBundleIdentifier raw "$app/Info.plist"
+          plutil -extract CFBundleVersion raw "$app/Info.plist"
+          test -s "$app/main.jsbundle"
+          tar -czf "$RUNNER_TEMP/simulator.tgz" -C "$(dirname "$app")" PaddleToday.app
+      - uses: actions/upload-artifact@v7
+        with:
+          name: simulator-58
+          path: ${{ runner.temp }}/simulator.tgz
+          retention-days: 1
+          if-no-files-found: error
