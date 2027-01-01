@@ -115,6 +115,7 @@ const accessCorrections = new Set([
 ]);
 // These trips have nonstandard access IDs, so do not synthesize legacy pairs.
 const revisedDistances = new Set([
+  'north-branch-au-sable-lovells-kelloggs',
   'little-fork-river-fiedler-lofgren-park',
   'little-fork-river-dentaybow-devereaux',
   'little-fork-river-highway-73-silverdale',
@@ -155,6 +156,7 @@ const exportLaunch = launch + ':' + landing;
 
 // These exact pairs appeared in downloads before the landing correction.
 export function previousGpxPair(slug: string) {
+  if (slug === 'north-branch-au-sable-lovells-kelloggs') return { putin: 'lovells-bridge-access', takeout: 'kelloggs-bridge-access' };
   const reviewed = reviewedAccessPairs.get(slug);
   if (reviewed) return reviewed;
   const pair = jacksPairs.get(slug);

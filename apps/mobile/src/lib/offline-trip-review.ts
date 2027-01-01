@@ -19,6 +19,7 @@ const bases = new Map(mileageExceptions);
 // These two-landing trips kept their access IDs when the mileage changed.
 const revisedMiles = new Map<string, number>([
   ['delaware-river-port-jervis-milford', 9.1],
+  ['north-branch-au-sable-lovells-kelloggs', 11.3],
   ['esopus-creek-mount-marion-saugerties', 3],
   ...Object.entries(missoulaMiles),
   ...Object.entries(lowerAmericanMiles),

@@ -441,7 +441,7 @@ export const michiganRiverTripDetails: Record<string, RiverTripDetails> = {
     "putIn": {"id": "lovells-bridge-access", "name": "Lovells Bridge public carry-in access", "latitude": 44.803931, "longitude": -84.481941},
     "takeOut": {"id": "kelloggs-bridge-access", "name": "Kelloggs Bridge public river access and roadside parking", "latitude": 44.716469, "longitude": -84.419502},
     "logistics": {
-      "distanceLabel": "Roughly 8 mi planning reach",
+      "distanceLabel": "About 11.3 river miles",
       "estimatedPaddleTime": "About 4 to 5 hr depending on flow, shallow bars, wood, and scouting",
       "shuttle": "Stage the Kelloggs Bridge take-out before launching at Lovells Bridge, or arrange a current local shuttle. Confirm the carry-in, roadside parking, and bridge access on the day of the trip.",
       "permits": "No route-specific paddling permit is known. Follow Michigan boating rules, Lovells Township access rules, posted bridge/roadside parking limits, and any current DNR restrictions.",
