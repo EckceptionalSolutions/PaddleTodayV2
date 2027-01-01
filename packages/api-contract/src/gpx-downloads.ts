@@ -51,7 +51,10 @@ const hudsonStops = ['thurman', 'buttermilk', 'darlings-ford', 'pikes-beach', 'h
 const morton = 'minnesota-river-morton-highway-4';
 const mortonStops = ['morton', 'franklin', 'mack-lake', 'kettner', 'highway-4'].map(stop => 'minnesota-river-' + stop);
 const sheldon = 'pigeon-river-hemlock-crossing-sheldon-landing';
+const limeKiln = 'milwaukee-river-lime-kiln-village-park';
+const oldVillagePark = 'Village Park boat launch (Thiensville):43.23164:-87.97648';
 const reviewedAccessPairs = new Map([
+  [limeKiln, { putin: 'Lime Kiln Park canoe ramp:43.30534:-87.95358', takeout: oldVillagePark }],
   [sheldon, { putin: 'hemlock-crossing-kayak-launch', takeout: 'sheldon-landing-pigeon-river' }],
   ['north-branch-potomac-westernport-mccoole', { putin: 'north-branch-westernport-soft-access', takeout: 'north-branch-mccoole-boat-access' }],
   ['north-branch-potomac-mccoole-black-oak', { putin: 'north-branch-mccoole-boat-access', takeout: 'north-branch-black-oak-gary-yoder' }],
@@ -142,7 +145,7 @@ const correctedTracks = new Set([
   'snoqualmie-river-neal-tolt',
 ]);
 const reviewedLaunch = (slug: string, id: string) =>
-  revisedDistances.has(slug) || slug.startsWith('american-river-') || slug === 'esopus-creek-mount-marion-saugerties' || slug === sheldon ? id + '-reviewed-20270101' :
+  revisedDistances.has(slug) || slug.startsWith('american-river-') || slug === 'esopus-creek-mount-marion-saugerties' || slug === sheldon || slug === limeKiln ? id + '-reviewed-20270101' :
   slug.startsWith('delaware-river-') ? id + '-reviewed-20261230' :
   id + (accessCorrections.has(slug) || slug.startsWith('north-branch-potomac-') || slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
 
@@ -176,6 +179,7 @@ export function previousGpxPair(slug: string) {
 export function previousGpxPairs(slug: string) {
   const pair = previousGpxPair(slug);
   if (!pair) return [];
+  if (slug === limeKiln) return [pair, { ...pair, putin: pair.putin + stitchedSuffix }];
   if (slug === hudson || slug === morton) {
     const stops = slug === morton ? mortonStops : hudsonStops;
     return stops.flatMap((putin, i) => stops.slice(i + 1).map(takeout => ({ putin, takeout })));
@@ -209,6 +213,7 @@ export function gpxPutInId(slug: string, id: string | null, points: readonly Riv
 }
 
 export function gpxTakeOutId(slug: string, id: string) {
+  if (slug === limeKiln && id === oldVillagePark) return 'thiensville-village-park-above-dam';
   // Use the verified ramp alias so an older server rejects the new link
   // instead of caching the six-point shortcut under it.
   if (id === oldJanesReturn && reviewedAccessPairs.get(slug)?.takeout === id) return slug + '-marina-return';

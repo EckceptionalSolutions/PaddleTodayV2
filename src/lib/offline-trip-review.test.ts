@@ -388,6 +388,7 @@ it('rejects old Cedar Creek plans using Western Boulevard as a landing', () => {
 });
 
 it.each([
+  ['milwaukee-river-lime-kiln-village-park', 43.23164, -87.97648, 43.23106, -87.97861, 10],
   ['winnebago-river-fertile-mason-city', 43.1546609, -93.1832896, 43.156164, -93.183519, 19.4],
   ['pigeon-river-hemlock-crossing-sheldon-landing', 42.90377, -86.19734, 42.90312, -86.19612, 3.8],
 ] as const)('retires the old finish and saved line for %s', (routeSlug, lat, lon, latitude, longitude, miles) => {

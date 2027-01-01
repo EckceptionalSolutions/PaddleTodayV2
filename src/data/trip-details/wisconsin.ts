@@ -1625,20 +1625,21 @@ export const wisconsinRiverTripDetails: Record<string, RiverTripDetails> = {
       "longitude": -87.95358
     },
     "takeOut": {
-      "name": "Village Park boat launch (Thiensville)",
-      "latitude": 43.23164,
-      "longitude": -87.97648
+      "id": "thiensville-village-park-above-dam",
+      "name": "Thiensville Village Park boat ramp above the dam",
+      "latitude": 43.23106,
+      "longitude": -87.97861
     },
     "logistics": {
-      "distanceLabel": "8.75 mi",
-      "estimatedPaddleTime": "About 2 hr 30 min to 4 hr",
-      "shuttle": "Plan a straightforward two-car shuttle of roughly 6 miles. A bike shuttle is possible on local roads and trail links, but a car shuttle is simpler for most groups.",
+      "distanceLabel": "About 10 river miles",
+      "estimatedPaddleTime": "About 3 to 4.5 hours depending on flow, wind and stops",
+      "shuttle": "Stage at Thiensville Village Park and locate the boat ramp above the dam before driving to Lime Kiln Park. Villa Grove Park is an earlier landing.",
       "permits": "No route-specific permit is identified. Follow posted park, launch, and parking rules at Lime Kiln Park and Thiensville Village Park.",
       "camping": "No on-route camping is expected for this suburban Milwaukee River segment. Treat it as a day trip.",
-      "summary": "Put in at Lime Kiln Park in Grafton and take out at Thiensville Village Park. This is one of the more interesting lower-Milwaukee day trips because the upper mile is genuinely lively before the river widens and slows.",
+      "summary": "From Lime Kiln Park, paddle past Villa Grove Park to Thiensville Village Park. Finish on the right bank at the ramp upstream of the Mequon-Thiensville Dam.",
       "accessCaveats": [
         "Lime Kiln Park is an official canoe-ramp access with multiple parking lots, but the exact launch line still deserves a quick scout because paddlers can choose between a calmer dock launch and a more direct upper launch near the opening features.",
-        "Village Park is the official Thiensville take-out. Confirm the current launch, parking, and park rules before the trip."
+        "Use the updated ramp marker at Village Park. Check the landing and dam barrier from shore before launch. Stay upstream of all warning buoys and signs."
       ],
       "watchFor": [
         "A quick opening decision around the island at Lime Kiln Park, with riffles on one side and a Class I ledge/drop on the other.",
