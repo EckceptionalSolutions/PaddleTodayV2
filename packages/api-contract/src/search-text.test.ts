@@ -13,6 +13,24 @@ describe('route search text', () => {
 });
 
 describe('route search across fields', () => {
+  it.each([
+    ['Sailor Bar / Illinois', 'California'],
+    ['Horseshoe on the Colorado', 'Texas'],
+    ['End-of-road / Middle Fork hike-in', 'Idaho'],
+  ])('recognizes a complete published access name ending in a state word or code: %s', (name, state) => {
+    const reach = name + ' to Lake Park';
+    expect(createRouteSearch(name).matches(routeSearchText(reach), state, reach)).toBe(true);
+    expect(createRouteSearch('Lake Park PA').matches(routeSearchText(reach), state, reach)).toBe(false);
+  });
+  it('matches a state on the named end of a trip without inferring it from free text', () => {
+    const reach = 'Lobatos Bridge, Colorado to Lee Trail, New Mexico';
+    const text = routeSearchText(reach);
+    expect(createRouteSearch('Lobatos Bridge CO').matches(text, 'New Mexico', reach)).toBe(true);
+    for (const query of ['CO', 'Bridge CO', 'Lee Trail CO', 'Lobatos Bridge AZ']) {
+      expect(createRouteSearch(query).matches(text, 'New Mexico', reach)).toBe(false);
+    }
+    expect(createRouteSearch('Lobatos Bridge CO').matches(text, 'New Mexico')).toBe(false);
+  });
   it.each(['put-in', 'carry in'])('treats %s as an access term and still honors state filters', wording => {
     const text = routeSearchText('Gorge ' + wording);
     const query = createRouteSearch('Gorge ' + wording);

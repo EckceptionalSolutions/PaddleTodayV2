@@ -233,7 +233,7 @@ export function matchesBoardRouteFilters(
     }
     const text = routeSearchText([river.name, river.reach, aliases, river.state, river.region,
       river.putIn?.name, river.takeOut?.name, ...(river.accessPoints ?? []).map(point => point.name)].join(' '));
-    if (!lastSearch.matches(text, river.state)) return false;
+    if (!lastSearch.matches(text, river.state, river.reach)) return false;
   }
 
   return true;

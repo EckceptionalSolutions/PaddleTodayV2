@@ -23,8 +23,21 @@ it('shows the requested reach before loose matches even for interstate and plann
     const river = listRivers().find(r => r.slug === slug)!;
     expect(findSearchMatches(site, river.reach)[0]?.href).toBe(routePageHref(slug));
   }
-  expect(findSearchMatches(site, 'Milford Beach PA').map((hit: { href: string }) => hit.href))
-    .not.toContain('/rivers/delaware-river-port-jervis-milford/');
+});
+
+it('finds a named landing in its stated jurisdiction without combining unrelated reaches', async () => {
+  const site = prepareSearchIndex(await GET().json());
+  const urls = (q: string) => findSearchMatches(site, q).map((hit: { href: string }) => hit.href);
+  const delaware = '/rivers/delaware-river-port-jervis-milford/';
+  expect(urls('Milford Beach PA')).toEqual([delaware]);
+  expect(urls('Milford Beach, Pennsylvania')[0]).toBe(delaware);
+  expect(urls('Milford Beach')).not.toContain('/rivers/by-river/susquehanna-river/');
+  expect(urls('Lobatos Bridge CO')).toContain('/rivers/rio-grande-ute-mountain/');
+  expect(urls('West End Beach PA')).not.toContain(delaware);
+  expect(urls('Lee Trail CO')).not.toContain('/rivers/rio-grande-ute-mountain/');
+  const river = listRivers().find(r => r.slug === 'delaware-river-port-jervis-milford')!;
+  expect(matchesBoardRouteFilters({ river }, { search: 'Milford Beach PA' }, {})).toBe(true);
+  expect(matchesBoardRouteFilters({ river }, { search: 'West End Beach PA' }, {})).toBe(false);
 });
 
 it('finds every public river by name and state on the website and app', async () => {

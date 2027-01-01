@@ -154,7 +154,7 @@ export default function SavedScreen() {
   const search = useMemo(() => createRouteSearch(savedSearch), [savedSearch]);
   const filtering = activeTab === 'routes' && Boolean(search.normalized);
   const visibleSavedRivers = useMemo(() => !filtering ? savedRivers : searchIndex
-    .filter(({ text, state }) => search.matches(text, state))
+    .filter(({ text, state, record }) => search.matches(text, state, record.reach))
     .map(({ record }) => record), [filtering, savedRivers, searchIndex, search]);
   const visibleGroups = useMemo(() => {
     if (!filtering) return savedGroups;

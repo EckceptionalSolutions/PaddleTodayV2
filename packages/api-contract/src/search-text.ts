@@ -44,11 +44,25 @@ export function createRouteSearch(input: string) {
     if (words.at(-1) === 'in' && words.at(-2) !== 'put' && words.at(-2) !== 'carry') words.pop();
   }
   const phrase = words.join(' ');
+  const literal = state ? normalizeSearchText(input) : '';
   // Keep a waterway name together so "Green River" doesn't find every river with a Green Street ramp.
   const terms = phrase.match(/(?:put|carry) in\b|\S+(?: (?:river|creek|fork|lake|bayou|canal|run|brook|pond)\b)?/g) ?? [];
-  function matches(text: string, location: string | readonly string[] = '') {
+  function matches(text: string, location: string | readonly string[] = '', reach?: string) {
     if (state && !(typeof location === 'string' ? codeFor(location) === state
-      : location.some(name => codeFor(name) === state))) return false;
+      : location.some(name => codeFor(name) === state))) {
+      // A border trip has a single catalog state. Only an explicitly labeled
+      // endpoint can match a different one, never a region, alias or note.
+      if (!phrase || !reach || !text.includes(phrase)) return false;
+      const ends = reach.split(' to ');
+      return ends.length === 2 && ends.some(end => {
+        // A full name can itself end in a state word ("Horseshoe on the
+        // Colorado"). Preserve separators to distinguish a typed qualifier.
+        if (normalizeSearchText(end) === literal) return true;
+        const comma = end.lastIndexOf(', ');
+        return comma > 0 && usStateAbbreviations[end.slice(comma + 2)] === state
+          && routeSearchText(end.slice(0, comma)) === phrase;
+      });
+    }
     return terms.every(term => text.includes(term));
   }
   return { normalized, phrase, terms: words, state, matches };

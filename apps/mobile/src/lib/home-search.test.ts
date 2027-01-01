@@ -46,7 +46,11 @@ describe('Home route search', () => {
     const reach = 'West End Beach to Milford Beach, Pennsylvania';
     const prepared = prepareHomeSearch([{ ...row, reach, state: 'New York' }]);
     expect(homeSearchSlugs(prepared, reach)).toEqual(['north']);
-    expect(homeSearchSlugs(prepared, 'Milford Beach PA')).toEqual([]);
+    expect(homeSearchSlugs(prepared, 'Milford Beach PA')).toEqual(['north']);
+    expect(tripSearchSlugs(prepared, 'Milford Beach, Pennsylvania')).toEqual(['north']);
+    expect(homeSearchSlugs(prepared, 'West End Beach PA')).toEqual([]);
+    expect(homeSearchSlugs(prepared, 'Milford Beach NJ')).toEqual([]);
+    expect(homeSearchSlugs(prepared, 'PA')).toEqual([]);
     expect(homeSearchSlugs(prepared, 'Milford Beach NY')).toEqual(['north']);
   });
   it('distinguishes a single reach on each river before grouping and truncating', () => {
