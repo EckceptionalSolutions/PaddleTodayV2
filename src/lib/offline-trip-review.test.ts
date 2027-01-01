@@ -337,6 +337,8 @@ it.each([
   ['kennebec-river-augusta-gardiner', 9, 6.6],
   ['kennebec-river-augusta-hallowell', 6, 2.4],
   ['kennebec-river-augusta-chelsea', 8, 2.9],
+  ['chenango-river-greene-chenango-forks', 12, 16],
+  ['chenango-river-chenango-forks-port-crane', 5, 5.6],
   ['north-branch-au-sable-lovells-kelloggs', 8, 11.3],
   ['esopus-creek-mount-marion-saugerties', 5, 3],
   ['clark-fork-river-milltown-sharon', 5, 2.5],
@@ -408,4 +410,12 @@ it.each([
     geometry: { lines: [] }, missing: [], facts: [] } as unknown as OfflineTrip;
   expect(reviewOfflineTrip(packet)).toMatchObject({ review: 'landing', geometry: null, segment: undefined });
   expect(offlineReview(target, { putIn, takeOut })).toBeUndefined();
+});
+
+it.each(['chenango-river-greene-chenango-forks', 'chenango-river-chenango-forks-port-crane'])('requires a reviewed Forks channel for offline %s', routeSlug => {
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const geometry = { lines: [[[-75.845227, 42.238143], [-75.843277, 42.236149]]], source: 'USGS NHD Flowline' };
+  expect(offlineReview(target, { putIn, takeOut, geometry })).toBe('landing');
+  expect(offlineReview(target, { putIn, takeOut, geometry: { ...geometry, source: 'USGS NHD and access review - Chenango Forks channel' } })).toBeUndefined();
 });

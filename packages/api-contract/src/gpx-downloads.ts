@@ -53,7 +53,11 @@ const mortonStops = ['morton', 'franklin', 'mack-lake', 'kettner', 'highway-4'].
 const sheldon = 'pigeon-river-hemlock-crossing-sheldon-landing';
 const limeKiln = 'milwaukee-river-lime-kiln-village-park';
 const oldVillagePark = 'Village Park boat launch (Thiensville):43.23164:-87.97648';
+const greene = 'chenango-river-greene-chenango-forks';
+const portCrane = 'chenango-river-chenango-forks-port-crane';
 const reviewedAccessPairs = new Map([
+  [greene, { putin: greene + '-put-in', takeout: greene + '-take-out' }],
+  [portCrane, { putin: portCrane + '-chenango-forks', takeout: portCrane + '-port-crane' }],
   [limeKiln, { putin: 'Lime Kiln Park canoe ramp:43.30534:-87.95358', takeout: oldVillagePark }],
   [sheldon, { putin: 'hemlock-crossing-kayak-launch', takeout: 'sheldon-landing-pigeon-river' }],
   ['north-branch-potomac-westernport-mccoole', { putin: 'north-branch-westernport-soft-access', takeout: 'north-branch-mccoole-boat-access' }],
@@ -118,6 +122,7 @@ const accessCorrections = new Set([
 ]);
 // These mileage changes keep existing access IDs and require a fresh GPX URL.
 const revisedDistances = new Set([
+  greene, portCrane,
   'kennebec-river-sidney-augusta',
   'kennebec-river-waterville-augusta',
   'kennebec-river-augusta-gardiner',

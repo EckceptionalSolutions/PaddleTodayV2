@@ -228,7 +228,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["chemung-river-kinsella-cohocton-street",4.3],
   ["chemung-river-toll-bridge-white-wagon",11.4],
   ["chenango-river-chenango-bridge-port-dickinson",2],
-  ["chenango-river-chenango-forks-port-crane",5],
   ["chenango-river-north-norwich-greene",22],
   ["chenango-river-port-crane-chenango-bridge",3],
   ["chenango-river-sherburne-north-norwich",5.3],
