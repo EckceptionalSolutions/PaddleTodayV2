@@ -515,7 +515,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["nine-mile-creek-munro-pumphouse",5],
   ["nine-mile-creek-pumphouse-onondaga-outlet",2.5],
   ["nissequogue-river-paul-given-state-park",5.9],
-  ["north-branch-au-sable-lovells-kelloggs",null],
   ["north-branch-grass-river-clare-downerville",4.7],
   ["north-branch-potomac-black-oak-fairgrounds",16.4],
   ["north-branch-potomac-mason-spring-gap",10.8],

@@ -202,6 +202,7 @@ it.each([
   ['american-river-harrington-howe', 4.1, null],
   ['american-river-upper-sunrise-watt', 10.9, null],
   ['american-river-upper-sunrise-howe', 12.5, null],
+  ['north-branch-au-sable-lovells-kelloggs', 11.3, null],
   ['esopus-creek-mount-marion-saugerties', 3, null],
   ['clark-fork-river-milltown-sharon', 2.5, 2],
   ['clark-fork-river-sharon-jacobs-island', 3.6, 2],

@@ -1467,7 +1467,7 @@ export const michiganRoutes: River[] = [
     "reach": "Lovells Bridge to Kelloggs Bridge",
     "state": "Michigan",
     "region": "Northern Lower Peninsula",
-    "summary": "A roughly 8-mile North Branch Au Sable corridor from the public Lovells Bridge access to the Kelloggs Bridge take-out. Paddle-club reports document the named endpoint pair; direct USGS 04135800 telemetry is located at Kelloggs Bridge.",
+    "summary": "The North Branch Au Sable winds for about 11.3 river miles from the public Lovells Bridge access to the Kelloggs Bridge take-out. Paddle-club reports document the named endpoint pair; direct USGS 04135800 telemetry is located at Kelloggs Bridge.",
     "statusText": "Use direct USGS 04135800 discharge at Kelloggs Bridge as a conservative planning check. The station's six-year daily statistics place the low-flow reference near 139 cfs and the 25th percentile near 141 cfs; these are not safety certifications. The North Branch is narrow and shallow with gravel bars, braided channels, wood, and cold water. Inspect conditions before launching.",
     "latitude": 44.716469,
     "longitude": -84.419502,
@@ -1511,7 +1511,7 @@ export const michiganRoutes: River[] = [
     "putIn": {"id": "lovells-bridge-access", "name": "Lovells Bridge public carry-in access", "latitude": 44.803931, "longitude": -84.481941},
     "takeOut": {"id": "kelloggs-bridge-access", "name": "Kelloggs Bridge public river access and roadside parking", "latitude": 44.716469, "longitude": -84.419502},
     "evidenceNotes": [
-      {"label": "Exact route and endpoints", "value": "Lovells Bridge to Kelloggs Bridge; roughly 8 mi planning reach", "note": "Traverse Area Paddle Club reports document the named endpoint pair and provide access coordinates.", "sourceUrl": "https://www.traverseareapaddleclub.org/content.aspx?club_id=813410&module_id=58595&page_id=22"},
+      {"label": "Exact route and endpoints", "value": "Lovells Bridge to Kelloggs Bridge", "note": "Traverse Area Paddle Club provides bridge access directions. The mapped river line between these stops measures about 11.3 miles. Mileage varies with the channel taken through the braids.", "sourceUrl": "https://www.traverseareapaddleclub.org/content.aspx?club_id=813410&module_id=58595&page_id=22"},
       {"label": "Public access and coordinates", "value": "Lovells Bridge carry-in access to Kelloggs Bridge access", "note": "The Lovells Township recreation plan and DNR access material identify public access and parking at the named bridges.", "sourceUrl": "https://www.discovernortheastmichigan.org/downloads/lovells_township_recreation_plan_final.pdf"},
       {"label": "Live gauge and threshold", "value": "USGS 04135800; 139 cfs minimum-only and 141 cfs lower-quartile planning references", "note": "USGS supplies direct discharge and stage telemetry at Kelloggs Bridge and publishes the daily statistics; neither value is a safety guarantee.", "sourceUrl": "https://waterdata.usgs.gov/nwis/uv?legacy=1&site_no=04135800"},
       {"label": "Safety and river character", "value": "Narrow, shallow North Branch with gravel bars, braids, wood, and cold water", "note": "Michigan DNR's Au Sable plan and paddle-club reports document shallow sections and seasonal navigability.", "sourceUrl": "https://www.michigan.gov/documents/dnr/AuSable_plan_233514_7.pdf"},
