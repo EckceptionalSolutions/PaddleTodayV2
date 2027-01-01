@@ -1,3 +1,4 @@
+import { tripGpxPath } from '@paddletoday/api-contract/gpx-downloads';
 import { isRouteLanding, publishedMiles, routeSelectionFacts } from '@paddletoday/api-contract';
 import { detailWaterTemperature } from './detail-water.js';
 import { gaugeBandVisualModel } from '../lib/gauge-band-visual';
@@ -44,7 +45,6 @@ import {
   isColdWeatherDrivenCall,
   ratingToneKey,
   signedPoints,
-  tripGpxPath,
   callLabelForDecision,
 } from '@paddletoday/api-contract';
 import { loadCanonicalRiverRouteLine } from '../lib/canonical-river-geometries.js';

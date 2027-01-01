@@ -5,7 +5,8 @@ import { bibbys, germanys, horseshoe, petersIsland, jayBird } from '../../../../
 import { franklin, boscawen, intervale, riverland, sewall, everett } from '../../../../src/data/merrimack-access';
 import { fifeBrook, zoarPicnic, shunpike, eastCharlemont } from '../../../../src/data/deerfield-access';
 import { routeOutlineNotice as offlineOutlineNotice } from './route-outline';
-import { isChannelRevision, boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
+import { isChannelRevision } from '@paddletoday/api-contract/gpx-downloads';
+import { boundedPaddleTimeHours, publishedMiles, segmentPaddleMinutes } from '@paddletoday/api-contract';
 import { coordinateWithheldRouteSlugs } from '../../../../src/data/generated/withheld-route-slugs';
 import { distanceReview, lowerAmericanMiles, missoulaMiles } from '../../../../src/data/route-distance-review';
 import { plum, fallCityPark, neal, toltBoatLaunch } from '../../../../src/data/snoqualmie-access';

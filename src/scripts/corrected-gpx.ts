@@ -1,4 +1,4 @@
-import { previousGpxPairs } from '@paddletoday/api-contract';
+import { previousGpxPairs } from '@paddletoday/api-contract/gpx-downloads';
 import { refreshLegacyGpx } from './legacy-gpx-cache';
 
 export async function refreshCorrectedGpx(slug: string) {
