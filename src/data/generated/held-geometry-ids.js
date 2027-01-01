@@ -78,6 +78,7 @@ export const heldGeometryIds = [
   "merrimack-river-sewalls-falls-ferry-street",
   "merrimack-river-sewalls-lambert-park",
   "milwaukee-river-thiensville-badger-meter",
+  "mississippi-river-east-river-flats-hidden-falls",
   "mississippi-river-lum-park-kiwanis",
   "mohawk-river-freemans-bridge-lock-7",
   "north-branch-potomac-black-oak-fairgrounds",

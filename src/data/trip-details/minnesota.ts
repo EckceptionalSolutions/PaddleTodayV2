@@ -1,6 +1,7 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { RiverTripDetails } from '../../lib/types';
 import { minnesotaAccessPoints } from '../access-points/minnesota';
+import { fordDamNotice } from '../routes/ford-dam-hold.js';
 
 export const minnesotaRiverTripDetails: Record<string, RiverTripDetails> = {
   "big-fork-river-highway-6-south-north": {
@@ -2967,7 +2968,7 @@ export const minnesotaRiverTripDetails: Record<string, RiverTripDetails> = {
       "shuttle": "Short Twin Cities car shuttle. Stage the take-out vehicle at Hidden Falls first so the day does not end with lock logistics, city traffic, and a second vehicle problem all at once.",
       "permits": "No route-specific paddling permit is known, but you need to follow posted park rules and current lock or portage guidance. Check same-day closures before committing.",
       "camping": "Not an overnight route. Treat this as a skill-forward urban day trip, not a camp float.",
-      "summary": "Launch at East River Flats and finish at Hidden Falls for the official DNR Twin Cities Mississippi trip. The route is short on paper, but the real decisions are current, wakes, wind, and Lock and Dam 1 handling.",
+      "summary": fordDamNotice + " Plan for swift current, large wakes and wind between East River Flats and Hidden Falls.",
       "accessCaveats": [
         "DNR explicitly names East River Flats Park as the launch, but the launch logistics there are still less clearly documented than the Hidden Falls take-out. Check the access on arrival instead of assuming a trailer-style ramp.",
         "Hidden Falls has posted park hours and can close roads or amenities during flooding, restoration, or other conditions.",

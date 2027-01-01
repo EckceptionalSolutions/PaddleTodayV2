@@ -291,6 +291,8 @@ it.each([
   ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],
   ['mississippi-river-lum-park-kiwanis', false],
+  ['mississippi-river-east-river-flats-hidden-falls', false],
+  ['mississippi-river-hidden-falls-harriet-island', true],
   ['west-fork-trinity-river-panther-island-handley-ederville', false],
   ['milwaukee-river-thiensville-badger-meter', false],
   ['jump-south-fork-little-falls-big-falls', false],
@@ -1106,4 +1108,16 @@ it.each(['guadalupe-river-fm766-sh72', 'guadalupe-river-fm766-fm236'])('explains
   expect(route.safetyProfile?.safetyNotes?.join(' ')).toContain('dam remnants');
   expect(route.safetyProfile?.hazards).not.toContain('mandatory_takeout');
   expect(JSON.stringify(route)).not.toMatch(/mandatory portage|remnant.dam portage|dam.remnant portage/i);
+});
+
+it('warns about the old Ford Dam crossing and keeps it out of downstream map data', async () => {
+  const slug = 'mississippi-river-east-river-flats-hidden-falls';
+  const route = getRiverBySlug(slug)!;
+  expect(route.safetyProfile?.safetyNotes?.[0]).toContain('Discard the old GPX');
+  expect(route.logistics?.summary).toContain('spillway');
+  expect(await loadBuildRouteGeometry(slug)).toBeNull();
+  const downstream = await loadBuildRouteGeometry('mississippi-river-hidden-falls-harriet-island');
+  // The old NHD asset included upstream segments, even beyond the dam.
+  const lines = downstream?.geometry?.coordinates as number[][][];
+  expect(lines.flat().some(([lon, lat]) => lon < -93.199 && lat > 44.915 && lat < 44.916)).toBe(false);
 });

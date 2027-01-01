@@ -6,6 +6,7 @@ import { pawcatuckHolds } from '../data/routes/pawcatuck-holds.js';
 import { newYorkTrackHolds } from '../data/routes/new-york-track-holds.js';
 import { gilaBoxRoute, gilaBoxNotice } from '../data/routes/gila-box-review.js';
 import { caveFallsRoute, caveFallsNotice } from '../data/routes/cave-falls-review.js';
+import { fordDamRoute, fordDamNotice } from '../data/routes/ford-dam-hold.js';
 import { cueroGeometryHolds } from '../data/routes/cuero-review.js';
 import { lowerDelawareHolds } from '../data/routes/lower-delaware-review.js';
 import { northBranchPotomacHolds } from '../data/routes/north-branch-potomac-review.js';
@@ -41,6 +42,7 @@ export const routeGeometryReviewHolds = new Map([
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
+  [fordDamRoute, fordDamNotice],
   [amana, amanaNotice],
   [tailwaterEast, tailwaterNotice],
   [oatka, oatkaNotice],

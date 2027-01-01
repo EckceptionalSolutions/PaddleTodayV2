@@ -36,6 +36,7 @@ it.each([
   ['erie-canal-lock-e7-waterford-flight', 'Crescent', 9.95],
   ['erie-canal-waterford-flight', 'Lock E5', 2.74],
   ['fall-river-cave-falls-concrete', 'Concrete CCC Bridge', 14.7],
+  ['mississippi-river-east-river-flats-hidden-falls', 'Ford Dam', 5],
   ['guadalupe-river-fm766-sh72', 'dam remnants', 6.6],
   ['guadalupe-river-fm766-fm236', 'dam remnants', 13.8],
   ['delaware-river-lambertville-firemens-eddy', 'wing dam', 1.8],
