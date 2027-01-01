@@ -332,6 +332,7 @@ it('removes saved Lane City Dam crossings and rejects the old Hollywood Bottom p
 it.each([
   ['delaware-river-port-jervis-milford', 8, 9.1],
   ['american-river-harrington-howe', 6.3, 4.1],
+  ['esopus-creek-mount-marion-saugerties', 5, 3],
   ['clark-fork-river-milltown-sharon', 5, 2.5],
   ['clark-fork-river-sharon-jacobs-island', 5, 3.6],
   ['clark-fork-river-jacobs-silver-park', 3.5, 1.4],

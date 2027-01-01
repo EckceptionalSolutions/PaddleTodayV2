@@ -121,6 +121,7 @@ const revisedDistances = new Set([
   'vermilion-river-dam-county-road-24',
 ]);
 const correctedTracks = new Set([
+  'esopus-creek-mount-marion-saugerties',
   'american-river-sailor-bar-harrington',
   'american-river-harrington-watt',
   'american-river-watt-howe',
@@ -138,7 +139,7 @@ const correctedTracks = new Set([
   'snoqualmie-river-neal-tolt',
 ]);
 const reviewedLaunch = (slug: string, id: string) =>
-  revisedDistances.has(slug) || slug.startsWith('american-river-') ? id + '-reviewed-20270101' :
+  revisedDistances.has(slug) || slug.startsWith('american-river-') || slug === 'esopus-creek-mount-marion-saugerties' ? id + '-reviewed-20270101' :
   slug.startsWith('delaware-river-') ? id + '-reviewed-20261230' :
   id + (accessCorrections.has(slug) || slug.startsWith('north-branch-potomac-') || slug.startsWith('minnesota-river-') || slug.startsWith('willimantic-river-') ? '-reviewed-20261229' : '-reviewed-20261226');
 
