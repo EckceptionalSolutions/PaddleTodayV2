@@ -36,6 +36,7 @@ export const heldGeometryIds = [
   "brule-river-sauna-bath-highway-61",
   "brushy-creek-chisholm-trail-red-bud",
   "cahaba-river-old-overton-highway-280",
+  "cedar-creek-ore-pond-dudley-park",
   "colorado-river-fm960-hollywood-bottom",
   "crystal-river-marble-redstone",
   "deerfield-river-fife-brook-east-charlemont",

@@ -291,6 +291,7 @@ it.each([
   ['gunnison-river-almont-north-bridge', false],
   ['north-raccoon-river-eureka-henderson', false],
   ['mississippi-river-lum-park-kiwanis', false],
+  ['cedar-creek-ore-pond-dudley-park', false],
   ['mississippi-river-east-river-flats-hidden-falls', false],
   ['mississippi-river-hidden-falls-harriet-island', true],
   ['west-fork-trinity-river-panther-island-handley-ederville', false],
@@ -1120,4 +1121,25 @@ it('warns about the old Ford Dam crossing and keeps it out of downstream map dat
   // The old NHD asset included upstream segments, even beyond the dam.
   const lines = downstream?.geometry?.coordinates as number[][][];
   expect(lines.flat().some(([lon, lat]) => lon < -93.199 && lat > 44.915 && lat < 44.916)).toBe(false);
+});
+
+it('withholds the Ore Pond dam trace and keeps Western Boulevard as a landmark only', async () => {
+  const slug = 'cedar-creek-ore-pond-dudley-park';
+  const route = getRiverBySlug(slug)!;
+  expect(route.safetyProfile?.safetyNotes?.[0]).toContain('Discard the old GPX');
+  expect(route.statusText).toContain('winter-storm');
+  expect(availableGpxSegments(route, await loadBuildRouteGeometry(slug))).toEqual([]);
+  const points = routeAccessPoints(route);
+  expect(points.find(p => p.id === 'cedar-western-blvd')?.accessPointRole).toBe('navigation-waypoint');
+  for (const format of ['ics', 'gpx'] as const) {
+    const url = new URL('https://example.test/trip.' + format + '?putin=cedar-western-blvd&takeout=cedar-dudley-park');
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(url, response, 'fixture', true, slug, format);
+    expect(status).toBe(409);
+    expect(JSON.parse(body).error).toBe('unverified_access_pair');
+  }
 });
