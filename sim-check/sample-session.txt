@@ -30,7 +30,7 @@
     {id:'sample-one',caption:'Upper bend'},{id:'sample-two',caption:'Lower bend'}]};
   const sample={trips:{[shared.id]:shared,[past.id]:past},logs:{[entry.id]:entry,[journal.id]:journal},viewed:{},recovery:{},pending:[],lastSync:Date.now()};
   current={uid:'simulator',storageKey:'simulator',getSnapshot:()=>sample,subscribe:()=>()=>{},
-    client:{photo:async()=>{const uri=require('react-native').Image.resolveAssetSource(require('../../assets/images/welcome-river.jpg')).uri;return (await fetch(uri)).blob();}},
+    client:{photo:async(logId,id)=> (await fetch(id==='sample-one' ? 'data:image/jpeg;base64,SAMPLE_JPEG' : 'data:image/png;base64,SAMPLE_PNG')).blob()},
     markViewed:async()=>{},dispose:()=>{},settle:async()=>{},sync:async()=>{},
     saveLog:async(value,id)=>{sample.logs={...sample.logs,[id]:{...entry,...value,id}};return id}
   };

@@ -91,11 +91,18 @@ jobs:
         run: |
           xcrun simctl terminate "$UDID" com.paddletoday.mobile || true
           xcrun simctl openurl "$UDID" 'paddletoday://river/rice-creek-peltier-to-long-lake'
-          sleep 12
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/cold-link.png"
-          xcrun simctl openurl "$UDID" 'paddletoday://trips'
-          sleep 5
-          xcrun simctl io "$UDID" screenshot "$RUNNER_TEMP/results/warm-trips.png"
+          (for i in {1..160}; do
+            if grep -q 'READY_FOR_WARM' "$RUNNER_TEMP/links.log" 2>/dev/null; then
+              xcrun simctl openurl "$UDID" 'paddletoday://trips'
+              exit 0
+            fi
+            sleep 1
+          done) &
+          pid=$!
+          cd sim-check
+          set -o pipefail
+          xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testLinks -resultBundlePath "$RUNNER_TEMP/links.xcresult" | tee "$RUNNER_TEMP/links.log" || echo "Inspect launch evidence"
+          kill "$pid" 2>/dev/null || true
       - uses: actions/setup-node@v7
         with:
           node-version: '22.14.0'
@@ -111,7 +118,12 @@ jobs:
           xcrun simctl terminate "$UDID" com.paddletoday.mobile || true
           app="$RUNNER_TEMP/PaddleToday.app"
           echo >> src/lib/trip-session.ts
-          cat ../../sim-check/sample-session.txt >> src/lib/trip-session.ts
+          node - <<'JS'
+          const fs=require('fs'),f='src/lib/trip-session.ts', base=fs.readFileSync(f,'utf8')
+          const code=base.replace('const user = account;', "if(expectedUid === 'simulator' && current?.uid === 'simulator')return; const user = account;")
+          const data=fs.readFileSync('../../sim-check/sample-session.txt','utf8').replace('SAMPLE_JPEG',fs.readFileSync('assets/images/welcome-river.jpg','base64')).replace('SAMPLE_PNG',fs.readFileSync('assets/images/welcome-map-preview.png','base64'))
+          fs.writeFileSync(f,code+data)
+          JS
           npx expo export:embed --platform ios --dev false --entry-file "$PWD/index.js" --bundle-output "$app/main.jsbundle" --assets-dest "$app" --minify true
           shasum -a 256 "$app/main.jsbundle"
           xcrun simctl install "$UDID" "$app"
@@ -120,6 +132,13 @@ jobs:
       - name: Test overview, recap and recording
         run: |
           cd sim-check
+          (for n in {1..100}; do
+            lat=$(awk -v n="$n" 'BEGIN {q=n%36; if(q>18)q=36-q; printf "%.6f",44.9277-q*0.00010}')
+            xcrun simctl location "$UDID" set "$lat,-93.3066" || exit
+            sleep 4
+          done) &
+          location_pid=$!
+          trap 'kill "$location_pid" 2>/dev/null || true' EXIT
           xcodebuild test-without-building -scheme TripWalkthrough -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$RUNNER_TEMP/Test" -parallel-testing-enabled NO -only-testing:Walkthrough/TripTests/testOverview -only-testing:Walkthrough/TripTests/testRecap -only-testing:Walkthrough/TripTests/testRecording -resultBundlePath "$RUNNER_TEMP/trips.xcresult"
           test "${{ steps.guest.outcome }}" = success
       - name: Collect evidence

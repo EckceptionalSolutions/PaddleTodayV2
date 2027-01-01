@@ -27,7 +27,7 @@ final class TripTests: XCTestCase {
     shot("host")
   }
   func button(_ label: String) -> XCUIElement {
-    app.buttons.matching(NSPredicate(format:"label BEGINSWITH[c] %@",label)).firstMatch
+    app.buttons.matching(NSPredicate(format:label == "Lake Harriet" ? "label CONTAINS[c] %@" : "label BEGINSWITH[c] %@",label)).firstMatch
   }
   func tap(_ label: String, timeout: Double = 7) {
     let b = button(label)
@@ -44,7 +44,7 @@ final class TripTests: XCTestCase {
       shot("welcome")
       tap("Browse all routes")
     }
-    shot("launch", 4)
+    shot("launch", 9)
     let tab = app.descendants(matching:.any).matching(NSPredicate(format:"label BEGINSWITH[c] 'Trips' OR label BEGINSWITH[c] 'My trips'"))
       .allElementsBoundByIndex.first { $0.isHittable && $0.frame.midY > self.app.frame.maxY - 105 }
     if let tab = tab { tab.tap() }
@@ -55,6 +55,20 @@ final class TripTests: XCTestCase {
     trips()
     tap("Choose a route")
     shot("route-search")
+  }
+  func testLinks() {
+    let spring = XCUIApplication(bundleIdentifier:"com.apple.springboard")
+    let accept = spring.buttons["Open"]
+    if accept.waitForExistence(timeout: 4) { accept.tap() }
+    XCTAssertTrue(app.wait(for:.runningForeground,timeout:20))
+    shot("route-link",9)
+    print("READY_FOR_WARM")
+    for _ in 0..<28 {
+      if accept.exists { accept.tap() }
+      if button("Choose a route").exists { break }
+      Thread.sleep(forTimeInterval:1)
+    }
+    shot("trips-link",3)
   }
   func testOverview() {
     trips()
@@ -78,9 +92,9 @@ final class TripTests: XCTestCase {
     XCTAssertEqual(app.buttons.matching(NSPredicate(format:"label == 'Add photos'")).count,1)
     tap("All trips")
     tap("View recap, Rice Creek")
-    shot("journal", 3)
+    shot("journal", 6)
     tap("Next photo")
-    shot("gallery")
+    shot("gallery", 5)
     XCTAssertTrue(app.staticTexts["Lower bend"].exists)
     tap("More recap options")
     shot("recap-options")
@@ -99,7 +113,15 @@ final class TripTests: XCTestCase {
     tap("Lake Harriet")
     shot("ready")
     tap("Start GPS recording")
-    shot("starting",4)
+    let spring = XCUIApplication(bundleIdentifier:"com.apple.springboard")
+    for _ in 0..<10 {
+      if button("Pause").exists { break }
+      for label in ["Allow While Using App","Change to Always Allow","Always Allow"] {
+        if spring.buttons[label].exists { spring.buttons[label].tap() }
+      }
+      Thread.sleep(forTimeInterval:1)
+    }
+    shot("starting",3)
     XCTAssertTrue(button("Pause").waitForExistence(timeout:25))
     shot("recording",3)
     tap("Pause")
@@ -115,7 +137,8 @@ final class TripTests: XCTestCase {
     shot("resumed",4)
     tap("Finish paddle")
     shot("confirm")
-    tap("Finish & save")
+    if button("Finish & save").exists { tap("Finish & save") }
+    else { spring.buttons["Finish & save"].tap() }
     XCTAssertTrue(button("Add photos").waitForExistence(timeout:12))
     shot("saved", 4)
   }
