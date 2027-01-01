@@ -56,6 +56,7 @@ export const fullRouteOnly = [
 export const navigationWaypoints = [
   ["allagash-river-churchill-dam-umsaskis","churchill-below-dam-reentry"],
   ["black-river-watertown-dexter-canyon","black-river-watertown-dexter-canyon-glen-park-portage"],
+  ["cedar-creek-ore-pond-dudley-park","cedar-western-blvd"],
   ["champlain-canal-moreau-lock-c5","champlain-canal-moreau-lock-c5-lock-c6"],
   ["dead-creek-route-3-headwaters-out-and-back","dead-creek-route-3-headwaters-out-and-back-headwaters"],
   ["east-canada-creek-powley-place-out-and-back","east-canada-creek-powley-place-out-and-back-turnaround"],

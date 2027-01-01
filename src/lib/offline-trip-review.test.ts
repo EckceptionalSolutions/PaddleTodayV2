@@ -36,6 +36,7 @@ it.each([
   ['erie-canal-lock-e7-waterford-flight', 'Crescent', 9.95],
   ['erie-canal-waterford-flight', 'Lock E5', 2.74],
   ['fall-river-cave-falls-concrete', 'Concrete CCC Bridge', 14.7],
+  ['cedar-creek-ore-pond-dudley-park', 'Ore Pond dam', 6.4],
   ['mississippi-river-east-river-flats-hidden-falls', 'Ford Dam', 5],
   ['guadalupe-river-fm766-sh72', 'dam remnants', 6.6],
   ['guadalupe-river-fm766-fm236', 'dam remnants', 13.8],
@@ -373,4 +374,10 @@ it('keeps a valid Little Fork bailout while rejecting truncated mileage to Lofgr
   expect(offlineReview({ ...target, takeOutId: midway.id }, { ...packet, takeOut: midway })).toBeUndefined();
   packet.segment!.distanceMiles = 16.1;
   expect(offlineReview({ ...target, putInId: midway.id }, { ...packet, putIn: midway })).toBeUndefined();
+});
+
+it('rejects old Cedar Creek plans using Western Boulevard as a landing', () => {
+  const routeSlug = 'cedar-creek-ore-pond-dudley-park';
+  expect(offlineReview({ routeSlug, putInId: 'cedar-western-blvd', takeOutId: 'cedar-dudley-park' })).toBe('waypoint');
+  expect(offlineReview({ routeSlug, putInId: 'cedar-white-bridge', takeOutId: 'cedar-western-blvd' })).toBe('waypoint');
 });

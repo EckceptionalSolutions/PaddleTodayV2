@@ -7,6 +7,7 @@ import { newYorkTrackHolds } from '../../../../src/data/routes/new-york-track-ho
 import { gilaBoxRoute, gilaBoxNotice } from '../../../../src/data/routes/gila-box-review.js';
 import { caveFallsRoute, caveFallsNotice } from '../../../../src/data/routes/cave-falls-review.js';
 import { fordDamRoute, fordDamNotice } from '../../../../src/data/routes/ford-dam-hold.js';
+import { orePondRoute, orePondNotice } from '../../../../src/data/routes/ore-pond-hold.js';
 import { cueroGeometryHolds } from '../../../../src/data/routes/cuero-review.js';
 import { lowerDelawareHolds } from '../../../../src/data/routes/lower-delaware-review.js';
 import { northBranchPotomacHolds } from '../../../../src/data/routes/north-branch-potomac-review.js';
@@ -35,6 +36,7 @@ const notices = new Map([
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
   [fordDamRoute, fordDamNotice],
+  [orePondRoute, orePondNotice],
   [amana, amanaNotice],
   [tailwaterEast, tailwaterNotice],
   [oatka, oatkaNotice],
