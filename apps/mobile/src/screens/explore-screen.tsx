@@ -169,7 +169,7 @@ export default function ExploreScreen() {
     const matches = new Set<string>();
     const search = createRouteSearch(query);
     for (const row of prepareHomeSearch(searchIndex.data.entries)) {
-      if (search.matches(row.text, row.entry.state)) matches.add(row.entry.slug);
+      if (search.matches(row.text, row.entry.state, row.entry.reach)) matches.add(row.entry.slug);
     }
     return matches;
   }, [query, searchIndex.data]);

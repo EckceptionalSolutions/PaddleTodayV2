@@ -7,6 +7,7 @@ export function GET() {
   const routeItems = listRivers()
     .map((river) => ({
       kind: 'route',
+      riverId: river.riverId,
       kindLabel: river.scoreEligibility === 'planning' ? 'Planning route' : 'Scored route',
       title: river.name,
       states: [river.state],
@@ -28,6 +29,7 @@ export function GET() {
 
       return {
         kind: 'river',
+        riverId: group.riverId,
         kindLabel: 'River',
         title: group.name,
         states: group.states,

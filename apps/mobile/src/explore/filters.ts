@@ -71,7 +71,7 @@ export function visitExploreMatches(
     if (!campingMatches(river.river.logistics?.campingClassification, filters.camping)) continue;
     if (filters.paddleTime === 'full-day'
       && !paddleTimeMatches(river.river.estimatedPaddleTime, filters.paddleTime, river.river.logistics?.campingClassification)) continue;
-    if (query && !indexedMatches?.has(river.river.slug) && !query.matches(searchBlob(river), river.river.state)) continue;
+    if (query && !indexedMatches?.has(river.river.slug) && !query.matches(searchBlob(river), river.river.state, river.river.reach)) continue;
 
     const miles = location && (onMatch || distanceLimit !== null)
       ? distanceMiles(location.latitude, location.longitude, river.river.latitude, river.river.longitude)

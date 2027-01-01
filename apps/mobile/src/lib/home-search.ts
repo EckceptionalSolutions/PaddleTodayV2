@@ -69,7 +69,7 @@ export function rankRouteSearch(index: SearchIndex, input: string, mode: 'home' 
     // A complete published label can end in the take-out state on a border river.
     // Keep state filters for partial names and all other loose matches.
     const exact = row.reach === search.normalized;
-    if (!exact && !search.matches(row.text, row.entry.state)) continue;
+    if (!exact && !search.matches(row.text, row.entry.state, row.entry.reach)) continue;
     // Count before grouping and the top-ten cutoff. A lower-ranked sibling
     // still makes the search ambiguous even when its card is never fetched.
     if (matches) {
