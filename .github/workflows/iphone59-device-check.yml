@@ -1,0 +1,56 @@
+name: PaddleToday iPhone 59 device check
+on:
+  push:
+    branches: [codex/iphone59-device-check-0101]
+permissions:
+  contents: read
+jobs:
+  iphone:
+    runs-on: macos-26
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22.14.0'
+      - name: Check Apple build tools
+        run: |
+          ls -d /Applications/Xcode*.app
+          if test -d /Applications/Xcode_27.2.app; then
+            sudo xcode-select -s /Applications/Xcode_27.2.app
+          fi
+          xcodebuild -version
+          fastlane --version
+          pod --version
+          "$(brew --prefix openssl@3)/bin/openssl" version
+      - run: npm ci --no-audit --no-fund
+      - name: Build internal iPhone app
+        working-directory: apps/mobile
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          EXPO_PUBLIC_API_BASE_URL: https://paddletoday.com
+          EXPO_PUBLIC_APP_ENV: preview
+          EXPO_NO_TELEMETRY: '1'
+        run: |
+          ../../node_modules/.bin/eas build --platform ios --local --profile preview --non-interactive --output "$RUNNER_TEMP/phone.ipa" > "$RUNNER_TEMP/build.log" 2>&1 || {
+            grep -iE 'error|fail|missing|not found|not available' "$RUNNER_TEMP/build.log" | grep -viE 'password|token|credential|profile|keychain|certificate|https:|base64|private|secret' | cut -c1-160 | tail -24
+            exit 1
+          }
+      - name: Protect device-specific package
+        run: |
+          echo 'LS0tLS1CRUdJTiBDRVJUSUZJQ0FURS0tLS0tCk1JSUVMVENDQXBXZ0F3SUJBZ0lVQ3VlZW1Jd0Z6b1didFhleklqQ3lmQWFRTnE0d0RRWUpLb1pJaHZjTkFRRUwKQlFBd0pqRWtNQ0lHQTFVRUF3d2JVR0ZrWkd4bFZHOWtZWGxKYm5SbGNtNWhiRVJsZG1salpUVTVNQjRYRFRJMwpNREV3TVRFMU1UVTBPVm9YRFRJM01ERXdNekUxTVRVME9Wb3dKakVrTUNJR0ExVUVBd3diVUdGa1pHeGxWRzlrCllYbEpiblJsY201aGJFUmxkbWxqWlRVNU1JSUJvakFOQmdrcWhraUc5dzBCQVFFRkFBT0NBWThBTUlJQmlnS0MKQVlFQXk4Y0w1YWY2d1NkNzJjTE5HakFwRHpUWkJDelZwRnJabExNZC9ZbFZkYXUzWjRsMy91VVZ2SGpkMWozZQo0bHZOQ0VYVzVYMHJOcXRMb3RCWWZ0c1MyMXJPQzRYdGppakdnTkxDdDNsRHFiZ1lERFpVV3VaamtHbWNkemxkCmFTdTVGTWwyODJRajVNWHUzVlBqcVhERlFHeDNoZ3pyMWtQeUtySGE2VFhtV1ErSExIZE5sd0FXY25sc0R6SjQKWUR4TXVZdDBNb2JUUHJodzVZeStEOWZzcmdCVGJZYWY3Y0Y5aFk0L2ZldGlvNG5nWEFZZ3hIdm9mbnFVT0U3YwpORXlwVzNXVlliWDdkTVpXYnkvK3dXVnJYOTVQemw4UmFNbTdiMitGSDF6MTdEbEdRL2hXVmZqZC9SMmFxM3JGCnozbEtLcjhWczBRL3N2SGlsaFNQNHRkVE5tSVRBY0xQQ2EwVHEwRVJTa2ZDUDRqV0YyYTNaSTJjWERaTVJ6ZEwKclRTS0djTCtyS1BRTkN1TGozQXVINGM5bmMvUms1TUdzcFdpMFNaNG9yenBBcnhTa0p6VjllTG9sNHF2dDk2TwpoVWlna0ZoT2t2Z1pVeWV2L0xYY054RGN0dG5uRTNUT2x4ODdRVW1xdE9GYnpWeldWb2hrTEhRV0hYc0ZiUG9zCjRERnBBZ01CQUFHalV6QlJNQjBHQTFVZERnUVdCQlRZMlNScmxPRFlvNTlEUkRGVWlXakFNMkRLRnpBZkJnTlYKSFNNRUdEQVdnQlRZMlNScmxPRFlvNTlEUkRGVWlXakFNMkRLRnpBUEJnTlZIUk1CQWY4RUJUQURBUUgvTUEwRwpDU3FHU0liM0RRRUJDd1VBQTRJQmdRQ0crK2xhb0dEL25xamNHMFlmOUZlR05SbzF6dFlEdTE3anZBMFNMVWpiCkZDL2FVRSt6bktnWmIwUk8zekJqNHY2bklMTHNOTW5tQ3ZJZE9KbytXTkVuRmlvQmg0aUowemVKR0srYnZPVWUKcWhvRnBoOStVRnRBdVVFRGFBc2dwaUdkbDByZEt4anlaaFZ6VkxUVTdKZERMcnB2UldaVHZLcy80NG03Nmd4dgpKUkZLZDhJNFFjR2V3SzN1aVhvR1JVYWVRNmJuU2pCY2phdWk1ODl1ZlN3UlFRZ1plNFJ2c2xqZmEzbnBRNExvCm9IUVRscVRmUzhNTUNSM0RSdG1FSjl6VTZHb1dVM1plN0tvYWhnQ1FUaWFacWg2ekhuYldWVUNyaGh3QnEyRVYKYTVmSldheGhLbGlhcWF5b3JaZTVYamFDRHRKbWFVSXQ0c05FS2ZFdGRPVVNpVnRqditBNnNTcHMxM1VmL2hZZQpFV1lqYXUrSi9Eb2F6cEpXbWw1QmdpOU4xSGcxUFU5OUJEOWRiVXNhNkNOMDRqWlZrNUlzRGZOeXBBd01Mcys2Cmpoek1xZE4ybU0vYTlCVnhHdERhblF4UzZIWVhUeDhGOVg3RkpTTTJKdSs4RHVKVzIzQXpJSVRqZktZbjlXZSsKV251NkoyVGRhdkFhUFJEK0RZU05QME09Ci0tLS0tRU5EIENFUlRJRklDQVRFLS0tLS0K' | base64 -D > "$RUNNER_TEMP/recipient.pem"
+          ditto -x -k "$RUNNER_TEMP/phone.ipa" "$RUNNER_TEMP/check"
+          codesign --verify --deep --strict "$RUNNER_TEMP/check"/Payload/*.app
+          plist=$(echo "$RUNNER_TEMP/check"/Payload/*.app/Info.plist)
+          test "$(plutil -extract CFBundleVersion raw "$plist")" = 59
+          test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = 1.1.16
+          plutil -extract DTSDKName raw "$plist"
+          "$(brew --prefix openssl@3)/bin/openssl" cms -encrypt -binary -aes-256-gcm -in "$RUNNER_TEMP/phone.ipa" -outform DER -out "$RUNNER_TEMP/phone.cms" "$RUNNER_TEMP/recipient.pem"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: phone-59
+          path: ${{ runner.temp }}/phone.cms
+          if-no-files-found: error
+          retention-days: 1
