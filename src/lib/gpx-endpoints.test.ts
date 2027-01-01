@@ -1242,3 +1242,40 @@ it('ends the Lime Kiln trip off Village Park above the dam, including saved link
     expect(trackMiles(line, 275)).toBeCloseTo(10, 1);
   }
 });
+
+it('uses one Tioughnioga approach in opposite directions at Chenango Forks', async () => {
+  async function track(slug: string) {
+    const [start, end] = routeAccessPoints(getRiverBySlug(slug)!);
+    const feature = await loadBuildRouteGeometry(slug);
+    expect(acceptsRouteGeometry(slug, { properties: { routeId: slug } })).toBe(false);
+    const line = gpxSegment(prepareGpxTrace(slug, feature), start, end)!.coordinates;
+    const current = tripGpxPath(slug, start.id, end.id);
+    const pair = { putin: start.id, takeout: end.id };
+    expect(previousGpxPairs(slug)).toContainEqual(pair);
+    const previous = '/trip.gpx?' + new URLSearchParams(pair);
+    expect(current).toContain('-reviewed-20270101');
+    for (const path of [previous, current]) {
+      let status = 0, body = '';
+      const response = {
+        writeHead(code: number) { status = code; },
+        end(value: Buffer) { body = String(value); },
+      } as unknown as ServerResponse;
+      await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
+      expect(status).toBe(200);
+      expect(body).toContain('Tioughnioga');
+      if (slug.includes('greene')) expect(body).toContain('upstream');
+      expect(body).toContain('lat="42.238463" lon="-75.845933"');
+    }
+    return line;
+  }
+  const arrival = await track('chenango-river-greene-chenango-forks');
+  const departure = await track('chenango-river-chenango-forks-port-crane');
+  const fork = departure.findIndex(([x, y]) => x === -75.842201 && y === 42.237869);
+  expect(fork).toBeGreaterThan(10);
+  expect(arrival.at(-1)).toEqual([-75.845933, 42.238463]);
+  expect(arrival.slice(-fork - 1).reverse()).toEqual(departure.slice(0, fork + 1));
+  // Stay north of the exposed bar on the bend and out of the narrow southern braid.
+  for (const [lon, lat] of departure.slice(0, fork)) {
+    if (lon > -75.8436 && lon < -75.8428) expect(lat).toBeGreaterThan(42.23796);
+  }
+});
