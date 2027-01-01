@@ -189,6 +189,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     elevation: 4,
   },
   searchInput: {
+    minHeight: 44,
     flex: 1,
     minWidth: 0,
     color: colors.text,

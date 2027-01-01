@@ -1,3 +1,4 @@
+import { useBoardTopInset } from '../components/board-top-inset';
 import { useSearchIndex } from '../api/route-search';
 import { useRouteCatalogReady } from '../lib/deferred-route-catalog';
 import { prepareHomeSearch } from '../lib/home-search';
@@ -63,6 +64,7 @@ export default function ExploreScreen() {
   const navigationPendingRef = useRef(false);
   const params = useLocalSearchParams<{ intent?: string; intentKey?: string; reset?: string; state?: string; transientIntent?: string }>();
   const insets = useSafeAreaInsets();
+  const topInset = useBoardTopInset();
   const { height: windowHeight } = useWindowDimensions();
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, useDeviceFix, cancelLocationRequest } = useStoredLocation();
   const [pickerQuery, setPickerQuery] = useState<string | null>(null);
@@ -453,7 +455,7 @@ export default function ExploreScreen() {
           <AppButton label="Back to city" variant="secondary" onPress={() => { setPreview(null); setLocateRequest(1); }} />
         </View> : null}
         bottomInset={bottomContentInset}
-        topInset={insets.top}
+        topInset={topInset}
         userLocation={preview ?? location}
         routeCounts={routeCounts}
         refreshNotice={<BoardRefreshNotice query={summaryQuery} compact={Boolean(selectedRiver && viewMode === 'map')} />}

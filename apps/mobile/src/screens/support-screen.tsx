@@ -1,10 +1,8 @@
+import { BoardTopInset } from '../components/board-top-inset';
 import { boardGreen, BoardHeader, boardInk, boardTint } from '../components/board-design';
 import { WebReady } from '../components/web-ready';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRouter } from 'expo-router';
-import { StatusBar } from 'expo-status-bar';
-import { useIsFocused } from '@react-navigation/native';
-import { useOnlineStatus } from '../hooks/use-online-status';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -40,15 +38,10 @@ const FREQUENT_SOURCES = [
 ];
 
 export default function SupportScreen() {
-  const focused = useIsFocused();
-  const online = useOnlineStatus();
-  const insets = useSafeAreaInsets();
   return (
     <WebReady title="Loading app help">
-      {focused && online ? <StatusBar style="light" /> : null}
-      <View style={{ paddingTop: online ? insets.top : 0, backgroundColor: boardGreen }}>
-        <BoardHeader title="Settings and help" />
-      </View>
+      <BoardTopInset />
+      <BoardHeader title="Settings and help" />
       <SupportContent />
     </WebReady>
   );

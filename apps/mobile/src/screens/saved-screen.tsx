@@ -1,3 +1,4 @@
+import { BoardTopInset } from '../components/board-top-inset';
 import { apiClient } from '../api/client';
 import { rememberPhoneAlert, stopPhoneAlert } from '../lib/phone-alert-management';
 import { unavailableCopy } from '../lib/saved-display';
@@ -374,7 +375,8 @@ export default function SavedScreen() {
 
   return (
     <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : Platform.OS === 'android' ? 'height' : undefined}>
-    <View style={[styles.header, { paddingTop: insets.top }]}>
+    <View style={styles.header}>
+      <BoardTopInset />
       <BoardHeader title="Saved" actions={activeTab === 'routes' && savedRivers.length > 0 ?
         <View style={styles.headerActions}>
           {(!compact || !compareButton || width / fontScale >= 360) && <Text style={styles.routeTotal} accessibilityLabel={`Current calls: ${currentCalls}/${savedRivers.length}`}>

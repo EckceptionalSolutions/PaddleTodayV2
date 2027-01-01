@@ -1,6 +1,7 @@
 import '../src/lib/suppress-web-font-timeout';
 import '../src/lib/paddle-tracking';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { HeaderBackButton } from '@react-navigation/elements';
 import { StatusBar } from 'expo-status-bar';
 import { Stack, router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -210,6 +211,10 @@ function ThemedRootLayout() {
               fontWeight: '700',
             },
             headerBackTitle: 'Back',
+            headerLeft: Platform.OS === 'web' ? ({ canGoBack, href, label, tintColor }) => canGoBack ? (
+              <HeaderBackButton href={href} label={label} tintColor={tintColor} displayMode="minimal"
+                onPress={() => router.back()} style={{ minWidth: 44, minHeight: 44, marginHorizontal: 4, justifyContent: 'center' }} />
+            ) : null : undefined,
             contentStyle: { backgroundColor: colors.canvas },
           }}
         >

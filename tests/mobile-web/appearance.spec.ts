@@ -12,6 +12,22 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
 });
 
+test('the tab bar follows a dark device on first load and highlights the current destination', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'reduce' });
+  await page.goto('/more');
+  const tabs = page.getByRole('tablist').filter({ has: page.getByRole('tab', { name: 'More' }) });
+  await expect(tabs.locator('..')).toHaveCSS('background-color', 'rgb(33, 49, 40)');
+  const more = tabs.getByRole('tab', { name: 'More' });
+  const today = tabs.getByRole('tab', { name: 'Today' });
+  // The navigator keeps both icons mounted and fades the inactive one out.
+  const hasHighlight = (tab: typeof more) => tab.evaluate(node => Array.from(node.querySelectorAll('div'))
+    .some(child => child.checkVisibility({ opacityProperty: true }) && getComputedStyle(child).backgroundColor === 'rgb(131, 207, 174)'));
+  await expect.poll(() => hasHighlight(more)).toBe(true);
+  await today.click();
+  await expect.poll(() => hasHighlight(today)).toBe(true);
+  await expect.poll(() => hasHighlight(more)).toBe(false);
+});
+
 test('follows device changes, applies manual choices immediately, and remembers the last choice', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));

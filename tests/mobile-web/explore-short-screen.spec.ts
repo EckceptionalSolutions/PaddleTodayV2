@@ -15,6 +15,9 @@ for (const routeCount of [1, 2]) {
       summary: { gaugeNow: 'QA', shortExplanation: reason }, liveData: { overall: 'stale', summary: reason },
     })) } }));
     await page.goto('/explore?intent=no-call');
+    const search = page.getByRole('textbox', { name: 'Search routes', exact: true });
+    await expect(search).toBeVisible();
+    expect((await search.boundingBox())!.height).toBeGreaterThanOrEqual(44);
     await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).first().press('Enter');
     const summary = page.getByText(reason);
     await expect(summary).toBeVisible();

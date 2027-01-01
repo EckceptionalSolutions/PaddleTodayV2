@@ -1,3 +1,4 @@
+import { useBoardTopInset } from '../components/board-top-inset';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { BoardHeader, boardInk, boardTint } from '../components/board-design';
 import { weekendPickReason } from '../lib/weekend-display';
@@ -66,6 +67,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const styles = useThemedStyles(createStyles);
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const topInset = useBoardTopInset();
   const bottomContentInset = androidBottomInset(insets.bottom);
   const { location, status, requestLocation, clearLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
   const [locationSearchOpen, setLocationSearchOpen] = useState(false);
@@ -289,7 +291,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
 
   return (
     // Keep the status bar outside the scrolling viewport, including during pull-to-refresh.
-    <View style={[styles.screen, { paddingTop: Math.max(insets.top, 0) }]}>
+    <View style={[styles.screen, { paddingTop: topInset }]}>
       <FlatList
         contentContainerStyle={[styles.content, { paddingBottom: spacing.xl + bottomContentInset }]}
         refreshControl={
