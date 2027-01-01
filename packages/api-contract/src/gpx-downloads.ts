@@ -116,8 +116,13 @@ const accessCorrections = new Set([
   'ausable-east-branch-keene-upper-jay',
   'ausable-west-branch-wilmington-ausable-forks',
 ]);
-// These trips have nonstandard access IDs, so do not synthesize legacy pairs.
+// These mileage changes keep existing access IDs and require a fresh GPX URL.
 const revisedDistances = new Set([
+  'kennebec-river-sidney-augusta',
+  'kennebec-river-waterville-augusta',
+  'kennebec-river-augusta-gardiner',
+  'kennebec-river-augusta-hallowell',
+  'kennebec-river-augusta-chelsea',
   'north-branch-au-sable-lovells-kelloggs',
   'little-fork-river-fiedler-lofgren-park',
   'little-fork-river-dentaybow-devereaux',

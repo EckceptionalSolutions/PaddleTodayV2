@@ -18,6 +18,11 @@ const withheld = new Set<string>(coordinateWithheldRouteSlugs);
 const bases = new Map(mileageExceptions);
 // These two-landing trips kept their access IDs when the mileage changed.
 const revisedMiles = new Map<string, number>([
+  ['kennebec-river-sidney-augusta', 9.1],
+  ['kennebec-river-waterville-augusta', 17.1],
+  ['kennebec-river-augusta-gardiner', 6.6],
+  ['kennebec-river-augusta-hallowell', 2.4],
+  ['kennebec-river-augusta-chelsea', 2.9],
   ['delaware-river-port-jervis-milford', 9.1],
   ['north-branch-au-sable-lovells-kelloggs', 11.3],
   ['esopus-creek-mount-marion-saugerties', 3],

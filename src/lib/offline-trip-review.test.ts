@@ -332,6 +332,11 @@ it('removes saved Lane City Dam crossings and rejects the old Hollywood Bottom p
 it.each([
   ['delaware-river-port-jervis-milford', 8, 9.1],
   ['american-river-harrington-howe', 6.3, 4.1],
+  ['kennebec-river-sidney-augusta', 16, 9.1],
+  ['kennebec-river-waterville-augusta', 24, 17.1],
+  ['kennebec-river-augusta-gardiner', 9, 6.6],
+  ['kennebec-river-augusta-hallowell', 6, 2.4],
+  ['kennebec-river-augusta-chelsea', 8, 2.9],
   ['north-branch-au-sable-lovells-kelloggs', 8, 11.3],
   ['esopus-creek-mount-marion-saugerties', 5, 3],
   ['clark-fork-river-milltown-sharon', 5, 2.5],
