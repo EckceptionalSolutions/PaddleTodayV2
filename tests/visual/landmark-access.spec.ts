@@ -15,6 +15,34 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
 });
 
+test('a phone visitor can save the displayed reach beside its name and reopen it after resizing', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 780 });
+  const slug = 'rice-creek-peltier-to-long-lake';
+  const href = '/rivers/' + slug + '/?putin=baldwin-lake&takeout=lexington-avenue';
+  await page.goto(href);
+  const save = page.locator('[data-favorite-button]');
+  await expect(save).toHaveCount(1);
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await expect(save.locator('[data-favorite-label]')).toBeVisible();
+  expect((await save.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await save.click();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
+  await expect(save.locator('[data-favorite-label]')).toHaveText('Saved');
+  await page.setViewportSize({ width: 1180, height: 800 });
+  await expect(page.locator('.river-detail__hero-title-block [data-favorite-button]')).toBeInViewport({ ratio: 1 });
+  await page.setViewportSize({ width: 1181, height: 800 });
+  await expect(page.locator('.route-action-bar [data-favorite-button]')).toHaveAttribute('aria-pressed', 'true');
+  await page.setViewportSize({ width: 320, height: 568 });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  await page.goto('/favorites/');
+  await page.reload();
+  const open = page.locator('[data-field="favorite-link"]');
+  await expect(open).toHaveAttribute('href', href);
+  await open.click();
+  await expect(save).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('a navigation-only turnaround remains visible without creating a shorter trip', async ({ page }) => {
   const slug = 'east-canada-creek-powley-place-out-and-back';
   await page.goto(`/rivers/${slug}/?putin=${slug}-powley&takeout=${slug}-turnaround#access-plan`);
