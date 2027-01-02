@@ -130,6 +130,14 @@ export default function SavedScreen() {
     { slugs: requestedSlugs ?? savedSlugs },
     activeTab === 'routes' && conditionSlugs.length > savedSlugs.length ? conditionSlugs : undefined,
   );
+  // Reserve the native spinner for a deliberate pull. Automatic refresh and
+  // initial hydration already have inline states and must not cover row titles.
+  const [pulling, setPulling] = useState(false);
+  async function refreshSaved() {
+    setPulling(true);
+    try { await summaryQuery.refetch({ cancelRefetch: false }); }
+    finally { setPulling(false); }
+  }
   const [statusSlug, setStatusSlug] = useState('');
   const [alertStatus, setAlertStatus] = useState('');
   const [pendingAlertKey, setPendingAlertKey] = useState<string | null>(null);
@@ -316,7 +324,7 @@ export default function SavedScreen() {
     sections={routeSections}
     stickySectionHeadersEnabled={false}
     keyExtractor={record => record.slug}
-    refreshControl={<RefreshControl refreshing={summaryQuery.isFetching} onRefresh={() => void summaryQuery.refetch()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
+    refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refreshSaved()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
     contentContainerStyle={[
       styles.watchList,
       { paddingTop: spacing.sm, paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar && Platform.OS !== 'android' ? comparisonBarHeight : 0) },
@@ -396,7 +404,7 @@ export default function SavedScreen() {
       key={activeTab}
       keyboardShouldPersistTaps="handled"
       style={styles.screen}
-      refreshControl={<RefreshControl refreshing={summaryQuery.isFetching} onRefresh={() => void summaryQuery.refetch()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
+      refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refreshSaved()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
       contentContainerStyle={[
         styles.content,
         {

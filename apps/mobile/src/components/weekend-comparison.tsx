@@ -1,7 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { RankedWeekendRoute } from '@paddletoday/api-contract';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-facts';
 import { weekendBrief, weekendDriveDifference } from '../lib/weekend-display';
@@ -20,6 +20,8 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const inset = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const column = Math.floor((width - 24) / 2);
   const [picker, setPicker] = useState<number | null>(null);
   // Resolve against current rows on every refresh so scores can't be frozen in local state.
   const selected = choices.map(slug => routes.find(r => r.river.slug === slug)).filter((r): r is RankedWeekendRoute => !!r);
@@ -68,8 +70,9 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
           <Text style={styles.link}>{pair.length === 3 ? 'Remove third route' : 'Add third route'}</Text>
         </Pressable>}
         {pair.length === 3 && <Text style={styles.muted}>Swipe across to compare all three routes.</Text>}
-        <ScrollView horizontal scrollEnabled={pair.length === 3} contentContainerStyle={pair.length === 3 ? undefined : styles.fullWidth}>
-        <View style={[styles.frame, pair.length === 3 ? styles.triple : styles.fullWidth]}>
+        <ScrollView horizontal snapToInterval={pair.length === 3 ? column : undefined} decelerationRate="fast"
+          scrollEnabled={pair.length === 3} contentContainerStyle={pair.length === 3 ? undefined : styles.fullWidth}>
+        <View style={[styles.frame, pair.length === 3 ? { width: column * 3 } : styles.fullWidth]}>
           {row((r, i) => <Pressable onPress={() => setPicker(i)} disabled={routes.length < 3} accessibilityRole="button"
             accessibilityLabel={(routes.length > 2 ? 'Change route ' : 'Route ') + (i + 1) + ', ' + label(r)}>
             <WeekendPhoto route={r} />
@@ -80,6 +83,7 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
           </Pressable>)}
           {row(r => <View style={styles.rating}><WeekendCall route={r} stale={false} /></View>)}
           {pair.some(p => p.travelLabel) ? metric('Drive', r => r.travelLabel?.replace(/ away$/, ''), showSavings ? shorter : undefined) : null}
+          {row(r => <View style={styles.metric}><WeekendConfidence route={r} /></View>)}
           {metric('Saturday', r => dayWeather(r.weekend.days, 6))}
           {metric('Sunday', r => dayWeather(r.weekend.days, 0))}
           {metric('Paddle time', r => compactPaddleTime(r.river.estimatedPaddleTime))}
@@ -89,7 +93,6 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
           {row(r => {
             const { weather, caution } = weekendBrief(r.weekend);
             return <View style={styles.metric}>
-              <WeekendConfidence route={r} />
               {!!weather && !r.weekend.days?.length && <Text style={styles.muted}>{weather}</Text>}
               {!!caution && <Text style={styles.reason}>{caution}</Text>}
             </View>;
@@ -117,7 +120,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   scroll: { gap: 10, paddingBottom: 24 },
   note: { fontSize: 13, color: colors.textMuted },
   fullWidth: { width: '100%' },
-  triple: { width: 600 },
   frame: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceStrong, borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: 'row', gap: 1, backgroundColor: colors.border },
   cell: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceStrong },

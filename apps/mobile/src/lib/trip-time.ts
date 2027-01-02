@@ -48,7 +48,16 @@ export function tripTimingError(times: TripSchedule, requireFull = false) {
 export function changeLaunchDate(times: TripSchedule, launch: string) {
   const before = parseTripTime(times.launch);
   const after = parseTripTime(launch);
-  if (!before || !after || before.toDateString() === after.toDateString()) return { launch };
+  if (!before || !after) return { launch };
+  // A time-only change to a fresh suggestion keeps its estimated duration.
+  // The caller leaves edited or restored return times alone.
+  if (before.toDateString() === after.toDateString()) {
+    const move = (value: string) => {
+      const date = parseTripTime(value);
+      return date ? localTripTime(new Date(date.getTime() + (after.getTime() - before.getTime()))) : value;
+    };
+    return { launch, expected: move(times.expected), checkIn: move(times.checkIn) };
+  }
   const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
   const shift = (value: string) => {
     const date = parseTripTime(value);
