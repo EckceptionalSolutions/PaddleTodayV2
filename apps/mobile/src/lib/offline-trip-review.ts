@@ -20,6 +20,7 @@ const bases = new Map(mileageExceptions);
 const revisedMiles = new Map<string, number>([
   ['clinch-river-blackford-pucketts-hole', 8.9],
   ['south-branch-grass-river-spruce-first-brook', 7.9],
+  ['yampa-river-juniper-canyon-maybell-bridge', 6],
   ['chenango-river-greene-chenango-forks', 16],
   ['chenango-river-chenango-forks-port-crane', 5.6],
   ['kennebec-river-sidney-augusta', 9.1],

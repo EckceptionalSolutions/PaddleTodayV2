@@ -1,3 +1,4 @@
+import { juniperNotice } from './juniper-hold.js';
 import { ridgwayNotice } from './ridgway-hold.js';
 import type { River } from '../../lib/types';
 
@@ -335,6 +336,7 @@ const yampaRiverBrochureUrl = 'https://cpw.state.co.us/sites/default/files/dam/4
 const yampaRiverBoatingUrl = 'https://coloradostateparks.net/parks/yampa-river/boating/';
 const yampaRiverDirectionsUrl = 'https://coloradostateparks.net/parks/yampa-river/directions/';
 const yampaCraigSectionsUrl = 'https://cpw.state.co.us/state-parks/yampa-river-state-park/yampa-river-state-park-yampa-valley-golf-course-loudy-simpson';
+const juniperGuideUrl = 'https://guides.wildyampa.com/juniper-reach/';
 const yampaDuffySectionsUrl = 'https://cpw.state.co.us/state-parks/yampa-river-state-park/yampa-river-state-park-duffy-mountain-juniper-canyon-maybell';
 const yampaUsgsDetailUrl = 'https://waterdata.usgs.gov/monitoring-location/USGS-09244490/';
 const yampaUsgsHydrographUrl = 'https://waterservices.usgs.gov/nwis/iv/?format=json&sites=09244490&parameterCd=00060%2C00065&siteStatus=all';
@@ -6662,14 +6664,14 @@ export const coloradoRoutes: River[] = [
     region: 'Yampa River State Park / Moffat County',
     routeType: 'whitewater',
     summary: 'A public 12-mile Yampa section from the developed Duffy Mountain ramp to the Juniper Canyon ramp, with flow-dependent features and primitive camping at both endpoints.',
-    statusText: 'Planning-only route. CPW names the ramps, distance, camping, and flow-dependent Class I–V range. Use direct USGS 09251000 near Maybell only as a same-river check; no station-certified runnable band is asserted. Juniper Canyon has a documented Class III–IV diversion requiring a portage plan.',
+    statusText: 'Planning-only route. CPW names the ramps, distance, camping, and flow-dependent Class I–V range. Use direct USGS 09251000 near Maybell only as a same-river check; no station-certified runnable band is asserted. Take out at Juniper Canyon before the Maybell Ditch rapid. Do not continue downstream.',
     latitude: 40.4192778,
     longitude: -107.8695,
     safetyProfile: {
       riskLevel: 'advanced',
       hazards: ['whitewater', 'low_water', 'fast_rise', 'cold_water', 'strainers', 'private_banks', 'access_uncertain', 'mandatory_takeout'],
       safetyNotes: [
-        'CPW rates Juniper Canyon between Class III and IV depending on flow and explicitly warns that open canoeists and inexperienced boaters should portage the diversion dam. This is advanced moving water; require a fitted PFD, helmet, thermal protection, rescue systems, and a crew that can scout and portage.',
+        'Stop at the Juniper Canyon ramp. The Maybell Ditch diversion lies downstream on the separate trip to Maybell Bridge. CPW warns open canoeists and inexperienced crews to portage the diversion. Bring a fitted PFD, helmet, thermal protection and rescue gear.',
         'Duffy is reached by rough roads and the corridor has extensive private land downstream. Carry current maps, stay within public access, and do not land on private banks for scouting or breaks.',
         'The river can become impassable at low water and dangerous at high water. Check 09251000 trend, current CPW closures, weather, wood, bridge hazards, and the legal take-out before committing.',
       ],
@@ -6680,31 +6682,31 @@ export const coloradoRoutes: River[] = [
       thresholdModel: 'two-sided', tooLow: 500, idealMin: 900, idealMax: 5000, tooHigh: 13000,
       thresholdSource: { label: 'CPW Yampa Duffy–Juniper river-site and seasonal-flow guidance', url: yampaDuffySectionsUrl, provider: 'local' },
       thresholdSourceStrength: 'mixed', rainfallSensitivity: 'medium', seasonMonths: [5, 6, 7, 8, 9],
-      seasonNotes: 'Seasonal flow ranges and class descriptions are context only; Juniper hydraulics and the diversion change with flow. Check direct discharge, trend, and same-day scouting.',
-      difficulty: 'hard', difficultyNotes: 'Remote 12-mile reach with a Class III–IV diversion, limited egress, rough access roads, cold water, and private-land constraints. Planning-only.',
+      seasonNotes: 'Seasonal flow ranges and class descriptions are context only. Conditions at the Juniper take-out change with flow. Check direct discharge, trend, and same-day scouting.',
+      difficulty: 'hard', difficultyNotes: 'Remote 12-mile reach with limited egress, rough roads, cold water and private banks. Stop at Juniper before the downstream diversion. Planning-only.',
       confidenceNotes: 'High public endpoint, camping, and hazard confidence from current CPW site guidance; direct-gauge relationship is same-river but downstream near Maybell, and no station-certified recreational band is published.',
     },
     putIn: { name: 'Duffy Mountain boat ramp', latitude: 40.4192778, longitude: -107.8695 },
     takeOut: { name: 'Juniper Canyon boat ramp', latitude: 40.4766667, longitude: -107.9652222 },
     logistics: {
-      distanceLabel: '12 river miles', estimatedPaddleTime: 'Plan a full daylight window with time for the diversion portage, scouting, remote shuttle, and primitive-camp logistics.',
+      distanceLabel: '12 river miles', estimatedPaddleTime: 'Plan a full daylight window with time for scouting, the Juniper take-out, remote shuttle, and primitive-camp logistics.',
       shuttle: 'Stage a downstream vehicle at Juniper Canyon and verify rough road conditions, parking, pass, and kiosk status. Do not park at Government Bridge.',
       permits: 'Colorado State Parks daily/annual pass and current camping permit rules apply; follow CPW boating/PFD, fire, wildlife, and private-property restrictions.',
       camping: 'Duffy has one primitive site and Juniper has five primitive sites, both first-come with required park and camping passes. Never camp on an unmarked private bank.',
       campingClassification: 'on_route_campsite',
-      summary: 'A distinct 12-mile public Yampa section with primitive endpoint camping, a named Class III–IV diversion and portage, and direct 09251000 same-river telemetry context.',
-      accessCaveats: ['Duffy access uses rough roads and a large lot; verify the current ramp and road before towing.', 'Juniper is a developed ramp with a camping kiosk; confirm current river landing and portage signage.', 'If the diversion, road, ramp, or private-bank boundaries are unclear, do not launch.'],
-      watchFor: ['09251000 low/high or rapidly changing flow; the gauge is downstream near Maybell and not a station-certified runnable threshold', 'Juniper diversion dam, Class III–IV hydraulics, strainers, cold water, bridges, and limited egress', 'rough roads, Government Bridge parking prohibition, private land, camping permits, and CPW closures'],
+      summary: 'A distinct 12-mile public Yampa section with primitive endpoint camping, a required stop at Juniper Canyon above the diversion, and direct 09251000 same-river telemetry context.',
+      accessCaveats: ['Duffy access uses rough roads and a large lot; verify the current ramp and road before towing.', 'Juniper is a developed ramp with a camping kiosk; identify the landing in advance and take out here before the downstream diversion.', 'If the road, ramp, or private-bank boundaries are unclear, do not launch.'],
+      watchFor: ['09251000 low/high or rapidly changing flow; the gauge is downstream near Maybell and not a station-certified runnable threshold', 'Juniper take-out above the diversion, strainers, cold water, bridges, and limited egress', 'rough roads, Government Bridge parking prohibition, private land, camping permits, and CPW closures'],
     },
     accessPoints: [
       { id: 'yampa-river-duffy-mountain-juniper-canyon-put-in', name: 'Duffy Mountain boat ramp', latitude: 40.4192778, longitude: -107.8695, mileFromStart: 0, segmentKind: 'transition', note: 'CPW identifies Site 7 as a developed ramp with primitive camping and rough-road access. Verify the ramp, parking, pass, and road before launch; Government Bridge parking is prohibited.' },
-      { id: 'yampa-river-duffy-mountain-juniper-canyon-take-out', name: 'Juniper Canyon boat ramp', latitude: 40.4766667, longitude: -107.9652222, mileFromStart: 12, segmentKind: 'transition', note: 'CPW identifies Site 8 as a developed ramp with primitive camping and a diversion upstream/downstream hazard. Confirm current landing, kiosk, and portage signage.' },
+      { id: 'yampa-river-duffy-mountain-juniper-canyon-take-out', name: 'Juniper Canyon boat ramp', latitude: 40.4766667, longitude: -107.9652222, mileFromStart: 12, segmentKind: 'transition', note: 'Stop at the Site 8 ramp before the Maybell Ditch rapid. Confirm the landing and camping kiosk before departure.' },
     ],
     evidenceNotes: [
       { label: 'Named public corridor', value: 'Duffy Mountain to Juniper Canyon; 12 miles; CPW Sites 7–8', note: 'CPW names both ramps, distance, camping, road access, and the Class III–IV Juniper diversion warning.', sourceUrl: yampaDuffySectionsUrl },
       { label: 'Direct telemetry with planning-only flow posture', value: 'USGS 09251000 near Maybell; downstream same-river context only', note: 'The direct gauge is useful for current river trend but CPW does not publish a station-certified runnable envelope for this section.', sourceUrl: yampaMaybellUsgsDetailUrl },
       { label: 'Water access coordinates', value: 'Duffy 40.4192778, -107.8695; Juniper 40.4766667, -107.9652222', note: 'Coordinates come from current CPW map links and are stored as access-area anchors.', sourceUrl: yampaDuffySectionsUrl },
-      { label: 'High-class rapid handling', value: 'Class III–IV Juniper Canyon diversion; portage required for inexperienced/open-canoe crews', note: 'The route preserves CPW’s explicit portage warning and does not market the reach as a casual float.', sourceUrl: yampaDuffySectionsUrl },
+      { label: 'Take-out before the diversion', value: 'End at Juniper Canyon', note: 'Map 3 places the ramp at river mile 94.75 and the Maybell Ditch rapid downstream at mile 93.', sourceUrl: juniperGuideUrl },
       { label: 'Camping and logistics', value: 'Duffy one primitive site; Juniper five primitive sites; permits and passes required', note: 'Camping is on designated sites only and never inferred for private banks.', sourceUrl: yampaRiverBrochureUrl },
       { label: 'Duplicate separation', value: 'Distinct CPW Site 7–8 section; separate from South Beach–Duffy and Juniper–Maybell', note: 'The 12-mile endpoint pair follows the official CPW section boundary.', sourceUrl: yampaRiverSectionsUrl },
     ],
@@ -6728,16 +6730,17 @@ export const coloradoRoutes: River[] = [
     state: 'Colorado',
     region: 'Yampa River State Park / Moffat County',
     routeType: 'whitewater',
-    summary: 'A public 13-mile Yampa section from Juniper Canyon to Maybell Bridge, with primitive camping at both sites and a flow-dependent Class I–V range.',
-    statusText: 'Planning-only route. CPW names the two ramps, 13-mile distance, camping permits, and the Juniper Class III–IV diversion boundary. Use direct USGS 09251000 near the downstream Maybell reach, but do not convert seasonal/class guidance into a score band.',
+    summary: 'About 6 river miles from Juniper Canyon to Maybell Bridge. The Maybell Ditch rapid and diversion lie downstream of the launch. This trip requires an experienced whitewater crew and appropriate boats.',
+    statusText: juniperNotice + ' Planning only. Check local conditions and closures. The gauge near Maybell does not establish a safe flow.',
     latitude: 40.4766667,
     longitude: -107.9652222,
     safetyProfile: {
       riskLevel: 'advanced',
-      hazards: ['whitewater', 'low_water', 'fast_rise', 'cold_water', 'strainers', 'private_banks', 'access_uncertain', 'mandatory_takeout'],
+      hazards: ['whitewater', 'portage', 'low_water', 'fast_rise', 'cold_water', 'strainers', 'private_banks', 'access_uncertain', 'mandatory_takeout'],
       safetyNotes: [
-        'CPW describes Juniper as Class III–IV depending on flow and warns that open canoeists and inexperienced boaters should portage the diversion. The route starts at that boundary; require advanced judgment and rescue capability.',
-        'Maybell Bridge is a developed public ramp, but the corridor includes private land and limited recovery. Stay in the channel and use only documented public access.',
+        juniperNotice,
+        'The Maybell Ditch rapid is about 1.75 river miles below the Juniper ramp. Stay clear of the intake channel. CPW advises open canoeists and inexperienced boaters to portage. A carry can be difficult and time-consuming. Do not assume a passable trail or public access.',
+        'Maybell Bridge is a developed public ramp, but the corridor includes private land and limited recovery. Use only documented public access and identify the take-out before launching.',
         'Low water can make the section impassable and high water can change rapids quickly. Check direct discharge, trend, weather, wood, and current CPW closures before launch.',
       ],
       reviewStatus: 'reviewed',
@@ -6748,34 +6751,36 @@ export const coloradoRoutes: River[] = [
       thresholdSource: { label: 'CPW Yampa Juniper–Maybell river-site and seasonal-flow guidance', url: yampaDuffySectionsUrl, provider: 'local' },
       thresholdSourceStrength: 'mixed', rainfallSensitivity: 'medium', seasonMonths: [5, 6, 7, 8, 9],
       seasonNotes: 'CPW ranges are planning context only. Juniper diversion behavior, low-water grounding, and high-water hydraulics require same-day scouting.',
-      difficulty: 'hard', difficultyNotes: '13-mile section beginning at a Class III–IV diversion with primitive access and limited egress. Planning-only.',
+      difficulty: 'hard', difficultyNotes: 'Advanced whitewater with limited egress. Scout the Maybell Ditch rapid and verify access before committing. Planning-only.',
       confidenceNotes: 'High public endpoint and camping confidence from current CPW guidance; 09251000 is direct same-river near the downstream endpoint but no station-certified recreational threshold is published.',
     },
     putIn: { name: 'Juniper Canyon boat ramp', latitude: 40.4766667, longitude: -107.9652222 },
     takeOut: { name: 'Maybell Bridge boat ramp', latitude: 40.5013658, longitude: -108.032923 },
     logistics: {
-      distanceLabel: '13 river miles', estimatedPaddleTime: 'Plan a full daylight window with diversion scouting, portage time, primitive camping or shuttle logistics, and a conservative exit.',
+      distanceLabel: 'About 6 river miles', estimatedPaddleTime: 'Plan a full daylight window with diversion scouting, portage time, primitive camping or shuttle logistics, and a conservative exit.',
       shuttle: 'Stage a vehicle at Maybell Bridge and verify current road, parking, ramp, park pass, and camping kiosk status. Do not use private shoreline shortcuts.',
       permits: 'Colorado State Parks pass and current primitive camping permits apply; follow CPW boating/PFD, fire, wildlife, and private-property restrictions.',
       camping: 'Juniper has five primitive sites and Maybell Bridge has six; both require the applicable park and camping passes. Use designated sites only.',
       campingClassification: 'on_route_campsite',
-      summary: 'A distinct 13-mile public Yampa section with explicit Juniper Class III–IV portage controls, primitive endpoint camping, and direct 09251000 telemetry context.',
-      accessCaveats: ['Juniper begins at a named diversion hazard; confirm portage route and current ramp before launching.', 'Maybell Bridge has a developed ramp and primitive sites; confirm current parking, landing, and permits.', 'If flow, diversion, road, ramp, or private-bank conditions are unclear, do not launch.'],
+      summary: 'About 6 river miles between CPW Sites 8 and 9. The Maybell Ditch rapid is downstream of Juniper Canyon. Verify the diversion, intake and any carry before launching.',
+      accessCaveats: ['Confirm the Juniper ramp and any legal carry around the downstream diversion before launching.', 'Maybell Bridge has a developed ramp and primitive sites; confirm current parking, landing, and permits.', 'If flow, diversion, road, ramp, or private-bank conditions are unclear, do not launch.'],
       watchFor: ['09251000 low/high or rapidly changing flow; downstream gauge context is not a certified runnable band', 'Class III–IV Juniper diversion, strainers, bridges, cold water, and limited egress', 'private banks, rough roads, camping permits, parking, and CPW closures'],
     },
     accessPoints: [
-      { id: 'yampa-river-juniper-canyon-maybell-bridge-put-in', name: 'Juniper Canyon boat ramp', latitude: 40.4766667, longitude: -107.9652222, mileFromStart: 0, segmentKind: 'transition', note: 'CPW identifies Site 8 as a developed ramp with camping kiosk and a Class III–IV diversion hazard. Confirm current landing and portage signage.' },
-      { id: 'yampa-river-juniper-canyon-maybell-bridge-take-out', name: 'Maybell Bridge boat ramp', latitude: 40.5013658, longitude: -108.032923, mileFromStart: 13, segmentKind: 'transition', note: 'CPW identifies Site 9 as a developed ramp with primitive camping and parking south of Highway 40. Verify current waterline, road, parking, and permit conditions.' },
+      { id: 'yampa-river-juniper-canyon-maybell-bridge-put-in', name: 'Juniper Canyon boat ramp', latitude: 40.4766667, longitude: -107.9652222, mileFromStart: 0, segmentKind: 'transition', note: 'Site 8 is upstream of the Maybell Ditch rapid. Do not launch if relying on an unverified carry.' },
+      { id: 'yampa-river-juniper-canyon-maybell-bridge-take-out', name: 'Maybell Bridge boat ramp', latitude: 40.5013658, longitude: -108.032923, mileFromStart: 6, segmentKind: 'transition', note: 'CPW identifies Site 9 as a developed ramp with primitive camping and parking south of Highway 40. Verify current waterline, road, parking, and permit conditions.' },
     ],
     evidenceNotes: [
-      { label: 'Named public corridor', value: 'Juniper Canyon to Maybell Bridge; 13 miles; CPW Sites 8–9', note: 'CPW names both ramps, distance, camping, and the flow-dependent class range; Juniper’s portage warning is carried into safety.', sourceUrl: yampaDuffySectionsUrl },
+      { label: 'River distance', value: 'About 6 miles between CPW Sites 8 and 9', note: 'Map 3 puts the ramps at river miles 94.75 and 88.7. Friends of the Yampa lists 6 miles for these same ramps. The longer CPW estimate conflicts with both guides.', sourceUrl: juniperGuideUrl },
       { label: 'Direct telemetry with planning-only flow posture', value: 'USGS 09251000 near Maybell; same-river downstream context only', note: 'The gauge supports live checks, but no station-certified recreational envelope is published for this section.', sourceUrl: yampaMaybellUsgsDetailUrl },
       { label: 'Water access coordinates', value: 'Juniper 40.4766667, -107.9652222; Maybell 40.5013658, -108.032923', note: 'Coordinates come from current CPW map links and are stored as access-area anchors.', sourceUrl: yampaDuffySectionsUrl },
-      { label: 'High-class rapid handling', value: 'Class III–IV Juniper diversion at launch; portage plan required', note: 'The route is advanced planning coverage and does not imply that the diversion is runnable for every craft or crew.', sourceUrl: yampaDuffySectionsUrl },
+      { label: 'Maybell Ditch rapid', value: 'Diversion downstream of Juniper Canyon', note: 'The improved diversion still poses a whitewater hazard. The guide warns that carrying around the headgate can be difficult.', sourceUrl: juniperGuideUrl },
       { label: 'Camping and logistics', value: 'Juniper five primitive sites; Maybell six primitive sites; permits and passes required', note: 'Designated sites only; no private-bank camping is claimed.', sourceUrl: yampaRiverBrochureUrl },
-      { label: 'Duplicate separation', value: 'Distinct CPW Site 8–9 section; separate from Duffy–Juniper and Maybell–Sunbeam', note: 'The 13-mile endpoint pair follows the official CPW section boundary.', sourceUrl: yampaRiverSectionsUrl },
+      { label: 'Duplicate separation', value: 'Distinct CPW Site 8–9 section; separate from Duffy–Juniper and Maybell–Sunbeam', note: 'Start at the Juniper ramp and exit at Maybell Bridge.', sourceUrl: yampaRiverSectionsUrl },
     ],
     sourceLinks: [
+      { label: 'Yampa River Guides · Juniper Canyon Map 3', url: juniperGuideUrl, provider: 'local' },
+      { label: 'Friends of the Yampa · Juniper Canyon mileage and diversion', url: 'https://friendsoftheyampa.com/know-before-you-go-juniper-canyon/', provider: 'local' },
       { label: 'CPW Duffy, Juniper, and Maybell section', url: yampaDuffySectionsUrl, provider: 'local' },
       { label: 'CPW Yampa River brochure and map', url: yampaRiverBrochureUrl, provider: 'local' },
       { label: 'CPW Yampa River sections and flow guidance', url: yampaRiverSectionsUrl, provider: 'local' },

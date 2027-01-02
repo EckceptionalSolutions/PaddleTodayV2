@@ -154,5 +154,6 @@ export const heldGeometryIds = [
   "willimantic-river-commuter-route-66",
   "winnebago-river-fertile-mason-city",
   "wood-river-switch-bradford",
-  "wood-river-switch-westerly"
+  "wood-river-switch-westerly",
+  "yampa-river-juniper-canyon-maybell-bridge"
 ];

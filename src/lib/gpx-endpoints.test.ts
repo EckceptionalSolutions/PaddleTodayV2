@@ -42,6 +42,7 @@ it.each([
   'kinderhook-creek-east-nassau-valatie',
   'salmon-creek-ludlowville-cayuga-lake',
   'south-branch-grass-river-spruce-first-brook',
+  'yampa-river-juniper-canyon-maybell-bridge',
   'anthony-kill-round-lake-mechanicville',
   'erie-canal-lyons-seneca-county-line',
   'erie-canal-st-johnsville-canajoharie',
@@ -1315,4 +1316,29 @@ it('ends Lorraine Gulf at US 11 and rejects the old Lakeview export', async () =
       }
     }
   }
+});
+
+it('places the Maybell Ditch hazard below the Juniper ramp and uses the guide distance in calendars', async () => {
+  const upstream = getRiverBySlug('yampa-river-duffy-mountain-juniper-canyon')!;
+  const downstream = getRiverBySlug('yampa-river-juniper-canyon-maybell-bridge')!;
+  expect(upstream.takeOut).toEqual(downstream.putIn);
+  expect(upstream.statusText).toContain('Take out at Juniper Canyon before');
+  expect(availableGpxSegments(upstream, await loadBuildRouteGeometry(upstream.slug))).toHaveLength(1);
+  expect(downstream.scoreEligibility).toBe('planning');
+  expect(downstream.logistics?.distanceLabel).toBe('About 6 river miles');
+  expect(downstream.safetyProfile?.safetyNotes?.join(' ')).toContain('1.75 river miles below');
+  expect(downstream.safetyProfile?.hazards).toContain('portage');
+  const [from, to] = routeAccessPoints(downstream);
+  expect(to.mileFromStart).toBe(6);
+  const query = new URLSearchParams({ putin: from.id, takeout: to.id,
+    start: '2027-06-01T14:00:00Z', end: '2027-06-01T22:00:00Z' });
+  let status = 0, body = '';
+  const response = {
+    writeHead(code: number) { status = code; },
+    end(chunk: Buffer) { body = String(chunk); },
+  } as unknown as ServerResponse;
+  await handleRiverTripPack(new URL('https://example.test/trip.ics?' + query), response, 'fixture', true, downstream.slug, 'ics');
+  expect(status).toBe(200);
+  expect(body).toContain('6.0 mi');
+  expect(body).not.toContain('13.0 mi');
 });

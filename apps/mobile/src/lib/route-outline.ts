@@ -16,6 +16,7 @@ import { raquetteGeometryHolds } from '../../../../src/data/routes/raquette-hold
 import { nealShoalsGeometryHolds } from '../../../../src/data/routes/neal-shoals-holds.js';
 import { blackRiverCanyon, glenParkNotice } from '../../../../src/data/routes/black-river-holds.js';
 import { hullsFallsRoute, hullsFallsNotice } from '../../../../src/data/routes/hulls-falls-hold.js';
+import { juniperRoute, juniperNotice } from '../../../../src/data/routes/juniper-hold.js';
 import { eaglevilleThroughRoute, eaglevilleNotice } from '../../../../src/data/routes/eagleville-dam.js';
 import { bitterrootGeometryHolds } from '../../../../src/data/routes/bitterroot-holds.js';
 import { brushyNotice, brushyRoute } from '../../../../src/data/routes/brushy-creek-hold.js';
@@ -33,6 +34,7 @@ import { sanJuanGeometryHolds } from '../../../../src/data/routes/san-juan-geome
 const notices = new Map([
   [blackRiverCanyon, glenParkNotice],
   [hullsFallsRoute, hullsFallsNotice],
+  [juniperRoute, juniperNotice],
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
