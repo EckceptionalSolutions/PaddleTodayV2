@@ -102,6 +102,7 @@ apps/mobile/*.tsbuildinfo
 !/src/data/routes/lower-delaware-review.js
 !/src/data/routes/north-branch-potomac-review.js
 !/src/data/routes/hulls-falls-hold.js
+!/src/data/routes/juniper-hold.js
 !/src/data/routes/eagleville-dam.js
 !/src/data/routes/bitterroot-holds.js
 !/src/data/routes/brushy-creek-hold.js

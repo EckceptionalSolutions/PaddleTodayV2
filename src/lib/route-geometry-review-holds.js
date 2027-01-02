@@ -15,6 +15,7 @@ import { northBranchPotomacHolds } from '../data/routes/north-branch-potomac-rev
 import { raquetteGeometryHolds } from '../data/routes/raquette-holds.js';
 import { nealShoalsGeometryHolds } from '../data/routes/neal-shoals-holds.js';
 import { hullsFallsRoute, hullsFallsNotice } from '../data/routes/hulls-falls-hold.js';
+import { juniperRoute, juniperNotice } from '../data/routes/juniper-hold.js';
 import { eaglevilleThroughRoute, eaglevilleNotice } from '../data/routes/eagleville-dam.js';
 import { bitterrootGeometryHolds } from '../data/routes/bitterroot-holds.js';
 import { brushyNotice, brushyRoute } from '../data/routes/brushy-creek-hold.js';
@@ -41,6 +42,7 @@ export const thiensvilleSlug = 'milwaukee-river-thiensville-badger-meter';
 
 export const routeGeometryReviewHolds = new Map([
   [hullsFallsRoute, hullsFallsNotice],
+  [juniperRoute, juniperNotice],
   [eaglevilleThroughRoute, eaglevilleNotice],
   [gilaBoxRoute, gilaBoxNotice],
   [caveFallsRoute, caveFallsNotice],
