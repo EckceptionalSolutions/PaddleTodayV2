@@ -1,5 +1,6 @@
 import type { DecisionCallState } from '@paddletoday/api-contract';
 import type { ReactNode } from 'react';
+import { BoardText } from './board-text';
 import { StyleSheet, Text, View } from 'react-native';
 import { useAppTheme } from '../theme/theme-provider';
 import { radius, spacing } from '../theme/tokens';
@@ -19,10 +20,10 @@ export function BoardHeader({ title, subtitle, actions, compact, children }: {
   return (
     <View style={[styles.header, compact && { paddingVertical: spacing.xs }]}>
       <View style={styles.bar}>
-        <Text accessibilityRole="header" style={styles.title}>{title}</Text>
+        <BoardText accessibilityRole="header" style={styles.title}>{title}</BoardText>
         {actions}
       </View>
-      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+      {subtitle ? <BoardText style={styles.subtitle}>{subtitle}</BoardText> : null}
       {children}
     </View>
   );
