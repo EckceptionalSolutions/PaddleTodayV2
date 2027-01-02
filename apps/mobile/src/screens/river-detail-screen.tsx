@@ -36,6 +36,7 @@ import {
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AppErrorState, AppRefreshNotice } from '../components/app-state';
 import { decisionColors } from '../components/rating-pill';
+import { takeOutWarning } from '../river-detail/linked-landings';
 import { PrepareTripSheet } from '../components/prepare-trip-sheet';
 import { SaveToggleButton } from '../components/save-toggle-button';
 import { alertMutationMessage, alertThresholdLabel } from '../lib/alerts';
@@ -78,6 +79,9 @@ export default function RiverDetailScreen() {
     putin?: string | string[];
     takeout?: string | string[];
     prepare?: string | string[];
+    startName?: string | string[];
+    endName?: string | string[];
+    coordinates?: string | string[];
     source?: string | string[];
     weekendLabel?: string | string[];
   }>();
@@ -357,9 +361,12 @@ export default function RiverDetailScreen() {
     ...(segmentLine && selectedPutIn?.id && selectedTakeOut?.id
       ? { landings: { putin: selectedPutIn.id, takeout: selectedTakeOut.id } } : {}),
   };
+  const exitWarning = !needsReview && takeOutWarning(selectedTakeOut?.name, detail.river.safetyProfile?.hazards.includes('access_uncertain'));
   const landmarkLink = landmarks.some(point => point.id === params.putin || point.id === params.takeout);
+  const missingLanding = !routePoints.some(p => p.id === params.putin) || !routePoints.some(p => p.id === params.takeout);
   const accessWarning = prepareRequest
-    ? 'This draft’s access points are no longer available. Your draft is still saved.'
+    ? missingLanding ? 'This draft’s access points are no longer available. Your draft is still saved.'
+      : 'We couldn’t verify the launch and take-out for this draft. Review both landings. Your draft is still saved.'
     : landmarkLink
       ? 'This link uses a navigation landmark. It cannot be used as a launch or landing.'
       : 'We couldn’t match both access points. Confirm the launch and landing with your group.';
@@ -486,6 +493,7 @@ export default function RiverDetailScreen() {
           <RouteIdentity detail={detail} segmentFacts={access.segmentFacts} needsReview={needsReview}
             segmentEndpoints={segmentLine && selectedPutIn && selectedTakeOut ? [selectedPutIn.name, selectedTakeOut.name] : undefined}
             onTitleLayout={height => { titleHeight.current = height; }} />
+          {exitWarning ? <Text style={styles.heroFooterWarning}>{exitWarning}</Text> : null}
           <RoutePhotoCard river={detail.river} header />
           <View style={[styles.overview, height < 600 && styles.shortOverview]}
             onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>

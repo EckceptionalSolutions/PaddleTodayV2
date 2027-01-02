@@ -94,11 +94,12 @@ export function routeComparisonFacts(route: ComparableRoute, location: StoredLoc
   const decision = comparisonDecision(route, isStale);
   const gauge = route.gaugeContext ?? ('gauge' in route ? route.gauge : null);
   const gaugeTime = gauge ? gauge.observedAt : 'gaugeObservedAt' in route ? route.gaugeObservedAt : null;
-  const weatherTime = 'weather' in route
-    ? route.weather?.weatherSource === 'NWS forecast' ? null : route.weather?.observedAt
+  const weatherTime = 'weather' in route && route.weather
+    ? route.weather.weatherSource === 'NWS forecast' ? null : route.weather.observedAt
     : route.weatherObservedAt;
+  const summaryValue = 'summary' in route ? route.summary?.gaugeNow : route.summaryGaugeNow;
   const reading = gauge ? formatGaugeValue(gauge.current, gauge.unit)
-    : 'summary' in route ? route.summary?.gaugeNow || 'No reading' : 'No reading';
+    : summaryValue || (gaugeTime ? 'Reading omitted here · Open route for details' : 'No reading');
   const gaugeValue = route.gaugeContext ? reading + ' (context only)'
     : reading === 'No reading' && route.gaugeBandLabel ? 'No reading supplied · ' + route.gaugeBandLabel : reading;
   const shuttle = route.river.logistics && 'shuttle' in route.river.logistics ? route.river.logistics.shuttle : null;

@@ -716,6 +716,8 @@ export {
 export * from './day-trip-agent';
 
 export interface RiverDetailApiResult {
+  /** Display-only value with units from this same summary snapshot. */
+  summaryGaugeNow?: string;
   /** Source instants retained on summary fallbacks without raw readings. */
   gaugeObservedAt?: string;
   weatherObservedAt?: string;

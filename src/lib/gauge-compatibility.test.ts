@@ -40,6 +40,7 @@ it('keeps every unreviewed alternate off the threshold scale and restores primar
       const detail = serializeDetailResult(result);
       expect(detail.gaugeContext).toMatchObject(context);
       expect(detailFromSummaryItem(summary).gaugeContext).toMatchObject(context);
+      expect(detailFromSummaryItem(summary).summaryGaugeNow).toBeUndefined();
       expect(compactMobileCondition(summary).gaugeContext).toMatchObject(context);
       expect(serializeWeekendSummaryResult(result)).toBeNull();
       expect(gaugeBandVisualModel(detail)).toBeNull();
@@ -87,4 +88,14 @@ it('labels stale primary history and expires it without producing a forecast', (
   expect(score(4)).toMatchObject({ readiness: { status: 'withheld' }, gaugeBandLabel: 'Historical reading only' });
   expect(serializeWeekendSummaryResult(score(4))).toBeNull();
   expect(score(48)).toMatchObject({ gauge: null, readiness: { status: 'withheld' } });
+});
+
+it('carries a summary gauge into compact group evidence without manufacturing a raw reading', () => {
+  const result = scoreRiverCondition({ river: ontario, gauge: reading(ontario.gaugeSource), weather: null, now });
+  const summary = serializeSummaryResult(result);
+  expect(summary.summary.gaugeNow).toMatch(/300 cfs|9 ft/);
+  const group = detailFromSummaryItem(summary);
+  expect(group.summaryGaugeNow).toEqual(summary.summary.gaugeNow);
+  expect(group.gaugeObservedAt).toBe(generatedAt);
+  expect(group.gauge).toBeNull();
 });

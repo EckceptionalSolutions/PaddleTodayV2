@@ -35,6 +35,22 @@ const geometry: RiverGeometryResponse = { requestId: 'req', routeId: 'river-a', 
 const signal = () => new AbortController().signal;
 
 describe('offline trip packets', () => {
+  it('rejects backwards times on download and update without replacing the last good copy', async () => {
+    const storage = memory();
+    const input = { detail, putIn: detail.river.accessPoints![0], takeOut: detail.river.accessPoints![1], draft };
+    const packet = await downloadOfflineTrip(storage, input, async () => geometry, signal());
+    const backwards = { ...draft, launch: '2030-06-16 09:00' };
+    await expect(downloadOfflineTrip(storage, { ...input, draft: backwards }, async () => geometry, signal())).rejects.toThrow(/after launch/);
+    await expect(updateOfflineTripDraft(storage, packet.target, { ...draft, checkIn: draft.expected }, signal())).rejects.toThrow(/after the expected/);
+    expect((await loadOfflineTrip(storage, packet.target))?.draft).toEqual(draft);
+  });
+
+  it('uses published distance and duration for the whole pair without a measured chain', () => {
+    const legacy = { ...detail, river: { ...detail.river, accessPoints: undefined } };
+    const segment = buildOfflineTripSegment({ detail: legacy, putIn: legacy.river.putIn!, takeOut: legacy.river.takeOut! });
+    expect(segment).toMatchObject({ distanceMiles: 12, estimatedPaddleMinutes: { min: 240, max: 240 } });
+  });
+
   it('derives selected distance, duration, and clipped geometry from access points', () => {
     expect(selectedSegmentDistance(detail.river.accessPoints, detail.river.accessPoints![0], detail.river.accessPoints![1], detail.river.distanceLabel)).toBe(12);
     const segment = buildOfflineTripSegment({ detail, putIn: detail.river.accessPoints![0], takeOut: detail.river.accessPoints![1], geometryResponse: geometry });

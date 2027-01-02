@@ -89,7 +89,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
     [weekendQuery.data?.rivers, location]
   );
   const {
-    inRangeCount, topPicks, expandedPicks, nearbyWatch, hasWeekendPlan,
+    inRangeCount, topPicks, canExpand, nearbyWatch, hasWeekendPlan,
     lowerCommitment, campingFriendlyRoutes, campingPicks, watchList, skipList, allWeekendRoutes,
     paddleCount, watchCount, skipCount,
   } = useMemo(() => weekendShortlist(rivers, Boolean(location), distanceLimit), [rivers, location, distanceLimit]);
@@ -108,14 +108,12 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
       location ? 'Easier or shorter options after the top nearby picks.' : 'Shorter, easier routes.');
     if (!hasWeekendPlan) add('rechecks', nearbyWatch, location ? 'Worth watching nearby' : 'Worth watching',
       'Routes to watch within your range.');
-    add('day-trips', expandedPicks, 'Expand the drive',
-      `No Paddle routes inside ${rangeFreshnessLabel(distanceLimit)}. These are farther options.`);
     add('camping', visibleCampingRoutes, 'Camping-friendly', 'Paddle this weekend routes with camping nearby or along the way.');
     add('rechecks', watchList, 'Watch list', 'Watch routes as the forecast settles.');
     add('all', skipList, 'Skip this weekend', 'These routes are below the current launch threshold.');
     return result;
-  }, [weekendFilter, topPicks, lowerCommitment, expandedPicks, visibleCampingRoutes, hasWeekendPlan, nearbyWatch,
-    watchList, skipList, location, isStale, distanceLimit]);
+  }, [weekendFilter, topPicks, lowerCommitment, visibleCampingRoutes, hasWeekendPlan, nearbyWatch,
+    watchList, skipList, location, isStale]);
   const weekendMapRoutes = useMemo(() => uniqueWeekendRoutes(rows.map(row => row.river)), [rows]);
   useEffect(() => {
     if (isStale || weekendMapRoutes.length < 2) setComparing(false);
@@ -221,6 +219,9 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
             <Text style={styles.toolText}>{showMap ? 'List' : 'Map'}</Text>
           </Pressable>}
         </View>
+        {canExpand && !filtersOpen && inRangeCount > 0 && (
+          <Text style={styles.planLanesHint}>No Paddle routes within {rangeFreshnessLabel(distanceLimit)}. Open Filters to increase your range.</Text>
+        )}
         {filtered && !filtersOpen && !showing ? reset : null}
         {openPanel === 'location' ? (
           <WeekendLocationStrip
@@ -237,7 +238,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
               distance={distanceLimit}
               onSelectDistance={chooseDistance}
               totalRoutes={allWeekendRoutes.length}
-              dayTrips={topPicks.length + lowerCommitment.length + expandedPicks.length}
+              dayTrips={topPicks.length + lowerCommitment.length}
               campingRoutes={campingPicks.length}
               rechecks={nearbyWatch.length + watchList.length}
               selectedRouteType={weekendFilter}
@@ -246,7 +247,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
           ) : (
             <WeekendPlanLanes
               totalRoutes={allWeekendRoutes.length}
-              dayTrips={topPicks.length + lowerCommitment.length + expandedPicks.length}
+              dayTrips={topPicks.length + lowerCommitment.length}
               campingRoutes={campingPicks.length}
               rechecks={nearbyWatch.length + watchList.length}
               selected={weekendFilter}

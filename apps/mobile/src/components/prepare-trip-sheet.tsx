@@ -4,13 +4,15 @@ import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } fro
 import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { RiverDetailApiResult, RiverRouteAccessPoint, RiverAccessPoint } from '@paddletoday/api-contract';
-import { encodeSharedTripPlan, routeSelectionFacts } from '@paddletoday/api-contract';
+import { landingCoordinates, takeOutWarning } from '../river-detail/linked-landings';
+import { tripSnapshotMessage } from '../lib/trip-snapshot';
+import { routeSelectionFacts } from '@paddletoday/api-contract';
 import { buildFloatPlanMessage, type TripPlanInput } from '@paddletoday/trip-pack';
 import { resolveApiUrl, resolveWebUrl } from '../lib/api-base-url';
 import { routeOutlineNotice } from '../lib/route-outline';
 import { openExternalUrl } from '../lib/external-links';
 import { useTripDraft } from '../hooks/use-trip-draft';
-import { localTripTime as localInput, parseTripTime as parseLocal } from '../lib/trip-time';
+import { changeLaunchDate, tripTimingError, localTripTime as localInput, parseTripTime as parseLocal } from '../lib/trip-time';
 import { TripTimeField, type TripTimeFieldHandle } from './trip-time-field';
 import { TripDraftNotice } from './trip-draft-notice';
 import { router } from 'expo-router';
@@ -41,11 +43,16 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   );
   const defaults = useMemo(() => ({ ...defaultTimes(estimated?.max), groupSize: '', boat: '', vehicle: '', note: '' }), [estimated?.max, visible]);
   const { session: draftSession, state: draftState } = useTripDraft({ routeSlug: detail.river.slug, putInId: putIn?.id ?? null, takeOutId: takeOut?.id ?? null,
+    landingCoordinates: putIn && takeOut ? landingCoordinates(putIn, takeOut) : undefined,
     routeName: detail.river.name, putInName: putIn?.name, takeOutName: takeOut?.name }, defaults, visible);
   const { launch, expected, checkIn, groupSize, boat, vehicle, note } = draftState.draft;
+  const exitWarning = takeOutWarning(takeOut?.name, detail.river.safetyProfile?.hazards.includes('access_uncertain'));
+  const editedReturn = useRef(false);
+  const pickLaunch = (value: string) => draftSession.update(editedReturn.current || draftSession.restored
+    ? { launch: value } : changeLaunchDate(draftState.draft, value));
   const setLaunch = (launch: string) => draftSession.update({ launch });
-  const setExpected = (expected: string) => draftSession.update({ expected });
-  const setCheckIn = (checkIn: string) => draftSession.update({ checkIn });
+  const setExpected = (expected: string) => { editedReturn.current = true; draftSession.update({ expected }); };
+  const setCheckIn = (checkIn: string) => { editedReturn.current = true; draftSession.update({ checkIn }); };
   const setGroupSize = (groupSize: string) => draftSession.update({ groupSize });
   const setBoat = (boat: string) => draftSession.update({ boat });
   const setVehicle = (vehicle: string) => draftSession.update({ vehicle });
@@ -108,6 +115,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   }
 
   useEffect(() => {
+    editedReturn.current = false;
     setEditingDetails(false);
     setStatus('');
     setSaveError('');
@@ -125,7 +133,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   }, [launch, expected, checkIn, groupSize, boat, vehicle, note, detail.river.slug, putIn?.id, takeOut?.id]);
 
   const plan = buildPlan(detail, putIn, takeOut, distanceMiles, timeLabel, launch, expected, checkIn, groupSize, boat, vehicle, note);
-  const validation = validate(plan, checkIn);
+  const validation = validate(plan, tripTimingError(draftState.draft, true));
   const validationError = validationAttempted && !validation.ok ? validation : null;
   const errorFor = (field: string) => validationError && 'field' in validationError && validationError.field === field ? validationError.message : undefined;
 
@@ -261,12 +269,16 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   async function shareTripLink() {
     if (shareRequest.current || !draftReady) return;
     if (!putIn?.id || !takeOut?.id) {
-      setStatus('Choose a put-in and take-out before sharing this trip link.');
+      setStatus('Choose a put-in and take-out before sharing this snapshot.');
+      return;
+    }
+    if (tripTimingError(draftState.draft)) {
+      validateForExport();
       return;
     }
     const launchAt = parseLocal(launch);
     if (!launchAt) {
-      setStatus('Add a valid launch date and time before sharing this trip link.');
+      setStatus('Add a valid launch date and time before sharing this snapshot.');
       launchRef.current?.focus();
       return;
     }
@@ -280,7 +292,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
     let message = '';
     try {
       const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
-      const url = encodeSharedTripPlan({
+      message = await tripSnapshotMessage({
         routeSlug: detail.river.slug,
         routeName: detail.river.name,
         putInId: putIn.id,
@@ -290,22 +302,22 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
         launchLocal,
         timeZone,
       }, resolveWebUrl('/share/trip/'));
-      message = `Trip plan: ${detail.river.name}\n${putIn.name} to ${takeOut.name}\nLaunch: ${launchLocal} (${timeZone})\n\nOpen the read-only plan: ${url}`;
+      if (shareRequest.current !== request) return;
       onAction?.('trip_share_link');
       const result = await Share.share({ title: `Trip plan - ${detail.river.name}`, message });
       if (shareRequest.current === request) {
         const cancelled = result?.action === Share.dismissedAction;
         trackAppEvent(cancelled ? 'trip_share_cancelled' : 'trip_share_handoff');
-        setStatus(cancelled ? 'Sharing cancelled.' : 'Trip link ready to share.');
+        setStatus(cancelled ? 'Sharing cancelled.' : 'Trip snapshot prepared.');
       }
     } catch (error) {
       if (shareRequest.current !== request) return;
       const cancelled = error instanceof Error && error.name === 'AbortError';
       trackAppEvent(cancelled ? 'trip_share_cancelled' : message ? 'trip_share_unavailable' : 'trip_share_failed');
       if (cancelled) setStatus('Sharing cancelled.');
-      else if (!message) setStatus('This trip link could not be prepared. Review the route and access points, then try again.');
+      else if (!message) setStatus('This snapshot could not be prepared. Review the route and access points, then try again.');
       else {
-        setStatus('Sharing is unavailable. Copy the trip link below.');
+        setStatus('Sharing is unavailable. Copy the snapshot below.');
         setShareFallbackType('trip-link');
         setShareFallback(message);
       }
@@ -390,7 +402,9 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
             </View>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled">
               <TripDraftNotice state={draftState} session={draftSession} defaults={defaults} locked={closing || sharePending || calendarPending}
-                onClose={onClose} onReset={() => { setStatus(''); setShareFallback(null); }} />
+                onClose={onClose} onReset={() => { editedReturn.current = false; setStatus(''); setShareFallback(null); }} />
+              {exitWarning ? <Text style={styles.status}>{exitWarning}</Text> : null}
+              {detail.winter?.code === 'past' ? <Text accessibilityLiveRegion="polite" style={styles.status}>Today’s local paddle window has ended. Check the next outlook and review the proposed times before sharing.</Text> : null}
               {visible && offlineFirst ? <PrepareOfflineTrip detail={detail} putIn={putIn} takeOut={takeOut} draft={draftState.draft}
                 ready={draftReady && !closing && !sharePending && !calendarPending} saveDraft={draftSession.save}
                 busy={offlineBusy} setBusy={setOfflineBusy} registerCancellation={registerOfflineCancellation} /> : null}
@@ -400,7 +414,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
               ) : <>
                 <Text style={styles.sectionTitle}>Timing</Text>
                 <Text style={styles.help}>Use local time. Shared with your calendar and group; PaddleToday does not monitor the trip.</Text>
-                <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('launch')} label="Launch" manualLabel="Launch (YYYY-MM-DD HH:MM)" inputRef={launchRef} value={launch} onChange={setLaunch} />
+                <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('launch')} label="Launch" manualLabel="Launch (YYYY-MM-DD HH:MM)" inputRef={launchRef} value={launch} onChange={setLaunch} onPick={pickLaunch} />
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('expected')} label="Expected take-out" manualLabel="Expected take-out (YYYY-MM-DD HH:MM)" inputRef={expectedRef} value={expected} onChange={setExpected} />
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('checkIn')} label="Check-in time" manualLabel="Check-in time (optional)" inputRef={checkInRef} value={checkIn} onChange={setCheckIn} optional />
                 <Text style={styles.estimate}>{estimated ? `Planning estimate: ${estimated.min}–${estimated.max} minutes on the water, before shuttle or staging time.` : 'Planning estimate unavailable; confirm timing with the group.'}</Text>
@@ -412,11 +426,11 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
                 {visible && !offlineFirst ? <PrepareOfflineTrip detail={detail} putIn={putIn} takeOut={takeOut} draft={draftState.draft}
                   ready={draftReady && !closing && !sharePending && !calendarPending} saveDraft={draftSession.save}
                   busy={offlineBusy} setBusy={setOfflineBusy} registerCancellation={registerOfflineCancellation} /> : null}
-                {validationError && !('field' in validationError) ? <Text accessibilityLiveRegion="polite" style={styles.status}>{validationError.message}</Text> : null}
+                {validationError && !('field' in validationError) ? <Text accessibilityLiveRegion="polite" style={styles.status}>Review trip details. {validationError.message}</Text> : null}
                 {status ? <Text accessibilityLiveRegion="polite" style={styles.status}>{status}</Text> : null}
                 {shareFallback ? (
                   <TextInput
-                    accessibilityLabel={shareFallbackType === 'trip-link' ? 'Trip link to copy' : 'Float plan to copy'}
+                    accessibilityLabel={shareFallbackType === 'trip-link' ? 'Trip snapshot to copy' : 'Float plan to copy'}
                     value={shareFallback}
                     editable={false}
                     multiline
@@ -439,6 +453,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
               <Text style={styles.footer}>Confirm current gauge, weather, access, hazards, and an offline check-in plan before launching.</Text>
             </ScrollView>
             {!downloadOnly && <View style={styles.saveBar}>
+              {validationError && 'field' in validationError ? <Text accessibilityLiveRegion="polite" style={styles.status}>Review trip details. {validationError.message}</Text> : null}
               {saveError ? <Text accessibilityLiveRegion="polite" style={styles.status}>{saveError}</Text> : null}
               <ActionButton primary label="Save trip" detail={tripSession() ? 'Open in My trips' : 'Sign in for My trips. Closing keeps your draft on this device.'}
                 disabled={!draftReady || closing || sharing || calendarPending || gpxPending || offlineBusy}
@@ -475,12 +490,8 @@ function buildPlan(detail: RiverDetailApiResult, putIn: RiverAccessPoint | undef
 }
 
 function pointForPlan(point: RiverAccessPoint | undefined) { return { id: point?.id, name: point?.name ?? 'Access point', latitude: point?.latitude ?? 0, longitude: point?.longitude ?? 0 }; }
-function validate(plan: TripPlanInput, checkIn: string) {
-  if (!plan.launchAt) return { ok: false as const, field: 'launch' as const, message: 'Enter launch as YYYY-MM-DD HH:MM.' };
-  if (!plan.expectedTakeOutAt) return { ok: false as const, field: 'expected' as const, message: 'Enter expected take-out as YYYY-MM-DD HH:MM.' };
-  if (plan.expectedTakeOutAt <= plan.launchAt) return { ok: false as const, field: 'expected' as const, message: 'Expected take-out must be after launch.' };
-  if (checkIn.trim() && !plan.checkInAt) return { ok: false as const, field: 'checkIn' as const, message: 'Enter check-in as YYYY-MM-DD HH:MM, or leave it blank.' };
-  if (plan.checkInAt && plan.checkInAt <= plan.expectedTakeOutAt) return { ok: false as const, field: 'checkIn' as const, message: 'Check-in time should be after the expected take-out.' };
+function validate(plan: TripPlanInput, timing: ReturnType<typeof tripTimingError>) {
+  if (timing) return { ok: false as const, ...timing };
   if (plan.groupSize !== null && plan.groupSize !== undefined && (!Number.isInteger(plan.groupSize) || plan.groupSize < 1 || plan.groupSize > 100)) return { ok: false as const, field: 'groupSize' as const, message: 'Group size must be a whole number from 1 to 100.' };
   if (!plan.putIn.id || !plan.takeOut.id) return { ok: false as const, message: 'Choose mapped access points before exporting.' };
   return { ok: true as const };

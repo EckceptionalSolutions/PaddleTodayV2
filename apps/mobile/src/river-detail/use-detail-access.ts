@@ -1,3 +1,4 @@
+import { linkedLandings } from './linked-landings';
 import { loadRouteCatalog } from '../lib/deferred-route-catalog';
 import { routeOutlineNotice } from '../lib/route-outline';
 import { useQueryClient } from '@tanstack/react-query';
@@ -14,7 +15,7 @@ export function useDetailAccess({
 }: {
   slug: string;
   detail: RiverDetailApiResult | null;
-  params: { putin?: string | string[]; takeout?: string | string[] };
+  params: { putin?: string | string[]; takeout?: string | string[]; startName?: string | string[]; endName?: string | string[]; coordinates?: string | string[] };
   prepareRequest: string | undefined;
   activeSection: DetailSection;
   prepareTripVisible: boolean;
@@ -31,15 +32,16 @@ export function useDetailAccess({
   // Resolve both ends against this exact catalog on every render. A refresh or
   // a second link for the same river must never mix an old end with a default.
   const hasSelection = params.putin !== undefined || params.takeout !== undefined || Boolean(prepareRequest);
-  const linkedPutIn = accessPoints.find(point => point.id && point.id === params.putin);
-  const linkedTakeOut = accessPoints.find(point => point.id && point.id === params.takeout);
-  const validDeepLink = linkedPutIn && linkedTakeOut && linkedPutIn.mileFromStart < linkedTakeOut.mileFromStart;
+  const pair = detail && linkedLandings(detail.river, routePoints, params.putin, params.takeout, prepareRequest ? params : undefined);
+  const linkedPutIn = pair?.start;
+  const linkedTakeOut = pair?.end;
+  const validDeepLink = Boolean(pair);
   const needsReview = hasSelection && !validDeepLink;
   const segmentFacts = useMemo(() => {
-    if (!detail || !validDeepLink) return null;
+    if (!detail || !linkedPutIn || !linkedTakeOut) return null;
     const facts = routeSelectionFacts(detail.river, routePoints, linkedPutIn.id, linkedTakeOut.id);
     return facts.fullRoute ? null : facts;
-  }, [detail, validDeepLink, routePoints, linkedPutIn, linkedTakeOut]);
+  }, [detail, routePoints, linkedPutIn, linkedTakeOut]);
   const segmentLine = segmentFacts ? selectedSegmentLine(segmentFacts) : null;
   const selectedPutInAccess = needsReview ? undefined : linkedPutIn ?? accessPoints[0];
   const selectedTakeOutAccess = needsReview ? undefined : linkedTakeOut ?? accessPoints.at(-1);

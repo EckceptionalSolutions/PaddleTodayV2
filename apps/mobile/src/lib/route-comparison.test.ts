@@ -122,3 +122,16 @@ it('keeps timing separate from a known score driver without inventing a gauge ob
   expect(facts.observed).toBe('Time unavailable');
   expect(comparisonDecision(route, true).reason).not.toContain('Falling quickly.');
 });
+
+it('preserves readings and observation clocks on compact group rows, including older responses', () => {
+  const compact = { ...fixture.result, gauge: null, weather: null, gaugeContext: undefined,
+    gaugeObservedAt: '2027-01-01T22:00:00Z', weatherObservedAt: '2027-01-01T21:55:00Z',
+    summaryGaugeNow: '420 cfs' } as unknown as RiverDetailApiResult;
+  const facts = () => Object.fromEntries(routeComparisonFacts(compact, null, false).map(f => [f.id, f.value]));
+  expect(facts().gauge).toBe('420 cfs');
+  expect(facts().observed).not.toBe('Time unavailable');
+  expect(facts().weather).not.toBe('Time unavailable');
+  expect(facts().weather).not.toEqual(facts().observed);
+  delete compact.summaryGaugeNow;
+  expect(facts().gauge).toContain('Open route for details');
+});
