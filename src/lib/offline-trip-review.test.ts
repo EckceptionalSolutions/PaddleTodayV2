@@ -27,6 +27,7 @@ it.each([
   ['salmon-creek-ludlowville-cayuga-lake', 'Ludlowville Falls', 1.6],
   ['south-branch-grass-river-spruce-first-brook', 'Copper Rock Falls', 7.9],
   ['yampa-river-juniper-canyon-maybell-bridge', 'Maybell Ditch', 6],
+  ['kansas-river-lecompton-lawrence-riverfront', 'Lawrence Energy Center', 10.2],
   ['anthony-kill-round-lake-mechanicville', 'Mechanicville City Dock', 7],
   ['erie-canal-lyons-seneca-county-line', 'Lock E26', 14.4],
   ['erie-canal-st-johnsville-canajoharie', 'Lock E15', 10.4],

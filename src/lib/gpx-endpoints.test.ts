@@ -43,6 +43,7 @@ it.each([
   'salmon-creek-ludlowville-cayuga-lake',
   'south-branch-grass-river-spruce-first-brook',
   'yampa-river-juniper-canyon-maybell-bridge',
+  'kansas-river-lecompton-lawrence-riverfront',
   'anthony-kill-round-lake-mechanicville',
   'erie-canal-lyons-seneca-county-line',
   'erie-canal-st-johnsville-canajoharie',
@@ -1341,4 +1342,13 @@ it('places the Maybell Ditch hazard below the Juniper ramp and uses the guide di
   expect(status).toBe(200);
   expect(body).toContain('6.0 mi');
   expect(body).not.toContain('13.0 mi');
+});
+
+it('distinguishes the Energy Center hazard on the trip from Bowersock below Riverfront Park', () => {
+  const route = getRiverBySlug('kansas-river-lecompton-lawrence-riverfront')!;
+  expect(route.statusText).toContain('river right');
+  expect(route.logistics?.watchFor?.join(' ')).toMatch(/Lawrence Energy Center.*river right.*Bowersock Dam/);
+  expect(route.logistics?.distanceLabel).toBe('About 10.2 mi');
+  expect(routeAccessPoints(route).at(-1)?.name).toBe('Lawrence Riverfront Park Access Ramp');
+  expect(route.sourceLinks?.some(link => link.url.endsWith('/lawrence-low-head-dam/'))).toBe(true);
 });
