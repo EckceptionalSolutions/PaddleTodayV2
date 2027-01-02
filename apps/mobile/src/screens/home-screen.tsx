@@ -2,6 +2,7 @@ import { useBoardTopInset } from '../components/board-top-inset';
 import { BoardHeader, boardInk, boardTint } from '../components/board-design';
 import { boardReason } from '../lib/board-reason';
 import { nativeTiming } from '../lib/native-timing';
+import { BoardText as Text } from '../components/board-text';
 import { TodayPager } from '../components/today-pager';
 import { todaySlides, watchExplanation, type TodaySlide } from '../lib/today-slides';
 import { HomeRouteSearch } from '../components/home-route-search';
@@ -19,7 +20,6 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
-  Text,
   useWindowDimensions,
   View,
 } from 'react-native';
@@ -71,7 +71,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   const router = useRouter();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
-  const { fontScale } = useWindowDimensions();
   const topInset = useBoardTopInset();
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
@@ -168,8 +167,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
           }}
         /> : undefined}
     >
-      {/* Android can retain the previous text measurements across a live font change. */}
-      <View key={fontScale} style={styles.headerStack}>
+      <View style={styles.headerStack}>
         {location && (
           <View style={styles.todayHeader}>
             <BoardHeader title="Today" compact actions={
