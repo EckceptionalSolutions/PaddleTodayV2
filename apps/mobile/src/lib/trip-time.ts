@@ -1,3 +1,14 @@
+// A planning placeholder only. Never overwrite restored times or imply tomorrow has a call.
+export function suggestedLaunch(now: Date, windowEnded: boolean) {
+  const launch = new Date(now.getTime() + 60 * 60 * 1000);
+  launch.setMinutes(0, 0, 0);
+  if (windowEnded) {
+    launch.setFullYear(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+    launch.setHours(10, 0, 0, 0);
+  }
+  return launch;
+}
+
 export function localTripTime(value: Date) {
   const pad = (part: number) => String(part).padStart(2, '0');
   return `${value.getFullYear()}-${pad(value.getMonth() + 1)}-${pad(value.getDate())} ${pad(value.getHours())}:${pad(value.getMinutes())}`;

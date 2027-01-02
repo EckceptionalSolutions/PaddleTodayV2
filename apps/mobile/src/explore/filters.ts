@@ -1,3 +1,4 @@
+import { firstPaddleMatch } from '../lib/first-paddle';
 import { tripBudget } from '../lib/trip-budget';
 import { exploreSegmentMatch } from '../lib/explore-segments';
 import {
@@ -80,6 +81,7 @@ export function visitExploreMatches(
     if (distanceLimit !== null && (miles === null || miles > distanceLimit)) continue;
     const { matches, selectedSegment } = exploreSegmentMatch(river.river, segmentFilters);
     if (filters.paddleTime !== 'full-day' && !matches) continue;
+    if (filters.firstPaddle && (selectedSegment || !firstPaddleMatch(river))) continue;
     const budget = tripBudget(filters, miles === null ? null : estimateTravelMinutes(miles), river.river.estimatedPaddleTime, selectedSegment);
     if (!budget.matches) continue;
     count++;

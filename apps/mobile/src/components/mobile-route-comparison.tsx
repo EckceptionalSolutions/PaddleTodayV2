@@ -31,6 +31,8 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
   const commonHazards = hazardLists[0].filter(h => hazardLists.every(list => list.includes(h)));
   const extraHazards = hazardLists.map(list => list.filter(h => !commonHazards.includes(h)).join(' · '));
   const sameReason = routes.length > 1 && decisions.every(d => d.reason === decisions[0].reason);
+  const repeated = decisions.find((d, i) => !sameReason && decisions.some((other, j) => j < i && other.reason === d.reason));
+  const repeatedKeys = decisions.flatMap((d, i) => repeated && d.reason === repeated.reason ? [routeLetter(i)] : []);
   const all = routes.length === 2 ? 'Both routes' : 'All three routes';
 
   // The fact builder returns the same ordered fields for each selected route.
@@ -40,6 +42,7 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
     const display = fact.id === 'paddle-time' ? values.map(compactPaddleTime) : values;
     return { ...fact, values, display, same };
   });
+  // Keep each warning in view. Only collapse matching logistics, never evidence.
   const shared = rows.filter(row => row.same && collapsible.has(row.id));
 
   function key(index: number) {
@@ -153,15 +156,18 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
           {commonHazards.length ? <View style={[styles.sharedHazards, decisions[0].hazards === 'None listed' && styles.reviewed]}>
             <Text style={styles.hazards}><Text style={styles.emphasis}>Shared hazards  </Text>{commonHazards.join(' · ')}</Text>
           </View> : null}
+          {repeated && <View style={styles.block}>
+            <Text style={styles.value}><Text style={styles.emphasis}>{repeatedKeys.join(' + ')} · </Text>{repeated.reason}</Text>
+          </View>}
           {sameReason ? <View style={styles.block}><Text style={styles.value}>{all} · {decisions[0].reason}</Text></View> : null}
-          {!sameReason || !sameHazards ? decisions.map((decision, i) => sameReason && !extraHazards[i] ? null : (
+          {!sameReason || !sameHazards ? decisions.map((decision, i) => (sameReason || decision.reason === repeated?.reason) && !extraHazards[i] ? null : (
             <View key={routes[i].river.slug} style={[styles.block, (i > 0 || sameReason) && styles.line]}>
               <View style={styles.pair}>
                 {key(i)}
                 <View style={styles.identity} accessible accessibilityLabel={[
                   routes[i].river.name, routes[i].river.reach, !sameReason && decision.reason, !sameHazards && 'Hazards: ' + decision.hazards,
                 ].filter(Boolean).join('. ')}>
-                  {!sameReason ? <Text style={styles.value}>{decision.reason}</Text> : null}
+                  {!sameReason && decision.reason !== repeated?.reason ? <Text style={styles.value}>{decision.reason}</Text> : null}
                   {extraHazards[i] ? hazards(extraHazards[i]) : null}
                 </View>
               </View>

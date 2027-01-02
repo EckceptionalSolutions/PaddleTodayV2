@@ -404,6 +404,8 @@ function ExploreActionStrip({ hasPaddle, onOpenIntent }: {
   const [expanded, setExpanded] = useState(false);
   return (
     <View style={styles.exploreActions}>
+      <AppButton label="New to paddling? Start here" icon="lifebuoy" variant="secondary"
+        onPress={() => onOpenIntent('first-paddle')} />
       <AppButton label="Find a different trip" icon={expanded ? 'chevron-up' : 'chevron-down'} variant="secondary"
         expanded={expanded} onPress={() => setExpanded(value => !value)} />
       {expanded ? <View style={styles.exploreActionGrid}>

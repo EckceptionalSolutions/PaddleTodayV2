@@ -6,7 +6,7 @@ import { useRiverDetailQuery } from '../api/queries';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { callForRating } from '../lib/format';
 import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-facts';
-import { weekendDays } from '../lib/weekend-days';
+import { dayWeather, weekendDays } from '../lib/weekend-days';
 import { matchingRange, weekendBrief } from '../lib/weekend-display';
 import { foregroundRipple, radius, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -119,7 +119,12 @@ export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, 
           {isStale ? <View style={styles.facts}><Text style={styles.value}>Previous outlook</Text>
             {rated(route) && <Text style={styles.muted}>Previous estimate {weekend.score}/100</Text>}</View>
             : featured ? <WeekendConfidence route={route} /> : null}
-          {!isStale && <Text style={styles.muted}>{weekendDays(weekend.days)}</Text>}
+          {!isStale && (weekend.days?.length ? <View style={styles.daily}>
+            {([6, 0] as const).map(day => <View key={day} style={styles.dayLine}>
+              <Text style={styles.day}>{day === 6 ? 'Sat' : 'Sun'}</Text>
+              <Text style={styles.forecastText}>{dayWeather(weekend.days, day)}</Text>
+            </View>)}
+          </View> : <Text style={styles.muted}>{weekendDays(weekend.days)}</Text>)}
           {weather && (isStale || !weekend.days?.length) && <Text style={styles.muted}>{[!featured && !isStale && weekend.confidence && weekend.confidence + ' confidence', weather.replace(/ (\d+) mph/g, '\u00a0$1\u00a0mph')].filter(Boolean).join(' · ')}</Text>}
           {(!weather || !!weekend.days?.length) && !featured && !isStale && weekend.confidence && <Text style={styles.muted}>{weekend.confidence} confidence</Text>}
           {caution && <Text style={styles.warning}>{caution}</Text>}
@@ -165,7 +170,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   score: { fontSize: 15, fontWeight: '900' },
   confidence: { fontSize: 13, color: colors.text, fontWeight: '800' },
   muted: { fontSize: 12, lineHeight: 17, color: colors.textMuted, flexShrink: 1 },
-  warning: { fontSize: 12, lineHeight: 17, color: colors.text },
+  daily: { gap: 3, marginVertical: 4 },
+  dayLine: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
+  day: { color: colors.accentDeep, fontWeight: '900', fontSize: 13, lineHeight: 18, minWidth: 28 },
+  forecastText: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.text, fontVariant: ['tabular-nums'] },
+  warning: { fontSize: 13, lineHeight: 18, color: colors.text },
   forecast: { backgroundColor: colors.canvas, borderRadius: 10, padding: 9, gap: 3 },
   link: { color: colors.accent, fontSize: 13, fontWeight: '800', flexShrink: 1 },
 });

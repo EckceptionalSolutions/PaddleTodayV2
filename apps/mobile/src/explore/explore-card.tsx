@@ -45,7 +45,7 @@ export function ExploreCard({ river, saved, routeCount, segmentLabel, segmentEnd
         accessibilityHint={hint} onPress={onPress} onPressIn={onPressIn} android_ripple={foregroundRipple}
         style={({ pressed }) => [styles.content, pressed && { opacity: 0.75 }]}>
         <View style={styles.row}>
-          {!unavailable && !photo.isPlaceholder && width / fontScale >= 300 && (
+          {!unavailable && !photo.isPlaceholder && width / fontScale >= 350 && (
             <Image key={photo.uri} source={{ uri: photo.uri }} onError={onError} resizeMode="cover" resizeMethod="resize"
               style={[styles.photo, width / fontScale < 360 && { width: 60 }]} />
           )}
@@ -58,12 +58,10 @@ export function ExploreCard({ river, saved, routeCount, segmentLabel, segmentEnd
                 {call}{decision.score !== null && <Text accessibilityLabel={'Score ' + decision.score + ' out of 100'}> · {decision.score}</Text>}
               </Text>
               {drive ? <View style={styles.fact}>
-                <MaterialCommunityIcons name="car-outline" color={colors.accent} size={16} />
-                <Text style={styles.meta}>{drive}</Text>
+                <Text style={styles.meta}>Drive {drive}</Text>
               </View> : null}
               {duration ? <View style={styles.fact}>
-                <MaterialCommunityIcons name="waves" color={colors.accent} size={16} />
-                <Text style={styles.meta}>{duration}</Text>
+                <Text style={styles.meta}>Paddle {duration}</Text>
               </View> : null}
             </View>
             {river.timeNote && <Text style={styles.meta}>{river.timeNote}</Text>}
@@ -97,9 +95,9 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   call: { fontSize: 12, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill },
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
   fact: { flexDirection: 'row', maxWidth: '100%', alignItems: 'center', gap: 3 },
-  meta: { flexShrink: 1, fontSize: 12, color: colors.text, fontWeight: '600' },
+  meta: { flexShrink: 1, fontSize: 13, color: colors.text, fontWeight: '600' },
   group: { flexDirection: 'row', alignItems: 'center' },
   link: { fontSize: 13, fontWeight: '800', color: colors.accent, flexShrink: 1 },
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 5 },
-  warning: { flex: 1, fontSize: 12, lineHeight: 16, color: colors.textMuted },
+  warning: { flex: 1, fontSize: 13, lineHeight: 18, color: colors.text },
 });

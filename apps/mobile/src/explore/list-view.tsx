@@ -11,6 +11,7 @@ import { routeGroupMetaForRoute } from '../lib/route-groups';
 import { spacing } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
 import { segmentEndpointLabel } from './filters';
+import { FirstPaddleGuide } from './first-paddle-guide';
 import { type CallRecovery, ExploreFilterButton, ExploreEmptyResults, ExploreViewToggle } from './result-controls';
 import { createStyles } from './styles';
 
@@ -108,12 +109,13 @@ export function ExploreListView({
               <View style={styles.listLocation}>{locationControl}</View>
               <ExploreFilterButton filters={filters} onPress={onFilterPress} />
             </View>
+            {filters.firstPaddle && <FirstPaddleGuide />}
           </View>
         )}
         keyboardShouldPersistTaps="handled"
         ListEmptyComponent={loadingRoutes ? null : (
           <View style={styles.exploreListEmpty}>
-            <ExploreEmptyResults callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
+            <ExploreEmptyResults firstPaddle={filters.firstPaddle} callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
           </View>
         )}
         renderItem={({ item }) => (

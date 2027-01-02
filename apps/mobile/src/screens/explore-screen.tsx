@@ -156,8 +156,8 @@ export default function ExploreScreen() {
 
   const rivers = summaryQuery.data?.rivers ?? [];
   // A river group can include reaches outside the time budget. Open the qualifying reach directly.
-  const routeCounts = useMemo(() => filters.maxDriveMinutes || filters.maxTotalMinutes ? new Map<string, number>() : summaryQuery.data?.groupCounts
-    ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts, filters.maxDriveMinutes, filters.maxTotalMinutes]);
+  const routeCounts = useMemo(() => filters.firstPaddle || filters.maxDriveMinutes || filters.maxTotalMinutes ? new Map<string, number>() : summaryQuery.data?.groupCounts
+    ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts, filters.firstPaddle, filters.maxDriveMinutes, filters.maxTotalMinutes]);
   const states = useMemo(
     () => summaryQuery.data?.states ?? [...new Set(rivers.map((river) => river.river.state))].sort(),
     [rivers, summaryQuery.data?.states]
@@ -182,10 +182,10 @@ export default function ExploreScreen() {
     [rivers, filters, location, indexedMatches]
   );
   const otherCallCount = useMemo(() => results.length || filters.status === 'any' ? 0
-    : visitExploreMatches(rivers, { ...filters, status: 'any' }, location, undefined, indexedMatches),
+    : visitExploreMatches(rivers, { ...filters, firstPaddle: false, status: 'any' }, location, undefined, indexedMatches),
   [rivers, filters, location, results.length, indexedMatches]);
   const callRecovery: CallRecovery | null = otherCallCount ? { count: otherCallCount, label: callFilterLabel(filters.status),
-    onShowAll: () => setFilters(current => ({ ...current, status: 'any' })) } : null;
+    onShowAll: () => setFilters(current => ({ ...current, firstPaddle: false, status: 'any' })) } : null;
   const draftMatchCount = useMemo(() => {
     if (!filtersOpen || !draftMatchesLoadedScope || summaryQuery.isPending) return null;
     if (draftFilters === filters) return results.length;
@@ -266,6 +266,7 @@ export default function ExploreScreen() {
       transientIntentFiltersRef.current = intentFilters;
     }
     setSelectedSlug(null);
+    if (requestedIntent === 'first-paddle') setViewMode('list');
     if (requestedIntent === 'time-budget') {
       setViewMode('list');
       setFiltersOpen(true);
@@ -363,7 +364,8 @@ export default function ExploreScreen() {
           <View style={styles.originLine}>
             <View style={styles.areaCopy}>
               <Text numberOfLines={2} style={styles.fullMapLocationText}>{area}</Text>
-              {range && <Text style={styles.range}>{range}{filters.state ? ' of ' + city : ''}</Text>}
+              {range ? <Text style={styles.range}>{range}{filters.state ? ' of ' + city : ''}</Text>
+                : location && (filters.state || nationwide) ? <Text style={styles.range}>Drive from {city}</Text> : null}
             </View>
             {summary && <Text style={styles.count} accessibilityLiveRegion="polite">{summary}</Text>}
           </View>

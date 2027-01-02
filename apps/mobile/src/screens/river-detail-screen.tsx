@@ -168,6 +168,18 @@ export default function RiverDetailScreen() {
     [slug, summaryQuery.data?.rivers]
   );
   const detail = detailQuery.data?.result ?? null;
+  // Mount the decision, all safety information and the plan actions first.
+  // Heavy below-the-fold charts and reports can follow the initial layout.
+  const [expandedSlug, setExpandedSlug] = useState<string | null>(null);
+  const loadedSlug = detail?.river.slug;
+  useEffect(() => {
+    if (Platform.OS !== 'android' || !loadedSlug || !focused || loadedSlug === expandedSlug) return;
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setExpandedSlug(loadedSlug));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [loadedSlug, expandedSlug, focused]);
+  const showEvidence = Platform.OS !== 'android' || expandedSlug === loadedSlug;
   const riverId = detail?.river.riverId;
   const detailCounts = detailQuery.data?.groupCounts;
   const queryClient = useQueryClient();
@@ -569,7 +581,7 @@ export default function RiverDetailScreen() {
             </View>
           ) : null}
           {compactActions && tripTools}
-          {activeSection === 'Today' ? (
+          {activeSection === 'Today' && showEvidence ? (
             <View style={styles.sectionStack}>
               <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
                 weatherView={weatherView} readiness={readiness} refreshRouteConditions={refreshRouteConditions} />
@@ -597,7 +609,7 @@ export default function RiverDetailScreen() {
         </View>
       </ScrollView>
 
-      {!needsReview ? (
+      {!needsReview && prepareTripVisible ? (
         <PrepareTripSheet
           visible={prepareTripVisible}
           offlineFirst={offlineFirst}
@@ -619,9 +631,9 @@ export default function RiverDetailScreen() {
         />
       ) : null}
 
-      {reportSheet}
+      {reportSheetVisible && reportSheet}
 
-      <AlertSetupSheet
+      {alertSheetVisible && <AlertSetupSheet
         routeSlug={riverSlug}
         visible={alertSheetVisible && !isPlanningRoute}
         routeName={detail.river.name}
@@ -631,7 +643,7 @@ export default function RiverDetailScreen() {
         pendingThreshold={pendingThreshold}
         onClose={() => setAlertSheetVisible(false)}
         onNativeAlert={(threshold) => void submitNativeRiverAlert(threshold)}
-      />
+      />}
     </SafeAreaView>
   );
 }

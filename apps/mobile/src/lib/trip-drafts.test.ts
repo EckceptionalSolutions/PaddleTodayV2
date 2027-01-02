@@ -1,3 +1,6 @@
+import { localTripTime, suggestedLaunch } from './trip-time';
+import { groupDetails, meetingLine, crewProgress } from './group-plan';
+import { compareOfflineTripDraftValues } from './offline-trip-freshness';
 import { describe, expect, it, vi } from 'vitest';
 import { createTripDraftSession, listTripDrafts, removeTripDraft, tripDraftKey, type TripDraft } from './trip-drafts';
 
@@ -10,6 +13,29 @@ function memory() {
 }
 
 describe('device trip drafts', () => {
+  it('starts a fresh plan after the closed window without skipping a day near midnight', () => {
+    expect(localTripTime(suggestedLaunch(new Date(2030, 11, 31, 23, 15), true))).toBe('2031-01-01 10:00');
+    expect(localTripTime(suggestedLaunch(new Date(2030, 11, 31, 9, 15), false))).toBe('2030-12-31 10:00');
+  });
+  it('restores the meeting, resets replies when rescheduled and keeps counts out of messages', async () => {
+    const storage = memory();
+    const session = createTripDraftSession(storage, target, defaults);
+    await session.load();
+    session.update({ launch: '2030-05-02 00:15', groupSize: '3', meeting: 'Park', driver: 'Lee', vehicle: 'Van', leadMinutes: '30' });
+    session.update({ confirmed: '2' });
+    await session.save();
+    const resumed = createTripDraftSession(storage, target, defaults);
+    await resumed.load();
+    const draft = resumed.getSnapshot().draft;
+    expect(crewProgress(draft)).toContain('2 of 3 confirmed');
+    expect(groupDetails(draft)).toBe('Meet at Park · 2030-05-01 23:45 (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')\nShuttle driver · Lee');
+    resumed.update({ launch: '2030-05-02 09:00' });
+    expect(crewProgress(resumed.getSnapshot().draft)).toContain('0 of 3 confirmed');
+    expect(meetingLine(resumed.getSnapshot().draft)).toContain('08:30');
+    expect(compareOfflineTripDraftValues({ draft }, resumed.getSnapshot().draft).state).toBe('differs');
+    expect(meetingLine({ ...draft, launch: '' })).toBe('Park · Confirm time');
+  });
+
   it('does not persist untouched defaults and restores edited details', async () => {
     const storage = memory();
     const session = createTripDraftSession(storage, target, defaults);

@@ -13,7 +13,8 @@ export function filterButtonLabel(count: number) {
   return count === 0 ? 'Filters' : count === 1 ? '1 active filter' : count + ' active filters';
 }
 
-export function ExploreEmptyResults({ map = false, query, callRecovery, onClear, onFilterPress }: {
+export function ExploreEmptyResults({ firstPaddle, map = false, query, callRecovery, onClear, onFilterPress }: {
+  firstPaddle?: boolean;
   map?: boolean;
   query: string;
   callRecovery: CallRecovery | null;
@@ -23,6 +24,12 @@ export function ExploreEmptyResults({ map = false, query, callRecovery, onClear,
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const hasQuery = Boolean(query.trim());
+  if (firstPaddle) return <View style={styles.emptyResultsCopy}>
+    <Text accessibilityRole="header" style={styles.mapEmptyTitle}>No first paddle matches today</Text>
+    <Text style={styles.mapEmptyText}>Try another area or check back another day. An easy route can still have a Watch or Skip call.</Text>
+    <AppButton label="Adjust filters" onPress={onFilterPress} />
+    {callRecovery && <AppButton label="Leave First paddle · See all calls" variant="secondary" onPress={callRecovery.onShowAll} />}
+  </View>;
   return (
     <View style={styles.emptyResultsCopy}>
       <MaterialCommunityIcons name="map-search-outline" color={colors.textMuted} size={32} />

@@ -7,6 +7,10 @@ export interface TripDraft {
   groupSize: string;
   boat: string;
   vehicle: string;
+  meeting?: string;
+  leadMinutes?: string;
+  driver?: string;
+  confirmed?: string;
   note: string;
 }
 
@@ -33,7 +37,9 @@ type DraftListStorage = DraftStorage & {
 };
 const pendingLists = new WeakMap<DraftStorage, Promise<{ records: TripDraftRecord[]; unreadable: number }>>();
 const writes = new WeakMap<DraftStorage, Map<string, Promise<void>>>();
-export const fields: ReadonlyArray<keyof TripDraft> = ['launch', 'expected', 'checkIn', 'groupSize', 'boat', 'vehicle', 'note'];
+const originalFields = ['launch', 'expected', 'checkIn', 'groupSize', 'boat', 'vehicle', 'note'] as const;
+const groupFields = ['meeting', 'leadMinutes', 'driver', 'confirmed'] as const;
+export const fields: ReadonlyArray<keyof TripDraft> = [...originalFields, ...groupFields];
 const draftPrefix = 'paddletoday:trip-draft:v1:';
 
 export function tripDraftKey(target: TripDraftTarget) {
@@ -48,14 +54,15 @@ export function parseTripDraftRecord(raw: string | null): TripDraftRecord | null
     || !(record.target.takeOutId === null || typeof record.target.takeOutId === 'string')
     || typeof record.savedAt !== 'string' || !Number.isFinite(Date.parse(record.savedAt))) return null;
   const draft = record.draft;
-  if (!fields.every(field => typeof draft[field] === 'string')) return null;
+  if (!originalFields.every(field => typeof draft[field] === 'string')
+    || groupFields.some(field => draft[field] !== undefined && typeof draft[field] !== 'string')) return null;
   return {
     target: { routeSlug: record.target.routeSlug, putInId: record.target.putInId, takeOutId: record.target.takeOutId,
       routeName: typeof record.target.routeName === 'string' ? record.target.routeName : undefined,
       putInName: typeof record.target.putInName === 'string' ? record.target.putInName : undefined,
       landingCoordinates: typeof record.target.landingCoordinates === 'string' ? record.target.landingCoordinates : undefined,
       takeOutName: typeof record.target.takeOutName === 'string' ? record.target.takeOutName : undefined },
-    draft: Object.fromEntries(fields.map(field => [field, draft[field]])) as unknown as TripDraft,
+    draft: Object.fromEntries(fields.filter(field => draft[field] !== undefined).map(field => [field, draft[field]])) as unknown as TripDraft,
     savedAt: record.savedAt,
   };
 }

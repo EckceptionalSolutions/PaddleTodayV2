@@ -25,5 +25,6 @@ export function tripBudget(limits: TripLimits, drive: number | null, label: stri
   if (!hours || !Number.isFinite(hours.max) || hours.max <= 0) return { matches: false };
   const remaining = limits.maxTotalMinutes - 2 * drive - Math.ceil(hours.max * 60);
   if (remaining <= 0) return { matches: false };
-  return { matches: true, note: `${formatTravelDuration(remaining)} left for shuttle, setup and breaks · Verify shuttle` };
+  const used = formatTravelDuration(limits.maxTotalMinutes - remaining);
+  return { matches: true, note: `${used} for both drives and paddling · ${formatTravelDuration(remaining)} left for shuttle, setup and breaks · Verify shuttle` };
 }

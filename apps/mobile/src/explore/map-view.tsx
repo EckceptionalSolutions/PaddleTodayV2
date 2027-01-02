@@ -117,7 +117,7 @@ export function FullScreenExploreMap({
     () => viewMode === 'map' ? buildExploreMapPoints(results, routeCounts, results, true) : [],
     [routeCounts, results, viewMode]
   );
-  const individual = !!(filters.maxDriveMinutes || filters.maxTotalMinutes);
+  const individual = !!(filters.firstPaddle || filters.maxDriveMinutes || filters.maxTotalMinutes);
   const groupedResults = useMemo(() => individual ? results : dedupeExploreRoutes(results), [individual, results]);
   const routeTotal = loadingRoutes ? 'Loading routes…' : results.length + (results.length === 1 ? ' route' : ' routes');
   const [anchorSlug, setAnchorSlug] = useState<string | null>(null);
@@ -157,7 +157,7 @@ export function FullScreenExploreMap({
     nationwide,
     filters.query,
     filters.state,
-    filters.difficulty,
+    filters.firstPaddle, filters.difficulty,
     filters.routeType,
     filters.status,
     filters.rating,
@@ -268,7 +268,7 @@ export function FullScreenExploreMap({
         <EmptyPanel style={{ marginTop: spacing.md, maxHeight: scrollControls ? undefined : remainingHeight }}
           {...(scrollControls ? {} : { keyboardShouldPersistTaps: 'handled' as const })}>
           <View style={styles.fullMapEmptyCanvas}>
-            <ExploreEmptyResults map callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
+            <ExploreEmptyResults firstPaddle={filters.firstPaddle} map callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
             {userOutOfRange ? <Text style={styles.coverageBannerText}>Explore supported rivers or request a route near you.</Text> : null}
           </View>
         </EmptyPanel>

@@ -68,6 +68,10 @@ export function createTripDraftSession(storage: DraftStorage, target: TripDraftT
     if (state.phase !== 'ready') return;
     const next = { ...state.draft, ...patch };
     if (fields.every(field => next[field] === state.draft[field])) return;
+    // An organizer's manual count applies only to the agreed plan.
+    if (state.draft.confirmed && fields.some(field => field !== 'confirmed' && next[field] !== state.draft[field])) {
+      next.confirmed = '';
+    }
     revision += 1;
     publish({ draft: next, dirty: true, saveError: false });
   }

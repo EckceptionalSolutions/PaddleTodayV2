@@ -8,6 +8,7 @@ export type OfflineTripDraftFreshness =
   | { state: 'unavailable'; changedFields: [] };
 
 const fieldLabels: Record<keyof TripDraft, string> = {
+  meeting: 'meeting place', leadMinutes: 'meeting time', driver: 'driver', confirmed: 'confirmation count',
   launch: 'launch time', expected: 'return time', checkIn: 'check-in', groupSize: 'group size', boat: 'boat', vehicle: 'vehicle', note: 'notes',
 };
 const fields = Object.keys(fieldLabels) as Array<keyof TripDraft>;
@@ -23,7 +24,7 @@ export function compareOfflineTripDraft(packet: Pick<OfflineTrip, 'target' | 'dr
 }
 
 export function compareOfflineTripDraftValues(packet: Pick<OfflineTrip, 'draft'>, draft: TripDraft): OfflineTripDraftFreshness {
-  const changedFields = fields.filter(field => packet.draft[field] !== draft[field]);
+  const changedFields = fields.filter(field => (packet.draft[field] ?? '') !== (draft[field] ?? ''));
   return changedFields.length ? { state: 'differs', changedFields } : { state: 'matches', changedFields: [] };
 }
 
