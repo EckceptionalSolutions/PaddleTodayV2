@@ -1,3 +1,4 @@
+import { firstPaddleFilters } from './first-paddle';
 import { defaultFilters, type ExploreFilters } from '../components/explore-filter-sheet';
 
 export const EXPLORE_PREFERENCES_STORAGE_KEY = 'paddletoday:explore-preferences:v4';
@@ -10,6 +11,7 @@ export type ExploreIntentId =
   | 'no-call'
   | 'skip'
   | 'time-budget'
+  | 'first-paddle'
   | 'quick-float'
   | 'full-day'
   | 'camping';
@@ -22,6 +24,7 @@ const exploreIntentIds = new Set<ExploreIntentId>([
   'no-call',
   'skip',
   'time-budget',
+  'first-paddle',
   'quick-float',
   'full-day',
   'camping',
@@ -36,6 +39,10 @@ export function filtersForExploreIntent(
   context: { locationReady: boolean },
   base: ExploreFilters = defaultFilters
 ): ExploreFilters {
+  if (intent === 'first-paddle') {
+    return { ...base, ...firstPaddleFilters, sort: context.locationReady ? 'nearest' : 'best',
+      distance: context.locationReady ? '100' : 'any' };
+  }
   if (intent === 'time-budget') {
     return { ...base, status: 'any', sort: 'nearest', maxDriveMinutes: 60, maxTotalMinutes: 240 };
   }
@@ -130,6 +137,7 @@ export function filtersForExploreIntent(
 }
 
 export function labelForExploreIntent(intent: ExploreIntentId) {
+  if (intent === 'first-paddle') return 'First paddle';
   if (intent === 'time-budget') return 'Time away';
 
   if (intent === 'all-routes') return 'All routes';
@@ -144,6 +152,7 @@ export function labelForExploreIntent(intent: ExploreIntentId) {
 }
 
 export function descriptionForExploreIntent(intent: ExploreIntentId, locationReady: boolean) {
+  if (intent === 'first-paddle') return 'Easy recreational routes up to three hours with a Paddle call.';
   if (intent === 'time-budget') return 'Include the drive out and back and leave time for a shuttle.';
 
   if (intent === 'all-routes') return 'Browse routes across all conditions.';

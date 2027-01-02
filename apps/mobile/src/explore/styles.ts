@@ -123,6 +123,10 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     gap: spacing.sm,
     padding: spacing.xl,
   },
+  laterCard: { alignSelf: 'stretch', backgroundColor: colors.surfaceStrong, padding: spacing.md, gap: spacing.sm,
+    borderRadius: 12, borderWidth: 1, borderColor: colors.border },
+  laterTitle: { fontSize: 16, fontWeight: '800', color: colors.text },
+  laterText: { fontSize: 14, lineHeight: 19, color: colors.text },
   emptyResultsCopy: {
     alignItems: 'center',
     gap: spacing.sm,

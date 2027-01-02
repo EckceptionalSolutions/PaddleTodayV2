@@ -1,3 +1,8 @@
+import { useState } from 'react';
+import { routeHazardLabels } from '@paddletoday/api-contract';
+import { routeDecisionPresentation } from '../lib/map-decision';
+import type { ExploreRiver } from '../lib/explore-map-model';
+import { exploreWarning } from './caution';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Pressable, Text, useWindowDimensions, View } from 'react-native';
 import { AppButton } from '../components/app-button';
@@ -6,14 +11,15 @@ import { tabKeyboardProps } from '../lib/selection-keyboard';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { createStyles } from './styles';
 
-export type CallRecovery = { count: number; label: string; onShowAll: () => void };
+export type CallRecovery = { forLater: ExploreRiver[]; onReview: (route: ExploreRiver) => void; count: number; label: string; onShowAll: () => void };
 export const callFilterLabel = (status: ExploreFilters['status']) => ({ any: 'All calls', clean: 'Paddle', watch: 'Watch', 'no-call': 'No call', skip: 'Skip' })[status];
 
 export function filterButtonLabel(count: number) {
   return count === 0 ? 'Filters' : count === 1 ? '1 active filter' : count + ' active filters';
 }
 
-export function ExploreEmptyResults({ map = false, query, callRecovery, onClear, onFilterPress }: {
+export function ExploreEmptyResults({ firstPaddle, map = false, query, callRecovery, onClear, onFilterPress }: {
+  firstPaddle?: boolean;
   map?: boolean;
   query: string;
   callRecovery: CallRecovery | null;
@@ -22,7 +28,37 @@ export function ExploreEmptyResults({ map = false, query, callRecovery, onClear,
 }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const [review, setReview] = useState(false);
   const hasQuery = Boolean(query.trim());
+  if (firstPaddle) return <View style={styles.emptyResultsCopy}>
+    <Text accessibilityRole="header" style={styles.mapEmptyTitle}>No first paddle matches today</Text>
+    <Text style={styles.mapEmptyText}>Try another area or check back another day. An easy route can still have a Watch or Skip call.</Text>
+    {!!callRecovery?.forLater.length && <>
+      <AppButton label={review ? 'Hide planning ideas' : 'Review for another day'} expanded={review}
+        onPress={() => setReview(value => !value)} />
+      {review && <>
+        <Text style={styles.mapEmptyText}>These short routes failed today’s checks. Recheck conditions before making plans.</Text>
+        {callRecovery.forLater.map(route => {
+          const call = routeDecisionPresentation(route);
+          const warning = [...new Set([route.readiness.reason || route.summary.shortExplanation,
+            exploreWarning(route)].filter(Boolean))].join(' · ');
+          const hazards = route.river.safetyProfile?.hazards.map(key => key === 'strainers'
+            ? 'Branches that can trap a boat' : key === 'fast_rise' ? 'Water can rise quickly' : routeHazardLabels[key]).join(' · ');
+          return <View key={route.river.slug} style={styles.laterCard}>
+            <Text style={styles.laterTitle}>{route.river.name} · {call.label}</Text>
+            <Text style={styles.laterText}>{route.river.reach}</Text>
+            <Text style={styles.laterText}>{route.river.estimatedPaddleTime}</Text>
+            {!!warning && <Text style={styles.laterText}>{warning}</Text>}
+            {!!hazards && <Text style={styles.laterText}>{hazards}</Text>}
+            <AppButton variant="secondary" label="Review route" accessibilityLabel={'Review route ' + route.river.reach}
+              onPress={() => callRecovery.onReview(route)} />
+          </View>;
+        })}
+      </>}
+    </>}
+    <AppButton label="Adjust filters" variant={callRecovery?.forLater.length ? 'secondary' : 'primary'} onPress={onFilterPress} />
+    {callRecovery && <AppButton label="Leave First paddle · See all calls" variant="secondary" onPress={callRecovery.onShowAll} />}
+  </View>;
   return (
     <View style={styles.emptyResultsCopy}>
       <MaterialCommunityIcons name="map-search-outline" color={colors.textMuted} size={32} />

@@ -1,3 +1,5 @@
+import { AppButton } from './app-button';
+import { confirmationCount, crewProgress, groupDetails, meetingLine, partyCount } from '../lib/group-plan';
 import { trackAppEvent } from '../lib/observability';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
@@ -12,7 +14,7 @@ import { resolveApiUrl, resolveWebUrl } from '../lib/api-base-url';
 import { routeOutlineNotice } from '../lib/route-outline';
 import { openExternalUrl } from '../lib/external-links';
 import { useTripDraft } from '../hooks/use-trip-draft';
-import { changeLaunchDate, tripTimingError, localTripTime as localInput, parseTripTime as parseLocal } from '../lib/trip-time';
+import { suggestedLaunch, changeLaunchDate, tripTimingError, localTripTime as localInput, parseTripTime as parseLocal } from '../lib/trip-time';
 import { TripTimeField, type TripTimeFieldHandle } from './trip-time-field';
 import { TripDraftNotice } from './trip-draft-notice';
 import { router } from 'expo-router';
@@ -41,12 +43,18 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   const { distanceMiles, minutes: estimated, timeLabel } = routeSelectionFacts(
     detail.river, accessPoints, putIn?.id, takeOut?.id,
   );
-  const defaults = useMemo(() => ({ ...defaultTimes(estimated?.max), groupSize: '', boat: '', vehicle: '', note: '' }), [estimated?.max, visible]);
+  const defaults = useMemo(() => ({ ...defaultTimes(estimated?.max, detail.winter?.code === 'past'), groupSize: '', boat: '', vehicle: '', note: '' }), [estimated?.max, visible, detail.winter?.code]);
   const { session: draftSession, state: draftState } = useTripDraft({ routeSlug: detail.river.slug, putInId: putIn?.id ?? null, takeOutId: takeOut?.id ?? null,
     landingCoordinates: putIn && takeOut ? landingCoordinates(putIn, takeOut) : undefined,
     routeName: detail.river.name, putInName: putIn?.name, takeOutName: takeOut?.name }, defaults, visible);
   const { launch, expected, checkIn, groupSize, boat, vehicle, note } = draftState.draft;
   const exitWarning = takeOutWarning(takeOut?.name, detail.river.safetyProfile?.hazards.includes('access_uncertain'));
+  const [crewOpen, setCrewOpen] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const crew = draftState.draft;
+  const confirmed = confirmationCount(crew);
+  const size = partyCount(crew);
+  const sharedNote = groupDetails(crew);
   const editedReturn = useRef(false);
   const pickLaunch = (value: string) => draftSession.update(editedReturn.current || draftSession.restored
     ? { launch: value } : changeLaunchDate(draftState.draft, value));
@@ -130,9 +138,10 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
 
   useEffect(() => {
     setShareFallback(null);
-  }, [launch, expected, checkIn, groupSize, boat, vehicle, note, detail.river.slug, putIn?.id, takeOut?.id]);
+    setPreviewOpen(false);
+  }, [launch, expected, checkIn, groupSize, boat, vehicle, sharedNote, detail.river.slug, putIn?.id, takeOut?.id]);
 
-  const plan = buildPlan(detail, putIn, takeOut, distanceMiles, timeLabel, launch, expected, checkIn, groupSize, boat, vehicle, note);
+  const plan = buildPlan(detail, putIn, takeOut, distanceMiles, timeLabel, launch, expected, checkIn, groupSize, boat, vehicle, sharedNote);
   const validation = validate(plan, tripTimingError(draftState.draft, true));
   const validationError = validationAttempted && !validation.ok ? validation : null;
   const errorFor = (field: string) => validationError && 'field' in validationError && validationError.field === field ? validationError.message : undefined;
@@ -350,7 +359,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
         groupSize: groupSize.trim() ? Number(groupSize) : null,
         boatDescription: boat.trim(),
         vehicleDescription: vehicle.trim(),
-        note: note.trim(),
+        note: sharedNote,
       };
 
       const date = parseLocal(launch);
@@ -413,13 +422,40 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
                   disabled={!draftReady || closing || offlineBusy} onPress={() => setEditingDetails(true)} />
               ) : <>
                 <Text style={styles.sectionTitle}>Timing</Text>
-                <Text style={styles.help}>Use local time. Shared with your calendar and group; PaddleToday does not monitor the trip.</Text>
+                <Text style={styles.help}>Times use this device’s time zone. Review them before sharing. PaddleToday does not monitor the trip.</Text>
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('launch')} label="Launch" manualLabel="Launch (YYYY-MM-DD HH:MM)" inputRef={launchRef} value={launch} onChange={setLaunch} onPick={pickLaunch} />
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('expected')} label="Expected take-out" manualLabel="Expected take-out (YYYY-MM-DD HH:MM)" inputRef={expectedRef} value={expected} onChange={setExpected} />
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('checkIn')} label="Check-in time" manualLabel="Check-in time (optional)" inputRef={checkInRef} value={checkIn} onChange={setCheckIn} optional />
                 <Text style={styles.estimate}>{estimated ? `Planning estimate: ${estimated.min}–${estimated.max} minutes on the water, before shuttle or staging time.` : 'Planning estimate unavailable; confirm timing with the group.'}</Text>
                 <Text style={styles.sectionTitle}>Group details</Text>
                 <Field editable={draftReady && !sharePending && !closing} error={errorFor('groupSize')} label="Group size (optional)" inputRef={groupSizeRef} value={groupSize} onChangeText={setGroupSize} keyboardType="number-pad" />
+                <AppButton label="Meeting, shuttle and replies" variant="secondary" expanded={crewOpen}
+                  icon={crewOpen ? 'chevron-up' : 'chevron-down'} onPress={() => setCrewOpen(value => !value)} />
+                {crewOpen || crew.meeting || crew.driver || crew.confirmed ? (
+                  <Text accessibilityLiveRegion="polite" style={styles.estimate}>{crewProgress(crew)}</Text>
+                ) : null}
+                {crewOpen && <>
+                  <Field editable={draftReady && !sharePending && !closing} label="Meeting place" maxLength={160} value={crew.meeting ?? ''}
+                    onChangeText={meeting => draftSession.update({ meeting })} />
+                  {!!crew.meeting?.trim() && <>
+                    <Text style={styles.label}>Meet before launch</Text>
+                    <View style={styles.choices}>{['15', '30', '60'].map(minutes =>
+                      <AppButton key={minutes} label={minutes + ' min'} disabled={sharePending || closing}
+                        variant={(crew.leadMinutes ?? '30') === minutes ? 'primary' : 'secondary'}
+                        selected={(crew.leadMinutes ?? '30') === minutes} onPress={() => draftSession.update({ leadMinutes: minutes })} />)}
+                    </View>
+                    <Text style={styles.help}>{meetingLine(crew)}</Text>
+                  </>}
+                  <Field editable={draftReady && !sharePending && !closing} label="Shuttle driver" maxLength={100} value={crew.driver ?? ''}
+                    onChangeText={driver => draftSession.update({ driver })} />
+                  {size > 0 && <View style={styles.choices}>
+                    <AppButton style={styles.reply} label="Undo reply" variant="secondary" disabled={!confirmed || sharePending || closing}
+                      onPress={() => draftSession.update({ confirmed: String(confirmed - 1) })} />
+                    <AppButton style={styles.reply} label="Add reply" disabled={confirmed >= size || sharePending || closing}
+                      onPress={() => draftSession.update({ confirmed: String(confirmed + 1) })} />
+                  </View>}
+                  <Text style={styles.help}>Count confirmed paddlers manually, including yourself. Edits reset the count. This draft tally stays out of shared plans.</Text>
+                </>}
                 <Field editable={draftReady && !sharePending && !closing} label="Boat / gear (optional)" value={boat} onChangeText={setBoat} />
                 <Field editable={draftReady && !sharePending && !closing} label="Vehicle / shuttle (optional)" value={vehicle} onChangeText={setVehicle} />
                 <Field editable={draftReady && !sharePending && !closing} label="Note for your group (optional)" value={note} onChangeText={setNote} multiline />
@@ -446,6 +482,11 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
                     label={verifiedGpxUrl === gpxUrl ? 'Download GPX' : 'Check GPX availability'}
                     detail="Track your selected route in a map app" onPress={() => void exportGpx()} />}
                   <Text accessibilityRole="header" style={styles.sectionTitle}>Share with your group</Text>
+                  <Text style={styles.help}>A snapshot leaves out group details. The full plan includes your meeting point, driver, gear and group note. Send a fresh copy after edits.</Text>
+                  <AppButton label={previewOpen ? 'Hide full plan' : 'Preview full plan'} variant="secondary"
+                    disabled={!draftReady || closing || savingPlan || sharing} expanded={previewOpen}
+                    onPress={() => { if (previewOpen || validateForExport()) setPreviewOpen(!previewOpen); }} />
+                  {previewOpen && validation.ok && <Text selectable style={styles.preview}>{buildFloatPlanMessage(plan)}</Text>}
                   <ActionButton disabled={!draftReady || closing || savingPlan} pending={sharing} pendingLabel="Opening share sheet…" label="Share a snapshot" detail="A fixed copy of route, access, and launch time" onPress={() => void shareTripLink()} />
                   <ActionButton disabled={!draftReady || closing || savingPlan} pending={sharing} pendingLabel="Opening share sheet…" label="Share full float plan" detail="Send timing and group details to your group" onPress={() => void shareFloatPlan()} />
                 </View>
@@ -466,10 +507,10 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
   );
 }
 
-function Field({ label, multiline, keyboardType, value, onChangeText, inputRef, editable = true, error }: { error?: string; editable?: boolean; inputRef?: RefObject<TextInput | null>; label: string; value: string; onChangeText: (value: string) => void; multiline?: boolean; keyboardType?: 'number-pad' }) {
+function Field({ label, maxLength, multiline, keyboardType, value, onChangeText, inputRef, editable = true, error }: { error?: string; maxLength?: number; editable?: boolean; inputRef?: RefObject<TextInput | null>; label: string; value: string; onChangeText: (value: string) => void; multiline?: boolean; keyboardType?: 'number-pad' }) {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput editable={editable} ref={inputRef} accessibilityLabel={label} aria-invalid={Boolean(error)} accessibilityHint={error} value={value} onChangeText={onChangeText} multiline={multiline} keyboardType={keyboardType} placeholderTextColor={colors.textMuted} style={[styles.input, multiline ? styles.multiline : null]} />{error ? <Text accessibilityLiveRegion="polite" style={styles.status}>{error}</Text> : null}</View>;
+  return <View style={styles.field}><Text style={styles.label}>{label}</Text><TextInput maxLength={maxLength} editable={editable} ref={inputRef} accessibilityLabel={label} aria-invalid={Boolean(error)} accessibilityHint={error} value={value} onChangeText={onChangeText} multiline={multiline} keyboardType={keyboardType} placeholderTextColor={colors.textMuted} style={[styles.input, multiline ? styles.multiline : null]} />{error ? <Text accessibilityLiveRegion="polite" style={styles.status}>{error}</Text> : null}</View>;
 }
 
 function ActionButton({ label, detail, onPress, primary, pending = false, pendingLabel = 'Checking GPX…', disabled = false }: { disabled?: boolean; pending?: boolean; pendingLabel?: string; label: string; detail: string; onPress: () => void; primary?: boolean }) {
@@ -477,9 +518,8 @@ function ActionButton({ label, detail, onPress, primary, pending = false, pendin
   return <Pressable style={[styles.actionButton, primary ? styles.actionButtonPrimary : null]} disabled={disabled || pending} aria-busy={pending} accessibilityState={{ disabled: disabled || pending, busy: pending }} onPress={onPress} accessibilityRole="button" accessibilityLabel={label} accessibilityHint={detail}><Text style={[styles.actionLabel, primary ? styles.actionLabelPrimary : null]}>{pending ? pendingLabel : label}</Text><Text style={[styles.actionDetail, primary ? styles.actionDetailPrimary : null]}>{detail}</Text></Pressable>;
 }
 
-function defaultTimes(durationMinutes?: number) {
-  const launchDate = new Date(Date.now() + 60 * 60 * 1000);
-  launchDate.setMinutes(0, 0, 0);
+function defaultTimes(durationMinutes: number | undefined, windowEnded: boolean) {
+  const launchDate = suggestedLaunch(new Date(), windowEnded);
   if (!durationMinutes) return { launch: localInput(launchDate), expected: '', checkIn: '' };
   const expectedDate = new Date(launchDate.getTime() + Math.max(60, durationMinutes + 60) * 60 * 1000);
   return { launch: localInput(launchDate), expected: localInput(expectedDate), checkIn: localInput(new Date(expectedDate.getTime() + 30 * 60 * 1000)) };
@@ -502,5 +542,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   closeButton: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
   saveBar: { padding: spacing.sm, gap: spacing.xs, borderTopWidth: 1, borderColor: colors.border },
+  reply: { flexBasis: 120, flexGrow: 1 },
+  choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  preview: { color: colors.text, fontSize: 14, lineHeight: 20, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md },
   screen: { flex: 1, backgroundColor: colors.canvas }, header: { width: '100%', maxWidth: 640, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }, headerCopy: { flex: 1, gap: 3 }, kicker: { color: colors.accent, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 }, title: { color: colors.text, fontSize: 22, fontWeight: '900' }, subtitle: { color: colors.textMuted, fontSize: 12 }, close: { color: colors.accent, fontWeight: '900', padding: spacing.xs }, content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xl * 2 }, sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '900', marginTop: spacing.sm }, help: { color: colors.textMuted, fontSize: 12, lineHeight: 17 }, field: { gap: 4 }, label: { color: colors.textMuted, fontSize: 11, fontWeight: '800' }, input: { minHeight: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.sm, color: colors.text, fontSize: 14 }, multiline: { minHeight: 72, paddingTop: spacing.sm, textAlignVertical: 'top' }, estimate: { color: colors.accentDeep, backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: spacing.sm, fontSize: 12, lineHeight: 17 }, status: { color: colors.noGo, fontSize: 12, fontWeight: '800' }, actions: { gap: spacing.sm, marginTop: spacing.sm }, actionButton: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, gap: 3 }, actionButtonPrimary: { backgroundColor: colors.accent, borderColor: colors.accent }, actionLabel: { color: colors.text, fontSize: 14, fontWeight: '900' }, actionLabelPrimary: { color: colors.onAccent }, actionDetail: { color: colors.textMuted, fontSize: 12 }, actionDetailPrimary: { color: colors.onAccent }, footer: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: spacing.sm },
 });

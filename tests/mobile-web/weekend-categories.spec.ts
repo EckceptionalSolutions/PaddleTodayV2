@@ -299,8 +299,9 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
   await expect(page.getByText('Rain 10% · Wind to 9 mph · Gusts 20 mph')).toBeVisible();
   await button('Compare trips').click();
-  await expect(page.getByText('5% rain · 7 mph wind', { exact: true })).toBeVisible();
-  await expect(page.getByText('Storm risk · 70% rain · 14 mph wind · Partial day', { exact: true })).toBeVisible();
+  const comparison = page.getByTestId('weekend-comparison');
+  await expect(comparison.getByText('5% rain · 7 mph wind', { exact: true })).toBeVisible();
+  await expect(comparison.getByText('Storm risk · 70% rain · 14 mph wind · Partial day', { exact: true })).toBeVisible();
   for (const fact of ['Distance', 'Difficulty', 'Camping']) {
     const labels = page.getByText(fact, { exact: true });
     await expect(labels).toHaveCount(2);

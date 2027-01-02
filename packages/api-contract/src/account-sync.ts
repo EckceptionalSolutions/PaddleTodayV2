@@ -29,6 +29,10 @@ export interface SyncedTripDraft {
     groupSize: string;
     boat: string;
     vehicle: string;
+    meeting?: string;
+    leadMinutes?: string;
+    driver?: string;
+    confirmed?: string;
     note: string;
   };
   savedAt: string;
@@ -99,6 +103,10 @@ export function isSyncedTripDraft(value: unknown): value is SyncedTripDraft {
     && (target.takeOutName === undefined || maxText(target.takeOutName, 240))
     && maxText(draft.launch, 80) && maxText(draft.expected, 80) && maxText(draft.checkIn, 80)
     && maxText(draft.groupSize, 30) && maxText(draft.boat, 120) && maxText(draft.vehicle, 120)
+    && (draft.meeting === undefined || maxText(draft.meeting, 160))
+    && (draft.driver === undefined || maxText(draft.driver, 100))
+    && (draft.leadMinutes === undefined || typeof draft.leadMinutes === 'string' && ['', '15', '30', '60'].includes(draft.leadMinutes))
+    && (draft.confirmed === undefined || maxText(draft.confirmed, 3))
     && maxText(draft.note, 2000) && dateString(value.savedAt);
 }
 

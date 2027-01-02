@@ -75,6 +75,14 @@ export function TripOverview({ trip, uid, disabled, primary, phase, onPanel, onR
   const winter = !organizing ? null : detail.data?.snapshotStatus === 'stale' && detail.data.result.winterTrip
     ? 'Saved winter conditions. Reconnect and refresh before launch.' : tripWinterMessage(trip, detail.data?.result);
   const going = trip.members.filter(m => m.rsvp === 'going');
+  const undecided = trip.members.filter(m => m.rsvp === 'maybe').length;
+  const missing = [
+    (!trip.date || !trip.launch) && 'launch time', !trip.expected && 'return time',
+    !trip.itinerary.some(stop => stop.location.trim()) && !trip.shuttle.some(v => v.meeting.trim())
+      && !trip.preparation?.note.includes('Meet at ') && 'meeting place',
+    !trip.shuttle.length && !trip.preparation?.vehicleDescription && 'shuttle plan',
+    undecided && (undecided === 1 ? '1 tentative RSVP' : undecided + ' tentative RSVPs'),
+  ].filter(Boolean);
   const me = trip.members.find(m => m.uid === uid);
   const preparation = trip.preparation;
   return <>
@@ -95,6 +103,8 @@ export function TripOverview({ trip, uid, disabled, primary, phase, onPanel, onR
         <MaterialCommunityIcons name="alert-outline" size={18} color={colors.fair} />
         <Text accessibilityRole="alert" style={styles.warningText}>{warning}</Text>
       </View> : null)}
+      {organizing && trip.status === 'planned' && trip.members.length > 1 && missing.length > 0 &&
+        <Text style={styles.body}>Check with the group · {missing.join(', ')}</Text>}
       <AppButton {...primary} disabled={disabled} />
     </View>
     {(trip.route.slug || trip.route.putInName || trip.route.takeOutName) ? <View style={styles.summary}>
@@ -108,7 +118,7 @@ export function TripOverview({ trip, uid, disabled, primary, phase, onPanel, onR
       {organizing && trip.ownerUid === uid && <TripActionRow compact icon="account-plus-outline" title={trip.members.length > 1 ? 'Invite & share' : 'Invite paddlers'}
         onPress={() => onPanel('sharing')} disabled={disabled} />}
       {(organizing || trip.shuttle.length > 0) && <TripActionRow compact icon="car-outline" title={trip.shuttle.length ? 'Shuttle' : 'Add shuttle'}
-        detail={trip.shuttle.map(v => v.label).join(' · ')} onPress={() => onPanel('shuttle')} disabled={disabled} />}
+        detail={trip.shuttle.map(v => [v.label, v.meeting, v.time, v.parkedAt && 'Park at ' + v.parkedAt].filter(Boolean).join(' · ')).join('\n')} onPress={() => onPanel('shuttle')} disabled={disabled} />}
     </View>}
     {preparation && (preparation.checkInLocal || preparation.groupSize || tripNotes(preparation)) ? <SectionCard title="Trip notes" subtitle="Shared only with trip members">
       {preparation.checkInLocal ? <TripFact label="GROUP CHECK-IN" value={`${preparation.checkInLocal} (${trip.timeZone})`} /> : null}

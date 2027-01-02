@@ -4,6 +4,7 @@ import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import { listTripDrafts, removeTripDraft, tripDraftKey, type TripDraftRecord } from '../lib/trip-drafts';
+import { crewProgress } from '../lib/group-plan';
 import { parseTripTime } from '../lib/trip-time';
 import { spacing, typography, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
@@ -91,6 +92,8 @@ export function SavedTripDrafts({ routeNames = {}, inTrips = false }: { routeNam
         <Text accessibilityRole="header" style={styles.name}>{name}</Text>
         <Text style={styles.body}>{accessLabel}</Text>
         <Text style={styles.body}>{label}</Text>
+        {(record.draft.meeting || record.draft.driver || record.draft.confirmed) ?
+          <Text style={styles.body}>{crewProgress(record.draft)}</Text> : null}
         {confirmRemove === key ? <View style={styles.feedback}>
           <Text style={styles.body}>Remove this draft’s timing and group details from this device?</Text>
           <AppButton label="Remove this draft" onPress={() => void remove(record)} busy={removing === key} busyLabel="Removing draft…" disabled={Boolean(removing)} />

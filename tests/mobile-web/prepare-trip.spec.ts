@@ -311,3 +311,27 @@ test('a bookmark opens Saved and saving a guest trip retains the separate plan t
   });
   expect(await page.evaluate(() => localStorage.getItem('paddletoday:trip-return'))).toEqual('/trips?');
 });
+
+test('preview matches the group plan while the organizer tally stays private', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
+  await page.goto('/river/rice-creek-peltier-to-long-lake');
+  await page.getByRole('button', { name: 'More route actions' }).click();
+  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Group size (optional)', { exact: true }).fill('3');
+  await dialog.getByRole('button', { name: 'Meeting, shuttle and replies' }).click();
+  await dialog.getByLabel('Meeting place', { exact: true }).fill('North gate');
+  await dialog.getByLabel('Shuttle driver', { exact: true }).fill('Jo');
+  await dialog.getByRole('button', { name: 'Add reply' }).click();
+  await expect(dialog.getByText(/1 of 3 confirmed/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Preview full plan' }).click();
+  const preview = dialog.getByText(/PaddleToday float plan - not live tracking/);
+  await expect(preview).toContainText('Meet at North gate');
+  await expect(preview).toContainText('Shuttle driver · Jo');
+  await expect(preview).not.toContainText('confirmed');
+  await dialog.getByLabel('Shuttle driver', { exact: true }).fill('Sam');
+  await expect(preview).toBeHidden();
+  await expect(dialog.getByText(/0 of 3 confirmed/)).toBeVisible();
+});

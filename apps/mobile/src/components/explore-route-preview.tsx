@@ -64,7 +64,7 @@ export function ExploreRoutePreview({
           </View>
         </View>
         <Text style={styles.reach}>{reach}</Text>
-        <Text style={styles.facts}>{[distance, compactPaddleTime(duration)].filter(Boolean).join(' · ')}</Text>
+        <Text style={styles.facts}>{[distance, route.travelLabel && 'Drive ' + route.travelLabel.replace(/ away$/, ''), compactPaddleTime(duration)].filter(Boolean).join(' · ')}</Text>
         {!!route.timeNote && <Text style={styles.facts}>{route.timeNote}</Text>}
         {!!warning && <Text style={styles.warning}>{warning}</Text>}
         {outlineStatus && <Text accessibilityLiveRegion="polite" style={styles.reach}>{outlineStatus}</Text>}

@@ -1,3 +1,4 @@
+import { firstPaddleFilters, keepsFirstPaddle } from '../lib/first-paddle';
 import { stateAbbreviation } from '../lib/state-labels';
 import { useEffect, useMemo, useRef, useState, type PropsWithChildren } from 'react';
 import { callStateForDecision, boundedPaddleTimeHours, type DecisionReadinessStatus, type PaddleLengthFilter as SharedPaddleLengthFilter, type RouteType, type ScoreRating } from '@paddletoday/api-contract';
@@ -23,6 +24,7 @@ export type CampingFilter = 'any' | 'supported' | 'overnight';
 import { driveLimits, totalLimits, validTripLimits, type TripLimits } from '../lib/trip-budget';
 
 export interface ExploreFilters extends TripLimits {
+  firstPaddle?: boolean;
   sort: ExploreSort;
   query: string;
   state: string;
@@ -235,7 +237,8 @@ export function ExploreFilterSheet({
               filters={filters}
               states={states}
               locationReady={locationReady}
-              onChange={onChange}
+              onChange={next => onChange(next.firstPaddle && !keepsFirstPaddle(next)
+                ? { ...next, firstPaddle: false } : next)}
             />
           </ScrollView>
           <View style={[styles.sheetFooter, { paddingBottom: bottomInset }]}>
@@ -271,6 +274,14 @@ function FilterPanel({
 
   return (
     <View style={styles.filterPanel}>
+      <View style={styles.filterGroup}>
+        <ChoiceChip label="First paddle" selected={!!filters.firstPaddle} onPress={() => onChange(filters.firstPaddle
+          ? { ...filters, firstPaddle: false, status: 'any', routeType: 'all', difficulty: 'any', paddleTime: 'any' }
+          : { ...filters, ...firstPaddleFilters })} />
+        <Text style={styles.sheetSubtitle}>{filters.firstPaddle
+          ? 'Easy recreational routes up to 3 hours with a Paddle call and named landings. Changing these choices turns off First paddle.'
+          : 'Easy describes the route. Today’s call can still be Watch or Skip.'}</Text>
+      </View>
       <FilterGroup title="Route call">
         {filters.status === 'no-call' && <ChoiceChip label="No call" selected
           onPress={() => onChange({ ...filters, status: 'any', rating: 'any' })} />}
@@ -548,6 +559,7 @@ function advancedFilterLabels(filters: ExploreFilters) {
 // Camera and preference hydration care about deviations from the initial Paddle view.
 export function countNonDefaultFilters(filters: ExploreFilters) {
   return [
+    filters.firstPaddle,
     filters.query.trim(),
     filters.state,
     filters.difficulty !== defaultFilters.difficulty,
@@ -565,6 +577,7 @@ export function countNonDefaultFilters(filters: ExploreFilters) {
 
 export function activeFilterLabels(filters: ExploreFilters, locationReady: boolean) {
   const labels: string[] = [];
+  if (filters.firstPaddle) labels.push('First paddle');
   if (filters.query.trim()) labels.push(`Search: ${filters.query.trim()}`);
   if (filters.state) labels.push(filters.state);
   if (filters.maxDriveMinutes) labels.push(filters.maxDriveMinutes + ' min each way');
@@ -599,6 +612,7 @@ export function activeFilterLabels(filters: ExploreFilters, locationReady: boole
 export function isExploreFilters(value: unknown): value is ExploreFilters {
   return (
     isRecord(value) &&
+    (value.firstPaddle === undefined || typeof value.firstPaddle === 'boolean') &&
     isExploreSort(value.sort) &&
     typeof value.query === 'string' &&
     typeof value.state === 'string' &&

@@ -104,6 +104,14 @@ it.each([['boat', 121], ['vehicle', 121], ['note', 2001]] as const)(
     expect([...values.keys()].some(key => key.endsWith('acknowledged-at'))).toBe(true);
   });
 
+it('preserves meeting details and the organizer tally in draft backup across a restart', async () => {
+  const crew = { groupSize: '3', driver: 'Jo', confirmed: '2', meeting: 'Park', leadMinutes: '15' };
+  await save(crew);
+  expect((await sync()).pending).toBe(false);
+  expect(server.drafts[0]?.draft).toMatchObject(crew);
+  expect((await relaunch())[0]?.draft).toMatchObject(crew);
+});
+
 it('uploads the latest offline edit instead of retrying a stale put and reporting success', async () => {
   await save({ boat: 'old' });
   api.applyAccountSync.mockRejectedValueOnce(new Error('offline'));

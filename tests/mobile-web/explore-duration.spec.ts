@@ -52,3 +52,33 @@ test('Time away keeps a short candidate, excludes longer reaches and flags an un
   await expect(page.getByText('Mixed Creek', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Day Creek', { exact: true })).toHaveCount(0);
 });
+
+test('First paddle keeps a reviewed short route and excludes a restricted landing and a Skip', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  const fulfillMobile = await installMobileBoardFixtures(page);
+  const rivers = ['Park Creek', 'Private Creek', 'Skip Creek'].map((name, i) => ({
+    ...fixture.result, generatedAt: new Date().toISOString(), winter: undefined,
+    score: i === 2 ? 33 : 90, rating: i === 2 ? 'No-go' : 'Strong',
+    confidence: { label: 'High', score: 90 }, readiness: { status: i === 2 ? 'skip' : 'ready' },
+    river: { ...fixture.result.river, name, slug: 'route-' + i, riverId: 'route-' + i,
+      difficulty: 'easy', routeType: 'recreational', estimatedPaddleTime: '1 to 2 hours',
+      safetyProfile: { riskLevel: 'standard', hazards: [], reviewStatus: 'reviewed' },
+      putIn: { name: 'City Park', latitude: 44, longitude: -93 },
+      takeOut: { name: i === 1 ? 'Private ramp' : 'Bridge', latitude: 44.1, longitude: -93 } },
+    liveData: { ...fixture.result.liveData, overall: 'live' }, summary: { gaugeNow: 'Test', shortExplanation: 'Test' },
+  }));
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { generatedAt: rivers[0].generatedAt, rivers } }));
+  await page.goto('/explore?intent=first-paddle');
+  await page.getByRole('button', { name: /Before you go · 4 checks/ }).click();
+  await expect(page.getByText(/confirm permission at both landings/)).toBeVisible();
+  await expect(page.getByText('Park Creek', { exact: true })).toBeVisible();
+  await expect(page.getByText('Private Creek', { exact: true })).toHaveCount(0);
+  await expect(page.getByText('Skip Creek', { exact: true })).toHaveCount(0);
+  await page.getByRole('textbox', { name: 'Search routes' }).fill('Skip Creek');
+  await expect(page.getByText('No first paddle matches today')).toBeVisible();
+  await expect(page.getByText(/Skip Creek · Skip/)).toHaveCount(0);
+  await page.getByRole('button', { name: 'Review for another day' }).click();
+  await expect(page.getByText(/Skip Creek · Skip/)).toBeVisible();
+  await expect(page.getByText('0 routes', { exact: true })).toBeVisible();
+});

@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'rea
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sawtoothPermitNote, routeWindowRestriction, routeRestrictionNow } from '@paddletoday/api-contract';
+import { meetingLine } from '../lib/group-plan';
 import { offlineSchedule } from '../lib/trip-time';
 import { needsFlowRefresh } from '../lib/offline-flow-review';
 import { projectOfflineOutline } from '../lib/offline-route-outline';
@@ -33,6 +34,7 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
   const access = start ? routeWindowRestriction(slug, start, end) : routeRestrictionNow(slug);
   const draftFields = [ ['Launch (local time)', fields.launch], ['Expected take-out (local time)', fields.expected],
     ['Check-in (local time)', fields.checkIn], ['Group size', fields.groupSize], ['Boat / gear', fields.boat],
+    ['Meet at', meetingLine(fields)], ['Shuttle driver', fields.driver ?? ''],
     ['Vehicle / shuttle notes', fields.vehicle], ['Group note', fields.note] ];
   const outlineNotice = offlineOutlineNotice(packet.target.routeSlug);
   const restricted = notesOnly(packet.review);
