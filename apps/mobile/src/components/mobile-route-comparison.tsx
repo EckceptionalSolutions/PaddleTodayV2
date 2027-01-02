@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BoardText as Text } from './board-text';
 import { compactPaddleTime } from '../lib/route-facts';
 import { comparisonDecision, type ComparableRoute, type RouteComparisonFact } from '../lib/route-comparison';
 import { foregroundRipple, radius, spacing, typography, type AppColors } from '../theme/tokens';
@@ -26,6 +27,9 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
   const decisions = routes.map((route, index) => comparisonDecision(route, stored[index]));
   const sameRiver = routes.length > 1 && routes.every(r => r.river.name === routes[0].river.name);
   const sameHazards = routes.length > 1 && decisions.every(d => d.hazards === decisions[0].hazards);
+  const hazardLists = decisions.map(d => d.hazards.split(' · '));
+  const commonHazards = hazardLists[0].filter(h => hazardLists.every(list => list.includes(h)));
+  const extraHazards = hazardLists.map(list => list.filter(h => !commonHazards.includes(h)).join(' · '));
   const sameReason = routes.length > 1 && decisions.every(d => d.reason === decisions[0].reason);
   const all = routes.length === 2 ? 'Both routes' : 'All three routes';
 
@@ -43,7 +47,7 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
   }
 
   function hazards(value: string) {
-    return <Text style={styles.hazards}><Text style={styles.emphasis}>Hazards  </Text>{value}</Text>;
+    return <Text style={styles.hazards}><Text style={styles.emphasis}>{commonHazards.length ? 'Additional hazards  ' : 'Hazards  '}</Text>{value}</Text>;
   }
 
   function header(route: T, index: number) {
@@ -146,11 +150,11 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
       <View style={styles.section}>
         <Text accessibilityRole="header" style={styles.sectionTitle}>Calls and hazards</Text>
         <View style={styles.card}>
-          {sameHazards ? <View style={[styles.sharedHazards, decisions[0].hazards === 'None listed' && styles.reviewed]}>
-            <Text style={styles.hazards}><Text style={styles.emphasis}>Shared hazards  </Text>{decisions[0].hazards}</Text>
+          {commonHazards.length ? <View style={[styles.sharedHazards, decisions[0].hazards === 'None listed' && styles.reviewed]}>
+            <Text style={styles.hazards}><Text style={styles.emphasis}>Shared hazards  </Text>{commonHazards.join(' · ')}</Text>
           </View> : null}
           {sameReason ? <View style={styles.block}><Text style={styles.value}>{all} · {decisions[0].reason}</Text></View> : null}
-          {!sameReason || !sameHazards ? decisions.map((decision, i) => (
+          {!sameReason || !sameHazards ? decisions.map((decision, i) => sameReason && !extraHazards[i] ? null : (
             <View key={routes[i].river.slug} style={[styles.block, (i > 0 || sameReason) && styles.line]}>
               <View style={styles.pair}>
                 {key(i)}
@@ -158,7 +162,7 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
                   routes[i].river.name, routes[i].river.reach, !sameReason && decision.reason, !sameHazards && 'Hazards: ' + decision.hazards,
                 ].filter(Boolean).join('. ')}>
                   {!sameReason ? <Text style={styles.value}>{decision.reason}</Text> : null}
-                  {!sameHazards ? hazards(decision.hazards) : null}
+                  {extraHazards[i] ? hazards(extraHazards[i]) : null}
                 </View>
               </View>
             </View>

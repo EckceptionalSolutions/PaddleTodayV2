@@ -65,6 +65,7 @@ export function ExploreRoutePreview({
         </View>
         <Text style={styles.reach}>{reach}</Text>
         <Text style={styles.facts}>{[distance, compactPaddleTime(duration)].filter(Boolean).join(' · ')}</Text>
+        {!!route.timeNote && <Text style={styles.facts}>{route.timeNote}</Text>}
         {!!warning && <Text style={styles.warning}>{warning}</Text>}
         {outlineStatus && <Text accessibilityLiveRegion="polite" style={styles.reach}>{outlineStatus}</Text>}
       </ScrollView>

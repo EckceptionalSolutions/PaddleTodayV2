@@ -7,9 +7,12 @@ import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-fa
 import { weekendBrief, weekendDriveDifference } from '../lib/weekend-display';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { radius, type AppColors } from '../theme/tokens';
+import { dayWeather } from '../lib/weekend-days';
 import { WeekendCall, WeekendConfidence, WeekendPhoto } from './weekend-river-card';
 
-export function WeekendComparison({ routes, onOpen, onClose }: {
+export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices }: {
+  choices: string[];
+  setChoices: (slugs: string[]) => void;
   routes: RankedWeekendRoute[];
   onOpen: (route: RankedWeekendRoute) => void;
   onClose: () => void;
@@ -17,15 +20,14 @@ export function WeekendComparison({ routes, onOpen, onClose }: {
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const inset = useSafeAreaInsets();
-  const [choices, setChoices] = useState(() => routes.slice(0, 2).map(r => r.river.slug));
   const [picker, setPicker] = useState<number | null>(null);
   // Resolve against current rows on every refresh so scores can't be frozen in local state.
-  const first = routes.find(r => r.river.slug === choices[0]) ?? routes[0];
-  const second = routes.find(r => r.river.slug === choices[1] && r !== first) ?? routes.find(r => r !== first);
+  const selected = choices.map(slug => routes.find(r => r.river.slug === slug)).filter((r): r is RankedWeekendRoute => !!r);
+  const pair = [...new Set([...selected, ...routes])].slice(0, Math.max(2, selected.length));
+  const [first, second] = pair;
   if (!first || !second) return null;
-  const pair = [first, second];
   const difference = weekendDriveDifference(first.travelMinutes, second.travelMinutes);
-  const showSavings = difference && !pair.some(r => r.weekend.rating === 'No-go');
+  const showSavings = pair.length === 2 && difference && !pair.some(r => r.weekend.rating === 'No-go');
   const shorter = (first.travelMinutes ?? Infinity) < (second.travelMinutes ?? Infinity) ? first : second;
   const shorterName = first.river.name === second.river.name ? shorter.river.reach : shorter.river.name;
   const label = (r: RankedWeekendRoute) => r.river.name + ', ' + r.river.reach;
@@ -51,27 +53,35 @@ export function WeekendComparison({ routes, onOpen, onClose }: {
         </Pressable>
       </View>
       {picker !== null ? <ScrollView key="picker" contentContainerStyle={styles.picker}>
-        {routes.filter(r => r !== pair[1 - picker]).map(r =>
+        {routes.filter(r => !pair.some((p, i) => p !== undefined && i !== picker && p === r)).map(r =>
           <Pressable key={r.river.slug} accessibilityRole="button" accessibilityLabel={'Choose ' + label(r)}
             accessibilityState={{ selected: r === pair[picker] }} style={styles.option}
-            onPress={() => { setChoices(pair.map((p, i) => (i === picker ? r : p).river.slug)); setPicker(null); }}>
+            onPress={() => { const next = pair.map(p => p.river.slug); next[picker] = r.river.slug; setChoices(next); setPicker(null); }}>
             <View style={styles.flex}><Text style={styles.value}>{r.river.name}</Text>
               <Text style={styles.muted}>{r.river.reach}</Text></View>
             <WeekendCall route={r} stale={false} />
           </Pressable>)}
       </ScrollView> : <ScrollView key="pair" contentContainerStyle={styles.scroll}>
-        <Text style={styles.note}>{first.weekend.label === second.weekend.label ? first.weekend.label : 'Different forecast dates'} · Recheck before driving</Text>
-        <View style={styles.frame}>
+        <Text style={styles.note}>{pair.every(r => r.weekend.label === first.weekend.label) ? first.weekend.label : 'Different forecast dates'} · Scores cover the weekend. Recheck before driving.</Text>
+        {routes.length > 2 && <Pressable accessibilityRole="button" style={styles.close}
+          onPress={() => pair.length === 3 ? setChoices(pair.slice(0, 2).map(p => p.river.slug)) : setPicker(2)}>
+          <Text style={styles.link}>{pair.length === 3 ? 'Remove third route' : 'Add third route'}</Text>
+        </Pressable>}
+        {pair.length === 3 && <Text style={styles.muted}>Swipe across to compare all three routes.</Text>}
+        <ScrollView horizontal scrollEnabled={pair.length === 3} contentContainerStyle={pair.length === 3 ? undefined : styles.fullWidth}>
+        <View style={[styles.frame, pair.length === 3 ? styles.triple : styles.fullWidth]}>
           {row((r, i) => <Pressable onPress={() => setPicker(i)} disabled={routes.length < 3} accessibilityRole="button"
             accessibilityLabel={(routes.length > 2 ? 'Change route ' : 'Route ') + (i + 1) + ', ' + label(r)}>
             <WeekendPhoto route={r} />
             <View style={styles.name}><Text style={[styles.value, styles.flex]}>{r.river.name}</Text>
               {routes.length > 2 && <MaterialCommunityIcons name="chevron-down" size={18} color={colors.accent} />}</View>
             <Text style={styles.reach}>{r.river.reach}</Text>
-            {first.weekend.label !== second.weekend.label && <Text style={styles.reach}>{r.weekend.label}</Text>}
+            {pair.some(p => p.weekend.label !== first.weekend.label) && <Text style={styles.reach}>{r.weekend.label}</Text>}
           </Pressable>)}
           {row(r => <View style={styles.rating}><WeekendCall route={r} stale={false} /></View>)}
-          {first.travelLabel || second.travelLabel ? metric('Drive', r => r.travelLabel?.replace(/ away$/, ''), showSavings ? shorter : undefined) : null}
+          {pair.some(p => p.travelLabel) ? metric('Drive', r => r.travelLabel?.replace(/ away$/, ''), showSavings ? shorter : undefined) : null}
+          {metric('Saturday', r => dayWeather(r.weekend.days, 6))}
+          {metric('Sunday', r => dayWeather(r.weekend.days, 0))}
           {metric('Paddle time', r => compactPaddleTime(r.river.estimatedPaddleTime))}
           {metric('Distance', r => r.river.distanceLabel)}
           {metric('Difficulty', r => routeDifficulty(r.river))}
@@ -80,18 +90,19 @@ export function WeekendComparison({ routes, onOpen, onClose }: {
             const { weather, caution } = weekendBrief(r.weekend);
             return <View style={styles.metric}>
               <WeekendConfidence route={r} />
-              {!!weather && <Text style={styles.muted}>{weather}</Text>}
+              {!!weather && !r.weekend.days?.length && <Text style={styles.muted}>{weather}</Text>}
               {!!caution && <Text style={styles.reason}>{caution}</Text>}
             </View>;
           })}
+          <View style={styles.buttons}>{pair.map(r => <Pressable key={r.river.slug} accessibilityRole="button"
+            accessibilityLabel={'Open weekend outlook for ' + label(r)} onPress={() => onOpen(r)} style={styles.action}>
+            <Text style={styles.open}>Outlook</Text><MaterialCommunityIcons name="arrow-right" size={17} color={colors.onAccent} />
+          </Pressable>)}</View>
         </View>
+        </ScrollView>
         {showSavings && <Text style={styles.difference}>
           {shorterName} saves {difference} each way.
         </Text>}
-        <View style={styles.buttons}>{pair.map(r => <Pressable key={r.river.slug} accessibilityRole="button"
-          accessibilityLabel={'Open weekend outlook for ' + label(r)} onPress={() => onOpen(r)} style={styles.action}>
-          <Text style={styles.open}>Outlook</Text><MaterialCommunityIcons name="arrow-right" size={17} color={colors.onAccent} />
-        </Pressable>)}</View>
       </ScrollView>}
     </View>
   </Modal>;
@@ -105,6 +116,8 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   link: { color: colors.accent, fontSize: 15, fontWeight: '800' },
   scroll: { gap: 10, paddingBottom: 24 },
   note: { fontSize: 13, color: colors.textMuted },
+  fullWidth: { width: '100%' },
+  triple: { width: 600 },
   frame: { borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surfaceStrong, borderWidth: 1, borderColor: colors.border },
   row: { flexDirection: 'row', gap: 1, backgroundColor: colors.border },
   cell: { flex: 1, minWidth: 0, backgroundColor: colors.surfaceStrong },

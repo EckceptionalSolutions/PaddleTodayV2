@@ -149,7 +149,8 @@ function RouteCard({ slide, spotlight, active, loadPhoto, onOpen }: {
           </View>
         ) : !narrow && photo ? <View style={styles.thumbnail}>{photo}</View> : null}
         <View style={[styles.copy, spotlight && styles.featureCopy]}>
-          {!spotlight && <Text style={styles.category}>{label}</Text>}
+          {watch ? <Text style={styles.emphasis}>Conditions only</Text>
+            : !spotlight && <Text style={styles.category}>{label}</Text>}
           <Text style={spotlight ? styles.featureName : styles.name}>{name}</Text>
           <Text style={styles.meta}>{[reach, stateLabel].filter(Boolean).join(' · ')}</Text>
           {!spotlight && call}
@@ -167,7 +168,6 @@ function RouteCard({ slide, spotlight, active, loadPhoto, onOpen }: {
               </View>
             ) : null}
           </View>
-          {watch && <Text style={styles.emphasis}>Conditions only</Text>}
           {reason ? <Text style={watch || route.winter?.reason ? styles.warning : styles.reason}>{reason}</Text> : null}
         </View>
       </Pressable>
@@ -211,7 +211,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   time: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5 },
   reason: { color: colors.text, fontSize: 14, lineHeight: 19 },
   warning: { color: colors.fair, fontSize: 14, lineHeight: 19 },
-  emphasis: { color: colors.fair, fontSize: 13, fontWeight: '700' },
+  emphasis: { paddingRight: 44, color: colors.fair, fontSize: 13, fontWeight: '700' },
   arrow: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   circle: {
     width: 32, height: 32, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center',

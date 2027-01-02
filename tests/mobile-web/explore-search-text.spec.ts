@@ -32,6 +32,11 @@ test('Explore matches accents and repeated spaces without changing the typed que
   await expect(page.getByRole('button', { name: /^Cañon Creek,/ })).toBeVisible();
   await input.fill('Peltier Lake');
   await expect(page.getByText('2 routes')).toBeVisible();
+  for (const text of ['FL', 'Florida']) {
+    await input.fill(text);
+    await expect(page.getByRole('button', { name: 'Browse Florida routes' })).toBeVisible();
+    await expect(input).toBeFocused();
+  }
   await input.fill('Cedar Rapids');
   await page.getByRole('button', { name: /Search around.*Cedar Rapids/ }).click();
   await expect(page.getByRole('textbox', { name: 'City, state, or ZIP code' })).toHaveValue('Cedar Rapids');

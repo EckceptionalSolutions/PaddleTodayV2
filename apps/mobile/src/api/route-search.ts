@@ -62,7 +62,8 @@ export function useSearchIndex(enabled: boolean, indexReady: boolean) {
   });
 }
 
-export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'trips', knownStates?: string[]) {
+export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'trips', knownStates?: string[],
+  nearby?: { rivers: RiverSummaryApiItem[]; groupCounts?: Record<string, number> }) {
   const client = useQueryClient();
   const query = input.trim();
   const [settled, setSettled] = useState('');
@@ -76,11 +77,15 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
   const stateCatalogReady = useRouteCatalogReady(browseStates && indexReady);
   const states = useQuery({ ...catalogOptions({ slugs: [] }), enabled: browseStates && stateCatalogReady, subscribed: browseStates });
   const index = useSearchIndex(open && Boolean(query), indexReady);
-  const entries = open && query ? index.data?.entries : undefined;
+  // Use the same freshness-projected rows as Today until the complete index arrives.
+  // Don't fetch condition cards for an incomplete ranking.
+  const local = open && query && !index.data ? nearby : undefined;
+  const localEntries = useMemo(() => local?.rivers.map(row => mobileSearchEntry(row)), [local]);
+  const entries = open && query ? index.data?.entries ?? localEntries : undefined;
   const prepared = useMemo(() => entries ? prepareHomeSearch(entries) : [], [entries]);
   const ranked = useMemo(() => rankRouteSearch(prepared, query, mode), [mode, prepared, query]);
   const slugs = useMemo(() => ranked.map(entry => entry.slug), [ranked]);
-  const ready = open && Boolean(query) && settled === query;
+  const ready = open && !!index.data && Boolean(query) && settled === query;
   const scopes = useMemo(() => ready ? searchScopes(client, slugs, index.data?.catalogRevision) : [],
     [ready, client, slugs, index.data?.catalogRevision]);
   const now = useFreshnessClock(ready);
@@ -106,6 +111,10 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
     return counts;
   }, [entries]);
   const bySlug = new Map<string, { details: RiverSummaryApiItem; routeCount?: number }>();
+  for (const details of local?.rivers ?? []) {
+    const { slug, riverId } = details.river;
+    bySlug.set(slug, { details, routeCount: local?.groupCounts?.[riverId || slug] });
+  }
   for (const part of matches) {
     for (const details of part.data?.rivers ?? []) {
       const { slug, riverId } = details.river;
@@ -114,7 +123,9 @@ export function useRouteSearch(open: boolean, input: string, mode: 'home' | 'tri
   }
   const results: RouteSearchResult[] = ranked.map(entry => {
     const match = bySlug.get(entry.slug);
-    return { entry, details: match?.details, routeCount: match?.routeCount ?? groupCounts.get(entry.group) ?? 1 };
+    const routeCount = match?.routeCount ?? groupCounts.get(entry.group) ?? 1;
+    const partialGroup = local && routeCount > (groupCounts.get(entry.group) ?? 0);
+    return { entry: partialGroup ? { ...entry, onlyMatch: false } : entry, details: match?.details, routeCount };
   });
   const needsIndex = Boolean(query);
   const needsStates = !query && !knownStates?.length;

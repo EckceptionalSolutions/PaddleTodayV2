@@ -31,7 +31,7 @@ type PrepareTripSheetProps = {
   putIn?: RiverAccessPoint;
   takeOut?: RiverAccessPoint;
   accessPoints: RiverRouteAccessPoint[];
-  onClose: () => void;
+  onClose: (navigating?: boolean) => void;
   onAction?: (action: 'gpx' | 'calendar' | 'float_plan' | 'trip_share_link') => void;
 };
 
@@ -372,12 +372,12 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
         persisted = true;
         trackAppEvent('trip_prepared');
         if (plan.date) trackAppEvent('decision_dated');
-        onClose(); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
+        onClose(true); router.push({ pathname: '/trips', params: { id } }); void repo.sync().catch(() => {});
       } else {
         const canReturn = await saveGuestTripForSignIn(plan, '/trips?');
         persisted = true;
         trackAppEvent('trip_guest_draft_saved');
-        onClose();
+        onClose(canReturn);
         if (canReturn) router.push('/account');
         else Alert.alert('Trip saved on this device', 'Open Account to sign in, then open Trips to find your plan.');
       }
@@ -398,11 +398,11 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
           <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
             <View style={styles.header}>
               <View style={styles.headerCopy}><Text style={styles.kicker}>{downloadOnly ? 'Download trip' : 'Prepare trip'}</Text><Text style={styles.title}>{detail.river.name}</Text><Text style={styles.subtitle}>{putIn?.name ?? 'Put-in'} to {takeOut?.name ?? 'take-out'} · {distanceMiles ? `${distanceMiles.toFixed(1)} mi` : 'distance unknown'}</Text></View>
-              <Pressable onPress={() => void closeSheet()} disabled={closing || savingPlan} accessibilityState={{ disabled: closing || savingPlan, busy: closing }} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={downloadOnly ? 'Close offline trip' : 'Close prepare trip'}><Text style={styles.close}>Close</Text></Pressable>
+              <Pressable onPress={() => void closeSheet()} disabled={closing || savingPlan} accessibilityState={{ disabled: closing || savingPlan, busy: closing }} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={downloadOnly ? 'Close offline trip' : 'Close prepare trip'}><Text style={styles.close}>{!downloadOnly && draftReady && !tripSession() ? 'Keep draft' : 'Close'}</Text></Pressable>
             </View>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled">
               <TripDraftNotice state={draftState} session={draftSession} defaults={defaults} locked={closing || sharePending || calendarPending}
-                onClose={onClose} onReset={() => { editedReturn.current = false; setStatus(''); setShareFallback(null); }} />
+                onClose={() => onClose()} onReset={() => { editedReturn.current = false; setStatus(''); setShareFallback(null); }} />
               {exitWarning ? <Text style={styles.status}>{exitWarning}</Text> : null}
               {detail.winter?.code === 'past' ? <Text accessibilityLiveRegion="polite" style={styles.status}>Today’s local paddle window has ended. Check the next outlook and review the proposed times before sharing.</Text> : null}
               {visible && offlineFirst ? <PrepareOfflineTrip detail={detail} putIn={putIn} takeOut={takeOut} draft={draftState.draft}
@@ -455,7 +455,7 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
             {!downloadOnly && <View style={styles.saveBar}>
               {validationError && 'field' in validationError ? <Text accessibilityLiveRegion="polite" style={styles.status}>Review trip details. {validationError.message}</Text> : null}
               {saveError ? <Text accessibilityLiveRegion="polite" style={styles.status}>{saveError}</Text> : null}
-              <ActionButton primary label="Save trip" detail={tripSession() ? 'Open in My trips' : 'Sign in for My trips. Closing keeps your draft on this device.'}
+              <ActionButton primary label="Save trip" detail={tripSession() ? 'Open in My trips' : 'Sign in to sync. Keep draft saves on this device in Trips.'}
                 disabled={!draftReady || closing || sharing || calendarPending || gpxPending || offlineBusy}
                 pending={savingPlan} pendingLabel="Saving trip…" onPress={() => void saveTrip()} />
             </View>}

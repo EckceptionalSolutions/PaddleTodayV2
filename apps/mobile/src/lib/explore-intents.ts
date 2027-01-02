@@ -9,6 +9,7 @@ export type ExploreIntentId =
   | 'watch'
   | 'no-call'
   | 'skip'
+  | 'time-budget'
   | 'quick-float'
   | 'full-day'
   | 'camping';
@@ -20,6 +21,7 @@ const exploreIntentIds = new Set<ExploreIntentId>([
   'watch',
   'no-call',
   'skip',
+  'time-budget',
   'quick-float',
   'full-day',
   'camping',
@@ -34,6 +36,10 @@ export function filtersForExploreIntent(
   context: { locationReady: boolean },
   base: ExploreFilters = defaultFilters
 ): ExploreFilters {
+  if (intent === 'time-budget') {
+    return { ...base, status: 'any', sort: 'nearest', maxDriveMinutes: 60, maxTotalMinutes: 240 };
+  }
+
   if (intent === 'all-routes') {
     return { ...defaultFilters, status: 'any' };
   }
@@ -124,6 +130,8 @@ export function filtersForExploreIntent(
 }
 
 export function labelForExploreIntent(intent: ExploreIntentId) {
+  if (intent === 'time-budget') return 'Time away';
+
   if (intent === 'all-routes') return 'All routes';
   if (intent === 'best-nearby') return 'Best nearby';
   if (intent === 'clean-now') return 'Paddle routes';
@@ -136,6 +144,8 @@ export function labelForExploreIntent(intent: ExploreIntentId) {
 }
 
 export function descriptionForExploreIntent(intent: ExploreIntentId, locationReady: boolean) {
+  if (intent === 'time-budget') return 'Include the drive out and back and leave time for a shuttle.';
+
   if (intent === 'all-routes') return 'Browse routes across all conditions.';
   const suffix = locationReady ? ' near you' : '';
   if (intent === 'best-nearby') return `Nearby routes sorted by drive time${suffix}.`;

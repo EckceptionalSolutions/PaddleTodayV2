@@ -287,6 +287,10 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   const generatedAt = new Date().toISOString();
   const rivers = [weekendRoute('Pine', 'Good'), weekendRoute('Cedar', 'Good'), weekendRoute('Willow', 'Fair')];
+  Object.assign(rivers[1].weekend, { days: [
+    { date: '2027-01-02', hours: 24, wind: 7, rain: 5, gust: null, storm: false },
+    { date: '2027-01-03', hours: 8, wind: 14, rain: 70, gust: null, storm: true },
+  ] });
   rivers[0].weekend.explanation = 'Weekend: No thunderstorm signal is showing, 10% rain chance, winds up to 9 mph, gusts to 20 mph.';
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
   const fulfill = await installMobileBoardFixtures(page);
@@ -295,6 +299,8 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
   await expect(page.getByText('Rain 10% · Wind to 9 mph · Gusts 20 mph')).toBeVisible();
   await button('Compare trips').click();
+  await expect(page.getByText('5% rain · 7 mph wind', { exact: true })).toBeVisible();
+  await expect(page.getByText('Storm risk · 70% rain · 14 mph wind · Partial day', { exact: true })).toBeVisible();
   for (const fact of ['Distance', 'Difficulty', 'Camping']) {
     const labels = page.getByText(fact, { exact: true });
     await expect(labels).toHaveCount(2);
@@ -309,6 +315,18 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   await button('Map').click();
   const preview = (river: string) => button(new RegExp('^' + river + ',.*weekend estimate, score'));
   await expect(preview('Pine')).toBeVisible();
+  await button('Compare trips').click();
+  await expect(button(/^Change route 2, Willow,/)).toBeVisible();
+  await button('Add third route').click();
+  await button(/^Choose Cedar,/).click();
+  await expect(button(/^Change route 3, Cedar,/)).toBeVisible();
+  await button('Done').click();
+  await button('List').click();
+  await button('Compare trips').click();
+  await expect(button(/^Change route 3, Cedar,/)).toBeVisible();
+  await button('Remove third route').click();
+  await button('Done').click();
+  await button('Map').click();
   await button('Previous weekend route').click();
   await expect(preview('Willow')).toBeVisible();
   await expect(page.getByText('Route 3 of 3')).toBeVisible();

@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useIsFocused } from '@react-navigation/native';
 import { useCallback, useRef, useState } from 'react';
@@ -10,7 +11,7 @@ import { AccountBackupInvitation } from './account-backup-invitation';
 import { AppButton } from './app-button';
 import { SectionCard } from './section-card';
 
-export function SavedTripDrafts({ routeNames, onResume }: { routeNames: Record<string, string>; onResume: (record: TripDraftRecord) => void }) {
+export function SavedTripDrafts({ routeNames = {}, inTrips = false }: { routeNames?: Record<string, string>; inTrips?: boolean }) {
   const styles = useThemedStyles(createStyles);
   const isFocused = useIsFocused();
   const [records, setRecords] = useState<TripDraftRecord[]>([]);
@@ -47,7 +48,13 @@ export function SavedTripDrafts({ routeNames, onResume }: { routeNames: Record<s
     if (navigation.current) return;
     navigation.current = true;
     setOpening(true);
-    try { onResume(record); }
+    try {
+      const { routeSlug, putInId, takeOutId, putInName, takeOutName, landingCoordinates } = record.target;
+      router.push({ pathname: '/river/[slug]', params: {
+        ...(inTrips ? { source: 'trips' } : {}), slug: routeSlug, putin: putInId ?? '', takeout: takeOutId ?? '', prepare: Date.now().toString(),
+        startName: putInName, endName: takeOutName, coordinates: landingCoordinates,
+      } });
+    }
     catch { navigation.current = false; setOpening(false); setFeedback('This route could not be opened. Please try again.'); }
   }
   async function remove(record: TripDraftRecord) {
@@ -67,7 +74,7 @@ export function SavedTripDrafts({ routeNames, onResume }: { routeNames: Record<s
     finally { removal.current = false; if (focused.current) setRemoving(null); }
   }
   if (!records.length && !error && !unreadable && !feedback) return null;
-  return <SectionCard title="Trip drafts">
+  return <SectionCard title={inTrips ? 'Route drafts' : 'Trip drafts'}>
     {error || unreadable ? <View style={styles.feedback}>
       <Text accessibilityLiveRegion="polite" style={styles.body}>{error ? 'Trip drafts could not be loaded. Nothing has been removed.' : 'Some trip drafts could not be read. They have not been removed.'}</Text>
       <AppButton label="Retry trip drafts" onPress={() => void refresh()} busy={loading} busyLabel="Loading drafts…" disabled={Boolean(removing)} />
@@ -97,7 +104,7 @@ export function SavedTripDrafts({ routeNames, onResume }: { routeNames: Record<s
     {records.length > 3 ? <AppButton label={expanded ? 'Show fewer trip drafts' : `Show all ${records.length} trip drafts`}
       variant="secondary" expanded={expanded} disabled={Boolean(removing) || loading || opening}
       onPress={() => { setExpanded(value => !value); setConfirmRemove(null); }} /> : null}
-    {isFocused && records.length > 0 && !loading && !error ? <AccountBackupInvitation returnTo="/saved?tab=offline" /> : null}
+    {!inTrips && isFocused && records.length > 0 && !loading && !error ? <AccountBackupInvitation returnTo="/saved?tab=offline" /> : null}
   </SectionCard>;
 }
 const createStyles = (colors: AppColors) => StyleSheet.create({

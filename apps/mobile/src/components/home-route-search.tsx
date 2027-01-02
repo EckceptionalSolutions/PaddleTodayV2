@@ -1,14 +1,15 @@
 import { useQueryClient } from '@tanstack/react-query';
-import { riverDetailQueryOptions } from '../api/queries';
+import { riverDetailQueryOptions, riverGroupQueryOptions } from '../api/queries';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { useRouteSearch } from '../api/route-search';
 import { RouteSearchModal } from './route-search-modal';
 
-export function HomeRouteSearch({ visible, focused, states, topInset, bottomInset, onClose }: {
+export function HomeRouteSearch({ visible, focused, nearby, states, topInset, bottomInset, onClose }: {
   visible: boolean;
   focused: boolean;
   states?: string[];
+  nearby?: Parameters<typeof useRouteSearch>[4];
   topInset: number;
   bottomInset: number;
   onClose: () => void;
@@ -16,7 +17,7 @@ export function HomeRouteSearch({ visible, focused, states, topInset, bottomInse
   const router = useRouter();
   const client = useQueryClient();
   const [routeQuery, setRouteQuery] = useState('');
-  const search = useRouteSearch(focused && visible, routeQuery, 'home', states);
+  const search = useRouteSearch(focused && visible, routeQuery, 'home', states, nearby);
   return (
     <RouteSearchModal
       visible={visible}
@@ -37,6 +38,7 @@ export function HomeRouteSearch({ visible, focused, states, topInset, bottomInse
       onOpenRiver={({ entry, details, routeCount }) => {
         onClose();
         if (routeCount > 1 && !entry.onlyMatch) {
+          void client.prefetchQuery(riverGroupQueryOptions(details?.river.riverId ?? entry.group));
           router.push({ pathname: '/river-hub/[riverId]', params: { riverId: details?.river.riverId ?? entry.group } });
         } else {
           void client.prefetchQuery(riverDetailQueryOptions(entry.slug));
