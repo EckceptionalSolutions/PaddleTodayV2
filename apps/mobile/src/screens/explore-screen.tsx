@@ -187,10 +187,10 @@ export default function ExploreScreen() {
   const callRecovery: CallRecovery | null = otherCallCount ? { count: otherCallCount, label: callFilterLabel(filters.status),
     onShowAll: () => setFilters(current => ({ ...current, status: 'any' })) } : null;
   const draftMatchCount = useMemo(() => {
-    if (!filtersOpen || !draftMatchesLoadedScope) return null;
+    if (!filtersOpen || !draftMatchesLoadedScope || summaryQuery.isPending) return null;
     if (draftFilters === filters) return results.length;
     return visitExploreMatches(rivers, draftFilters, location, undefined, draftFilters.query === filters.query ? indexedMatches : undefined);
-  }, [rivers, draftFilters, filters, location, filtersOpen, draftMatchesLoadedScope, results.length, indexedMatches]);
+  }, [rivers, draftFilters, filters, location, filtersOpen, summaryQuery.isPending, draftMatchesLoadedScope, results.length, indexedMatches]);
   const selectedRiver = selectedSlug ? results.find((river) => river.river.slug === selectedSlug) ?? null : null;
   const bottomContentInset = androidBottomInset(insets.bottom);
 

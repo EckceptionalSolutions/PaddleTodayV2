@@ -79,12 +79,12 @@ export function comparisonDecision(route: ComparableRoute, isStale: boolean, now
   const profile = route.river.safetyProfile;
   const hazards = profile?.hazards.map(key => routeHazardLabels[key]).filter(Boolean).join(' · ');
   const planning = route.river.scoreEligibility === 'planning';
-  const label = stored && !access ? 'Update needed' : decision.label;
+  const label = access ? decision.label : planning ? 'Planning only' : stored ? 'Update needed' : decision.label;
   return {
     ...decision, stored, label,
     ...(stored ? { score: null, scoreLabel: 'Current score unavailable', description: label } : {}),
-    reason: access || (stored ? 'Refresh conditions before relying on this route.'
-      : planning ? 'This route has no current score. Check local conditions.'
+    reason: access || (planning ? 'No live score. Verify water, access and hazards locally.'
+      : stored ? 'Refresh conditions before relying on this route.'
       : boardReason(route, route.readiness?.reason?.trim() || (decision.call !== 'unavailable' && route.explanation?.trim()) || 'Check the route for current conditions.')),
     hazards: hazards || (profile?.reviewStatus === 'reviewed' ? 'None listed' : 'Review needed'),
   };

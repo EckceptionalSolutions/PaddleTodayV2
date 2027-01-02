@@ -41,6 +41,8 @@ describe('route shortlist', () => {
     delete (missingDifficulty.river as { difficulty?: unknown }).difficulty;
     expect(Object.fromEntries(routeComparisonFacts(missingDifficulty, null, false).map(fact => [fact.label, fact.value])).Difficulty).toBe('Not listed');
     const planning = { ...route, river: { ...route.river, scoreEligibility: 'planning' as const } };
+    expect(comparisonDecision(planning, true)).toMatchObject({ label: 'Planning only', score: null });
+    expect(comparisonDecision(planning, true).reason).not.toContain('Refresh');
     expect(Object.fromEntries(routeComparisonFacts(planning, null, false).map(fact => [fact.label, fact.value])).Score).toBe('Current score unavailable');
   });
   it('separates readings, observations, actual hazards and offline state from snapshot creation', () => {

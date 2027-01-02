@@ -28,6 +28,10 @@ describe('local trip timing', () => {
 
 describe('trip export chronology', () => {
   const trip = { launch: '2027-01-01 17:00', expected: '2027-01-01 23:15', checkIn: '2027-01-01 23:45' };
+  it('keeps the suggested duration when moving a late launch to the morning', () => {
+    expect(changeLaunchDate({ launch: '2027-01-02 21:00', expected: '2027-01-03 03:15', checkIn: '2027-01-03 03:45' },
+      '2027-01-02 09:00')).toEqual({ launch: '2027-01-02 09:00', expected: '2027-01-02 15:15', checkIn: '2027-01-02 15:45' });
+  });
   it('moves suggested dates together, including overnight and month boundaries', () => {
     const next = changeLaunchDate(trip, '2027-01-02 17:00');
     expect(next).toEqual({ launch: '2027-01-02 17:00', expected: '2027-01-02 23:15', checkIn: '2027-01-02 23:45' });

@@ -103,7 +103,7 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     {!mappedAccess(putIn) || !mappedAccess(takeOut) ? <Text style={styles.body}>Choose mapped put-in and take-out points to download a trip.</Text> : null}
     {busy ? <AppButton label="Cancel offline operation" variant="secondary" onPress={() => request.current?.abort()} /> : null}
     {message && !busy && !packet ? <AppButton label="Retry offline trip" variant="secondary" onPress={() => void reload()} /> : null}
-    {!packet ? <Text style={styles.body}>Reopen from Saved → Offline or Trips → Offline downloads.</Text> : null}
+    {!packet ? <Text style={styles.body}>Reopen in Trips under Offline trips, or in Saved → Offline.</Text> : null}
   </SectionCard>;
 }
 

@@ -39,6 +39,7 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
     return () => { active = false; };
   }, [visible]);
   const stored = routes.map(route => comparisonNeedsUpdate(snapshot, route.river.slug) || route.liveData?.overall === 'offline');
+  const refreshable = routes.map((route, index) => comparisonDecision(route, stored[index]).label === 'Update needed');
   const routeFacts = routes.map((route, index) => {
     const status = !offline ? 'Checking device…' : offline.labels.get(route.river.slug)
       ?? (offline.unreadable ? 'Could not verify' : 'No saved trip');
@@ -124,8 +125,8 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
           const pastNames = event.nativeEvent.contentOffset.y > 104;
           if (pastNames !== showKey) setShowKey(pastNames);
         } : undefined}>
-        {stored.some(Boolean) ? <Text accessibilityLiveRegion="polite" style={styles.warning}>
-          {stored.every(Boolean) ? 'Saved conditions need an update. These stored calls are not a current recommendation.'
+        {refreshable.some(Boolean) ? <Text accessibilityLiveRegion="polite" style={styles.warning}>
+          {refreshable.every(Boolean) ? 'Saved conditions need an update. These stored calls are not a current recommendation.'
             : "Refresh routes marked 'Update needed' before relying on their conditions."}
         </Text> : null}
         {routes.length < 2 ? <Text accessibilityLiveRegion="polite" style={styles.body}>Close this comparison to choose {routes.length ? 'another route' : 'two or three routes'}.</Text> : null}

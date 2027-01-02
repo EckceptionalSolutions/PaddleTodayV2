@@ -34,6 +34,7 @@ import { useWindowDimensions, Keyboard, KeyboardAvoidingView, Platform, TextInpu
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCreateRiverAlertMutation, useRiverSummaryQuery } from '../api/queries';
 import { AppLoadingState, AppRefreshNotice } from '../components/app-state';
+import { BoardText } from '../components/board-text';
 import { SavedCallFilters, SavedWatchRow, SavedOptions, type SavedCall } from '../components/saved-watchlist';
 import { SectionCard } from '../components/section-card';
 import { alertMutationMessage, alertThresholdLabel } from '../lib/alerts';
@@ -130,6 +131,14 @@ export default function SavedScreen() {
     { slugs: requestedSlugs ?? savedSlugs },
     activeTab === 'routes' && conditionSlugs.length > savedSlugs.length ? conditionSlugs : undefined,
   );
+  // Reserve the native spinner for a deliberate pull. Automatic refresh and
+  // initial hydration already have inline states and must not cover row titles.
+  const [pulling, setPulling] = useState(false);
+  async function refreshSaved() {
+    setPulling(true);
+    try { await summaryQuery.refetch({ cancelRefetch: false }); }
+    finally { setPulling(false); }
+  }
   const [statusSlug, setStatusSlug] = useState('');
   const [alertStatus, setAlertStatus] = useState('');
   const [pendingAlertKey, setPendingAlertKey] = useState<string | null>(null);
@@ -316,7 +325,7 @@ export default function SavedScreen() {
     sections={routeSections}
     stickySectionHeadersEnabled={false}
     keyExtractor={record => record.slug}
-    refreshControl={<RefreshControl refreshing={summaryQuery.isFetching} onRefresh={() => void summaryQuery.refetch()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
+    refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refreshSaved()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
     contentContainerStyle={[
       styles.watchList,
       { paddingTop: spacing.sm, paddingBottom: spacing.xl + bottomContentInset + (showComparisonBar && Platform.OS !== 'android' ? comparisonBarHeight : 0) },
@@ -396,7 +405,7 @@ export default function SavedScreen() {
       key={activeTab}
       keyboardShouldPersistTaps="handled"
       style={styles.screen}
-      refreshControl={<RefreshControl refreshing={summaryQuery.isFetching} onRefresh={() => void summaryQuery.refetch()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
+      refreshControl={<RefreshControl refreshing={pulling} onRefresh={() => void refreshSaved()} tintColor={colors.accent} colors={[colors.accent]} progressBackgroundColor={colors.surfaceStrong} />}
       contentContainerStyle={[
         styles.content,
         {
@@ -524,7 +533,7 @@ function SavedTabButton({
       accessibilityState={{ selected: active }}
     >
       {width / Math.max(1, fontScale) >= 360 ? <MaterialCommunityIcons name={icon as never} color={active ? colors.onAccent : colors.accent} size={18} /> : null}
-      <Text style={[styles.tabButtonText, active ? styles.tabButtonTextActive : null]}>{label === 'Saved routes' ? 'Routes' : label}</Text>
+      <BoardText style={[styles.tabButtonText, active ? styles.tabButtonTextActive : null]}>{label === 'Saved routes' ? 'Routes' : label}</BoardText>
     </Pressable>
   );
 }

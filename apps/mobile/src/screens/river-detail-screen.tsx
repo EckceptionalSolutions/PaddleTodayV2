@@ -378,7 +378,8 @@ export default function RiverDetailScreen() {
   const landmarkLink = landmarks.some(point => point.id === params.putin || point.id === params.takeout);
   const missingLanding = !routePoints.some(p => p.id === params.putin) || !routePoints.some(p => p.id === params.takeout);
   const accessWarning = prepareRequest
-    ? missingLanding ? 'This draft’s access points are no longer available. Your draft is still saved.'
+    ? landmarkLink ? 'This draft’s access points include a navigation landmark. Choose a launch and landing instead. Your draft is still saved.'
+      : missingLanding ? 'This draft’s access points are no longer available. Your draft is still saved.'
       : 'We couldn’t verify the launch and take-out for this draft. Review both landings. Your draft is still saved.'
     : landmarkLink
       ? 'This link uses a navigation landmark. It cannot be used as a launch or landing.'
@@ -502,9 +503,9 @@ export default function RiverDetailScreen() {
           <RouteIdentity detail={detail} segmentFacts={access.segmentFacts} needsReview={needsReview}
             segmentEndpoints={segmentLine && selectedPutIn && selectedTakeOut ? [selectedPutIn.name, selectedTakeOut.name] : undefined}
             onTitleLayout={height => { titleHeight.current = height; }} />
+          <RoutePhotoCard river={detail.river} header />
           {exitWarning ? <Text style={styles.heroFooterWarning}>{exitWarning}</Text> : null}
           {!compactActions && tripTools}
-          <RoutePhotoCard river={detail.river} header />
           <View style={[styles.overview, height < 600 && styles.shortOverview]}
             onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
             <AlertPreferencesNotice />
