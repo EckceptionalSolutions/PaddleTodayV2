@@ -207,6 +207,7 @@ it.each([
   ['kennebec-river-augusta-gardiner', 6.6, null],
   ['kennebec-river-augusta-hallowell', 2.4, null],
   ['kennebec-river-augusta-chelsea', 2.9, null],
+  ['clinch-river-blackford-pucketts-hole', 8.9, null],
   ['chenango-river-greene-chenango-forks', 16, null],
   ['chenango-river-chenango-forks-port-crane', 5.6, null],
   ['north-branch-au-sable-lovells-kelloggs', 11.3, null],
