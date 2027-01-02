@@ -24,8 +24,8 @@ import { riverGroupName } from './river-group-name';
 const GAUGE_CACHE_TTL_MS = 5 * 60 * 1000;
 const WEATHER_CACHE_TTL_MS = 10 * 60 * 1000;
 const PLANNING_WEATHER_RETRY_MS = 60_000;
-// Both rain attempts plus backoff must fit inside the planning weather deadline.
-const PLANNING_RAIN_ATTEMPT_MS = 3_000;
+// Two rain attempts plus backoff take 6.25s of the nine-second route deadline.
+const ROUTE_RAIN_ATTEMPT_MS = 3_000;
 const STALE_WHILE_ERROR_MS = 30 * 60 * 1000;
 const INFERRED_RIVER_SPLIT_DISTANCE_MILES = 150;
 const ALL_RIVER_SCORE_CONCURRENCY = 12;
@@ -124,7 +124,7 @@ export async function getAllRiverScores(options?: { concurrency?: number; failOn
   const inputs = await mapWithConcurrency(
     routes,
     options?.concurrency ?? ALL_RIVER_SCORE_CONCURRENCY,
-    river => collectRiverInputs(river, options?.failOnGaugeDeferral, recovery),
+    river => collectRiverInputs(river, { failOnGaugeDeferral: options?.failOnGaugeDeferral, recovery }),
   );
   if (recovery?.size) await recoverSnapshotWeather(recovery);
   // A catalog sweep takes several minutes. Evaluate every freshness and safety
@@ -276,10 +276,16 @@ export async function getRiverGroupScores(riverId: string): Promise<RiverScoreRe
 }
 
 async function scoreRiver(river: River): Promise<RiverScoreResult> {
-  return scoreRiverCondition(await collectRiverInputs(river));
+  return scoreRiverCondition(await collectRiverInputs(river, { interactive: true }));
 }
 
-async function collectRiverInputs(river: River, failOnGaugeDeferral = false, recovery?: WeatherRecovery): Promise<ScoreInputs> {
+type WeatherRead = { interactive?: boolean; recovery?: WeatherRecovery };
+
+async function collectRiverInputs(
+  river: River,
+  options: WeatherRead & { failOnGaugeDeferral?: boolean },
+): Promise<ScoreInputs> {
+  const { failOnGaugeDeferral, recovery } = options;
   const source = river.gaugeSource;
   const winterSource = winterEnabled(river.slug) && source.provider === 'usgs' && source.kind === 'direct';
   const policy = flowPolicy(river.slug);
@@ -296,7 +302,7 @@ async function collectRiverInputs(river: River, failOnGaugeDeferral = false, rec
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
       return null;
     }),
-    getCachedWeatherSnapshot(river, recovery).catch(() => null),
+    getCachedWeatherSnapshot(river, options).catch(() => null),
     winterSource ? fetchUsgsWinterEvidence(source).catch(() => null) : null,
     historySites ? Promise.all(historySites.map(site => fetchFlowHistory(site).catch(error => {
       if (failOnGaugeDeferral && error instanceof UsgsQuotaDeferred) throw error;
@@ -368,8 +374,9 @@ function weatherCacheKey(river: River) {
   return `weather:${river.latitude}:${river.longitude}${winterEnabled(river.slug) ? ':winter' : ''}${planning ? ':planning' : ''}`;
 }
 
-async function getCachedWeatherSnapshot(river: River, recovery?: WeatherRecovery) {
-  const key = weatherCacheKey(river);
+async function getCachedWeatherSnapshot(river: River, { interactive, recovery }: WeatherRead = {}) {
+  // Separate in-flight requests and cached results for the two rain timeouts.
+  const key = weatherCacheKey(river) + (interactive ? ':interactive' : '');
   const planning = river.scoreEligibility === 'planning';
   let ttlMs = WEATHER_CACHE_TTL_MS;
   function onTransientFailure(retry: WeatherRetry) {
@@ -384,7 +391,7 @@ async function getCachedWeatherSnapshot(river: River, recovery?: WeatherRecovery
     ttlMs: () => ttlMs,
     staleWhileErrorMs: STALE_WHILE_ERROR_MS,
     load: () => fetchWeatherSnapshot(river.latitude, river.longitude, winterEnabled(river.slug),
-      planning ? PLANNING_RAIN_ATTEMPT_MS : undefined, onTransientFailure),
+      planning || interactive ? ROUTE_RAIN_ATTEMPT_MS : undefined, onTransientFailure),
   });
 }
 

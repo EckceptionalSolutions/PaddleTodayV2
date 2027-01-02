@@ -3,23 +3,27 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { getRiverWeather, listRivers, listScoredRivers } from '../../lib/rivers';
 import { fetchNwsWeatherSnapshot } from '../../lib/nws';
 import { forgetCache } from '../../lib/server-cache';
+import * as snapshots from '../../lib/river-snapshots';
 import { handleRiverDetail } from './public-rivers';
 
+vi.mock('../../lib/gauges', () => ({ fetchGaugeReading: async () => null }));
+vi.mock('../../lib/usgs', () => ({ fetchUsgsWinterEvidence: async () => null }));
 vi.mock('../../lib/nws', () => ({
   fetchNwsWeatherSnapshot: vi.fn(async () => ({ temperatureF: 55, observedAt: new Date().toISOString() })),
 }));
 vi.mock('../../lib/weather-error-logging', () => ({ reportWeatherFailure: vi.fn() }));
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.useRealTimers();
   vi.unstubAllGlobals();
   forgetCache('weather:', { prefix: true });
 });
 
-function stallThreeDayRain() {
+function stallRain(keepDay = true) {
   vi.useFakeTimers();
   const request = vi.fn(async (url: string, { signal }: RequestInit) => {
-    if (url.includes('24H')) return Response.json({ samples: [{ value: '25.4' }] });
+    if (keepDay && url.includes('24H')) return Response.json({ samples: [{ value: '25.4' }] });
     return new Promise<Response>((_, reject) => {
       signal!.addEventListener('abort', () => reject(signal!.reason), { once: true });
     });
@@ -28,9 +32,34 @@ function stallThreeDayRain() {
   return request;
 }
 
+it.each([true, false])('keeps scored detail within deadline when rain stalls (24h available %s)', async keepDay => {
+  const slug = 'big-sioux-river-highway-42-grandview';
+  vi.spyOn(snapshots, 'getStoredRiverDetailSnapshot').mockResolvedValue(null);
+  const request = stallRain(keepDay);
+  const response = { writeHead: vi.fn(), end: vi.fn() };
+  const pending = handleRiverDetail(response as unknown as ServerResponse, 'scored-rain', true, slug);
+  await vi.advanceTimersByTimeAsync(6_250);
+  expect(response.end).toHaveBeenCalledOnce();
+  await pending;
+  const { result } = JSON.parse(response.end.mock.calls[0][0].toString());
+  expect(result.weather).toMatchObject({ temperatureF: 55, recentRain24hIn: keepDay ? 1 : null, recentRain72hIn: null });
+  expect(result.liveData.gauge.state).toBe('unavailable');
+  expect(request).toHaveBeenCalledTimes(keepDay ? 3 : 4);
+  expect(vi.getTimerCount()).toBe(0);
+
+  // A full weather read at this same location must still get both ten-second attempts.
+  request.mockClear();
+  const full = getRiverWeather(slug);
+  await vi.advanceTimersByTimeAsync(9_999);
+  expect(request).toHaveBeenCalledTimes(2);
+  await vi.advanceTimersByTimeAsync(10_251);
+  expect(request).toHaveBeenCalledTimes(keepDay ? 3 : 4);
+  expect(await full).toMatchObject({ recentRain24hIn: keepDay ? 1 : null, recentRain72hIn: null });
+});
+
 it('returns planning weather and the available rainfall before the route deadline', async () => {
   const river = listRivers().find(route => route.scoreEligibility === 'planning')!;
-  const request = stallThreeDayRain();
+  const request = stallRain();
   const response = { writeHead: vi.fn(), end: vi.fn() };
   const pending = handleRiverDetail(response as unknown as ServerResponse, 'planning-weather', true, river.slug);
   await vi.advanceTimersByTimeAsync(6_250);
@@ -109,7 +138,7 @@ it('keeps both ten-second attempts for scored weather even at a shared planning 
   ))!;
   const planning = routes.find(route => route.scoreEligibility === 'planning' &&
     route.latitude === river.latitude && route.longitude === river.longitude)!;
-  const request = stallThreeDayRain();
+  const request = stallRain();
   const short = getRiverWeather(planning.slug);
   await vi.advanceTimersByTimeAsync(6_250);
   expect(await short).toMatchObject({ recentRain24hIn: 1, recentRain72hIn: null });
