@@ -406,13 +406,13 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
         <SafeAreaView style={styles.screen}>
           <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
             <View style={styles.header}>
-              <View style={styles.headerCopy}><Text style={styles.kicker}>{downloadOnly ? 'Download trip' : 'Prepare trip'}</Text><Text style={styles.title}>{detail.river.name}</Text><Text style={styles.subtitle}>{putIn?.name ?? 'Put-in'} to {takeOut?.name ?? 'take-out'} · {distanceMiles ? `${distanceMiles.toFixed(1)} mi` : 'distance unknown'}</Text></View>
+              <View style={styles.headerCopy}><Text style={styles.kicker}>{downloadOnly ? 'Download trip' : 'Prepare trip'}</Text><Text accessibilityRole="header" style={styles.title}>{detail.river.name}</Text><Text style={styles.subtitle}>{putIn?.name ?? 'Put-in'} to {takeOut?.name ?? 'take-out'} · {distanceMiles ? `${distanceMiles.toFixed(1)} mi` : 'distance unknown'}</Text></View>
               <Pressable onPress={() => void closeSheet()} disabled={closing || savingPlan} accessibilityState={{ disabled: closing || savingPlan, busy: closing }} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={downloadOnly ? 'Close offline trip' : 'Close prepare trip'}><Text style={styles.close}>{!downloadOnly && draftReady && !tripSession() && (draftState.dirty || draftState.savedAt) ? 'Keep draft' : 'Close'}</Text></Pressable>
             </View>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled">
               <TripDraftNotice state={draftState} session={draftSession} defaults={defaults} locked={closing || sharePending || calendarPending}
                 onClose={() => onClose()} onReset={() => { editedReturn.current = false; setStatus(''); setShareFallback(null); }} />
-              {exitWarning ? <Text style={styles.status}>{exitWarning}</Text> : null}
+              {exitWarning ? <Text accessibilityRole="alert" style={styles.status}>{exitWarning}</Text> : null}
               {detail.winter?.code === 'past' ? <Text accessibilityLiveRegion="polite" style={styles.status}>Today’s local paddle window has ended. Check the next outlook and review the proposed times before sharing.</Text> : null}
               {visible && offlineFirst ? <PrepareOfflineTrip detail={detail} putIn={putIn} takeOut={takeOut} draft={draftState.draft}
                 ready={draftReady && !closing && !sharePending && !calendarPending} saveDraft={draftSession.save}
@@ -421,18 +421,20 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
                 <ActionButton label="Edit trip details" detail="Add times, group notes or a float plan"
                   disabled={!draftReady || closing || offlineBusy} onPress={() => setEditingDetails(true)} />
               ) : <>
-                <Text style={styles.sectionTitle}>Timing</Text>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>Timing</Text>
                 <Text style={styles.help}>Times use this device’s time zone. Review them before sharing. PaddleToday does not monitor the trip.</Text>
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('launch')} label="Launch" manualLabel="Launch (YYYY-MM-DD HH:MM)" inputRef={launchRef} value={launch} onChange={setLaunch} onPick={pickLaunch} />
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('expected')} label="Expected take-out" manualLabel="Expected take-out (YYYY-MM-DD HH:MM)" inputRef={expectedRef} value={expected} onChange={setExpected} />
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('checkIn')} label="Check-in time" manualLabel="Check-in time (optional)" inputRef={checkInRef} value={checkIn} onChange={setCheckIn} optional />
                 <Text style={styles.estimate}>{estimated ? `Planning estimate: ${estimated.min}–${estimated.max} minutes on the water, before shuttle or staging time.` : 'Planning estimate unavailable; confirm timing with the group.'}</Text>
-                <Text style={styles.sectionTitle}>Group details</Text>
+                <Text accessibilityRole="header" style={styles.sectionTitle}>Group details</Text>
                 <Field editable={draftReady && !sharePending && !closing} error={errorFor('groupSize')} label="Group size (optional)" inputRef={groupSizeRef} value={groupSize} onChangeText={setGroupSize} keyboardType="number-pad" />
                 <AppButton label="Meeting, shuttle and replies" variant="secondary" expanded={crewOpen}
                   icon={crewOpen ? 'chevron-up' : 'chevron-down'} onPress={() => setCrewOpen(value => !value)} />
-                {crewOpen || crew.meeting || crew.driver || crew.confirmed ? (
-                  <Text accessibilityLiveRegion="polite" style={styles.estimate}>{crewProgress(crew)}</Text>
+                {crewOpen || size > 1 || crew.meeting || crew.driver || crew.confirmed ? (
+                  <Text accessibilityLiveRegion="polite" style={styles.estimate}>{[crewProgress(crew),
+                    !crewOpen && meetingLine(crew), !crewOpen && crew.driver?.trim() && 'Driver · ' + crew.driver.trim(),
+                  ].filter(Boolean).join('\n')}</Text>
                 ) : null}
                 {crewOpen && <>
                   <Field editable={draftReady && !sharePending && !closing} label="Meeting place" maxLength={160} value={crew.meeting ?? ''}
@@ -539,11 +541,11 @@ function validate(plan: TripPlanInput, timing: ReturnType<typeof tripTimingError
 function hasCoordinates(point: RiverAccessPoint): point is RiverAccessPoint & { latitude: number; longitude: number } { return Number.isFinite(point.latitude) && Number.isFinite(point.longitude); }
 
 const createStyles = (colors: AppColors) => StyleSheet.create({
-  closeButton: { minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
+  closeButton: { maxWidth: '40%', minHeight: 48, minWidth: 48, alignItems: 'center', justifyContent: 'center' },
   scroll: { flex: 1 },
   saveBar: { padding: spacing.sm, gap: spacing.xs, borderTopWidth: 1, borderColor: colors.border },
   reply: { flexBasis: 120, flexGrow: 1 },
   choices: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
   preview: { color: colors.text, fontSize: 14, lineHeight: 20, padding: spacing.md, backgroundColor: colors.surface, borderRadius: radius.md },
-  screen: { flex: 1, backgroundColor: colors.canvas }, header: { width: '100%', maxWidth: 640, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }, headerCopy: { flex: 1, gap: 3 }, kicker: { color: colors.accent, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 }, title: { color: colors.text, fontSize: 22, fontWeight: '900' }, subtitle: { color: colors.textMuted, fontSize: 12 }, close: { color: colors.accent, fontWeight: '900', padding: spacing.xs }, content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xl * 2 }, sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '900', marginTop: spacing.sm }, help: { color: colors.textMuted, fontSize: 12, lineHeight: 17 }, field: { gap: 4 }, label: { color: colors.textMuted, fontSize: 11, fontWeight: '800' }, input: { minHeight: 44, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.sm, color: colors.text, fontSize: 14 }, multiline: { minHeight: 72, paddingTop: spacing.sm, textAlignVertical: 'top' }, estimate: { color: colors.accentDeep, backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: spacing.sm, fontSize: 12, lineHeight: 17 }, status: { color: colors.noGo, fontSize: 12, fontWeight: '800' }, actions: { gap: spacing.sm, marginTop: spacing.sm }, actionButton: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, gap: 3 }, actionButtonPrimary: { backgroundColor: colors.accent, borderColor: colors.accent }, actionLabel: { color: colors.text, fontSize: 14, fontWeight: '900' }, actionLabelPrimary: { color: colors.onAccent }, actionDetail: { color: colors.textMuted, fontSize: 12 }, actionDetailPrimary: { color: colors.onAccent }, footer: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: spacing.sm },
+  screen: { flex: 1, backgroundColor: colors.canvas }, header: { width: '100%', maxWidth: 640, alignSelf: 'center', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', padding: spacing.lg, borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: colors.surface }, headerCopy: { flex: 1, gap: 3 }, kicker: { color: colors.accent, fontSize: 11, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 }, title: { color: colors.text, fontSize: 22, fontWeight: '900' }, subtitle: { color: colors.textMuted, fontSize: 12 }, close: { color: colors.accent, fontWeight: '900', padding: spacing.xs }, content: { width: '100%', maxWidth: 640, alignSelf: 'center', padding: spacing.lg, gap: spacing.sm, paddingBottom: spacing.xl * 2 }, sectionTitle: { color: colors.text, fontSize: 16, fontWeight: '900', marginTop: spacing.sm }, help: { color: colors.textMuted, fontSize: 14, lineHeight: 20 }, field: { gap: 4 }, label: { color: colors.text, fontSize: 13, fontWeight: '700' }, input: { minHeight: 48, borderRadius: radius.sm, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surfaceStrong, paddingHorizontal: spacing.sm, color: colors.text, fontSize: 14 }, multiline: { minHeight: 72, paddingTop: spacing.sm, textAlignVertical: 'top' }, estimate: { color: colors.accentDeep, backgroundColor: colors.accentSoft, borderRadius: radius.sm, padding: spacing.sm, fontSize: 12, lineHeight: 17 }, status: { color: colors.noGo, fontSize: 14, fontWeight: '800' }, actions: { gap: spacing.sm, marginTop: spacing.sm }, actionButton: { borderRadius: radius.md, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.surface, padding: spacing.md, gap: 3 }, actionButtonPrimary: { backgroundColor: colors.accent, borderColor: colors.accent }, actionLabel: { color: colors.text, fontSize: 14, fontWeight: '900' }, actionLabelPrimary: { color: colors.onAccent }, actionDetail: { color: colors.textMuted, fontSize: 12 }, actionDetailPrimary: { color: colors.onAccent }, footer: { color: colors.textMuted, fontSize: 11, lineHeight: 16, marginTop: spacing.sm },
 });

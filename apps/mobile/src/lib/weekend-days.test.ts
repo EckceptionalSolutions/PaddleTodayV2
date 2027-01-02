@@ -1,5 +1,18 @@
 import { expect, it } from 'vitest';
-import { weekendDays } from './weekend-days';
+import { dayDifference, weekendDays } from './weekend-days';
+
+it('describes only complete, matching weekend weather without ranking days by route score', () => {
+  const sat = { date: '2027-01-02', hours: 24, rain: 2, wind: 7, gust: 18, storm: false };
+  const sun = { ...sat, date: '2027-01-03', rain: 20, wind: 14, gust: 28 };
+  expect(dayDifference([sun, sat])).toBe('Sat · less wind and lower rain chance');
+  expect(dayDifference([sat, { ...sun, rain: 0 }])).toBe('Sat · lighter wind and lower gusts\nSun · lower rain chance');
+  expect(dayDifference([sat, { ...sun, storm: true }])).toBe('Storm risk · Sunday');
+  expect(dayDifference([sat, { ...sun, hours: 9 }])).toMatch(/^Partial/);
+  expect(dayDifference([sat, { ...sun, gust: null }])).toBeNull();
+  expect(dayDifference([sat, { ...sun, date: '2027-01-10' }])).toBeNull();
+  expect(dayDifference([sat, sun], '2027-01-09')).toBeNull();
+  expect(dayDifference([sat])).toBeNull();
+});
 
 it('keeps missing and incomplete days distinct from dry days', () => {
   expect(weekendDays()).toContain('Weekend forecast only');

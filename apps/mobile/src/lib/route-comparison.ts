@@ -1,6 +1,6 @@
 import { boardReason } from './board-reason';
 import { notesOnly, type OfflineReview } from './offline-trip-review';
-import { routeRestrictionNow, routeHazardLabels, type RiverDetailApiResult, type RiverSummaryApiItem } from '@paddletoday/api-contract';
+import { boundedPaddleTimeHours, formatTravelDuration, hasDocumentedShuttleFreeReturn, routeRestrictionNow, routeHazardLabels, type RiverDetailApiResult, type RiverSummaryApiItem } from '@paddletoday/api-contract';
 import { distanceMiles, estimateTravelMinutes, formatTravelTime, hasValidLocationCoordinates, type StoredLocation } from './location';
 import { formatGaugeValue } from './format';
 import { routeDecisionPresentation } from './map-decision';
@@ -90,6 +90,47 @@ export function comparisonDecision(route: ComparableRoute, isStale: boolean, now
   };
 }
 
+function driveMinutes(route: ComparableRoute, location: StoredLocation | null) {
+  return hasValidLocationCoordinates(location) && hasValidLocationCoordinates(route.river)
+    ? estimateTravelMinutes(distanceMiles(location.latitude, location.longitude, route.river.latitude, route.river.longitude))
+    : null;
+}
+
+// Compare logistics only. Do not promote unavailable, stored or Skip routes.
+export function comparisonHighlights(routes: ComparableRoute[], location: StoredLocation | null, stored: boolean[]) {
+  const lines: { label: string; index: number; value: string }[] = [];
+  if (routes.length < 2 || routes.some((route, i) => {
+    const d = comparisonDecision(route, stored[i]);
+    return d.stored || d.call === 'unavailable' || d.call === 'skip';
+  })) return lines;
+  function best(label: string, values: (number | null)[], format: (n: number) => string) {
+    if (!values.every((v): v is number => v !== null && Number.isFinite(v))) return;
+    const min = Math.min(...values);
+    const index = values.indexOf(min);
+    if (index === values.lastIndexOf(min)) lines.push({ label, index, value: format(min) });
+  }
+  const drives = routes.map(route => driveMinutes(route, location));
+  const paddle = routes.map(({ river }) => {
+    const hours = boundedPaddleTimeHours(river.estimatedPaddleTime);
+    return hours && hours.max > 0 ? Math.ceil(hours.max * 60) : null;
+  });
+  best('Shortest drive', drives, n => formatTravelDuration(n) + ' each way');
+  if (drives.every((d): d is number => d !== null)) {
+    best('Least time', paddle.map((p, i) => p === null ? null : p + 2 * drives[i]), n => formatTravelDuration(n)!);
+  } else {
+    best('Shortest paddle estimate', paddle, n => formatTravelDuration(n)!);
+  }
+  const levels = ['High', 'Medium', 'Low'];
+  best('Highest confidence', routes.map(r => {
+    const rank = levels.indexOf(r.confidence.label);
+    return rank < 0 ? null : rank;
+  }), rank => levels[rank]);
+  const free = routes.map(({ river }) => !!river.logistics && 'shuttle' in river.logistics &&
+    hasDocumentedShuttleFreeReturn(river.logistics.shuttle));
+  if (free.filter(Boolean).length === 1) lines.push({ label: 'No shuttle needed', index: free.indexOf(true), value: 'Documented return' });
+  return lines;
+}
+
 export function routeComparisonFacts(route: ComparableRoute, location: StoredLocation | null, isStale: boolean, offline = 'Not checked') {
   const decision = comparisonDecision(route, isStale);
   const gauge = route.gaugeContext ?? ('gauge' in route ? route.gauge : null);
@@ -104,9 +145,8 @@ export function routeComparisonFacts(route: ComparableRoute, location: StoredLoc
     : reading === 'No reading' && route.gaugeBandLabel ? 'No reading supplied · ' + route.gaugeBandLabel : reading;
   const shuttle = route.river.logistics && 'shuttle' in route.river.logistics ? route.river.logistics.shuttle : null;
   const difficulty = 'difficulty' in route.river ? route.river.difficulty : route.river.profile?.difficulty;
-  const drive = location && hasValidLocationCoordinates(location) && hasValidLocationCoordinates(route.river)
-    ? formatTravelTime(estimateTravelMinutes(distanceMiles(location.latitude, location.longitude, route.river.latitude, route.river.longitude)))
-    : 'No drive estimate';
+  const minutes = driveMinutes(route, location);
+  const drive = minutes === null ? 'No drive estimate' : formatTravelTime(minutes);
   const fact = (id: string, group: ComparisonFactGroup, label: string, value: string, comparableValue = value): RouteComparisonFact => ({
     id, group, label, value, comparableValue: normalizeComparisonValue(comparableValue),
   });

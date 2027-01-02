@@ -6,6 +6,7 @@ import { AppButton } from './app-button';
 import { SectionCard } from './section-card';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
+import { shuttlePlan } from '../lib/shuttle-plan';
 import { isActivePlan, tripClock, tripDay, type TripPhase } from '../lib/trip-presentation';
 import { tripRowTitle } from '../lib/trip-library-rows';
 import type { MenuAction } from '../trips/library-tools';
@@ -41,7 +42,7 @@ export function TripActionRow({ icon, title, detail, onPress, disabled, compact 
 }
 export function TripFact({ label, value }: { label: string; value: string }) {
   const styles = useThemedStyles(createStyles);
-  return <View style={styles.fact}><Text style={styles.factLabel}>{label}</Text><Text style={styles.factValue}>{value}</Text></View>;
+  return <View accessible accessibilityLabel={`${label}, ${value}`} style={styles.fact}><Text style={styles.factLabel}>{label}</Text><Text style={styles.factValue}>{value}</Text></View>;
 }
 const phaseLabels: Record<TripPhase, string> = {
   undated: 'Date open', today: 'Today', overnight: 'Multi-day trip', upcoming: 'Upcoming', past: 'Past plan', completed: 'Completed', cancelled: 'Cancelled',
@@ -74,13 +75,14 @@ export function TripOverview({ trip, uid, disabled, primary, phase, onPanel, onR
   const organizing = isActivePlan(phase);
   const winter = !organizing ? null : detail.data?.snapshotStatus === 'stale' && detail.data.result.winterTrip
     ? 'Saved winter conditions. Reconnect and refresh before launch.' : tripWinterMessage(trip, detail.data?.result);
+  const rides = shuttlePlan(trip, uid);
   const going = trip.members.filter(m => m.rsvp === 'going');
   const undecided = trip.members.filter(m => m.rsvp === 'maybe').length;
   const missing = [
     (!trip.date || !trip.launch) && 'launch time', !trip.expected && 'return time',
     !trip.itinerary.some(stop => stop.location.trim()) && !trip.shuttle.some(v => v.meeting.trim())
       && !trip.preparation?.note.includes('Meet at ') && 'meeting place',
-    !trip.shuttle.length && !trip.preparation?.vehicleDescription && 'shuttle plan',
+    trip.shuttle.length > 0 && rides.summary && 'shuttle assignments',
     undecided && (undecided === 1 ? '1 tentative RSVP' : undecided + ' tentative RSVPs'),
   ].filter(Boolean);
   const me = trip.members.find(m => m.uid === uid);
@@ -118,7 +120,9 @@ export function TripOverview({ trip, uid, disabled, primary, phase, onPanel, onR
       {organizing && trip.ownerUid === uid && <TripActionRow compact icon="account-plus-outline" title={trip.members.length > 1 ? 'Invite & share' : 'Invite paddlers'}
         onPress={() => onPanel('sharing')} disabled={disabled} />}
       {(organizing || trip.shuttle.length > 0) && <TripActionRow compact icon="car-outline" title={trip.shuttle.length ? 'Shuttle' : 'Add shuttle'}
-        detail={trip.shuttle.map(v => [v.label, v.meeting, v.time, v.parkedAt && 'Park at ' + v.parkedAt].filter(Boolean).join(' · ')).join('\n')} onPress={() => onPanel('shuttle')} disabled={disabled} />}
+        detail={trip.shuttle.map(v => [v.label, 'Driver ' + rides.name(v.driverUid), rides.seats(v), v.meeting, v.time, v.parkedAt && 'Park at ' + v.parkedAt].filter(Boolean).join(' · ')).join('\n')} onPress={() => onPanel('shuttle')} disabled={disabled} />}
+      {trip.members.length > 1 && trip.activity.length > 0 && <TripActionRow compact icon="history" title="Recent changes"
+        detail={trip.activity[trip.activity.length - 1].action} disabled={disabled} onPress={() => onPanel('activity')} />}
     </View>}
     {preparation && (preparation.checkInLocal || preparation.groupSize || tripNotes(preparation)) ? <SectionCard title="Trip notes" subtitle="Shared only with trip members">
       {preparation.checkInLocal ? <TripFact label="GROUP CHECK-IN" value={`${preparation.checkInLocal} (${trip.timeZone})`} /> : null}
@@ -154,6 +158,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   actionRow: { minHeight: 72, padding: spacing.sm, flexDirection: 'row', alignItems: 'center', gap: spacing.sm, borderRadius: radius.md, backgroundColor: colors.surfaceStrong },
   compactRow: { minHeight: 56, borderRadius: 0, paddingHorizontal: spacing.md }, compactIcon: { width: 28, height: 28, backgroundColor: 'transparent' }, pressed: { backgroundColor: colors.accentSoft },
   actionIcon: { width: 40, height: 40, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.accentSoft },
-  actionCopy: { flex: 1, gap: 4 }, actionTitle: { fontSize: 15, lineHeight: 21, fontWeight: '800', color: colors.text }, supporting: { fontSize: 13, lineHeight: 19, color: colors.textMuted }, body: { fontSize: 15, lineHeight: 23, color: colors.text },
+  actionCopy: { flex: 1, gap: 4 }, actionTitle: { fontSize: 15, lineHeight: 21, fontWeight: '800', color: colors.text }, supporting: { fontSize: 14, lineHeight: 20, color: colors.textMuted }, body: { fontSize: 15, lineHeight: 23, color: colors.text },
   stop: { flexDirection: 'row', alignItems: 'flex-start', gap: spacing.sm, paddingVertical: spacing.sm }, stopNumber: { width: 30, height: 30, borderRadius: 15, textAlign: 'center', textAlignVertical: 'center', backgroundColor: colors.accentSoft, color: colors.accentDeep, fontWeight: '800' },
 });

@@ -30,6 +30,8 @@ export function crewProgress(draft: TripDraft) {
   const size = partyCount(draft);
   const missing = [!draft.meeting?.trim() && 'meeting place', !draft.driver?.trim() && 'driver',
     !draft.vehicle.trim() && 'vehicle', !draft.checkIn.trim() && 'check-in time'].filter(Boolean);
-  return [size ? confirmationCount(draft) + ' of ' + size + ' confirmed' : 'Add group size to track replies',
+  const count = confirmationCount(draft);
+  const left = size - count;
+  return [size ? count + ' of ' + size + ' confirmed' + (left ? ' · Awaiting ' + left : '') : 'Add group size to track replies',
     missing.length && 'Still to confirm · ' + missing.join(', ')].filter(Boolean).join('\n');
 }

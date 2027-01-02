@@ -17,12 +17,14 @@ export function ManualLocationModal({
   onSelect,
   areaOptions,
   initialQuery = '',
+  browsingState,
   onDeviceSelected,
   subtitle = 'Enter a city or ZIP code to rank nearby routes.',
 }: {
   visible: boolean;
   areaOptions?: React.ReactNode;
   initialQuery?: string;
+  browsingState?: string;
   onDeviceSelected?: () => void;
   subtitle?: string;
   onDismiss: () => void;
@@ -60,7 +62,7 @@ export function ManualLocationModal({
     try {
       const matches = await onSearch(query);
       if (submission.current !== request) return;
-      if (matches.length === 1) commitCity(matches[0]);
+      if (matches.length === 1 && !browsingState) commitCity(matches[0]);
       else if (matches.length) setCandidates(matches);
       else setMessage("We couldn't find that city or ZIP code.");
     } catch {
@@ -79,6 +81,8 @@ export function ManualLocationModal({
     else setMessage('This location could not be selected. Please try again.');
   }
 
+  const places = browsingState ? [...candidates].sort((a, b) =>
+    Number(b.label.split(' · ')[0].endsWith(', ' + browsingState)) - Number(a.label.split(' · ')[0].endsWith(', ' + browsingState))) : candidates;
   return (
     <Modal visible={visible} transparent animationType={reducedMotion ? 'none' : 'fade'} onRequestClose={onDismiss}>
       <KeyboardAvoidingView style={styles.locationModalScrim} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
@@ -94,7 +98,7 @@ export function ManualLocationModal({
               <MaterialCommunityIcons name="close" color={colors.textMuted} size={22} />
             </Pressable>
           </View>
-          {areaOptions}
+          {!browsingState && areaOptions}
           <AppButton label="Use my current location" icon="crosshairs-gps" variant="secondary"
             busy={status === 'requesting' && !submitting} busyLabel="Finding location…" disabled={submitting}
             hint="Switch planning to this device. Your saved alert area stays the same."
@@ -111,7 +115,7 @@ export function ManualLocationModal({
           <View style={styles.locationModalInputRow}>
             <MaterialCommunityIcons name="map-marker-outline" color={colors.accent} size={19} />
             <TextInput
-              autoFocus={!areaOptions}
+              autoFocus={!!browsingState || !areaOptions}
               value={query}
               onChangeText={value => { setQuery(value); setCandidates([]); setMessage(''); }}
               placeholder="City, state, or ZIP code"
@@ -127,8 +131,8 @@ export function ManualLocationModal({
           </View>
           {message ? <Text style={styles.locationModalMessage} accessibilityLiveRegion="polite">{message}</Text> : null}
           {candidates.length ? <View style={styles.locationChoices}>
-            <Text accessibilityLiveRegion="polite" style={styles.locationModalSubtitle}>Several places match. Choose your planning location.</Text>
-            {candidates.map(candidate => <AppButton key={`${candidate.latitude},${candidate.longitude}`}
+            <Text accessibilityLiveRegion="polite" style={styles.locationModalSubtitle}>{browsingState ? 'Choose the starting point for your drives.' : 'Several places match. Choose your planning location.'}</Text>
+            {places.map(candidate => <AppButton key={`${candidate.latitude},${candidate.longitude}`}
               label={candidate.label} accessibilityLabel={`Use ${candidate.label}`} variant="secondary" disabled={submitting}
               onPress={() => commitCity(candidate)} />)}
           </View> :
@@ -144,6 +148,7 @@ export function ManualLocationModal({
             <Text style={styles.locationModalSubmitText}>{submitting ? 'Finding location' : 'Use this location'}</Text>
           </Pressable>
           }
+          {!!browsingState && areaOptions}
         </View>
         </ScrollView>
       </KeyboardAvoidingView>

@@ -35,6 +35,7 @@ import { observePaddleTracking } from '../lib/paddle-tracking-monitor';
 import { clearPaddleTrackingSession, finishPaddleTracking, pausePaddleTracking, readPaddleTrackingSession, resumePaddleTracking, startPaddleTracking, type PaddleTrackingSession } from '../lib/paddle-tracking';
 import { PrivatePaddlePhoto as PrivatePhoto } from '../components/private-paddle-photo';
 import { TripRoutePicker } from '../components/trip-route-picker';
+import { passengerCapacity, shuttlePlan } from '../lib/shuttle-plan';
 import { TripSyncRecoveryCard } from '../components/trip-sync-recovery-card';
 import { TripOverview, TripScreenHeader, TripFact, rsvpLabel, type TripPanel } from '../components/trip-overview';
 import { NextPaddleCard, PlanPaddleCard } from '../components/next-paddle-card';
@@ -111,6 +112,7 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
   const [searchOpen, setSearchOpen] = useState(false);
   const searchRef = useRef<TextInput>(null);
   const [shareLink, setShareLink] = useState(''), [recover, setRecover] = useState<PendingTripWork | null>(null);
+  const [capacity, setCapacity] = useState('0');
   const [vehicle, setVehicle] = useState({ label: '', meeting: '', time: '', parkedAt: '', note: '' });
   const [vehicleEdit, setVehicleEdit] = useState<{ vehicle: ShuttleVehicle; revision: number } | null>(null);
   const [vehicleFormOpen, setVehicleFormOpen] = useState(false);
@@ -559,6 +561,9 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
     }
     return { phase, primary, menu: menu.filter(action => action !== primary) } as const;
   }
+  const rides = trip && repo ? shuttlePlan(trip, repo.uid) : null;
+  const waitingForRide = state?.pending.some(p => p.kind === 'trip' && p.id === selected &&
+    ['seat', 'vehicle', 'remove-vehicle', 'rsvp'].includes(p.input.command.type));
   const detail = trip && !planning && !log && !viewLogId && !panel ? tripActions(trip) : null;
   const recapping = !!savedLog && !planning && !log;
   const pageTitle = recording ? (choosingRoute && log ? 'Change route' : 'Record a paddle') : detail ? 'Trip overview' : recapping ? 'Paddle recap' : null;
@@ -725,31 +730,55 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
         </View>)}</SectionCard>
       </> : panel === 'shuttle' ? vehicleFormOpen ? <SectionCard title={vehicleEdit ? 'Vehicle details' : 'Your vehicle'} subtitle="Visible only to trip members.">
         {(['label', 'meeting', 'time', 'parkedAt', 'note'] as const).map(k => <Field disabled={busy} key={k} label={({ label: 'Vehicle / driver', meeting: 'Meeting place (optional)', time: 'Meeting time (HH:MM, optional)', parkedAt: 'Car stays at (optional)', note: 'Shuttle notes (optional)' })[k]} value={vehicle[k]} multiline={k === 'note'} onChange={v => setVehicle({ ...vehicle, [k]: v })} />)}
+        <Field label="Passenger seats, excluding driver" keyboardType="number-pad" disabled={busy} value={capacity} onChange={setCapacity} />
+        <Text style={styles.hint}>Offer 0 to 20 seats. Leave room for gear.</Text>
         <AppButton disabled={busy} label="Save vehicle" onPress={() => run(async () => {
           setMessage('');
           if (!vehicle.label.trim()) throw new Error('Name the vehicle or driver so your crew can recognize it.');
-          await repo.command(selected, { type: 'vehicle', vehicle: { ...vehicle, label: vehicle.label.trim(), id: vehicleEdit?.vehicle.id || Crypto.randomUUID(), driverUid: vehicleEdit?.vehicle.driverUid || repo.uid, seats: vehicleEdit?.vehicle.seats ?? 0, passengers: vehicleEdit?.vehicle.passengers || [] } }, vehicleEdit?.revision);
+          const taken = vehicleEdit?.vehicle.passengers.length ?? 0;
+          const seats = passengerCapacity(capacity, taken);
+          if (seats === null) throw new Error(`Enter a whole number from ${taken} to 20. Keep seats for assigned riders.`);
+          await repo.command(selected, { type: 'vehicle', vehicle: { ...vehicle, label: vehicle.label.trim(), id: vehicleEdit?.vehicle.id || Crypto.randomUUID(), driverUid: vehicleEdit?.vehicle.driverUid || repo.uid, seats, passengers: vehicleEdit?.vehicle.passengers || [] } }, vehicleEdit?.revision);
           setVehicleFormOpen(false); setVehicleEdit(null); await sync();
         })} />
         <AppButton disabled={busy} label="Cancel" variant="secondary" onPress={() => { setVehicleFormOpen(false); setVehicleEdit(null); }} />
       </SectionCard> : <SectionCard title="Shuttle plan" subtitle="Keep vehicles, drivers, and meeting details in one place.">
-        {trip.shuttle.map(v => <View key={v.id} style={styles.section}>
+        {waitingForRide ? <Text accessibilityLiveRegion="polite" style={styles.hint}>Waiting for sync. Confirm assignments after the update.</Text> :
+          rides?.summary && trip.shuttle.length > 0 ? <Text style={styles.body}>{rides.summary}</Text> : null}
+        {trip.members.find(m => m.uid === repo.uid)?.rsvp !== 'going' &&
+          <AppButton label="Review my RSVP" variant="secondary" disabled={busy} onPress={() => openPanel('crew')} />}
+        {trip.shuttle.map(v => {
+          const action = rides?.action(v);
+          return <View key={v.id} style={styles.section}>
           <Text style={styles.heading}>{v.label}</Text>
           {v.meeting ? <TripFact label="MEET AT" value={[v.meeting, v.time].filter(Boolean).join(' · ')} /> : v.time ? <TripFact label="MEETING TIME" value={v.time} /> : null}
           {v.parkedAt ? <TripFact label="CAR STAYS AT" value={v.parkedAt} /> : null}{v.note ? <Text style={styles.body}>{v.note}</Text> : null}
-          <Text style={styles.hint}>Driver: {trip.members.find(m => m.uid === v.driverUid)?.name || 'Paddler'}</Text>
+          <Text style={styles.body}>Driver · {rides?.name(v.driverUid)} · {rides?.seats(v)}</Text>
+          {!!v.passengers.length && <Text style={styles.body}>Riders · {v.passengers.map(id => rides?.name(id)).join(', ')}</Text>}
+          {action && trip.status === 'planned' && <AppButton label={action} accessibilityLabel={action + ', ' + v.label}
+            disabled={busy || waitingForRide} variant="secondary" onPress={() => {
+              const leaving = rides?.ride?.id === v.id;
+              const change = () => command({ type: 'seat', vehicleId: leaving ? null : v.id });
+              if (rides?.ride) confirm(leaving ? 'Leave your seat in ' + v.label + '?' : 'Move from ' + rides.ride.label + ' to ' + v.label + '?', change);
+              else run(change);
+            }} />}
           {v.driverUid === repo.uid || trip.ownerUid === repo.uid ? <View style={styles.primaryActions}>
-            <AppButton label="Edit vehicle" variant="secondary" disabled={busy} style={styles.primaryAction} onPress={() => { setVehicleEdit({ vehicle: v, revision: trip.revision }); setVehicle({ label: v.label, meeting: v.meeting, time: v.time, parkedAt: v.parkedAt, note: v.note }); setVehicleFormOpen(true); }} />
+            <AppButton label="Edit vehicle" variant="secondary" disabled={busy || waitingForRide} style={styles.primaryAction} onPress={() => { setCapacity(String(v.seats)); setVehicleEdit({ vehicle: v, revision: trip.revision }); setVehicle({ label: v.label, meeting: v.meeting, time: v.time, parkedAt: v.parkedAt, note: v.note }); setVehicleFormOpen(true); }} />
             <AppButton label="Remove" accessibilityLabel={`Remove ${v.label}`} variant="secondary" disabled={busy} style={styles.primaryAction} onPress={() => confirm('Remove this vehicle?', () => command({ type: 'remove-vehicle', vehicleId: v.id }))} />
           </View> : null}
-        </View>)}
+        </View>;
+        })}
         {!trip.shuttle.length ? <Text style={styles.body}>No vehicles yet. Add one when your group needs a shuttle.</Text> : null}
-        <AppButton disabled={busy} label="Add my vehicle" onPress={() => { setVehicle({ label: '', meeting: '', time: '', parkedAt: '', note: '' }); setVehicleEdit(null); setVehicleFormOpen(true); }} />
+        {rides?.ride && <Text style={styles.hint}>Leave your passenger seat before adding a vehicle.</Text>}
+        {!rides?.driver && !rides?.ride && <AppButton disabled={busy || waitingForRide} label="Add my vehicle" onPress={() => { setCapacity('0'); setVehicle({ label: '', meeting: '', time: '', parkedAt: '', note: '' }); setVehicleEdit(null); setVehicleFormOpen(true); }} />}
       </SectionCard> : panel === 'sharing' ? <SharingCard organizer={trip.ownerUid === repo.uid} busy={busy}
         shareLink={shareLink} onShare={purpose => run(() => link(purpose))}
         onRevoke={purpose => confirm(purpose === 'invite' ? 'Revoke invitation links?' : 'Revoke view links?',
           () => command({ type: 'revoke', purpose }))} />
         : panel === 'activity' ? <SectionCard title="Updates from your crew">
+        <Text style={styles.hint}>{syncFailed ? 'Could not refresh changes.' : syncLabel && state?.lastSync
+          ? 'Last synced ' + new Date(state.lastSync).toLocaleString() : 'Changes may still be syncing.'}</Text>
+        <AppButton label="Refresh changes" variant="secondary" disabled={busy} onPress={() => run(sync)} />
         {trip.activity.slice(-10).reverse().map(a => <View key={a.revision} style={styles.section}><Text style={styles.body}>{trip.members.find(m => m.uid === a.actor)?.name || 'Paddler'} · {a.action}</Text><Text style={styles.hint}>{new Date(a.at).toLocaleString()}</Text></View>)}
         {!trip.activity.length ? <Text style={styles.hint}>No changes yet.</Text> : null}
       </SectionCard> : <SectionCard title="Manage this plan" subtitle="Changes affect everyone in the trip.">

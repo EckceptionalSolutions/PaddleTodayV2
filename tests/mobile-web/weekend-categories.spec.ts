@@ -300,6 +300,7 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   await expect(page.getByText('Rain 10% · Wind to 9 mph · Gusts 20 mph')).toBeVisible();
   await button('Compare trips').click();
   const comparison = page.getByTestId('weekend-comparison');
+  await expect(comparison.getByText('Partial forecast · Compare available hours only')).toBeVisible();
   await expect(comparison.getByText('5% rain · 7 mph wind', { exact: true })).toBeVisible();
   await expect(comparison.getByText('Storm risk · 70% rain · 14 mph wind · Partial day', { exact: true })).toBeVisible();
   for (const fact of ['Distance', 'Difficulty', 'Camping']) {

@@ -325,7 +325,7 @@ test('preview matches the group plan while the organizer tally stays private', a
   await dialog.getByLabel('Meeting place', { exact: true }).fill('North gate');
   await dialog.getByLabel('Shuttle driver', { exact: true }).fill('Jo');
   await dialog.getByRole('button', { name: 'Add reply' }).click();
-  await expect(dialog.getByText(/1 of 3 confirmed/)).toBeVisible();
+  await expect(dialog.getByText(/1 of 3 confirmed · Awaiting 2/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Preview full plan' }).click();
   const preview = dialog.getByText(/PaddleToday float plan - not live tracking/);
   await expect(preview).toContainText('Meet at North gate');

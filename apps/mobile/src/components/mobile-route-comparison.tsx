@@ -3,7 +3,8 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BoardText as Text } from './board-text';
 import { compactPaddleTime } from '../lib/route-facts';
-import { comparisonDecision, type ComparableRoute, type RouteComparisonFact } from '../lib/route-comparison';
+import type { StoredLocation } from '../lib/location';
+import { comparisonHighlights, comparisonDecision, type ComparableRoute, type RouteComparisonFact } from '../lib/route-comparison';
 import { foregroundRipple, radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { ratingColors } from './rating-pill';
@@ -12,7 +13,8 @@ const routeLetter = (index: number) => String.fromCharCode(65 + index);
 const collapsible = new Set(['paddle-time', 'distance', 'difficulty', 'drive', 'offline', 'put-in', 'take-out']);
 const metrics = new Set(['gauge', 'confidence', 'distance', 'paddle-time', 'difficulty', 'drive']);
 
-export function MobileRouteComparison<T extends ComparableRoute>({ routes, stored, facts, onOpen, onRemove, editing }: {
+export function MobileRouteComparison<T extends ComparableRoute>({ routes, location, stored, facts, onOpen, onRemove, editing }: {
+  location: StoredLocation | null;
   editing: boolean;
   routes: T[];
   stored: boolean[];
@@ -24,6 +26,7 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
   const styles = useThemedStyles(createStyles);
   const { width, fontScale } = useWindowDimensions();
   const [expanded, setExpanded] = useState(false);
+  const highlights = comparisonHighlights(routes, location, stored);
   const decisions = routes.map((route, index) => comparisonDecision(route, stored[index]));
   const sameRiver = routes.length > 1 && routes.every(r => r.river.name === routes[0].river.name);
   const sameHazards = routes.length > 1 && decisions.every(d => d.hazards === decisions[0].hazards);
@@ -62,7 +65,7 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
     return (
       <View key={river.slug} testID={`comparison-header-${index}`} style={[styles.header, index > 0 && styles.line]}>
         <Pressable disabled={editing} accessibilityRole="button" accessibilityLabel={`Open compared route: ${river.name}: ${river.reach}`}
-          accessibilityHint={decision.description} onPress={() => onOpen(route)} android_ripple={foregroundRipple} style={styles.open}>
+          accessibilityHint={`Route ${routeLetter(index)}. ${decision.description}. ${decision.reason}. Hazards: ${decision.hazards}`} onPress={() => onOpen(route)} android_ripple={foregroundRipple} style={styles.open}>
           {key(index)}
           <View style={styles.identity}>
             {!sameRiver ? <Text style={styles.river}>{river.name}</Text> : null}
@@ -175,6 +178,22 @@ export function MobileRouteComparison<T extends ComparableRoute>({ routes, store
           )) : null}
         </View>
       </View>
+      {!!highlights.length && <View style={styles.section} testID="comparison-highlights">
+        <Text accessibilityRole="header" style={styles.sectionTitle}>At a glance</Text>
+        <View style={[styles.card, styles.block]}>
+          {highlights.map(({ label, index, value }) => {
+            const { river } = routes[index];
+            return <View key={label} style={styles.pair} accessible
+              accessibilityLabel={`${label}, route ${routeLetter(index)}, ${river.name}, ${river.reach}, ${value}`}>
+              {key(index)}
+              <Text style={[styles.fill, styles.value]}><Text style={styles.emphasis}>{label}</Text> · {value}</Text>
+            </View>;
+          })}
+          {highlights.some(row => row.label === 'Least time') && <Text style={styles.caption}>
+            Includes both estimated drives and the longer paddle estimate. Allow extra time for shuttle and stops.
+          </Text>}
+        </View>
+      </View>}
       {section('Trip effort')}
       {section('Conditions')}
       {section('Access')}
@@ -206,7 +225,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   caption: { ...typography.caption, color: colors.textMuted },
   scoreBox: { borderRadius: radius.md, minWidth: 46, paddingHorizontal: 6, minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   score: { ...typography.title, fontVariant: ['tabular-nums'] },
-  remove: { width: 44, height: 48, alignItems: 'center', justifyContent: 'center' },
+  remove: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   line: { borderTopWidth: 1, borderColor: colors.canvasMuted },
   key: { ...typography.label, color: colors.accentDeep, backgroundColor: colors.accentSoft, borderRadius: radius.sm,
     minWidth: 26, textAlign: 'center', paddingVertical: 2, paddingHorizontal: spacing.xs, overflow: 'hidden' },

@@ -7,8 +7,10 @@ import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-fa
 import { weekendBrief, weekendDriveDifference } from '../lib/weekend-display';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { radius, type AppColors } from '../theme/tokens';
-import { dayWeather } from '../lib/weekend-days';
-import { WeekendCall, WeekendConfidence, WeekendPhoto } from './weekend-river-card';
+import { useReducedMotion } from '../hooks/use-reduced-motion';
+import { dayDifference, dayWeather } from '../lib/weekend-days';
+import { callForRating } from '../lib/format';
+import { ratedWeekend, WeekendCall, WeekendConfidence, WeekendPhoto } from './weekend-river-card';
 
 export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices }: {
   choices: string[];
@@ -20,14 +22,18 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const inset = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
-  const column = Math.floor((width - 24) / 2);
+  const { width, fontScale } = useWindowDimensions();
+  const reducedMotion = useReducedMotion();
+  const singleColumn = (width - 24) / fontScale < 280;
+  const column = Math.floor((width - 24) / (singleColumn ? 1 : 2));
   const [picker, setPicker] = useState<number | null>(null);
   // Resolve against current rows on every refresh so scores can't be frozen in local state.
   const selected = choices.map(slug => routes.find(r => r.river.slug === slug)).filter((r): r is RankedWeekendRoute => !!r);
   const pair = [...new Set([...selected, ...routes])].slice(0, Math.max(2, selected.length));
   const [first, second] = pair;
   if (!first || !second) return null;
+  const swipe = singleColumn || pair.length === 3;
+  const contrast = (r: RankedWeekendRoute) => ratedWeekend(r) ? dayDifference(r.weekend.days, r.weekend.forecastStartDate, r.weekend.forecastEndDate) : null;
   const difference = weekendDriveDifference(first.travelMinutes, second.travelMinutes);
   const showSavings = pair.length === 2 && difference && !pair.some(r => r.weekend.rating === 'No-go');
   const shorter = (first.travelMinutes ?? Infinity) < (second.travelMinutes ?? Infinity) ? first : second;
@@ -41,12 +47,13 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
     return <View style={styles.row}>{pair.map((r, i) => <View key={i} style={styles.cell}>{children(r,i)}</View>)}</View>;
   }
   function metric(title: string, get: (route: RankedWeekendRoute) => string | null | undefined, advantage?: RankedWeekendRoute) {
-    return row(r => <View style={[styles.metric, r === advantage && styles.highlight]}>
+    return row(r => <View accessible accessibilityLabel={`${label(r)}, ${title}, ${get(r) || 'Unavailable'}`}
+      style={[styles.metric, r === advantage && styles.highlight]}>
       <Text style={styles.muted}>{title}</Text>
       <Text style={[styles.value, r === advantage && styles.best]}>{get(r) || 'Unavailable'}</Text>
     </View>);
   }
-  return <Modal visible animationType="slide" onRequestClose={close}>
+  return <Modal visible animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={close}>
     <View testID="weekend-comparison" style={[styles.page, { paddingTop: inset.top + 8, paddingBottom: inset.bottom }]}>
       <View style={styles.heading}>
         <Text accessibilityRole="header" style={styles.title}>{picker === null ? 'Compare trips' : 'Choose a route'}</Text>
@@ -69,21 +76,22 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
           onPress={() => pair.length === 3 ? setChoices(pair.slice(0, 2).map(p => p.river.slug)) : setPicker(2)}>
           <Text style={styles.link}>{pair.length === 3 ? 'Remove third route' : 'Add third route'}</Text>
         </Pressable>}
-        {pair.length === 3 && <Text style={styles.muted}>Swipe across to compare all three routes.</Text>}
-        <ScrollView horizontal snapToInterval={pair.length === 3 ? column : undefined} decelerationRate="fast"
-          scrollEnabled={pair.length === 3} contentContainerStyle={pair.length === 3 ? undefined : styles.fullWidth}>
-        <View style={[styles.frame, pair.length === 3 ? { width: column * 3 } : styles.fullWidth]}>
+        {swipe && <Text style={styles.muted}>{pair.length === 3 ? 'Swipe across to compare all three routes.' : 'Swipe across to compare both routes.'}</Text>}
+        <ScrollView horizontal snapToInterval={swipe ? column : undefined} decelerationRate="fast"
+          scrollEnabled={swipe} contentContainerStyle={swipe ? undefined : styles.fullWidth}>
+        <View style={[styles.frame, swipe ? { width: column * pair.length } : styles.fullWidth]}>
           {row((r, i) => <Pressable onPress={() => setPicker(i)} disabled={routes.length < 3} accessibilityRole="button"
             accessibilityLabel={(routes.length > 2 ? 'Change route ' : 'Route ') + (i + 1) + ', ' + label(r)}>
-            <WeekendPhoto route={r} />
+            {!singleColumn && <WeekendPhoto route={r} />}
             <View style={styles.name}><Text style={[styles.value, styles.flex]}>{r.river.name}</Text>
               {routes.length > 2 && <MaterialCommunityIcons name="chevron-down" size={18} color={colors.accent} />}</View>
             <Text style={styles.reach}>{r.river.reach}</Text>
             {pair.some(p => p.weekend.label !== first.weekend.label) && <Text style={styles.reach}>{r.weekend.label}</Text>}
           </Pressable>)}
-          {row(r => <View style={styles.rating}><WeekendCall route={r} stale={false} /></View>)}
+          {row(r => <View accessible accessibilityLabel={label(r) + ', ' + (ratedWeekend(r) ? callForRating(r.weekend.rating, 'weekend') + ', weekend score ' + r.weekend.score : 'Forecast unavailable')} style={styles.rating}><WeekendCall route={r} stale={false} /></View>)}
           {pair.some(p => p.travelLabel) ? metric('Drive', r => r.travelLabel?.replace(/ away$/, ''), showSavings ? shorter : undefined) : null}
           {row(r => <View style={styles.metric}><WeekendConfidence route={r} /></View>)}
+          {pair.some(contrast) && metric('Day differences', contrast)}
           {metric('Saturday', r => dayWeather(r.weekend.days, 6))}
           {metric('Sunday', r => dayWeather(r.weekend.days, 0))}
           {metric('Paddle time', r => compactPaddleTime(r.river.estimatedPaddleTime))}
@@ -115,7 +123,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   page: { flex: 1, backgroundColor: colors.canvas, paddingHorizontal: 12 },
   heading: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
   title: { fontSize: 23, fontWeight: '900', color: colors.text, flex: 1 },
-  close: { minHeight: 44, paddingHorizontal: 6, justifyContent: 'center' },
+  close: { minHeight: 48, minWidth: 48, paddingHorizontal: 6, justifyContent: 'center' },
   link: { color: colors.accent, fontSize: 15, fontWeight: '800' },
   scroll: { gap: 10, paddingBottom: 24 },
   note: { fontSize: 13, color: colors.textMuted },
@@ -137,6 +145,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   picker: { gap: 9, paddingBottom: 20 },
   option: { flexDirection: 'row', alignItems: 'center', gap: 8, padding: 13, borderRadius: radius.md, backgroundColor: colors.surfaceStrong },
   buttons: { flexDirection: 'row', gap: 9 },
-  action: { flex: 1, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.accent, minHeight: 46, padding: 8 },
+  action: { flex: 1, borderRadius: radius.pill, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, backgroundColor: colors.accent, minHeight: 48, padding: 8 },
   open: { fontSize: 14, fontWeight: '800', color: colors.onAccent, flexShrink: 1 },
 });

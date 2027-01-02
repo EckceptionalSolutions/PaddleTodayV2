@@ -70,12 +70,17 @@ export default function ExploreScreen() {
   const { height: windowHeight } = useWindowDimensions();
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, useDeviceFix, cancelLocationRequest } = useStoredLocation();
   const [pickerQuery, setPickerQuery] = useState<string | null>(null);
+  // Only offer the previous manually chosen city during this Explore session.
+  const [previousCity, setPreviousCity] = useState<StoredLocation | null>(null);
   const [preview, setPreview] = useState<StoredLocation | null>(null);
   const [locateRequest, setLocateRequest] = useState(0);
   const onLocated = useCallback(() => setLocateRequest(0), []);
   const { colors } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  useEffect(() => { setPreview(null); }, [location]);
+  useEffect(() => {
+    setPreview(null);
+    if (location?.source !== 'search') setPreviousCity(null);
+  }, [location]);
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const [filtersOpen, setFiltersOpen] = useState(false);
   const preferencesChanged = useRef(false);
@@ -360,6 +365,7 @@ export default function ExploreScreen() {
   const city = location?.label.split(',')[0] || origin;
   const area = nationwide ? 'Nationwide' : filters.state || city;
   const range = filters.distance === 'any' ? null : `Within ${filters.distance} mi`;
+  const browsingState = pickerQuery === '' && filters.state ? filters.state : undefined;
   const locationControl = (summary?: string) => (
     <View style={styles.locationRow} pointerEvents="box-none">
       <Pressable style={[styles.originButton, viewMode === 'map' && styles.floating]} accessibilityRole="button"
@@ -371,7 +377,8 @@ export default function ExploreScreen() {
             <View style={styles.areaCopy}>
               <Text numberOfLines={2} style={styles.fullMapLocationText}>{area}</Text>
               {range ? <Text style={styles.range}>{range}{filters.state ? ' of ' + city : ''}</Text>
-                : location && (filters.state || nationwide) ? <Text style={styles.range}>Drive from {city}</Text> : null}
+                : filters.state ? <Text style={styles.range}>{location ? 'Drive from ' + city + ' · Edit' : 'Set starting city'}</Text>
+                : location && nationwide ? <Text style={styles.range}>Drive from {city}</Text> : null}
             </View>
             {summary && <Text style={styles.count} accessibilityLiveRegion="polite">{summary}</Text>}
           </View>
@@ -394,6 +401,19 @@ export default function ExploreScreen() {
     : filters.state || (location && filters.distance !== 'any') ? 'Search nationwide' : null;
   const areaOptions = pickerQuery === '' && (location || areaLabel) ? (
     <View style={{ gap: 8 }}>
+      {previousCity && location?.source === 'search' && previousCity.label !== location.label && (
+        <AppButton label={'Back to ' + previousCity.label} variant="secondary" icon="undo"
+          hint="Restore your previous planning city and show routes near it."
+          onPress={() => {
+            if (!selectPlanningLocation(previousCity)) return;
+            setPreviousCity(null);
+            setNationwide(false);
+            setSelectedSlug(null);
+            setFilters(current => ({ ...current, state: '', query: '', distance: '100', sort: 'nearest' }));
+            setLocateRequest(1);
+            setPickerQuery(null);
+          }} />
+      )}
       {location && !nationwide && (
         <>
           <Text style={styles.areaText}>Distance from {city} (mi)</Text>
@@ -507,14 +527,19 @@ export default function ExploreScreen() {
       />
 
       {filterModal}
-      {pickerQuery !== null && <ManualLocationModal visible areaOptions={areaOptions} initialQuery={pickerQuery} onSearch={searchLocations}
+      {pickerQuery !== null && <ManualLocationModal visible areaOptions={areaOptions} initialQuery={pickerQuery}
+        browsingState={browsingState}
+        subtitle={browsingState ? `Enter a city or ZIP to sort ${browsingState} routes by distance. Your choice also updates Today and Weekend. Alerts stay unchanged.` : undefined} onSearch={searchLocations}
         onDeviceSelected={() => { setSelectedSlug(null); setLocateRequest(1); }}
         onSelect={city => {
           const selected = selectPlanningLocation(city);
           if (selected) {
             setSelectedSlug(null);
             setNationwide(false);
-            if (pickerQuery) setFilters(current => ({ ...current, query: '', state: '' }));
+            if (browsingState) {
+              if (location?.source === 'search' && location.label !== city.label) setPreviousCity(location);
+              setFilters(current => ({ ...current, query: '', sort: 'nearest' }));
+            } else if (pickerQuery) setFilters(current => ({ ...current, query: '', state: '' }));
             setLocateRequest(1);
           }
           return selected;
