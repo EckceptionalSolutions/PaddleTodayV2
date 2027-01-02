@@ -1279,3 +1279,39 @@ it('uses one Tioughnioga approach in opposite directions at Chenango Forks', asy
     if (lon > -75.8436 && lon < -75.8428) expect(lat).toBeGreaterThan(42.23796);
   }
 });
+
+it('ends Lorraine Gulf at US 11 and rejects the old Lakeview export', async () => {
+  const slug = 'south-sandy-creek-route-95-route-11';
+  const points = routeAccessPoints(getRiverBySlug(slug)!);
+  expect(points.map(p => p.id)).toEqual([slug + '-cr95', slug + '-us11']);
+  expect(acceptsRouteGeometry(slug, { properties: { source: 'USGS NHD Flowline' } })).toBe(false);
+  for (const retired of [false, true]) {
+    for (const format of ['gpx', 'ics'] as const) {
+      const url = new URL('https://example.test/trip.' + format);
+      url.searchParams.set('putin', retired ? 'County Route 95 South Sandy Creek access area:43.78694:-75.8975' : points[0].id);
+      url.searchParams.set('takeout', retired ? slug + '-lakeview' : points[1].id);
+      url.searchParams.set('start', '2027-04-10T12:00:00Z');
+      url.searchParams.set('end', '2027-04-10T21:00:00Z');
+      let status = 0, body = '';
+      const response = {
+        writeHead(code: number) { status = code; },
+        end(data: unknown) { body = String(data); },
+      } as unknown as ServerResponse;
+      await handleRiverTripPack(url, response, 'fixture', true, slug, format);
+      expect(status).toBe(retired ? 400 : 200);
+      if (retired) continue;
+      expect(body).toContain('12.0 mi');
+      expect(body).not.toContain('Lakeview');
+      if (format === 'gpx') {
+        const track = [...body.matchAll(/<trkpt lat="([^"]+)" lon="([^"]+)"/g)].map(m => [+m[1], +m[2]]);
+        expect(track[0]).toEqual([43.787683, -75.89488]);
+        expect(track.at(-1)).toEqual([43.774526, -76.036739]);
+        expect(track.every(([, lon]) => lon >= -76.036739)).toBe(true);
+        const steps = track.slice(1).map(([lat, lon], i) =>
+          Math.hypot((lat - track[i][0]) * 69.1, (lon - track[i][1]) * 49.9));
+        expect(Math.max(...steps)).toBeLessThan(0.08);
+        expect(steps.reduce((sum, miles) => sum + miles, 0)).toBeCloseTo(12, 1);
+      }
+    }
+  }
+});

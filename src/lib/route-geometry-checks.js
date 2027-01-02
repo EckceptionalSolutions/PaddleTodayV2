@@ -17,6 +17,7 @@ export function isRouteGeometryHeld(routeId) {
 
 // Older deployments and offline caches can still contain the withdrawn line for these routes.
 const replacedRouteLines = new Set([
+  'south-sandy-creek-route-95-route-11',
   'chenango-river-greene-chenango-forks',
   'chenango-river-chenango-forks-port-crane',
   'milwaukee-river-lime-kiln-village-park',

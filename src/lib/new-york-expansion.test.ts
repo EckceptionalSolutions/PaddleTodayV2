@@ -2850,17 +2850,22 @@ describe('New York strategic expansion', () => {
     expect(route?.evidenceNotes.some((item) => item.label === 'Upstream same-river proxy gauge')).toBe(true);
   });
 
-  it('keeps the South Sandy Creek corridor planning-only with direct gauge context', () => {
+  it('keeps the South Sandy Creek corridor planning-only with a regional proxy and the US 11 finish', () => {
     const route = newYorkRoutes.find((candidate) => candidate.id === 'south-sandy-creek-route-95-route-11');
 
     expect(route?.routeType).toBe('whitewater');
-    expect(route?.gaugeSource.kind).toBe('direct');
+    expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04250750');
     expect(route?.gaugeSource.metric).toBe('discharge_cfs');
     expect(route?.scoreEligibility).toBe('planning');
     expect(route?.profile.thresholdModel).toBe('minimum-only');
     expect(route?.profile.tooLow).toBeUndefined();
     expect(route?.accessPoints).toHaveLength(2);
+    expect(route?.takeOut).toMatchObject({ latitude: 43.774526, longitude: -76.036739 });
+    expect(route?.reach).toContain('US 11');
+    expect(route?.logistics?.shuttle).toContain('US 11');
+    expect(route?.logistics?.distanceLabel).toBe('About 12 river miles');
+    expect(route?.summary).not.toContain('15.5');
     expect(route?.logistics?.campingClassification).toBe('none');
     expect(route?.profile.difficulty).toBe('hard');
     expect(route?.safetyProfile?.riskLevel).toBe('advanced');
@@ -4336,7 +4341,7 @@ describe('New York strategic expansion', () => {
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
     expect(route?.sourceLinks.some((link) => link.url.includes('LakeviewMarshWMA'))).toBe(true);
     expect(route?.evidenceNotes.some((item) => item.sourceUrl.includes('launch-sites/jefferson-county'))).toBe(true);
-    expect(route?.evidenceNotes.some((item) => item.label === 'Approved same-river image')).toBe(true);
+    expect(route?.evidenceNotes.some((item) => item.label === 'Regional gauge image')).toBe(true);
     expect(publicRivers.some((candidate) => candidate.slug === route?.slug)).toBe(true);
   });
 

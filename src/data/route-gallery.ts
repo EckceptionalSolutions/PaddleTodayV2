@@ -5473,10 +5473,10 @@ const approvedRoutePhotosBySlug: Record<string, RouteGalleryPhoto[]> = {
     {
       id: 'south-sandy-creek-lakeview-usgs-context',
       src: 'https://ny.water.usgs.gov/images/StationPictures/04250750.jpg',
-      alt: 'Sandy Creek near Adams, New York, used as same-system context for the Lakeview WMA South Sandy Creek paddle.',
-      caption: 'Sandy Creek near Adams; Lakeview WMA South Sandy Creek route context',
+      alt: 'USGS station on nearby Sandy Creek near Adams, New York.',
+      caption: 'Regional gauge on Sandy Creek near Adams, outside the South Sandy Creek watershed',
       credit: 'U.S. Geological Survey',
-      takenLabel: 'USGS public domain; same-system context',
+      takenLabel: 'USGS public domain',
     },
   ],
   'schoharie-creek-burtonsville-fort-hunter': [
@@ -8862,7 +8862,7 @@ const approvedRiverContextPhotosByRiverId: Record<string, RouteGalleryPhoto> = {
     id: 'south-sandy-creek-adams-usgs-context',
     src: 'https://ny.water.usgs.gov/images/StationPictures/04250750.jpg',
     alt: 'Sandy Creek near Adams, New York, at the USGS monitoring station.',
-    caption: 'Sandy Creek near Adams; route and gauge context',
+    caption: 'Regional gauge on neighboring Sandy Creek near Adams',
     credit: 'U.S. Geological Survey',
     takenLabel: 'USGS public domain',
   },

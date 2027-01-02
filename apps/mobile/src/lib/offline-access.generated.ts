@@ -675,7 +675,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["south-fork-salmon-secesh-confluence-vinegar",35.5],
   ["south-fork-shenandoah-newport-white-house",8.5],
   ["south-sandy-creek-lakeview-outlet",3.8],
-  ["south-sandy-creek-route-95-route-11",15.5],
   ["south-skunk-river-ames-13th-street",null],
   ["south-skunk-river-glendale-rose-hill",8.1],
   ["st-inigoes-jutland-creek-loop",6.8],
