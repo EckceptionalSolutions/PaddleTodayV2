@@ -97,7 +97,19 @@ Do not change bundle identifiers after the first store records/builds are create
 
 ## 5. Create Internal Builds
 
-Android internal APK:
+For UI edits, use [Fast Refresh](mobile-local-development.md) with a development client. When a standalone APK is needed, select **Paddle Today Android Preview Build** under GitHub Actions and choose the profile for the device. Use `adb shell getprop ro.product.cpu.abilist` to check compatibility.
+
+| Profile | Use for | Android architectures |
+| --- | --- | --- |
+| `preview-fast` (workflow default) | ARM64 phones | arm64-v8a |
+| `preview-emulator` | x86-64 emulators | x86_64 |
+| `preview` | Mixed devices or universal QA | All defaults |
+
+The single-architecture profiles inherit preview signing and release optimization. The workflow checks the APK’s native libraries before upload. Production keeps all default architectures.
+
+To measure cache reuse, run the same profile twice from the same commit. Wait for the first job to finish saving caches before starting the second. Compare the workflow duration, Gradle’s `BUILD SUCCESSFUL` duration and task counts, and the per-run `ccache --show-stats` hits. Gradle task reuse is separate from native compiler hits.
+
+Android internal APK via EAS (replace `preview` with the desired profile):
 
 ```sh
 cd apps/mobile

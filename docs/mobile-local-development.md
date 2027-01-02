@@ -1,6 +1,6 @@
 # Fast Local Mobile Testing
 
-Use the Android development build with Expo’s local dev server. Install that build once; ordinary JavaScript and UI edits then load over Wi-Fi with Fast Refresh, without making another APK. Expo Go does not include this app’s native Firebase and Google sign-in modules.
+For ordinary JavaScript, TypeScript and UI changes, run `npm run mobile:dev` from the repository root and use Fast Refresh. Reuse the running server across edits. Reserve [standalone APKs](mobile-eas-internal-build-runbook.md#5-create-internal-builds) for offline testing, packaging checks and release verification. Expo Go lacks the native Firebase and Google sign-in modules this app needs.
 
 ## One-time Android setup
 
@@ -13,7 +13,7 @@ Use the Android development build with Expo’s local dev server. Install that b
    npx eas-cli build --platform android --profile development
    ```
 
-4. Install the resulting Android APK from the EAS build page on the phone. This is the development client; a `preview` APK cannot load JavaScript from the local dev server.
+4. Install the Android development APK on a dedicated test device or emulator. The development client shares the Play app’s package name and signatures may differ. Keep the Play installation and its data intact. Preview and store APKs cannot load JavaScript from Metro.
 
 Rebuild this client only after changing native dependencies, app config/plugins, Firebase native files, permissions, or other native settings.
 
@@ -21,22 +21,22 @@ Rebuild this client only after changing native dependencies, app config/plugins,
 
 1. Put the phone and development PC on the same Wi-Fi network.
 2. In `apps/mobile/.env.local` (ignored by Git), copy the development values from `apps/mobile/eas.json`. In particular, set `EXPO_PUBLIC_APP_ENV=development`, `EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED=1`, `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`, and `EXPO_PUBLIC_FIREBASE_AUTH_LINK_DOMAIN`. Add `EXPO_PUBLIC_GOOGLE_IOS_SIGN_IN_ENABLED=1` when testing Google sign-in on iOS.
-3. Start Metro from `apps/mobile`:
+3. Start Metro from the repository root:
 
    ```powershell
-   npm start -- --dev-client --lan
+   npm run mobile:dev
    ```
 
 4. Open the installed PaddleToday development build and connect it to the server shown by Metro (scan its QR code if prompted).
 5. Edit and save `.tsx`, `.ts`, or other JavaScript files. Fast Refresh sends the change to the open app. Press `r` in the Metro terminal to reload manually.
 
-If the phone cannot reach Metro over Wi-Fi, stop the server and restart it with `npm start -- --dev-client --tunnel`. If Metro serves stale code, restart with `npm start -- --dev-client --lan --clear`.
+If the phone cannot reach Metro over Wi-Fi, stop the server and restart it from `apps/mobile` with `npm start -- --dev-client --tunnel`. If Metro serves stale code, restart from the root with `npm run mobile:dev -- --clear`.
 
 ## Copyable instruction for ChatGPT
 
 Paste this at the start of a mobile UI task:
 
-> This repo has an Expo development build installed on my Android phone. For JavaScript, TypeScript, and UI changes, use the local Expo dev server and Fast Refresh instead of building a new APK. Make the code change, run `npm run mobile:typecheck` and relevant mobile tests, then start or reuse Metro from `apps/mobile` with `npm start -- --dev-client --lan`. Tell me when Metro is ready so I can open PaddleToday’s development build on the phone. The phone and PC are on the same Wi-Fi. Do not start an EAS build for JavaScript-only changes. Rebuild with `npx eas-cli build --platform android --profile development` only if the change affects native dependencies, app config/plugins, Firebase native files, permissions, or other native settings. The development profile uses the live API unless configured otherwise; account backup tests can change my real cloud data.
+> Use an Android emulator or test device with the Expo development build installed. For JavaScript, TypeScript, and UI changes, use the local Expo dev server and Fast Refresh instead of building a new APK. Make the code change, run `npm run mobile:typecheck` and relevant mobile tests, then start or reuse Metro from the root with `npm run mobile:dev`. Tell me when Metro is ready so I can open PaddleToday’s development build on the phone. The phone and PC are on the same Wi-Fi. Do not start an EAS build for JavaScript-only changes. Rebuild with `npx eas-cli build --platform android --profile development` only if the change affects native dependencies, app config/plugins, Firebase native files, permissions, or other native settings. The development profile uses the live API unless configured otherwise; account backup tests can change my real cloud data.
 
 ## API choice
 
