@@ -8,6 +8,7 @@ import type { RiverAccessPoint, RiverDetailApiResult } from '@paddletoday/api-co
 import { apiClient } from '../api/client';
 import { downloadOfflineTrip, listOfflineTrips, loadOfflineTrip, loadOfflineTripForDisplay, mappedAccess, offlineTripBytes, offlineTripSummary, type OfflineTripSummary, offlineTripId, removeOfflineTrip, retryOfflineGeometry, updateOfflineTripDraft, type OfflineTrip } from '../lib/offline-trips';
 import { listTripDrafts, type TripDraft, type TripDraftRecord, type TripDraftTarget } from '../lib/trip-drafts';
+import { tripTimingError } from '../lib/trip-time';
 import { compareOfflineTripDraft, compareOfflineTripDraftValues, offlineTripDraftFreshnessLabel, type OfflineTripDraftFreshness } from '../lib/offline-trip-freshness';
 import { spacing, typography, type AppColors } from '../theme/tokens';
 import { useThemedStyles } from '../theme/theme-provider';
@@ -149,13 +150,15 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
     } catch (error) { if (mounted.current) setMessage(errorMessage(error)); }
     finally { if (mounted.current) setBusy(false); }
   }
+  const timingProblem = tripTimingError(packet.draft);
   const label = `${packet.name}: ${packet.putIn.name} to ${packet.takeOut.name}`;
   return <View style={styles.card}>
     <Text accessibilityRole="header" style={styles.label}>{packet.name}</Text>
     <Text style={styles.body}>{packet.putIn.name} to {packet.takeOut.name}</Text>
     <Text style={styles.body}>{offlineStatus(packet)} · {Math.ceil(bytes / 1024)} KB</Text>
     <Text style={styles.body}>On this device only · Saved {new Date(packet.savedAt).toLocaleString()}</Text>
-    {freshness ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
+    {timingProblem ? <Text accessibilityLiveRegion="polite" style={styles.body}>Review saved times. {timingProblem.message}</Text> : null}
+    {freshness && (!timingProblem || freshness.state !== 'matches') ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
     {!notesOnly(packet.review) && packet.missing.length ? <Text style={styles.body}>Missing: {packet.missing.join(', ')}. Update from Prepare trip for missing logistics.</Text> : null}
     <AppButton label="Open offline trip" accessibilityLabel={`Open offline trip for ${label}`} disabled={disabled || busy} onPress={() => void openTrip()} />
     {freshness?.state === 'differs' && draft ? <AppButton label="Update offline copy" variant="secondary" busy={busy} busyLabel="Updating offline copy…" disabled={disabled || busy} onPress={() => void updateDraftCopy()} /> : null}

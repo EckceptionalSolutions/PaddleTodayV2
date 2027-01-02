@@ -29,6 +29,7 @@ export function removeTripDraft(storage: DraftStorage & { removeItem: (key: stri
 export function createTripDraftSession(storage: DraftStorage, target: TripDraftTarget, defaults: TripDraft) {
   const key = tripDraftKey(target);
   let state: TripDraftState = { phase: 'loading', draft: { ...defaults }, dirty: false, saving: false, saveError: false, savedAt: null };
+  let restored = false;
   let revision = 0;
   let loadRequest: Promise<boolean> | null = null;
   const pending = new Map<number, Promise<boolean>>();
@@ -51,6 +52,7 @@ export function createTripDraftSession(storage: DraftStorage, target: TripDraftT
         if (!record || tripDraftKey(record.target) !== key) {
           throw new Error('Unreadable trip draft');
         }
+        restored = true;
         publish({ phase: 'ready', draft: record.draft, savedAt: record.savedAt });
         return true;
       } catch {
@@ -96,11 +98,13 @@ export function createTripDraftSession(storage: DraftStorage, target: TripDraftT
 
   return {
     key, load, update, save,
+    get restored() { return restored; },
     getSnapshot: () => state,
     subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
     // Only call after an explicit "Start fresh" choice. This also provides a
     // recovery path for a malformed record without silently deleting it on read.
     startFresh(draft: TripDraft) {
+      restored = false;
       revision += 1;
       publish({ phase: 'ready', draft: { ...draft }, dirty: true, saveError: false, savedAt: null });
     },

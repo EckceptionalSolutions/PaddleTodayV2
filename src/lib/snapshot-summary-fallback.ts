@@ -103,6 +103,7 @@ export function detailFromSummaryItem(item: RiverSummaryApiItem): RiverDetailApi
     },
     score: item.score,
     rating: item.rating,
+    summaryGaugeNow: item.gaugeContext ? undefined : item.summary.gaugeNow,
     gaugeObservedAt: item.gaugeObservedAt,
     weatherObservedAt: item.weatherObservedAt,
     flowGuard: item.flowGuard,

@@ -3,6 +3,7 @@ import { Modal, Pressable, ScrollView, Share, StyleSheet, Text, View } from 'rea
 import Svg, { Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { sawtoothPermitNote, routeWindowRestriction, routeRestrictionNow } from '@paddletoday/api-contract';
+import { offlineSchedule } from '../lib/trip-time';
 import { needsFlowRefresh } from '../lib/offline-flow-review';
 import { projectOfflineOutline } from '../lib/offline-route-outline';
 import { notesOnly, offlineOutlineNotice, reviewMessage, reviewTitle } from '../lib/offline-trip-review';
@@ -26,16 +27,17 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
   const [showConditions, setShowConditions] = useState(false);
   const slug = packet.target.routeSlug;
   const permits = sawtoothPermitNote(slug);
-  const start = packet.draft.launch?.split(/[ T]/)[0];
-  const end = packet.draft.expected?.split(/[ T]/)[0] || start;
+  const { problem, fields } = offlineSchedule(packet.draft);
+  const start = fields.launch?.split(/[ T]/)[0];
+  const end = fields.expected?.split(/[ T]/)[0] || start;
   const access = start ? routeWindowRestriction(slug, start, end) : routeRestrictionNow(slug);
-  const draftFields = [ ['Launch (local time)', packet.draft.launch], ['Expected take-out (local time)', packet.draft.expected],
-    ['Check-in (local time)', packet.draft.checkIn], ['Group size', packet.draft.groupSize], ['Boat / gear', packet.draft.boat],
-    ['Vehicle / shuttle notes', packet.draft.vehicle], ['Group note', packet.draft.note] ];
+  const draftFields = [ ['Launch (local time)', fields.launch], ['Expected take-out (local time)', fields.expected],
+    ['Check-in (local time)', fields.checkIn], ['Group size', fields.groupSize], ['Boat / gear', fields.boat],
+    ['Vehicle / shuttle notes', fields.vehicle], ['Group note', fields.note] ];
   const outlineNotice = offlineOutlineNotice(packet.target.routeSlug);
   const restricted = notesOnly(packet.review);
   async function share() {
-    if (restricted) return;
+    if (restricted || problem) return;
     const text = [packet.name, `${packet.putIn.name} to ${packet.takeOut.name}`,
       ...[packet.putIn, packet.takeOut].map(p => `${p.name}: ${p.latitude}, ${p.longitude}`),
       ...[access, permits, outlineNotice].filter(Boolean),
@@ -95,14 +97,15 @@ export function OfflineTripView({ packet, bytes, freshness, onClose }: { packet:
             <Text style={styles.body}>Directions open another app and may need a connection or previously downloaded maps.</Text>
           </SectionCard>
         </> : null}
-        <SectionCard title="Your saved plan" subtitle={restricted ? 'Your original timing and notes.' : 'Timing and notes saved on this device. Use Update offline copy to include later draft edits, even without a connection.'}>
-          {freshness?.state === 'matches' ? <Text style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
+        <SectionCard title="Your saved plan" subtitle={restricted ? 'Your saved details.' : 'Timing and notes saved on this device. Use Update offline copy to include later draft edits, even without a connection.'}>
+          {problem ? <Text accessibilityLiveRegion="polite" style={styles.warningTitle}>Timing hidden. {problem.message} Correct the draft and update this copy before sharing.</Text> : null}
+          {!problem && freshness?.state === 'matches' ? <Text style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
           {!draftFields.some(([, value]) => value) ? <Text style={styles.body}>No timing or notes saved.</Text> : null}
           {draftFields.filter(([, value]) => value).map(([label, value]) => <View style={styles.group} key={label}>
             <Text style={styles.label}>{label}</Text><Text selectable style={styles.body}>{value}</Text>
           </View>)}
-          {!restricted ? <AppButton label="Share saved float plan" onPress={() => void share()} /> : null}
-          {shareText ? <Text selectable style={styles.body}>{shareText}</Text> : null}
+          {!problem && !restricted ? <AppButton label="Share saved float plan" onPress={() => void share()} /> : null}
+          {!problem && !restricted && shareText ? <Text selectable style={styles.body}>{shareText}</Text> : null}
         </SectionCard>
         {!restricted ? <>
           {!outlineNotice ? <SectionCard title="Reference route geometry" subtitle="Full route outline with your selected launch and landing. No background map or live navigation.">

@@ -1,6 +1,6 @@
 import type { RiverAccessPoint, RiverDetailApiResult, RiverGeometryResponse, RiverRouteAccessPoint } from '@paddletoday/api-contract';
 import { prepareRouteTrace } from '@paddletoday/geo';
-import { routeSelectionFacts } from '@paddletoday/api-contract';
+import { routeAccessPoints, routeSelectionFacts } from '@paddletoday/api-contract';
 
 export type OfflineSegmentGeometry = { lines: number[][][] };
 export type OfflineTripSegment = {
@@ -35,7 +35,7 @@ export function buildOfflineTripSegment(args: {
 }): OfflineTripSegment {
   const { detail, putIn, takeOut, geometryResponse } = args;
   const { connected, distanceMiles, minutes: estimatedPaddleMinutes } = routeSelectionFacts(
-    detail.river, detail.river.accessPoints ?? [], putIn.id, takeOut.id,
+    detail.river, detail.river.accessPoints?.length ? detail.river.accessPoints : routeAccessPoints(detail.river), putIn.id, takeOut.id,
   );
   const missing: string[] = [];
   if (distanceMiles === null) missing.push('Selected segment distance');

@@ -417,6 +417,7 @@ export default function SavedScreen() {
       {activeTab === 'trips' ? <SavedOfflineTrips /> : null}
       {activeTab === 'trips' ? <SavedTripDrafts routeNames={Object.fromEntries([...savedRivers.map(river => [river.slug, river.name]), ...rivers.map(river => [river.river.slug, river.river.name])])}
         onResume={record => router.push({ pathname: '/river/[slug]', params: { slug: record.target.routeSlug,
+          startName: record.target.putInName, endName: record.target.takeOutName, coordinates: record.target.landingCoordinates,
           putin: record.target.putInId ?? '', takeout: record.target.takeOutId ?? '', prepare: Date.now().toString() } })} /> : null}
       {activeTab === 'trips' ? <Pressable accessibilityRole="button" style={styles.textAction} onPress={() => router.push('/trips')}>
         <Text style={styles.compareStartText}>Open My trips</Text>

@@ -1,5 +1,6 @@
 import type { RiverAccessPoint, RiverDetailApiResult, RiverGeometryResponse } from '@paddletoday/api-contract';
 import { missingOfflineDetails, offlineOutlineNotice, needsLandingCheck, notesOnly, offlineReview, reviewMessage, reviewOfflineTrip, type OfflineReview } from './offline-trip-review';
+import { tripTimingError } from './trip-time';
 import { parseTripDraftRecord, type TripDraft, type TripDraftTarget } from './trip-drafts';
 import { isRecord, parseJson } from './storage';
 import { buildOfflineTripSegment, clipOfflineSegmentGeometry, type OfflineTripSegment } from './offline-trip-segment';
@@ -232,11 +233,14 @@ export function retryOfflineGeometry(storage: OfflineStorage, target: TripDraftT
   });
 }
 export function updateOfflineTripDraft(storage: OfflineStorage, target: TripDraftTarget, draft: TripDraft, signal: AbortSignal) {
+  const snapshot = { ...draft };
+  const problem = tripTimingError(snapshot);
+  if (problem) return Promise.reject(new Error(problem.message));
   return queued(storage, target, async () => {
     const previous = await read(storage, target);
     if (!previous) throw new Error('Offline trip is no longer saved. Prepare it again from the route.');
     if (signal.aborted) throw new Error('Update cancelled. Previous offline trip is unchanged.');
-    return commit(storage, { ...previous, draft: { ...draft }, savedAt: new Date().toISOString() }, signal);
+    return commit(storage, { ...previous, draft: snapshot, savedAt: new Date().toISOString() }, signal);
   });
 }
 export function downloadOfflineTrip(storage: OfflineStorage, input: {
@@ -244,6 +248,8 @@ export function downloadOfflineTrip(storage: OfflineStorage, input: {
 }, fetchGeometry: (slug: string, signal: AbortSignal) => Promise<RiverGeometryResponse>, signal: AbortSignal) {
   // Snapshot the selected segment and personal edits at the explicit download action.
   const { detail, putIn, takeOut } = input;
+  const problem = tripTimingError(input.draft);
+  if (problem) return Promise.reject(new Error(problem.message));
   if (!mappedAccess(putIn) || !mappedAccess(takeOut) || putIn.id === takeOut.id) return Promise.reject(new Error('Choose two different mapped access points first.'));
   const river = detail.river;
   const target: TripDraftTarget = { routeSlug: river.slug, putInId: putIn.id, takeOutId: takeOut.id,

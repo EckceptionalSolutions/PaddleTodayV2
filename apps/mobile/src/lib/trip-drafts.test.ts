@@ -22,6 +22,10 @@ describe('device trip drafts', () => {
     await reopened.load();
     expect(reopened.getSnapshot().draft).toEqual({ ...defaults, groupSize: '3', note: 'Meet at the landing' });
     expect(reopened.getSnapshot().dirty).toBe(false);
+    expect(session.restored).toBe(false);
+    expect(reopened.restored).toBe(true);
+    reopened.startFresh(defaults);
+    expect(reopened.restored).toBe(false);
   });
 
   it('keeps routes, access segments and absent access points separate', () => {

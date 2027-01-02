@@ -21,3 +21,44 @@ export function mergeTripTime(base: Date, selected: Date, mode: 'date' | 'time')
   else result.setHours(selected.getHours(), selected.getMinutes(), 0, 0);
   return localTripTime(result);
 }
+
+type TripSchedule = { launch: string; expected: string; checkIn: string };
+
+// A reference download may have no schedule or just a launch. Never accept
+// a check-in without a return, or silently discard a malformed field.
+export function tripTimingError(times: TripSchedule, requireFull = false) {
+  const { launch, expected, checkIn } = times;
+  if (!requireFull && !launch.trim() && !expected.trim() && !checkIn.trim()) return null;
+  const start = parseTripTime(launch);
+  if (!start) return { field: 'launch', message: 'Enter launch as YYYY-MM-DD HH:MM.' } as const;
+  if (!requireFull && !expected.trim() && !checkIn.trim()) return null;
+  const end = parseTripTime(expected);
+  if (!end) return { field: 'expected', message: 'Enter expected take-out as YYYY-MM-DD HH:MM.' } as const;
+  if (end <= start) return { field: 'expected', message: 'Expected take-out must be after launch.' } as const;
+  if (checkIn.trim()) {
+    const check = parseTripTime(checkIn);
+    if (!check) return { field: 'checkIn', message: 'Enter check-in as YYYY-MM-DD HH:MM, or leave it blank.' } as const;
+    if (check <= end) return { field: 'checkIn', message: 'Check-in time should be after the expected take-out.' } as const;
+  }
+  return null;
+}
+
+// Treat a picker date change as a calendar shift, preserving overnight offsets
+// and wall times across DST. Keep a nonexistent local hour invalid for review.
+export function changeLaunchDate(times: TripSchedule, launch: string) {
+  const before = parseTripTime(times.launch);
+  const after = parseTripTime(launch);
+  if (!before || !after || before.toDateString() === after.toDateString()) return { launch };
+  const day = (d: Date) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  const shift = (value: string) => {
+    const date = parseTripTime(value);
+    if (!date) return value;
+    return new Date(day(date) + day(after) - day(before)).toISOString().slice(0, 10) + localTripTime(date).slice(10);
+  };
+  return { launch, expected: shift(times.expected), checkIn: shift(times.checkIn) };
+}
+
+export function offlineSchedule<T extends TripSchedule>(draft: T) {
+  const problem = tripTimingError(draft);
+  return { problem, fields: problem ? { ...draft, launch: '', expected: '', checkIn: '' } : draft };
+}

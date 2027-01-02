@@ -4,7 +4,7 @@ import {
 
 export function weekendShortlist(rivers: RankedWeekendRoute[], hasLocation: boolean, distanceLimit: number | null) {
   const {
-    inRangeRoutes, topPicks, expandedPicks, hasWeekendPlan, featured,
+    inRangeRoutes, topPicks, expandedPicks, hasWeekendPlan,
     lowerCommitment, camping, watches, skips, paddleCount,
   } = selectWeekendRoutes(rivers, hasLocation, distanceLimit);
   const nearbyWatch = hasWeekendPlan ? [] : watches.slice(0, 5);
@@ -15,10 +15,10 @@ export function weekendShortlist(rivers: RankedWeekendRoute[], hasLocation: bool
   const watchList = watches.filter(row => !shownSlugs.has(row.river.slug)).slice(0, 5);
   const skipList = skips.slice(0, 5);
   const allWeekendRoutes = uniqueWeekendRoutes([
-    ...topPicks, ...lowerCommitment, ...nearbyWatch, ...expandedPicks, ...campingFriendlyRoutes, ...watchList, ...skipList,
+    ...topPicks, ...lowerCommitment, ...nearbyWatch, ...campingFriendlyRoutes, ...watchList, ...skipList,
   ]);
   return {
-    inRangeCount: inRangeRoutes.length, topPicks, expandedPicks, nearbyWatch, featured, hasWeekendPlan,
+    inRangeCount: inRangeRoutes.length, topPicks, canExpand: expandedPicks.length > 0, nearbyWatch, hasWeekendPlan,
     lowerCommitment, campingFriendlyRoutes, campingPicks, watchList, skipList, allWeekendRoutes,
     paddleCount, watchCount: watches.length, skipCount: skips.length,
   };

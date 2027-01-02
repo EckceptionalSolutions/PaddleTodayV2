@@ -1,3 +1,4 @@
+import { takeOutWarning } from './linked-landings';
 import { useEffect, useState } from 'react';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { setStringAsync } from 'expo-clipboard';
@@ -41,13 +42,14 @@ export function AccessSection({ detail, access, markerCall, reviewAccess }: {
   const { needsReview, selectedPutIn, selectedTakeOut, snapAccessSpan, accessPoints, landmarks,
     selectedPutInId, selectedTakeOutId, selectedPutInAccess, selectedTakeOutAccess } = access;
   const [fullscreen, setFullscreen] = useState(false);
+  const exitWarning = takeOutWarning(selectedTakeOut?.name, detail.river.safetyProfile?.hazards.includes('access_uncertain'));
   const mapProps = { detail, markerCall, putIn: selectedPutIn, takeOut: selectedTakeOut, snap: snapAccessSpan };
   function updatePlannerParams(putInId: string | null, takeOutId: string | null, distanceMiles: number | null) {
     if (!putInId || !takeOutId) {
       return;
     }
 
-    router.setParams({ putin: putInId, takeout: takeOutId });
+    router.setParams({ putin: putInId, takeout: takeOutId, prepare: undefined });
     trackAppEvent('route_segment_selected', {
       slug: riverSlug,
       river_id: riverId,
@@ -75,6 +77,7 @@ export function AccessSection({ detail, access, markerCall, reviewAccess }: {
         ) : undefined}>
         {needsReview ? reviewAccess : (
           <>
+            {exitWarning ? <Text style={styles.subtitle}>{exitWarning}</Text> : null}
             <DetailAccessMap key={riverSlug} {...mapProps} />
             {fullscreen ? <FullscreenAccessMap {...mapProps} onClose={() => setFullscreen(false)} /> : null}
             <View style={styles.accessBlock}>

@@ -71,6 +71,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   const router = useRouter();
   const queryClient = useQueryClient();
   const insets = useSafeAreaInsets();
+  const { fontScale } = useWindowDimensions();
   const topInset = useBoardTopInset();
   const bottomContentInset = androidBottomInset(insets.bottom, ANDROID_NAV_CONTROL_MIN_INSET);
   const { location, status, requestLocation, searchLocations, selectPlanningLocation, cancelLocationRequest } = useStoredLocation();
@@ -167,7 +168,8 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
           }}
         /> : undefined}
     >
-      <View style={styles.headerStack}>
+      {/* Android can retain the previous text measurements across a live font change. */}
+      <View key={fontScale} style={styles.headerStack}>
         {location && (
           <View style={styles.todayHeader}>
             <BoardHeader title="Today" compact actions={

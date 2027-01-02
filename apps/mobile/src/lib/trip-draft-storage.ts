@@ -17,6 +17,7 @@ export interface TripDraftTarget {
   routeName?: string;
   putInName?: string;
   takeOutName?: string;
+  landingCoordinates?: string;
 }
 
 export interface TripDraftRecord { target: TripDraftTarget; draft: TripDraft; savedAt: string }
@@ -52,6 +53,7 @@ export function parseTripDraftRecord(raw: string | null): TripDraftRecord | null
     target: { routeSlug: record.target.routeSlug, putInId: record.target.putInId, takeOutId: record.target.takeOutId,
       routeName: typeof record.target.routeName === 'string' ? record.target.routeName : undefined,
       putInName: typeof record.target.putInName === 'string' ? record.target.putInName : undefined,
+      landingCoordinates: typeof record.target.landingCoordinates === 'string' ? record.target.landingCoordinates : undefined,
       takeOutName: typeof record.target.takeOutName === 'string' ? record.target.takeOutName : undefined },
     draft: Object.fromEntries(fields.map(field => [field, draft[field]])) as unknown as TripDraft,
     savedAt: record.savedAt,
