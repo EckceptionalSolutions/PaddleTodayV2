@@ -19,7 +19,7 @@ export const kansasRiverTripDetails: Record<string, RiverTripDetails> = {
       "shuttle": "Stage the take-out at Lawrence Riverfront Park above Bowersock Dam, then drive back to the Lecompton / Rising Sun access. Inspect Lawrence first because this is the required exit before the dam; do not assume you can continue downstream through Lawrence.",
       "permits": "No special paddling permit is known for private boats on the Kansas River. Use public ramps, follow posted city and county access rules, check Kansas boating/PFD requirements, and respect fishing-license rules if fishing.",
       "camping": "Treat this as a day trip. Sandbars can be legal public river stops under current Kansas Riverkeeper guidance, but banks above the river are private; do not camp, picnic, or portage onto adjacent private land without permission.",
-      "summary": "Launch at Lecompton / Rising Sun and take out at Lawrence Riverfront Park above Bowersock Dam for a 10.2-mile lower-Kaw day. USGS De Soto is downstream of this reach, so use it as a broad proxy and compare its level and trend with conditions at Lecompton.",
+      "summary": "The 10.2-mile trip from Lecompton / Rising Sun passes the Lawrence Energy Center partial dam. Follow current Friends of the Kaw guidance and take out at Lawrence Riverfront Park before Bowersock Dam. USGS De Soto is downstream of this reach, so use it as a broad proxy and compare its level and trend with conditions at Lecompton.",
       "accessCaveats": [
         "Lawrence Riverfront Park is above Bowersock Dam. Take out here before the dam unless your group has a separate expert plan with current local guide support.",
         "Friends of the Kaw says only highly skilled paddlers with Kaw River Guides should consider continuing through the Bowersock chute; this route does not include that chute or the downstream 8th Street access.",
@@ -31,6 +31,7 @@ export const kansasRiverTripDetails: Record<string, RiverTripDetails> = {
         "Low flows below about 1,000 cfs can make the channel narrow and sandbar navigation slow or technical.",
         "Flows above 5,000 cfs are outside the novice band, and above 8,000 cfs Friends of the Kaw says sandbar rest stops become scarce.",
         "Wind across open bends, storms, rising water, floating wood, strainers, bank hooks and fishing lines, and changing sandbars.",
+        "The Lawrence Energy Center rock dam extends from river left toward mid-channel before the take-out. Friends of the Kaw advises staying river right even when the rocks are submerged.",
         "The Lawrence take-out is mandatory for this route. Do not drift past Riverfront Park toward Bowersock Dam.",
         "Private banks along the Kaw; stay with public ramps and legal sandbar stops rather than climbing banks or using private land."
       ]

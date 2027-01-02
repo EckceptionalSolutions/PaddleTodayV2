@@ -64,6 +64,7 @@ export const heldGeometryIds = [
   "iowa-river-marengo-amana",
   "iowa-river-tailwater-east-sturgis-ferry",
   "jump-south-fork-little-falls-big-falls",
+  "kansas-river-lecompton-lawrence-riverfront",
   "kinderhook-creek-east-nassau-valatie",
   "merrimack-river-boscawen-bow",
   "merrimack-river-boscawen-everett-arena",

@@ -1,6 +1,7 @@
 // State-scoped route data. Keep entries in route-family and downstream order.
 import type { River } from '../../lib/types';
 
+import { lawrenceNotice } from './lawrence-hold.js';
 import { monthsInRange } from '../route-season';
 
 const routeGauges = {
@@ -107,8 +108,8 @@ export const kansasRoutes: River[] = [
     ],
     "state": "Kansas",
     "region": "Northeast Kansas",
-    "summary": "Lower-Kaw day from the Lecompton / Rising Sun access to Lawrence Riverfront Park above Bowersock Dam. Friends of the Kaw documents both public ramps, the 10.2-mile spacing, and the mandatory Lawrence take-out before the dam; the downstream De Soto USGS gauge is used only as a conservative proxy.",
-    "statusText": "Use the downstream Kansas River at De Soto gauge as a proxy check. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect sandbar picking and slow channel finding, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
+    "summary": "Paddle from Lecompton / Rising Sun to Lawrence Riverfront Park. The Lawrence Energy Center rock dam extends into the river from the left before the take-out. Stop at Riverfront Park above the separate Bowersock Dam.",
+    "statusText": lawrenceNotice + " Use the downstream Kansas River at De Soto gauge as a proxy check. The broad Kaw window is about 1,500 to 5,000 cfs; below 1,000 cfs expect sandbar picking and slow channel finding, while above 8,000 cfs Friends of the Kaw says sandbar rest stops are scarce.",
     "latitude": 39.05057,
     "longitude": -95.38764,
     "gaugeSource": { ...routeGauges["usgs-06892350/proxy/discharge_cfs"] },
@@ -121,7 +122,8 @@ export const kansasRoutes: River[] = [
         "strainers"
       ],
       "safetyNotes": [
-        "Most paddlers should exit at Lawrence Riverfront Park and should not continue toward Bowersock Dam.",
+        lawrenceNotice,
+        "The partial low-head dam upstream of Riverfront Park can be submerged. Avoid the rocks even when they are hard to see. Skip the trip if you cannot verify clear passage.",
         "Continuing below Riverfront Park requires dam-portage planning and is not appropriate for novice paddlers.",
         "Wind, rising water, floating wood, and private banks make bailout planning important."
       ],
@@ -140,10 +142,16 @@ export const kansasRoutes: River[] = [
       "seasonMonths": monthsInRange(3, 11),
       "seasonNotes": "Spring through fall is the practical season. Low summer water can make the channel slow and braided, while high water removes sandbar rests and increases the consequence of missing the Lawrence Riverfront Park take-out above Bowersock Dam.",
       "difficulty": "moderate",
-      "difficultyNotes": "The river miles are straightforward for prepared paddlers, but the route is not a casual drift: the gauge is a downstream proxy, winds can be strong, sandbars shift, banks are private, and paddlers must take out at Lawrence Riverfront Park before Bowersock Dam.",
-      "confidenceNotes": "Confidence is high for access and route shape: Friends of the Kaw documents Lecompton / Rising Sun at river mile 64.3, Lawrence Riverfront Park at river mile 54.1, both GPS coordinates, the 10.2-mile downstream spacing, and the need to exit at Lawrence Riverfront Park before Bowersock Dam. Confidence is moderate for scoring because the route-specific Lecompton USGS station was not selected after visible instantaneous data ended on May 23, 2026 during this review. The app instead uses the downstream De Soto discharge gauge as an explicit proxy, paired with the same broad Kaw calibration used by adjacent lower-Kaw routes."
+      "difficultyNotes": "Check the Lawrence Energy Center partial dam before committing. Strong wind, moving sandbars and private banks limit options. Exit at Lawrence Riverfront Park before Bowersock Dam.",
+      "confidenceNotes": "The old track near the partial dam is unverified. Friends of the Kaw documents Lecompton / Rising Sun at river mile 64.3, Lawrence Riverfront Park at river mile 54.1, both GPS coordinates, the 10.2-mile downstream spacing, and the need to exit at Lawrence Riverfront Park before Bowersock Dam. Confidence is moderate for scoring because the route-specific Lecompton USGS station was not selected after visible instantaneous data ended on May 23, 2026 during this review. The app instead uses the downstream De Soto discharge gauge as an explicit proxy, paired with the same broad Kaw calibration used by adjacent lower-Kaw routes."
     },
     "evidenceNotes": [
+      {
+        "label": "Partial dam before the take-out",
+        "value": "Lawrence Energy Center rock dam",
+        "note": "Friends of the Kaw locates this diversion about eight miles below Lecompton. Rocks extend from river left toward mid-channel. The guide directs paddlers to river right.",
+        "sourceUrl": "https://kansasriver.org/river-access-map/lawrence-low-head-dam/"
+      },
       {
         "label": "Public put-in",
         "value": "Lecompton / Rising Sun, RM 64.3",
@@ -200,6 +208,7 @@ export const kansasRoutes: River[] = [
       }
     ],
     "sourceLinks": [
+      { "label": "Friends of the Kaw · Lawrence Energy Center partial dam", "url": "https://kansasriver.org/river-access-map/lawrence-low-head-dam/", "provider": "local" },
       { ...routeSources["Friends of the Kaw Kansas River access map"] },
       {
         "label": "Friends of the Kaw Lecompton / Rising Sun access",
