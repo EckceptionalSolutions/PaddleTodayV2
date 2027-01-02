@@ -18,7 +18,7 @@ test('Today distinguishes unavailable calls from zero counts and keeps the revie
     liveData: { overall: 'offline', summary: 'Unavailable' },
   }] } }));
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Review routes without a call' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 without a current assessment' })).toBeVisible();
   for (const label of ['Recommended', 'Watch', 'Skip']) {
     await expect(page.getByLabel(label + ' count unavailable', { exact: true })).toContainText('—');
   }
@@ -87,3 +87,19 @@ for (const [scenario, active, intent] of [
     await expect(page).toHaveURL(new RegExp('/explore.*intent=' + intent));
   });
 }
+
+test('mixed nearby totals retain withheld routes and open only those matches', async ({ page }) => {
+  const board = desktopBoardFixture('fresh', new Date());
+  const first = board.rivers[0];
+  const second = { ...first, river: { ...first.river, name: 'Missing reading', slug: 'missing-reading', riverId: 'missing-reading' },
+    readiness: { status: 'withheld', label: 'Unavailable', reason: 'No current reading.' } };
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/{summary,explore}.json**', route =>
+    fulfill(route, { json: { ...board, rivers: [first, second] } }));
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'All nearby routes · 2' })).toBeVisible();
+  await expect(page.getByRole('button', { name: '1 Recommended route' })).toBeVisible();
+  await page.getByRole('button', { name: /1 without a current assessment/ }).click();
+  await expect(page).toHaveURL(/intent=no-call/);
+  await expect(page.getByText('1 route', { exact: true })).toBeVisible();
+});

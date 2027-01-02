@@ -76,9 +76,9 @@ export function createTripDraftSession(storage: DraftStorage, target: TripDraftT
     publish({ draft: next, dirty: true, saveError: false });
   }
 
-  function save() {
+  function save(createIfMissing = false) {
     if (state.phase !== 'ready') return Promise.resolve(false);
-    if (!state.dirty) return Promise.resolve(true);
+    if (!state.dirty && (!createIfMissing || state.savedAt)) return Promise.resolve(true);
     const savedRevision = revision;
     const existing = pending.get(savedRevision);
     if (existing) return existing;

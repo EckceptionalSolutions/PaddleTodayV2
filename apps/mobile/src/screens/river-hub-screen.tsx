@@ -122,7 +122,7 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
     ? comparison.slugs.map(slug => allRoutes.find(route => route.river.slug === slug)).filter((route): route is RiverDetailApiResult => Boolean(route)) : [];
   const comparisonActions = useComparisonActions(comparedRoutes.length ? <View style={styles.comparisonActions}>
     <AppButton style={styles.comparePrimary} label={comparedRoutes.length < 2 ? 'Compare' : `Compare ${comparedRoutes.length} routes`}
-      accessibilityLabel={`Compare ${comparedRoutes.length} selected routes`} disabled={comparedRoutes.length < 2}
+      accessibilityLabel={`Compare ${comparedRoutes.length} selected ${comparedRoutes.length === 1 ? 'route' : 'routes'}`} disabled={comparedRoutes.length < 2}
       onPress={() => setComparisonOpenFor(riverId)} />
     <AppButton label="Clear" accessibilityLabel="Clear comparison" variant="secondary" onPress={() => setComparison({ riverId, slugs: [] })} />
   </View> : null);
@@ -349,7 +349,7 @@ function RiverHubContent({ riverId, initialReach, startComparison }: { riverId: 
 
   return (
     <>
-      <Stack.Screen options={{ title: showRiverTitle ? result.group.name : 'Compare routes' }} />
+      <Stack.Screen options={{ title: showRiverTitle ? result.group.name : 'River routes' }} />
       <FlatList
         ref={listRef}
         scrollEventThrottle={32}

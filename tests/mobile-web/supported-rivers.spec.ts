@@ -32,6 +32,8 @@ test('supported rivers retry directly and state selection works by keyboard', as
   await page.getByRole('button', { name: 'Choose supported state, Wisconsin', exact: true }).press('Space');
   await dialog.getByRole('button', { name: 'Use Minnesota, 1 river', exact: true }).press('Enter');
   await expect(page.getByRole('button', { name: /^Browse Rice Creek:/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Explore Minnesota routes' }).click();
+  await expect(page).toHaveURL(/\/explore\?.*state=Minnesota/);
 });
 
 test('the river directory shows full names and route counts without implying a river-wide condition score', async ({ page }) => {

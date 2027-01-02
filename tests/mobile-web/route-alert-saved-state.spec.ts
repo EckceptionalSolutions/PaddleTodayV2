@@ -24,8 +24,17 @@ for (const both of [false, true]) {
     await expect(strong).toHaveAttribute('aria-pressed', String(both));
     await expect(dialog.getByText(`Saved phone alerts: ${both ? 'Good, Strong' : 'Good'}.`, { exact: true })).toBeVisible();
     await page.screenshot({ path: `tmp/route-alert-saved-${both}-${page.viewportSize()!.width}.png` });
+    await good.click();
+    await expect(dialog.getByText(/Turn off Good alerts/)).toBeVisible();
+    await dialog.getByRole('button', { name: 'Keep alert' }).click();
+    await expect(good).toHaveAttribute('aria-pressed', 'true');
     await strong.click();
-    await expect(dialog.getByText('Phone alerts are not available on web.', { exact: true })).toBeVisible();
+    if (both) {
+      await dialog.getByRole('button', { name: 'Turn off', exact: true }).click();
+      await expect(dialog.getByText('Use the phone that received this alert to turn it off.')).toBeVisible();
+    } else {
+      await expect(dialog.getByText('Phone alerts are not available on web.', { exact: true })).toBeVisible();
+    }
     await expect(strong).toHaveAttribute('aria-pressed', String(both));
   });
 }

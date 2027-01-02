@@ -1,3 +1,4 @@
+import { RouteStatus } from './route-status';
 import { formatTravelDuration } from '@paddletoday/api-contract';
 import { boardReason } from '../lib/board-reason';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
@@ -119,18 +120,7 @@ function RouteCard({ slide, spotlight, active, loadPhoto, onOpen }: {
   const displayPhoto = loadPhoto && !image.unavailable && !image.photo.isPlaceholder;
   const stateLabel = stateAbbreviation(state);
 
-  const call = (
-    <View style={styles.call}>
-      <Text style={[styles.pill, { backgroundColor: tone.backgroundColor, color: tone.textColor }]}>
-        {watch ? 'Watch' : decision.label}
-      </Text>
-      {decision.score !== null && (
-        <Text style={[styles.score, { color: tone.textColor }]} accessibilityLabel={'Score ' + decision.score + ' out of 100'}>
-          {decision.score}/100
-        </Text>
-      )}
-    </View>
-  );
+  const call = <RouteStatus label={watch ? 'Watch' : decision.label} score={decision.score} tone={tone} />;
   const photo = displayPhoto ? (
     <Image style={StyleSheet.absoluteFill} resizeMode="cover"
       onError={image.onError} resizeMethod="resize" fadeDuration={0} source={{ uri: image.photo.uri }} />
@@ -200,12 +190,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   featureName: { color: colors.text, fontSize: 22, lineHeight: 26, fontWeight: '800' },
   category: { paddingRight: 48, color: colors.accentDeep, fontWeight: '700', fontSize: 12, lineHeight: 16 },
   name: { paddingRight: 48, color: colors.text, fontSize: 18, lineHeight: 22, fontWeight: '800' },
-  call: {
-    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6,
-    borderRadius: radius.lg, backgroundColor: colors.surfaceStrong, padding: 3,
-  },
-  pill: { overflow: 'hidden', borderRadius: radius.pill, paddingVertical: 4, paddingHorizontal: 9, fontSize: 13, fontWeight: '800' },
-  score: { fontWeight: '800', fontSize: 14, paddingRight: 6 },
   meta: { color: colors.textMuted, fontSize: 13, lineHeight: 18, flexShrink: 1 },
   times: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md, rowGap: 4, marginVertical: 2 },
   time: { maxWidth: '100%', flexDirection: 'row', alignItems: 'center', gap: 5 },

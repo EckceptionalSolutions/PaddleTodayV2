@@ -22,6 +22,7 @@ import { router } from 'expo-router';
 import { saveGuestTripForSignIn } from '../lib/guest-trip-plans';
 import { tripGpxPath } from '@paddletoday/api-contract/gpx-downloads';
 import { newTripPlan } from '@paddletoday/api-contract';
+import { compactPaddleTime } from '../lib/route-facts';
 import { tripSession } from '../lib/trip-session';
 import { PrepareOfflineTrip } from './offline-trip-actions';
 import { radius, spacing, type AppColors } from '../theme/tokens';
@@ -50,6 +51,9 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
     routeName: detail.river.name, putInName: putIn?.name, takeOutName: takeOut?.name }, defaults, visible);
   const { launch, expected, checkIn, groupSize, boat, vehicle, note } = draftState.draft;
   const exitWarning = takeOutWarning(takeOut?.name, detail.river.safetyProfile?.hazards.includes('access_uncertain'));
+  const [gearOpen, setGearOpen] = useState(false);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const localOnly = !tripSession() && Platform.OS !== 'web' && process.env.EXPO_PUBLIC_ACCOUNT_AUTH_ENABLED !== '1';
   const [crewOpen, setCrewOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const crew = draftState.draft;
@@ -125,6 +129,9 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
 
   useEffect(() => {
     editedReturn.current = false;
+    setGearOpen(false);
+    setToolsOpen(false);
+    setCrewOpen(false);
     setEditingDetails(false);
     setStatus('');
     setSaveError('');
@@ -341,14 +348,20 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
 
   async function saveTrip() {
     setSaveError('');
-    if (saveInProgress.current || offlineBusy || sharePending || closing || !validateForExport()) return;
+    if (saveInProgress.current || offlineBusy || sharePending || closing || (!localOnly && !validateForExport())) return;
     saveInProgress.current = true;
     let persisted = false;
     setSavingPlan(true);
     try {
-      if (!await draftSession.save()) {
+      if (!await draftSession.save(localOnly)) {
         trackAppEvent('trip_prepare_failed');
         setSaveError('Save the draft on this device before continuing.');
+        return;
+      }
+      if (localOnly) {
+        persisted = true;
+        onClose(true);
+        router.push('/trips');
         return;
       }
       const routeName = detail.river.reach && detail.river.reach.toLocaleLowerCase() !== detail.river.name.toLocaleLowerCase()
@@ -407,8 +420,8 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
         <SafeAreaView style={styles.screen}>
           <KeyboardAvoidingView style={styles.screen} behavior={Platform.OS === 'ios' ? 'padding' : 'height'}>
             <View style={styles.header}>
-              <View style={styles.headerCopy}><Text style={styles.kicker}>{downloadOnly ? 'Download trip' : 'Prepare trip'}</Text><Text accessibilityRole="header" style={styles.title}>{detail.river.name}</Text><Text style={styles.subtitle}>{putIn?.name ?? 'Put-in'} to {takeOut?.name ?? 'take-out'} · {distanceMiles ? `${distanceMiles.toFixed(1)} mi` : 'distance unknown'}</Text></View>
-              <Pressable onPress={() => void closeSheet()} disabled={closing || savingPlan} accessibilityState={{ disabled: closing || savingPlan, busy: closing }} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={downloadOnly ? 'Close offline trip' : 'Close prepare trip'}><Text style={styles.close}>{!downloadOnly && draftReady && !tripSession() && (draftState.dirty || draftState.savedAt) ? 'Keep draft' : 'Close'}</Text></Pressable>
+              <View style={styles.headerCopy}><Text style={styles.kicker}>{downloadOnly ? 'Download offline copy' : 'Plan trip'}</Text><Text accessibilityRole="header" style={styles.title}>{detail.river.name}</Text><Text style={styles.subtitle}>{putIn?.name ?? 'Put-in'} to {takeOut?.name ?? 'take-out'} · {distanceMiles ? `${Number(distanceMiles.toFixed(2))} mi` : 'distance unknown'}</Text></View>
+              <Pressable onPress={() => void closeSheet()} disabled={closing || savingPlan} accessibilityState={{ disabled: closing || savingPlan, busy: closing }} style={styles.closeButton} accessibilityRole="button" accessibilityLabel={downloadOnly ? 'Close offline trip' : 'Close prepare trip'}><Text style={styles.close}>Close</Text></Pressable>
             </View>
             <ScrollView style={styles.scroll} contentContainerStyle={styles.content} contentInsetAdjustmentBehavior="never" keyboardShouldPersistTaps="handled">
               <TripDraftNotice state={draftState} session={draftSession} defaults={defaults} locked={closing || sharePending || calendarPending}
@@ -427,10 +440,10 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('launch')} label="Launch" manualLabel="Launch (YYYY-MM-DD HH:MM)" inputRef={launchRef} value={launch} onChange={setLaunch} onPick={pickLaunch} />
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('expected')} label="Expected take-out" manualLabel="Expected take-out (YYYY-MM-DD HH:MM)" inputRef={expectedRef} value={expected} onChange={setExpected} />
                 <TripTimeField editable={visible && draftReady && !sharePending && !calendarPending && !closing} error={errorFor('checkIn')} label="Check-in time" manualLabel="Check-in time (optional)" inputRef={checkInRef} value={checkIn} onChange={setCheckIn} optional />
-                <Text style={styles.estimate}>{estimated ? `Planning estimate: ${estimated.min}–${estimated.max} minutes on the water, before shuttle or staging time.` : 'Planning estimate unavailable; confirm timing with the group.'}</Text>
+                <Text style={styles.estimate}>{estimated ? `${compactPaddleTime(timeLabel) || estimated.max + ' min'} on the water, before shuttle or staging time.` : 'Planning estimate unavailable; confirm timing with the group.'}</Text>
                 <Text accessibilityRole="header" style={styles.sectionTitle}>Group details</Text>
                 <Field editable={draftReady && !sharePending && !closing} error={errorFor('groupSize')} label="Group size (optional)" inputRef={groupSizeRef} value={groupSize} onChangeText={setGroupSize} keyboardType="number-pad" />
-                <AppButton label="Meeting, shuttle and replies" variant="secondary" expanded={crewOpen}
+                <AppButton label="Meeting, shuttle & headcount" variant="secondary" expanded={crewOpen}
                   icon={crewOpen ? 'chevron-up' : 'chevron-down'} onPress={() => setCrewOpen(value => !value)} />
                 {crewOpen || size > 1 || crew.meeting || crew.driver || crew.confirmed ? (
                   <Text accessibilityLiveRegion="polite" style={styles.estimate}>{[crewProgress(crew),
@@ -452,15 +465,19 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
                   <Field editable={draftReady && !sharePending && !closing} label="Shuttle driver" maxLength={100} value={crew.driver ?? ''}
                     onChangeText={driver => draftSession.update({ driver })} />
                   {size > 0 && <View style={styles.choices}>
-                    <AppButton style={styles.reply} label="Undo reply" variant="secondary" disabled={!confirmed || sharePending || closing}
+                    <AppButton style={styles.reply} label="Undo" variant="secondary" disabled={!confirmed || sharePending || closing}
                       onPress={() => draftSession.update({ confirmed: String(confirmed - 1) })} />
-                    <AppButton style={styles.reply} label="Add reply" disabled={confirmed >= size || sharePending || closing}
+                    <AppButton style={styles.reply} label="Add one" disabled={confirmed >= size || sharePending || closing}
                       onPress={() => draftSession.update({ confirmed: String(confirmed + 1) })} />
                   </View>}
-                  <Text style={styles.help}>Count confirmed paddlers manually, including yourself. Edits reset the count. This draft tally stays out of shared plans.</Text>
+                  <Text style={styles.help}>Count confirmed paddlers yourself, including you. Editing the plan resets this private count.</Text>
                 </>}
+                <AppButton label="Gear and vehicle" variant="secondary" expanded={gearOpen}
+                  icon={gearOpen ? 'chevron-up' : 'chevron-down'} onPress={() => setGearOpen(!gearOpen)} />
+                {gearOpen && <>
                 <Field editable={draftReady && !sharePending && !closing} label="Boat / gear (optional)" value={boat} onChangeText={setBoat} />
                 <Field editable={draftReady && !sharePending && !closing} label="Vehicle / shuttle (optional)" value={vehicle} onChangeText={setVehicle} />
+                </>}
                 <Field editable={draftReady && !sharePending && !closing} label="Note for your group (optional)" value={note} onChangeText={setNote} multiline />
                 {visible && !offlineFirst ? <PrepareOfflineTrip detail={detail} putIn={putIn} takeOut={takeOut} draft={draftState.draft}
                   ready={draftReady && !closing && !sharePending && !calendarPending} saveDraft={draftSession.save}
@@ -479,19 +496,22 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
                   />
                 ) : null}
                 <View style={styles.actions}>
-                  <Text accessibilityRole="header" style={styles.sectionTitle}>Calendar and navigation</Text>
+                  <AppButton label="Calendar and navigation" variant="secondary" expanded={toolsOpen}
+                    icon={toolsOpen ? 'chevron-up' : 'chevron-down'} onPress={() => setToolsOpen(!toolsOpen)} />
+                  {toolsOpen && <>
                   <ActionButton disabled={!draftReady || closing || savingPlan} pending={calendarPending} pendingLabel="Checking calendar…" label="Add to calendar" detail="Save launch and take-out times" onPress={() => void exportCalendar()} />
                   {gpxUrl && <ActionButton disabled={!draftReady || closing || savingPlan} pending={gpxPending}
                     label={verifiedGpxUrl === gpxUrl ? 'Download GPX' : 'Check GPX availability'}
                     detail="Track your selected route in a map app" onPress={() => void exportGpx()} />}
+                  </>}
                   <Text accessibilityRole="header" style={styles.sectionTitle}>Share with your group</Text>
-                  <Text style={styles.help}>A snapshot leaves out group details. The full plan includes your meeting point, driver, gear and group note. Send a fresh copy after edits.</Text>
+                  <Text style={styles.help}>Both options send a fixed copy. The full plan includes your meeting point, driver, gear and group note. Send a new copy after edits.</Text>
                   <AppButton label={previewOpen ? 'Hide full plan' : 'Preview full plan'} variant="secondary"
                     disabled={!draftReady || closing || savingPlan || sharing} expanded={previewOpen}
                     onPress={() => { if (previewOpen || validateForExport()) setPreviewOpen(!previewOpen); }} />
                   {previewOpen && validation.ok && <Text selectable style={styles.preview}>{buildFloatPlanMessage(plan)}</Text>}
-                  <ActionButton disabled={!draftReady || closing || savingPlan} pending={sharing} pendingLabel="Opening share sheet…" label="Share a snapshot" detail="A fixed copy of route, access, and launch time" onPress={() => void shareTripLink()} />
-                  <ActionButton disabled={!draftReady || closing || savingPlan} pending={sharing} pendingLabel="Opening share sheet…" label="Share full float plan" detail="Send timing and group details to your group" onPress={() => void shareFloatPlan()} />
+                  <ActionButton disabled={!draftReady || closing || savingPlan} pending={sharing} pendingLabel="Opening share sheet…" label="Send route & time" detail="A fixed copy of route, access, and launch time" onPress={() => void shareTripLink()} />
+                  <ActionButton disabled={!draftReady || closing || savingPlan} pending={sharing} pendingLabel="Opening share sheet…" label="Send full plan" detail="Send timing and group details to your group" onPress={() => void shareFloatPlan()} />
                 </View>
               </>}
               <Text style={styles.footer}>Confirm current gauge, weather, access, hazards, and an offline check-in plan before launching.</Text>
@@ -499,7 +519,8 @@ export function PrepareTripSheet({ visible, offlineFirst = false, detail, putIn,
             {!downloadOnly && <View style={styles.saveBar}>
               {validationError && 'field' in validationError ? <Text accessibilityLiveRegion="polite" style={styles.status}>Review trip details. {validationError.message}</Text> : null}
               {saveError ? <Text accessibilityLiveRegion="polite" style={styles.status}>{saveError}</Text> : null}
-              <ActionButton primary label="Save trip" detail={tripSession() ? 'Open in My trips' : 'Sign in to sync. Edits stay on this device in Trips.'}
+              <ActionButton primary label={localOnly ? 'Save draft in Trips' : tripSession() ? 'Save trip' : 'Save and sign in'}
+                detail={localOnly ? 'On this phone only' : tripSession() ? 'Open in My trips' : 'Close to keep a draft on this device.'}
                 disabled={!draftReady || closing || sharing || calendarPending || gpxPending || offlineBusy}
                 pending={savingPlan} pendingLabel="Saving trip…" onPress={() => void saveTrip()} />
             </View>}

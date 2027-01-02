@@ -208,7 +208,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
             <Text style={styles.toolText}>{filtersOpen ? 'Done' : 'Filters'}</Text>
             {!!filtered && !filtersOpen && <View style={styles.dot} />}
           </Pressable>
-          {compareAvailable && <Pressable accessibilityRole="button" accessibilityLabel="Compare trips"
+          {compareAvailable && <Pressable accessibilityRole="button" accessibilityLabel="Compare weekend routes"
             style={styles.tool} onPress={() => setComparing(true)}>
             {!compactTools && <MaterialCommunityIcons name="compare-horizontal" size={18} color={colors.accent} />}
             <Text style={styles.toolText}>Compare</Text>
@@ -221,6 +221,9 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
             <Text style={styles.toolText}>{showMap ? 'List' : 'Map'}</Text>
           </Pressable>}
         </View>
+        {!filtersOpen && showing < inRangeCount && <Text style={styles.planLanesHint}>
+          Showing {showing} of {inRangeCount} {location && distanceLimit !== null ? 'in range' : 'nationwide'} · {isStale ? 'Saved forecast' : 'Weekend shortlist'}
+        </Text>}
         {canExpand && !filtersOpen && inRangeCount > 0 && (
           <Text style={styles.planLanesHint}>No Paddle routes within {rangeFreshnessLabel(distanceLimit)}. Open Filters to increase your range.</Text>
         )}

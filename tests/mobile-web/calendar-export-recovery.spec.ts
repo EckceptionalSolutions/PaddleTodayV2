@@ -18,12 +18,12 @@ test('calendar checks preserve timing and retry without opening failed exports',
   });
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
   const sheet = page.getByRole('dialog');
   await sheet.getByRole('button', { name: 'Enter manually: launch', exact: true }).click();
   const launch = sheet.getByRole('textbox', { name: 'Launch (YYYY-MM-DD HH:MM)', exact: true });
   const original = await launch.inputValue();
+  await sheet.getByRole('button', { name: 'Calendar and navigation' }).click();
   const calendar = sheet.getByRole('button', { name: 'Add to calendar', exact: true });
   for (const [status, message] of [
     [404, 'This route could not be found for export. Refresh the route and try again.'],

@@ -25,7 +25,6 @@ function TripBanner({ slug }: { slug: string }) {
 export function PlanPaddleCard({ children, guest = false }: { children: ReactNode; guest?: boolean }) {
   const styles = useThemedStyles(createStyles);
   return <View style={styles.card}>
-    <Image source={river} resizeMethod="resize" style={styles.image} accessible={false} />
     <View style={styles.body}>
       <Text accessibilityRole="header" style={styles.title}>Where will you paddle next?</Text>
       {guest && <Text style={styles.hint}>Choose a route or enter your own. Your draft stays on this device.</Text>}

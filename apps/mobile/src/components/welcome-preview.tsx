@@ -1,3 +1,4 @@
+import { RouteStatus } from './route-status';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import type { ReactNode } from 'react';
@@ -6,7 +7,8 @@ import { useRoutePhoto } from '../hooks/use-route-photo';
 import { compactPaddleTime, routeDifficulty } from '../lib/route-facts';
 import { radius, spacing, typography, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
-import { ratingColors } from './rating-pill';
+import { decisionColors } from './rating-pill';
+import { routeDecisionPresentation } from '../lib/map-decision';
 
 const logo = require('../../assets/images/welcome-logo.png');
 const riverPhoto = require('../../assets/images/welcome-river.jpg');
@@ -45,7 +47,9 @@ export function WelcomePreview({ route, photoHeight, photoOnly = false }: {
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const rating = route?.rating ?? 'Good';
-  const tone = ratingColors(rating, colors);
+  const decision = route ? routeDecisionPresentation(route) : null;
+  const tone = decisionColors(rating, decision?.readiness ?? 'ready', colors);
+  const status = decision?.label.replace(' today', '') ?? 'Paddle';
   const facts = [
     { icon: 'map-marker-distance', value: route ? route.river.distanceLabel : '8.4 mi' },
     { icon: 'clock-outline', value: route ? compactPaddleTime(route.river.estimatedPaddleTime) : '2–3 hr' },
@@ -64,11 +68,7 @@ export function WelcomePreview({ route, photoHeight, photoOnly = false }: {
               <Text style={styles.river}>{route ? route.river.name : 'Willow River'}</Text>
               <Text style={styles.detail}>{route ? route.river.reach : 'Cedar Landing to Mill Park'}</Text>
             </View>
-            <View accessible accessibilityLabel={`${route ? 'Score' : 'Sample score'} ${route?.score ?? 82} out of 100, ${rating}`}
-              style={[styles.badge, { backgroundColor: tone.backgroundColor }]}>
-              <Text style={[styles.score, { color: tone.textColor }]}>{route?.score ?? 82}</Text>
-              <Text style={[styles.rating, { color: tone.textColor }]}>{rating}</Text>
-            </View>
+            <RouteStatus scoreLabel={route ? undefined : 'Sample score 82 out of 100, Good'} label={status} score={decision ? decision.score : 82} tone={tone} />
           </View>
           {photoHeight && facts.some(fact => fact.value) ? (
             <View style={styles.facts}>
@@ -101,9 +101,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   kicker: { color: colors.accentDeep, fontSize: 11, lineHeight: 15, letterSpacing: 1, fontWeight: '800' },
   river: { ...typography.title, color: colors.text, letterSpacing: -0.4 },
   detail: { ...typography.supporting, color: colors.textMuted },
-  badge: { alignItems: 'center', justifyContent: 'center', borderRadius: radius.md, minWidth: 64, padding: spacing.sm },
-  score: { fontSize: 28, lineHeight: 31, fontWeight: '800' },
-  rating: { ...typography.supporting, fontWeight: '700' },
   facts: { borderTopColor: colors.canvasMuted, borderTopWidth: 1, paddingTop: spacing.md, flexDirection: 'row',
     flexWrap: 'wrap', gap: spacing.sm, justifyContent: 'space-between' },
   fact: { flexDirection: 'row', alignItems: 'center', gap: spacing.xs, maxWidth: '100%' },

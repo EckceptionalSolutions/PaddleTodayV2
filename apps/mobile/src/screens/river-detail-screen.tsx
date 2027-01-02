@@ -1,3 +1,4 @@
+import { turnOffPhoneAlert } from '../lib/turn-off-alert';
 import { rememberPhoneAlert } from '../lib/phone-alert-management';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from '@react-navigation/native';
@@ -138,7 +139,7 @@ export default function RiverDetailScreen() {
     }
   }
   const createAlertMutation = useCreateRiverAlertMutation();
-  const { recordRouteAlert } = useAlertPreferences();
+  const { recordRouteAlert, removeRouteAlert } = useAlertPreferences();
   const { isSaved, toggleSavedRiver } = useSavedRivers();
   const {
     activeSection, setActiveSection, compact, showSection, scrollRef,
@@ -148,6 +149,10 @@ export default function RiverDetailScreen() {
     if (section === 'Access' && activeSection !== section) nativeTiming?.start('access', slug);
     showSection(section);
   }
+  // The sticky tabs cover the section above this row once it scrolls past.
+  const overviewHeight = useRef(0);
+  const tripToolEnd = useRef(0);
+  const [pastTripTools, setPastTripTools] = useState(false);
   const [alertStatus, setAlertStatus] = useState('');
   const [pendingThreshold, setPendingThreshold] = useState<RiverAlertThreshold | null>(null);
   const alertSubmissionInFlight = useRef(false);
@@ -379,11 +384,12 @@ export default function RiverDetailScreen() {
     setOfflineFirst(offline);
     setPrepareTripVisible(true);
   }
-  const compactActions = height / fontScale < 640;
   const tripTools = !needsReview && (
-    <View style={styles.tripTools}>
+    <View style={styles.tripTools} onLayout={({ nativeEvent: { layout } }) => {
+      tripToolEnd.current = layout.y + layout.height;
+    }}>
       <AppButton label="Plan trip" icon="calendar-outline" style={styles.tripTool} onPress={() => openTrip(false)} />
-      <AppButton label="Save offline" icon="download-outline" variant="secondary" style={styles.tripTool} onPress={() => openTrip(true)} />
+      <AppButton label="Download offline copy" icon="download-outline" variant="secondary" style={styles.tripTool} onPress={() => openTrip(true)} />
     </View>
   );
   const exitWarning = !needsReview && takeOutWarning(selectedTakeOut?.name, detail.river.safetyProfile?.hazards.includes('access_uncertain'));
@@ -469,7 +475,7 @@ export default function RiverDetailScreen() {
               {shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
             </View>
           ) : null}
-          onTrip={needsReview ? undefined : openTrip}
+          onTrip={needsReview || !compact || !pastTripTools ? undefined : openTrip}
           onAlert={isPlanningRoute ? undefined : () => {
             trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
             setAlertSheetVisible(true);
@@ -493,7 +499,10 @@ export default function RiverDetailScreen() {
         style={styles.screen}
         keyboardShouldPersistTaps="handled"
         removeClippedSubviews={false}
-        onScroll={handleDetailScroll}
+        onScroll={event => {
+          handleDetailScroll(event);
+          setPastTripTools(tripToolEnd.current > 0 && event.nativeEvent.contentOffset.y >= overviewHeight.current + tripToolEnd.current);
+        }}
         scrollEventThrottle={16}
         stickyHeaderIndices={[1]}
         onLayout={event => setViewportHeight(event.nativeEvent.layout.height)}
@@ -511,13 +520,12 @@ export default function RiverDetailScreen() {
           />
         }
       >
-        <View ref={overviewRef} collapsable={false}>
+        <View ref={overviewRef} collapsable={false} onLayout={event => { overviewHeight.current = event.nativeEvent.layout.height; }}>
           <RouteIdentity detail={detail} segmentFacts={access.segmentFacts} needsReview={needsReview}
             segmentEndpoints={segmentLine && selectedPutIn && selectedTakeOut ? [selectedPutIn.name, selectedTakeOut.name] : undefined}
             onTitleLayout={height => { titleHeight.current = height; }} />
           <RoutePhotoCard river={detail.river} header />
           {exitWarning ? <Text style={styles.heroFooterWarning}>{exitWarning}</Text> : null}
-          {!compactActions && tripTools}
           <View style={[styles.overview, height < 600 && styles.shortOverview]}
             onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
             <AlertPreferencesNotice />
@@ -580,7 +588,7 @@ export default function RiverDetailScreen() {
               ) : null}
             </View>
           ) : null}
-          {compactActions && tripTools}
+          {tripTools}
           {activeSection === 'Today' && showEvidence ? (
             <View style={styles.sectionStack}>
               <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
@@ -642,6 +650,14 @@ export default function RiverDetailScreen() {
         bottomInset={bottomContentInset}
         pendingThreshold={pendingThreshold}
         onClose={() => setAlertSheetVisible(false)}
+        onTurnOff={async alert => {
+          if (alertSubmissionInFlight.current) return;
+          alertSubmissionInFlight.current = true;
+          setPendingThreshold(alert.threshold);
+          setAlertStatus('Turning off alert…');
+          try { setAlertStatus(await turnOffPhoneAlert(alert, removeRouteAlert)); }
+          finally { alertSubmissionInFlight.current = false; setPendingThreshold(null); }
+        }}
         onNativeAlert={(threshold) => void submitNativeRiverAlert(threshold)}
       />}
     </SafeAreaView>

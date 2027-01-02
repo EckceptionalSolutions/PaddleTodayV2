@@ -63,7 +63,7 @@ export function PlanFields({ editing, setEditing, busy, planSection, setPlanSect
   return <>
     <View style={styles.planCard}>
       <View style={styles.cardTopline}>
-        <Text accessibilityRole="header" style={styles.planHeading}>When</Text>
+        <Text accessibilityRole="header" style={styles.planHeading}>Timing</Text>
         <Text style={styles.meta}>Optional · {zone} time</Text>
       </View>
       <View style={styles.planTimes}>

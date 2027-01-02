@@ -3,9 +3,10 @@ import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { alertThresholdLabel } from '../lib/alerts';
-import { useAlertPreferences } from '../providers/alert-preferences-provider';
+import { PhoneAlertChoices } from './phone-alert-choices';
+import { useAlertPreferences, type SavedRouteAlertRecord } from '../providers/alert-preferences-provider';
 import { AlertPreferencesNotice } from './alert-preferences-notice';
-import { radius, spacing, type AppColors } from '../theme/tokens';
+import { spacing, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 
 export function AlertSetupSheet({
@@ -18,6 +19,7 @@ export function AlertSetupSheet({
   pendingThreshold,
   onClose,
   onNativeAlert,
+  onTurnOff,
 }: {
   visible: boolean;
   routeName: string;
@@ -27,6 +29,7 @@ export function AlertSetupSheet({
   bottomInset: number;
   pendingThreshold: RiverAlertThreshold | null;
   onClose: () => void;
+  onTurnOff: (alert: SavedRouteAlertRecord) => void;
   onNativeAlert: (threshold: RiverAlertThreshold) => void;
 }) {
   const { colors } = useAppTheme();
@@ -60,33 +63,10 @@ export function AlertSetupSheet({
               <Text accessibilityRole="header" style={styles.alertSheetSectionTitle}>Phone notifications</Text>
               {!isHydrated ? <Text style={styles.alertStatus}>Loading saved alert choices…</Text> : null}
               {savedThresholds.length ? <Text style={styles.alertStatus}>Saved phone alerts: {savedThresholds.map(alertThresholdLabel).join(', ')}.</Text> : null}
-              <Text style={styles.alertStatus}>{savedThresholds.length ? 'Tap a saved choice to check phone permission and save it again.' : 'Choose Good or higher, Strong only, or both alerts.'}</Text>
-              <View style={styles.alertButtonRow}>
-                {(['good', 'strong'] as const).map((threshold) => {
-                  const saved = savedThresholds.includes(threshold);
-                  const isPending = pendingThreshold === threshold;
-                  const busy = pendingThreshold !== null;
-                  return (
-                    <Pressable
-                      key={`native-${threshold}`}
-                      style={[styles.alertButton, busy ? styles.alertButtonDisabled : null]}
-                      disabled={busy}
-                      accessibilityRole="button"
-                      accessibilityLabel={`Phone alert at ${alertThresholdLabel(threshold)}`}
-                      accessibilityHint={saved ? 'Checks permission and saves this preference again.' : 'Checks permission and saves this preference.'}
-                      accessibilityState={{ disabled: busy, busy: isPending, selected: saved }}
-                      aria-pressed={saved}
-                      aria-busy={isPending}
-                      onPress={() => onNativeAlert(threshold)}
-                    >
-                      <MaterialCommunityIcons name={saved ? "check" : "bell-ring-outline"} color={colors.onAccent} size={16} />
-                      <Text style={styles.alertButtonText}>
-                        {isPending ? 'Saving...' : `At ${alertThresholdLabel(threshold)}${saved ? ' · Saved' : ''}`}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+              {isHydrated && !loadError && <PhoneAlertChoices slug={routeSlug} name={routeName}
+                alerts={routeAlerts.filter(alert => alert.riverSlug === routeSlug)}
+                canAdd pendingAlertKey={pendingThreshold ? routeSlug + ':' + pendingThreshold : null}
+                onTurnOff={onTurnOff} onSubmitAlert={onNativeAlert} />}
             </View>
 
             {status ? <Text accessibilityLiveRegion="polite" style={styles.alertStatus}>{status}</Text> : null}
@@ -164,35 +144,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     color: colors.text,
     fontSize: 14,
     lineHeight: 18,
-    fontWeight: '900',
-  },
-  alertButtonRow: {
-    flexDirection: 'row',
-    gap: spacing.sm,
-    flexWrap: 'wrap',
-  },
-  alertButton: {
-    minHeight: 44,
-    flex: 1,
-    minWidth: 140,
-    backgroundColor: colors.accent,
-    borderRadius: radius.pill,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexDirection: 'row',
-    gap: 6,
-  },
-  alertButtonDisabled: {
-    opacity: 0.6,
-  },
-  alertButtonText: {
-    flexShrink: 1,
-    textAlign: 'center',
-    lineHeight: 18,
-    color: colors.onAccent,
-    fontSize: 13,
     fontWeight: '900',
   },
   scroll: { flexGrow: 0 },

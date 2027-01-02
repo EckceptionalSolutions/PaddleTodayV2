@@ -30,11 +30,12 @@ export function ExploreEmptyResults({ firstPaddle, map = false, query, callRecov
   const styles = useThemedStyles(createStyles);
   const [review, setReview] = useState(false);
   const hasQuery = Boolean(query.trim());
+  const filteredSearch = hasQuery && callRecovery;
   if (firstPaddle) return <View style={styles.emptyResultsCopy}>
-    <Text accessibilityRole="header" style={styles.mapEmptyTitle}>No first paddle matches today</Text>
-    <Text style={styles.mapEmptyText}>Try another area or check back another day. An easy route can still have a Watch or Skip call.</Text>
+    <Text accessibilityRole="header" style={styles.mapEmptyTitle}>No beginner matches today</Text>
+    <Text style={styles.mapEmptyText}>Try another area or check back tomorrow. Easy routes can still be rated Watch or Skip.</Text>
     {!!callRecovery?.forLater.length && <>
-      <AppButton label={review ? 'Hide planning ideas' : 'Review for another day'} expanded={review}
+      <AppButton label={review ? 'Hide planning ideas' : 'See routes for another day'} expanded={review}
         onPress={() => setReview(value => !value)} />
       {review && <>
         <Text style={styles.mapEmptyText}>These short routes failed today’s checks. Recheck conditions before making plans.</Text>
@@ -57,14 +58,17 @@ export function ExploreEmptyResults({ firstPaddle, map = false, query, callRecov
       </>}
     </>}
     <AppButton label="Adjust filters" variant={callRecovery?.forLater.length ? 'secondary' : 'primary'} onPress={onFilterPress} />
-    {callRecovery && <AppButton label="Leave First paddle · See all calls" variant="secondary" onPress={callRecovery.onShowAll} />}
+    {callRecovery && <AppButton label="Leave First paddle · Show all statuses" variant="secondary" onPress={callRecovery.onShowAll} />}
   </View>;
   return (
     <View style={styles.emptyResultsCopy}>
       <MaterialCommunityIcons name="map-search-outline" color={colors.textMuted} size={32} />
-      <Text accessibilityRole="header" style={styles.mapEmptyTitle}>{callRecovery ? callRecovery.label === 'No call' ? 'Matching routes have other calls' : `No ${callRecovery.label} calls match` : map ? 'No routes on this map' : 'No matching routes'}</Text>
+      <Text accessibilityRole="header" style={styles.mapEmptyTitle}>{filteredSearch
+        ? `${filteredSearch.count} ${filteredSearch.count === 1 ? 'route matches' : 'routes match'} “${query.trim()}”`
+        : callRecovery ? callRecovery.label === 'No call' ? 'All matching routes have an assessment' : `No routes rated ${callRecovery.label}` : map ? 'No routes on this map' : 'No matching routes'}</Text>
       <Text style={styles.mapEmptyText}>
-        {callRecovery ? `${callRecovery.count} matching ${callRecovery.count === 1 ? 'route has' : 'routes have'} other calls. Show all calls to review them.` : hasQuery ? 'Try another name, or clear the search and keep your filters.' : 'Try a wider area or fewer filters to find more routes.'}
+        {filteredSearch ? `Hidden by the ${filteredSearch.label} filter. Show all statuses to review conditions.`
+          : callRecovery ? `${callRecovery.count} ${callRecovery.count === 1 ? 'route has' : 'routes have'} other statuses.` : hasQuery ? 'Try another name, or clear the search and keep your filters.' : 'Try a wider area or fewer filters to find more routes.'}
       </Text>
       {callRecovery ? <AppButton label={callRecovery.count === 1 ? 'Show 1 route' : 'Show all ' + callRecovery.count + ' routes'} onPress={callRecovery.onShowAll} /> : null}
       <AppButton label={hasQuery ? 'Clear route search' : 'Adjust filters'} variant={callRecovery ? 'secondary' : 'primary'} onPress={hasQuery ? onClear : onFilterPress} />

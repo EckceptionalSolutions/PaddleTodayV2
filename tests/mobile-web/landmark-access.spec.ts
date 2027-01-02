@@ -23,8 +23,7 @@ for (const resume of [false, true]) {
       await expect(page.getByLabel(label + ': George Watch Lake / Wargo Nature Center', { exact: true })).toHaveCount(0);
       await page.getByRole('button', { name: 'Close ' + label + ' selection' }).click();
     }
-    await page.getByRole('button', { name: 'More route actions' }).click();
-    await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
-    await expect(page.getByRole('dialog').getByText(/300–420 minutes/)).toBeVisible();
+    await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
+    await expect(page.getByRole('dialog').getByText(/5h–7h/)).toBeVisible();
   });
 }

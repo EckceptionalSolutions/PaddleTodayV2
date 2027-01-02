@@ -152,12 +152,12 @@ function WelcomeContent() {
             <WelcomePreview route={route} photoHeight={Math.min(320, Math.round(availableHeight * (compact ? 0.21 : 0.35)))} />
             <View style={[styles.copy, compact && styles.compactCopy]}>
               <Text accessibilityRole="header" style={[styles.title, compact && styles.compactTitle]}>Read a route card</Text>
-              <Text style={styles.body}>Compare scores and paddle times. Open a route for put-in and take-out details.</Text>
+              <Text style={styles.body}>Start with Paddle, Watch or Skip. Open the route for the reason, hazards and put-in and take-out details.</Text>
             </View>
           </>)}
           {slide(1, <View style={[styles.copy, compact && styles.compactCopy]}>
             <Text accessibilityRole="header" style={[styles.title, compact && styles.compactTitle]}>How scores work</Text>
-            <Text style={styles.body}>Water sets the base score. Weather and seasonal limits can change it.</Text>
+            <Text style={styles.body}>Good and Strong are score bands. Warnings or missing readings can change the recommendation.</Text>
             <WelcomePreview route={route} />
             {factors.length ? <View style={styles.group}>
               {factors.map(({ icon, label, points }, index) => (
@@ -176,7 +176,7 @@ function WelcomeContent() {
               {([
                 ['map-outline', 'Explore', 'Map and list views', '/explore'],
                 ['calendar-weekend-outline', 'Weekend', 'Saturday and Sunday forecasts', '/weekend'],
-                ['bookmark-outline', 'Saved', 'Favorites and alerts', '/saved'],
+                ['bookmark-outline', 'Saved', 'Saved routes and alerts', '/saved'],
                 ['kayaking', 'Trips', 'Shuttles and paddle logs', '/trips'],
               ] as const).map(([icon, title, detail, href], index) => (
                 <Pressable key={title} accessibilityRole="button" accessibilityLabel={title} accessibilityHint={detail}

@@ -98,7 +98,7 @@ export function PrepareOfflineTrip({ detail, putIn, takeOut, draft, ready, saveD
     {message ? <Text accessibilityLiveRegion="polite" style={styles.body}>{message}</Text> : null}
     {packet && draftFreshness?.state === 'differs' ? <AppButton label="Update offline copy" variant="secondary" busy={busy} busyLabel="Updating offline copy…"
       disabled={!ready} onPress={() => void updateDraftCopy()} /> : null}
-    {loading ? <Text style={styles.body}>Checking offline trip…</Text> : <AppButton label={packet ? 'Refresh offline download' : 'Download for offline use'} busy={busy} busyLabel="Downloading offline trip…"
+    {loading ? <Text style={styles.body}>Checking offline trip…</Text> : <AppButton label={packet ? 'Refresh offline download' : 'Download offline copy'} busy={busy} busyLabel="Downloading offline trip…"
       disabled={!ready || !mappedAccess(putIn) || !mappedAccess(takeOut) || putIn.id === takeOut.id} onPress={() => void download()} />}
     {!mappedAccess(putIn) || !mappedAccess(takeOut) ? <Text style={styles.body}>Choose mapped put-in and take-out points to download a trip.</Text> : null}
     {busy ? <AppButton label="Cancel offline operation" variant="secondary" onPress={() => request.current?.abort()} /> : null}
@@ -159,10 +159,10 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
     <Text style={styles.body}>On this device only · Saved {new Date(packet.savedAt).toLocaleString()}</Text>
     {timingProblem ? <Text accessibilityLiveRegion="polite" style={styles.body}>Review saved times. {timingProblem.message}</Text> : null}
     {freshness && (!timingProblem || freshness.state !== 'matches') ? <Text accessibilityLiveRegion="polite" style={styles.body}>{offlineTripDraftFreshnessLabel(freshness)}</Text> : null}
-    {!notesOnly(packet.review) && packet.missing.length ? <Text style={styles.body}>Missing: {packet.missing.join(', ')}. Update from Prepare trip for missing logistics.</Text> : null}
+    {!notesOnly(packet.review) && packet.missing.length ? <Text style={styles.body}>Missing: {packet.missing.join(', ')}. Update from Plan trip for missing logistics.</Text> : null}
     <AppButton label="Open offline trip" accessibilityLabel={`Open offline trip for ${label}`} disabled={disabled || busy} onPress={() => void openTrip()} />
     {freshness?.state === 'differs' && draft ? <AppButton label="Update offline copy" variant="secondary" busy={busy} busyLabel="Updating offline copy…" disabled={disabled || busy} onPress={() => void updateDraftCopy()} /> : null}
-    {!notesOnly(packet.review) && packet.missing.includes('Route geometry') ? <AppButton label="Retry geometry download" variant="secondary" disabled={disabled} busy={busy} onPress={() => void retry()} /> : null}
+    {!notesOnly(packet.review) && packet.missing.includes('Route geometry') ? <AppButton label="Retry route outline" variant="secondary" disabled={disabled} busy={busy} onPress={() => void retry()} /> : null}
     {confirm ? <View style={styles.card}>
       <Text style={styles.body}>Remove this offline copy from this device? Your trip draft will remain.</Text>
       <AppButton label="Remove offline copy" busy={busy} disabled={disabled} onPress={() => void remove()} />
@@ -192,7 +192,7 @@ export function SavedOfflineTrips({ hideEmpty = false }: { hideEmpty?: boolean }
   const empty = !loading && !records.length && !error;
   if (hideEmpty && !records.length && !error) return null;
   return <SectionCard title={empty ? 'No downloads yet' : 'Offline trips'}
-    subtitle={empty ? 'Choose Save offline on a route to keep a copy in Trips without live conditions.' : 'Downloaded trips don’t include live conditions.'}>
+    subtitle={empty ? 'Choose Download offline copy on a route. Find it here or in Trips. Live updates need a connection.' : 'Downloaded trips don’t include live conditions.'}>
     {loading ? <Text style={styles.body}>Loading offline trips…</Text> : null}
     {empty && <AppButton label="Find a route" onPress={() => router.push('/explore')} />}
     {error ? <><Text accessibilityLiveRegion="polite" style={styles.body}>{error}</Text><AppButton label="Retry offline trips" busy={loading} variant="secondary" onPress={() => void refresh()} /></> : null}

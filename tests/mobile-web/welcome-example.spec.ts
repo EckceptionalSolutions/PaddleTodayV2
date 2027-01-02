@@ -23,6 +23,7 @@ for (const status of ['offline', 'withheld', 'ready'] as const) {
       await expect(first.getByText('QA Current Route', { exact: true })).toBeVisible();
     } else {
       await expect(first.getByText('SAMPLE ROUTE', { exact: true })).toBeVisible();
+      await expect(first.getByText('Paddle', { exact: true })).toBeVisible();
       await expect(first.getByLabel('Sample score 82 out of 100, Good')).toBeVisible();
       await expect(first.getByText('QA Current Route', { exact: true })).toHaveCount(0);
     }

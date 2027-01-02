@@ -16,11 +16,10 @@ for (const outcome of ['cancel', 'close']) {
     await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', (route) => route.fulfill({ json: fixture }));
     await page.goto('/river/rice-creek-peltier-to-long-lake');
     await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-    const prepare = page.getByRole('button', { name: 'Plan this route', exact: true });
-    await page.getByRole('button', { name: 'More route actions' }).click();
+    const prepare = page.getByRole('button', { name: 'Plan trip', exact: true });
     await prepare.click();
     const dialog = page.getByRole('dialog');
-    const share = dialog.getByRole('button', { name: 'Share full float plan', exact: true });
+    const share = dialog.getByRole('button', { name: 'Send full plan', exact: true });
     const note = dialog.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
     await note.fill('Keep this trip draft.');
     await share.click();
@@ -32,7 +31,6 @@ for (const outcome of ['cancel', 'close']) {
     if (outcome === 'close') {
       await dialog.getByRole('button', { name: 'Close prepare trip', exact: true }).click();
       await expect(dialog).toBeHidden();
-      await page.getByRole('button', { name: 'More route actions' }).click();
       await prepare.click();
     }
     await page.evaluate(() => (window as unknown as { qaRejectShare: () => void }).qaRejectShare());
@@ -57,12 +55,11 @@ test('unavailable float-plan sharing offers a complete copyable plan and recover
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', (route) => route.fulfill({ json: fixture }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const note = dialog.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
   await note.fill('Meet at the put-in with three kayaks.');
-  const share = dialog.getByRole('button', { name: 'Share full float plan', exact: true });
+  const share = dialog.getByRole('button', { name: 'Send full plan', exact: true });
   await share.click();
   const copy = dialog.getByRole('textbox', { name: 'Float plan to copy', exact: true });
   await expect(copy).toBeVisible();
@@ -86,8 +83,7 @@ test('trip drafts survive reopening and invalid timing focuses the field to corr
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', (route) => route.fulfill({ json: fixture }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  const prepare = page.getByRole('button', { name: 'Plan this route', exact: true });
-  await page.getByRole('button', { name: 'More route actions' }).click();
+  const prepare = page.getByRole('button', { name: 'Plan trip', exact: true });
   await prepare.click();
   const dialog = page.getByRole('dialog');
   const launch = dialog.getByRole('textbox', { name: 'Launch (YYYY-MM-DD HH:MM)', exact: true });
@@ -109,7 +105,6 @@ test('trip drafts survive reopening and invalid timing focuses the field to corr
   await dialog.getByRole('button', { name: 'Close prepare trip', exact: true }).click();
   // Wait for the sheet to unmount so we exercise a fresh form, including its default pickers.
   await expect(dialog).toHaveCount(0);
-  await page.getByRole('button', { name: 'More route actions' }).click();
   await prepare.click();
   await expect(dialog.getByText(/Draft saved on this device/)).toBeVisible();
   await enterTimesManually();
@@ -118,6 +113,7 @@ test('trip drafts survive reopening and invalid timing focuses the field to corr
   await expect(checkIn).toHaveValue('2030-06-15 13:00');
   await expect(group).toHaveValue('3');
   await expect(note).toHaveValue('Meet at the put-in.');
+  await dialog.getByRole('button', { name: 'Calendar and navigation' }).click();
   const calendar = dialog.getByRole('button', { name: 'Add to calendar', exact: true });
   await launch.fill('2030-02-30 09:00');
   await calendar.click();
@@ -135,7 +131,7 @@ test('trip drafts survive reopening and invalid timing focuses the field to corr
   await expected.fill('2030-06-15 12:00');
   await expect(dialog.getByText('Expected take-out must be after launch.', { exact: true })).toHaveCount(0);
   await checkIn.fill('later');
-  await dialog.getByRole('button', { name: 'Share full float plan', exact: true }).click();
+  await dialog.getByRole('button', { name: 'Send full plan', exact: true }).click();
   await expect(checkIn).toBeFocused();
   await expect(dialog.getByText('Enter check-in as YYYY-MM-DD HH:MM, or leave it blank.', { exact: true })).toBeVisible();
   await checkIn.fill('');
@@ -150,7 +146,6 @@ test('trip drafts survive reopening and invalid timing focuses the field to corr
   const exportError = dialog.getByText('Calendar export is temporarily unavailable. Please try again shortly.', { exact: true });
   await expect(exportError).toBeVisible();
   await dialog.getByRole('button', { name: 'Close prepare trip', exact: true }).click();
-  await page.getByRole('button', { name: 'More route actions' }).click();
   await prepare.click();
   await expect(group).toHaveValue('3');
   await expect(exportError).toHaveCount(0);
@@ -172,10 +167,10 @@ for (const format of ['GPX', 'calendar'] as const) for (const outcome of ['close
     await page.route(`**/trip.${format === 'GPX' ? 'gpx' : 'ics'}?*`, (route) => { requests++; pending = route; });
     await page.goto('/river/rice-creek-peltier-to-long-lake');
     await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-    const prepare = page.getByRole('button', { name: 'Plan this route', exact: true });
-    await page.getByRole('button', { name: 'More route actions' }).click();
+    const prepare = page.getByRole('button', { name: 'Plan trip', exact: true });
     await prepare.click();
     const dialog = page.getByRole('dialog');
+    await dialog.getByRole('button', { name: 'Calendar and navigation' }).click();
     const exportButton = dialog.getByRole('button', { name: format === 'GPX' ? 'Check GPX availability' : 'Add to calendar', exact: true });
     await exportButton.click();
     await expect.poll(() => pending !== null).toBe(true);
@@ -188,8 +183,8 @@ for (const format of ['GPX', 'calendar'] as const) for (const outcome of ['close
       await dialog.getByRole('button', { name: 'Close prepare trip', exact: true }).click();
       await expect(dialog).toBeHidden();
       await pending!.fulfill({ status: 200, body: '' });
-      await page.getByRole('button', { name: 'More route actions' }).click();
       await prepare.click();
+      await dialog.getByRole('button', { name: 'Calendar and navigation' }).click();
     } else {
       await expect(dialog.getByText(`The ${format} check timed out. Please try again.`, { exact: true })).toBeVisible({ timeout: 20_000 });
       await pending!.fulfill({ status: 200, body: '' });
@@ -221,11 +216,10 @@ test('full-route planning uses known distance when access mileage is unavailable
   } }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByText(/15.2 mi/)).toBeVisible();
-  await expect(dialog.getByText('Planning estimate: 300–420 minutes on the water, before shuttle or staging time.', { exact: true })).toBeVisible();
+  await expect(dialog.getByText('5h–7h on the water, before shuttle or staging time.', { exact: true })).toBeVisible();
   for (const label of ['launch', 'expected take-out']) {
     await dialog.getByRole('button', { name: `Enter manually: ${label}`, exact: true }).click();
   }
@@ -250,12 +244,12 @@ test('calendar opening blocks duplicate activation and keeps a failed draft retr
   await page.route('**/trip.ics?*', route => route.fulfill({ status: 200, body: '' }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
   const dialog = page.getByRole('dialog');
   const launch = dialog.getByRole('textbox', { name: 'Launch (YYYY-MM-DD HH:MM)', exact: true });
   await dialog.getByRole('button', { name: 'Enter manually: launch', exact: true }).click();
   const original = await launch.inputValue();
+  await dialog.getByRole('button', { name: 'Calendar and navigation' }).click();
   const calendar = dialog.getByRole('button', { name: 'Add to calendar', exact: true });
   await calendar.evaluate((element: HTMLElement) => { element.click(); element.click(); });
   const failure = dialog.getByText('The calendar file could not be opened. Please try again.', { exact: true });
@@ -289,10 +283,9 @@ test('a bookmark opens Saved and saving a guest trip retains the separate plan t
   expect(await page.evaluate(() => localStorage.getItem('paddletoday:guest-trip-plans:v1'))).toBeNull();
   await page.goto(path);
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
   const dialog = page.getByRole('dialog');
-  const save = dialog.getByRole('button', { name: 'Save trip', exact: true });
+  const save = dialog.getByRole('button', { name: 'Save and sign in', exact: true });
   await expect(save).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: 'tmp/save-trip-320.png' });
   for (const label of ['launch', 'expected take-out', 'check-in time']) {
@@ -317,15 +310,14 @@ test('preview matches the group plan while the organizer tally stays private', a
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
   await page.goto('/river/rice-creek-peltier-to-long-lake');
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Group size (optional)', { exact: true }).fill('3');
-  await dialog.getByRole('button', { name: 'Meeting, shuttle and replies' }).click();
+  await dialog.getByRole('button', { name: 'Meeting, shuttle & headcount' }).click();
   await dialog.getByLabel('Meeting place', { exact: true }).fill('North gate');
   await dialog.getByLabel('Shuttle driver', { exact: true }).fill('Jo');
-  await dialog.getByRole('button', { name: 'Add reply' }).click();
-  await expect(dialog.getByText(/1 of 3 confirmed · Awaiting 2/)).toBeVisible();
+  await dialog.getByRole('button', { name: 'Add one' }).click();
+  await expect(dialog.getByText(/1 of 3 confirmed · 2 remaining/)).toBeVisible();
   await dialog.getByRole('button', { name: 'Preview full plan' }).click();
   const preview = dialog.getByText(/PaddleToday float plan - not live tracking/);
   await expect(preview).toContainText('Meet at North gate');

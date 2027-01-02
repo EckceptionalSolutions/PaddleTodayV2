@@ -148,14 +148,14 @@ test('reset clears retained Skip and radius filters and choosing a city closes E
   await button('2 active filters').click();
   await button('Easy').click();
   await button('Under 3h').click();
-  await page.getByRole('button', { name: /^Show (?:0 )?routes$/ }).click();
+  await page.getByRole('button', { name: /^(?:Show routes|Apply filters)$/ }).click();
   await expect(button('4 active filters')).toContainText('Skip +2');
   await page.getByRole('tab', { name: 'list view' }).click();
   await expect(button('4 active filters')).toContainText('Skip +2');
   await expect(button('Change planning location, Minneapolis')).toContainText('Within 100 mi');
   await button('4 active filters').click();
   await button('Clear filters').click();
-  await page.getByRole('button', { name: /^Show (?:0 )?routes$/ }).click();
+  await page.getByRole('button', { name: /^(?:Show routes|Apply filters)$/ }).click();
   await expect(button('Filters')).toBeVisible();
   await expect(button('Change planning location, Minneapolis')).not.toContainText('Within 100 mi');
   await expect(button('Reset all Explore filters')).toHaveCount(0);
