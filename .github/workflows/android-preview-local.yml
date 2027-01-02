@@ -2,6 +2,15 @@ name: Paddle Today Android Preview Build
 
 on:
   workflow_dispatch:
+    inputs:
+      profile:
+        description: Android preview (fast for ARM64 phones, emulator for x86_64, preview for all ABIs)
+        type: choice
+        default: preview-fast
+        options:
+          - preview-fast
+          - preview-emulator
+          - preview
 
 concurrency:
   group: android-preview-local
@@ -18,6 +27,9 @@ jobs:
       EXPO_PUBLIC_APP_ENV: preview
       EAS_LOCAL_BUILD_ARTIFACTS_DIR: ${{ github.workspace }}/apps/mobile/artifacts
       GRADLE_OPTS: -Dorg.gradle.caching=true
+      # EAS otherwise generates a UUID in the paths embedded in native debug info.
+      EAS_LOCAL_BUILD_WORKINGDIR: /tmp/paddletoday-android-preview
+      PREVIEW_PROFILE: ${{ inputs.profile || 'preview-fast' }}
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_COMPILERCHECK: content
       CCACHE_MAXSIZE: 1G
@@ -43,7 +55,6 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-
       - name: Install native compiler cache
         run: |
           sudo apt-get update
@@ -53,10 +64,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: ${{ env.CCACHE_DIR }}
-          key: ${{ runner.os }}-android-preview-ccache-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
+          key: ${{ runner.os }}-ccache-v2-${{ env.PREVIEW_PROFILE }}-${{ hashFiles('package-lock.json') }}-${{ github.run_id }}
           restore-keys: |
-            ${{ runner.os }}-android-preview-ccache-${{ hashFiles('package-lock.json') }}-
-            ${{ runner.os }}-android-preview-ccache-
+            ${{ runner.os }}-ccache-v2-${{ env.PREVIEW_PROFILE }}-${{ hashFiles('package-lock.json') }}-
+            ${{ runner.os }}-ccache-v2-${{ env.PREVIEW_PROFILE }}-
+
+      - name: Reset compiler statistics for this run
+        run: ccache --zero-stats
 
       - name: Setup Expo and EAS
         uses: expo/expo-github-action@v9
@@ -82,11 +96,25 @@ jobs:
 
       - name: Build Android preview APK
         working-directory: apps/mobile
-        run: eas build --platform android --profile preview --local --non-interactive
+        run: |
+          case "$PREVIEW_PROFILE" in
+            preview-fast|preview-emulator|preview) ;;
+            *) echo "Invalid preview profile" >&2; exit 1 ;;
+          esac
+          eas build --platform android --profile "$PREVIEW_PROFILE" --local --non-interactive
 
       - name: Report native compiler cache
         if: always()
         run: ccache --show-stats
+
+      - name: Verify single-architecture APK
+        if: env.PREVIEW_PROFILE != 'preview'
+        run: |
+          expected=arm64-v8a
+          if [[ "$PREVIEW_PROFILE" == preview-emulator ]]; then expected=x86_64; fi
+          actual=$(unzip -Z1 apps/mobile/artifacts/*.apk | awk -F/ '/^lib\/.*\.so$/ {print $2}' | sort -u)
+          echo "Packaged Android ABIs: $actual"
+          test "$actual" = "$expected"
 
       - name: Upload Android preview APK
         uses: actions/upload-artifact@v7

@@ -43,6 +43,18 @@
         "buildType": "apk"
       }
     },
+    "preview-fast": {
+      "extends": "preview",
+      "android": {
+        "gradleCommand": ":app:assembleRelease -PreactNativeArchitectures=arm64-v8a"
+      }
+    },
+    "preview-emulator": {
+      "extends": "preview",
+      "android": {
+        "gradleCommand": ":app:assembleRelease -PreactNativeArchitectures=x86_64"
+      }
+    },
     "production": {
       "buildArtifactPaths": [
         "ios/build/**/*.dSYM",

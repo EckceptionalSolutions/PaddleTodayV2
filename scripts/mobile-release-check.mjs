@@ -194,6 +194,19 @@ check('development account build applies the Crashlytics Gradle plugin', () => {
   }
 });
 
+for (const [profile, abi] of [['preview-fast', 'arm64-v8a'], ['preview-emulator', 'x86_64']]) {
+  const build = easConfig.build?.[profile];
+  check(`Android ${profile} inherits preview and targets ${abi}`, () =>
+    build?.extends === 'preview' &&
+    build.android?.gradleCommand === `:app:assembleRelease -PreactNativeArchitectures=${abi}`
+  );
+}
+check('Universal preview and production keep the default Android architectures', () =>
+  ['preview', 'production'].every(profile => {
+    const build = easConfig.build?.[profile];
+    return build && !build.extends && !build.android?.gradleCommand;
+  })
+);
 check('production Android build creates app bundle', () => easConfig.build?.production?.android?.buildType === 'app-bundle');
 const androidBuild = appConfig.plugins?.find(plugin => Array.isArray(plugin) && plugin[0] === 'expo-build-properties')?.[1]?.android;
 check('Android release builds enable R8 with optimized rules', () =>
