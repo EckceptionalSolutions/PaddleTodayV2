@@ -12,6 +12,9 @@ export default function TabLayout() {
   const bottomInset = insets.bottom;
   const { width, fontScale } = useWindowDimensions();
   // Reserve extra width for the two longest destinations on narrow screens.
+  // Android can reuse a measurement from the previous font scale. Pass
+  // explicit scaled sizes to the navigator, as BoardText does for content.
+  const androidScale = Platform.OS === 'android' ? fontScale : 1;
   const tight = Platform.OS !== 'web' && width / fontScale < 310;
   const itemStyle = { flex: 1, minWidth: 0, paddingHorizontal: 0 };
 
@@ -44,12 +47,13 @@ export default function TabLayout() {
         tabBarItemStyle: itemStyle,
         tabBarIconStyle: { width: 42, alignItems: 'center' },
         tabBarLabelPosition: 'below-icon',
+        tabBarAllowFontScaling: Platform.OS === 'android' ? false : undefined,
         tabBarLabelStyle: {
           // The navigator pads each side by 5 dp. Use that space for Weekend.
           maxWidth: '120%',
           marginHorizontal: -5,
-          fontSize: tight ? 10.5 : 11,
-          lineHeight: 14,
+          fontSize: (tight ? 10.5 : 11) * androidScale,
+          lineHeight: 14 * androidScale,
           flexShrink: 0,
           fontWeight: '700',
         },

@@ -2,6 +2,37 @@ import { installMobileBoardFixtures } from './mobile-board-fixtures';
 import { test, expect } from '@playwright/test';
 import fixture from './fixtures/route-detail.json' with { type: 'json' };
 
+test('state browsing keeps the original city until a visitor chooses a start and can restore it', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('paddletoday:welcome-completed:v1', '1');
+    localStorage.setItem('paddletoday:user-location', JSON.stringify({ label: 'Hastings, Minnesota', source: 'search', latitude: 44.7, longitude: -92.85 }));
+  });
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  const fulfill = await installMobileBoardFixtures(page);
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: { rivers: [] } }));
+  await page.route('https://geocoding-api.open-meteo.com/**', route => route.fulfill({ json: { results: [
+    { name: 'Gainesville', admin1: 'Georgia', latitude: 34.3, longitude: -83.8 },
+    { name: 'Gainesville', admin1: 'Florida', latitude: 29.65, longitude: -82.32 },
+  ] } }));
+  await page.goto('/explore?state=Florida');
+  const button = (name: string) => page.getByRole('button', { name, exact: true });
+  const old = button('Change planning location, Hastings, Minnesota');
+  await expect(old).toContainText('Drive from Hastings');
+  await old.click();
+  await page.getByRole('textbox', { name: 'City, state, or ZIP code' }).fill('Gainesville');
+  await button('Use this location').click();
+  await expect(page.getByRole('button', { name: /^Use Gainesville/ }).first()).toContainText('Florida');
+  await button('Use Gainesville, Florida').click();
+  const away = button('Change planning location, Gainesville, Florida');
+  await expect(away).toContainText('Florida');
+  await expect(away).toContainText('Drive from Gainesville');
+  await page.getByRole('tab', { name: 'list view' }).click();
+  await away.click();
+  await button('Back to Hastings, Minnesota').click();
+  await expect(old).toContainText('Within 100 mi');
+  await expect(old).not.toContainText('Florida');
+});
+
 test('Explore focuses a saved planning city without replacing it with GPS', async ({ page }) => {
   const location = { latitude: 46.78, longitude: -92.1, label: 'Duluth', source: 'search' };
   await page.addInitScript((location) => {

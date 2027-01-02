@@ -1,12 +1,13 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from '@react-navigation/native';
 import { callStateForRating, type RankedWeekendRoute } from '@paddletoday/api-contract';
-import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ImageBackground, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BoardText as Text } from './board-text';
 import { useRiverDetailQuery } from '../api/queries';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { callForRating } from '../lib/format';
 import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-facts';
-import { dayWeather, weekendDays } from '../lib/weekend-days';
+import { dayDifference, dayWeather, weekendDays } from '../lib/weekend-days';
 import { matchingRange, weekendBrief } from '../lib/weekend-display';
 import { foregroundRipple, radius, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -24,7 +25,7 @@ export function WeekendPhoto({ route, small, children }: {
   const { photo, unavailable, onError } = useRoutePhoto(route.river);
   const illustrative = unavailable || photo.isPlaceholder;
   if (small && illustrative) return <View style={[styles.thumb, styles.fallback]}>
-    <MaterialCommunityIcons name="waves" size={24} color={styles.link.color} />
+    <MaterialCommunityIcons accessible={false} name="waves" size={24} color={styles.link.color} />
   </View>;
   return <ImageBackground source={unavailable ? offlinePhoto : { uri: photo.uri }}
     resizeMethod="resize" fadeDuration={0} onError={unavailable ? undefined : onError}
@@ -38,7 +39,7 @@ export function WeekendCall({ route, stale }: { route: RankedWeekendRoute; stale
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const { rating, score } = route.weekend;
-  if (stale || !rated(route)) return <Text style={styles.muted}>
+  if (stale || !ratedWeekend(route)) return <Text style={styles.muted}>
     {stale ? 'Saved forecast · update needed' : 'Forecast unavailable'}
   </Text>;
   const tone = ratingColors(callStateForRating(rating) === 'paddle' ? 'Strong' : rating, colors);
@@ -48,7 +49,7 @@ export function WeekendCall({ route, stale }: { route: RankedWeekendRoute; stale
   </View>;
 }
 
-function rated(route: RankedWeekendRoute) {
+export function ratedWeekend(route: RankedWeekendRoute) {
   return Boolean(route.weekend.rating) && Number.isFinite(route.weekend.score);
 }
 
@@ -56,7 +57,7 @@ export function WeekendConfidence({ route }: { route: RankedWeekendRoute }) {
   const styles = useThemedStyles(createStyles);
   const focused = useIsFocused();
   const { weekend, river } = route;
-  const { data } = useRiverDetailQuery(focused && rated(route) && weekend.label !== 'Weekend' ? river.slug : '');
+  const { data } = useRiverDetailQuery(focused && ratedWeekend(route) && weekend.label !== 'Weekend' ? river.slug : '');
   const outlook = data?.snapshotStatus !== 'stale' && data?.result.river.slug === river.slug
     ? data.result.outlooks.find(row => row.id === 'weekend') : undefined;
   const range = matchingRange(weekend, outlook);
@@ -82,7 +83,8 @@ export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, 
   const featured = mode !== 'compact';
   const hero = mode === 'spotlight';
   const { weather, caution, recheck } = weekendBrief(weekend);
-  const label = rated(route) ? callForRating(weekend.rating, 'weekend') + ', weekend estimate, score ' + weekend.score : 'Forecast unavailable';
+  const contrast = isStale || !ratedWeekend(route) ? null : dayDifference(weekend.days, weekend.forecastStartDate, weekend.forecastEndDate);
+  const label = ratedWeekend(route) ? callForRating(weekend.rating, 'weekend') + ', weekend estimate, score ' + weekend.score : 'Forecast unavailable';
   const duration = compactPaddleTime(river.estimatedPaddleTime);
   const drive = route.travelLabel?.replace(/ away$/, '');
   const camping = campingFact(river);
@@ -93,7 +95,7 @@ export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, 
     <Pressable onPress={onPress} android_ripple={foregroundRipple} accessibilityRole="button"
       accessibilityLabel={river.name + ', ' + river.reach + ', ' + (isStale ? 'saved forecast, update needed, ' : '') + label}
       accessibilityHint={[drive && 'Drive ' + drive, duration && 'Paddle ' + duration, !isStale && weekend.confidence + ' confidence',
-        reason, facts, !isStale && weekendDays(weekend.days), !isStale && weather, caution, remind && 'Recheck before driving', 'Opens the weekend outlook.'].filter(Boolean).join('. ')}>
+        reason, facts, contrast, !isStale && weekendDays(weekend.days), !isStale && weather, caution, remind && 'Recheck before driving', 'Opens the weekend outlook.'].filter(Boolean).join('. ')}>
       {hero && <WeekendPhoto route={route}><Text style={styles.tag}>{tag}</Text></WeekendPhoto>}
       <View style={styles.body}>
         <View style={styles.row}>
@@ -117,11 +119,12 @@ export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, 
         </View>
         <View style={featured && styles.forecast}>
           {isStale ? <View style={styles.facts}><Text style={styles.value}>Previous outlook</Text>
-            {rated(route) && <Text style={styles.muted}>Previous estimate {weekend.score}/100</Text>}</View>
+            {ratedWeekend(route) && <Text style={styles.muted}>Previous estimate {weekend.score}/100</Text>}</View>
             : featured ? <WeekendConfidence route={route} /> : null}
+          {contrast && <Text style={styles.daySummary}>{contrast}</Text>}
           {!isStale && (weekend.days?.length ? <View style={styles.daily}>
             {([6, 0] as const).map(day => <View key={day} style={styles.dayLine}>
-              <Text style={styles.day}>{day === 6 ? 'Sat' : 'Sun'}</Text>
+              <Text accessibilityLabel={day === 6 ? 'Saturday' : 'Sunday'} style={styles.day}>{day === 6 ? 'Sat' : 'Sun'}</Text>
               <Text style={styles.forecastText}>{dayWeather(weekend.days, day)}</Text>
             </View>)}
           </View> : <Text style={styles.muted}>{weekendDays(weekend.days)}</Text>)}
@@ -170,6 +173,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   score: { fontSize: 15, fontWeight: '900' },
   confidence: { fontSize: 13, color: colors.text, fontWeight: '800' },
   muted: { fontSize: 12, lineHeight: 17, color: colors.textMuted, flexShrink: 1 },
+  daySummary: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700' },
   daily: { gap: 3, marginVertical: 4 },
   dayLine: { flexDirection: 'row', gap: 8, alignItems: 'flex-start' },
   day: { color: colors.accentDeep, fontWeight: '900', fontSize: 13, lineHeight: 18, minWidth: 28 },

@@ -137,11 +137,11 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.sm,
   },
   originButton: {
-    minHeight: 44, flexShrink: 1, gap: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    minHeight: 48, flexShrink: 1, gap: 4, flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     borderRadius: radius.pill, paddingHorizontal: 10, backgroundColor: colors.surfaceStrong,
   },
   locateButton: {
-    minHeight: 44, minWidth: 44, maxWidth: '52%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    minHeight: 48, minWidth: 48, maxWidth: '52%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     gap: 5, borderRadius: radius.pill, paddingHorizontal: 12, backgroundColor: colors.surfaceStrong,
   },
   mapLocationDock: { position: 'absolute', left: spacing.md, right: spacing.md, gap: spacing.sm },

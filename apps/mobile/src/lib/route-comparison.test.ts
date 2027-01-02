@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { RiverDetailApiResult, RiverSummaryApiItem } from '@paddletoday/api-contract';
 import fixture from '../../../../tests/mobile-web/fixtures/route-detail.json';
 import type { OfflineReview } from './offline-trip-review';
-import { comparisonDecision, comparisonDownloads, comparisonKeyNames, routeComparisonFacts, toggleRouteComparison } from './route-comparison';
+import { comparisonHighlights, comparisonDecision, comparisonDownloads, comparisonKeyNames, routeComparisonFacts, toggleRouteComparison } from './route-comparison';
 
 describe('route shortlist', () => {
   it('uses distinct river names or unambiguous reach labels in the scrolling key', () => {
@@ -12,6 +12,23 @@ describe('route shortlist', () => {
     expect(comparisonKeyNames([river('Park to Mill'), river('Park to Lake')])).toEqual(['Mill', 'Lake']);
     expect(comparisonKeyNames([river('Park to Mill'), river('Park to Lake'), river('Lake to Mill')]))
       .toEqual(['Park to Mill', 'Park to Lake', 'Lake to Mill']);
+  });
+  it('compares complete estimates and suppresses ties, stale data and unusable routes', () => {
+    const route = (latitude: number, estimatedPaddleTime: string) => ({
+      ...fixture.result, rating: 'Strong', score: 95, readiness: { status: 'ready' },
+      river: { ...fixture.result.river, latitude, longitude: -93, estimatedPaddleTime },
+    } as unknown as RiverDetailApiResult);
+    const here = { latitude: 45, longitude: -93, label: 'Home', source: 'search' as const };
+    const a = route(45, '3-4 hours'), b = route(45.2, '1-2 hours');
+    const labels = (rows: RiverDetailApiResult[], stale = false) =>
+      comparisonHighlights(rows, here, [false, stale]).map(line => [line.label, line.index]);
+    expect(labels([a, b])).toEqual([['Shortest drive', 0], ['Least time', 1]]);
+    expect(labels([a, a])).toEqual([]);
+    expect(labels([a, b], true)).toEqual([]);
+    expect(labels([a, route(45.2, '2 hours or more')])).toEqual([['Shortest drive', 0]]);
+    expect(comparisonHighlights([a, b], null, []).map(line => line.label)).toEqual(['Shortest paddle estimate']);
+    b.readiness.status = 'skip';
+    expect(labels([a, b])).toEqual([]);
   });
   it('caps selection at three while allowing removal and replacing a vanished route', () => {
     expect(toggleRouteComparison(['a', 'b', 'c'], 'd', ['a', 'b', 'c', 'd'])).toEqual(['a', 'b', 'c']);

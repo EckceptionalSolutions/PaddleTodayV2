@@ -287,9 +287,13 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
   const generatedAt = new Date().toISOString();
   const rivers = [weekendRoute('Pine', 'Good'), weekendRoute('Cedar', 'Good'), weekendRoute('Willow', 'Fair')];
-  Object.assign(rivers[1].weekend, { days: [
+  Object.assign(rivers[1].weekend, { forecastStartDate: '2027-01-02', forecastEndDate: '2027-01-04', days: [
     { date: '2027-01-02', hours: 24, wind: 7, rain: 5, gust: null, storm: false },
     { date: '2027-01-03', hours: 8, wind: 14, rain: 70, gust: null, storm: true },
+  ] });
+  Object.assign(rivers[2].weekend, { forecastStartDate: '2027-01-02', forecastEndDate: '2027-01-04', days: [
+    { date: '2027-01-02', hours: 24, wind: 10, rain: 1, gust: 20, storm: false },
+    { date: '2027-01-03', hours: 24, wind: 17, rain: 29, gust: 30, storm: false },
   ] });
   rivers[0].weekend.explanation = 'Weekend: No thunderstorm signal is showing, 10% rain chance, winds up to 9 mph, gusts to 20 mph.';
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
@@ -300,6 +304,7 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   await expect(page.getByText('Rain 10% · Wind to 9 mph · Gusts 20 mph')).toBeVisible();
   await button('Compare trips').click();
   const comparison = page.getByTestId('weekend-comparison');
+  await expect(comparison.getByText(/Storm risk · Sunday.*Partial forecast · Sat 24h, Sun 8h/s)).toBeVisible();
   await expect(comparison.getByText('5% rain · 7 mph wind', { exact: true })).toBeVisible();
   await expect(comparison.getByText('Storm risk · 70% rain · 14 mph wind · Partial day', { exact: true })).toBeVisible();
   for (const fact of ['Distance', 'Difficulty', 'Camping']) {
@@ -312,6 +317,7 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   await expect(button(/^Choose Pine,/)).toHaveCount(0);
   await button(/^Choose Willow,/).click();
   await expect(button(/^Open weekend outlook for Willow,/)).toBeVisible();
+  await expect(comparison.getByText('Sat · less wind and lower rain chance')).toBeVisible();
   await button('Done').click();
   await button('Map').click();
   const preview = (river: string) => button(new RegExp('^' + river + ',.*weekend estimate, score'));

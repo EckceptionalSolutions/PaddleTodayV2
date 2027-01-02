@@ -131,7 +131,7 @@ export function RouteComparisonSheet<T extends ComparableRoute>({ visible, route
         </Text> : null}
         {routes.length < 2 ? <Text accessibilityLiveRegion="polite" style={styles.body}>Close this comparison to choose {routes.length ? 'another route' : 'two or three routes'}.</Text> : null}
         {routes.length > 0 && mobileCards ? (
-          <MobileRouteComparison editing={editing} routes={routes} stored={stored} facts={routeFacts}
+          <MobileRouteComparison location={location} editing={editing} routes={routes} stored={stored} facts={routeFacts}
             onOpen={onOpen} onRemove={removeRoute} />
         ) : routes.length > 0 ? <ScrollView horizontal contentContainerStyle={styles.tableScroll} showsHorizontalScrollIndicator accessibilityLabel="Horizontally scrollable route comparison">
           <View role="table" accessibilityLabel="Route comparison" testID="route-comparison-table" style={[styles.table, { width: routes.length * 190 + 114 }]}>

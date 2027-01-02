@@ -14,6 +14,7 @@ for (const stale of [false, true]) {
     const gaugeObservedAt = new Date(Date.parse(generatedAt) - 600000).toISOString();
     const weatherObservedAt = new Date(Date.parse(generatedAt) - 1800000).toISOString();
     const routes = [1, 2, 3, 4].map(number => ({ ...base,
+      confidence: { ...base.confidence, label: number === 1 ? 'High' : 'Medium' },
       ...(number === 1 ? { gaugeObservedAt, weatherObservedAt } : {}), generatedAt, score: 95, rating: 'Strong',
       readiness: { status: 'ready', label: 'Ready', reason: 'QA fixture' },
       river: { ...fixture.result.river, slug: stale && number === 3 ? 'kickapoo-river-rockton-la-farge' : `saved-compare-${number}`, riverId: `river-${number}`, name: `River ${number}`, reach: 'Park to bridge', difficulty: 'moderate', ...(number === 4 ? { scoreEligibility: 'planning' } : {}),
@@ -54,6 +55,8 @@ for (const stale of [false, true]) {
     await expect(sheet).toHaveAccessibleName('Your route comparison');
     await expect(sheet.getByText('River 1', { exact: true })).toBeVisible();
     await expect(sheet.getByText('River 2', { exact: true })).toBeAttached();
+    if (stale) await expect(sheet.getByTestId('comparison-highlights')).toHaveCount(0);
+    else await expect(sheet.getByTestId('comparison-highlights')).toContainText('Highest confidence');
     const shared = sheet.getByRole('button', { name: /^Same on all three/ });
     await expect(shared).toHaveAttribute('aria-expanded', 'false');
     await shared.click();
