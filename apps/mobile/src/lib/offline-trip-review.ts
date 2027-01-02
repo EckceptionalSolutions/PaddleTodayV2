@@ -18,6 +18,7 @@ const withheld = new Set<string>(coordinateWithheldRouteSlugs);
 const bases = new Map(mileageExceptions);
 // These two-landing trips kept their access IDs when the mileage changed.
 const revisedMiles = new Map<string, number>([
+  ['clinch-river-blackford-pucketts-hole', 8.9],
   ['chenango-river-greene-chenango-forks', 16],
   ['chenango-river-chenango-forks-port-crane', 5.6],
   ['kennebec-river-sidney-augusta', 9.1],

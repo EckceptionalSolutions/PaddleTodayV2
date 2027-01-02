@@ -1811,19 +1811,19 @@ export const virginiaRoutes: River[] = [
     slug: 'clinch-river-blackford-pucketts-hole',
     name: 'Clinch River',
     reach: "Blackford Bridge to Puckett's Hole",
-    aliases: ["Blackford Bridge to Puckett's Hole", 'Upper Clinch River Blackford to Puckett’s Hole', 'Clinch River 7.3-mile access float'],
+    aliases: ["Blackford Bridge to Puckett's Hole", 'Upper Clinch River Blackford to Puckett’s Hole'],
     state: 'Virginia',
     region: 'Russell County / Upper Clinch River',
     routeType: 'recreational',
-    summary: "A planning-only 7.3-mile Upper Clinch River float between Virginia DWR public access points at Blackford Bridge and Puckett's Hole, with direct Cleveland gauge context and official local guidance that high flows may be challenging.",
-    statusText: 'Use direct USGS 03524000 discharge and stage as same-river context. The Clinch River access guide identifies this exact 7.3-mile float and warns that high flows may be challenging, but no station-specific numeric recreational threshold is published; confirm current gauge trend, weather, debris, water level, access, and a same-day visual before launching.',
+    summary: "The mapped Upper Clinch winds about 8.9 river miles from Blackford Bridge to Puckett's Hole. Allow for the full distance when planning your shuttle and daylight. High flows can make this reach challenging.",
+    statusText: 'Use direct USGS 03524000 discharge and stage as same-river context. The Clinch River access guide warns that high flows may be challenging, but no station-specific numeric recreational threshold is published; confirm current gauge trend, weather, debris, water level, access, and a same-day visual before launching.',
     latitude: 36.9699,
     longitude: -82.0137,
     safetyProfile: {
       riskLevel: 'caution',
       hazards: ['low_water', 'fast_rise', 'strainers', 'cold_water', 'private_banks', 'access_uncertain'],
       safetyNotes: [
-        "The official Clinch River access guide names Blackford Bridge to Puckett's Hole as a 7.3-mile float and says high flows may be challenging. Treat that as route-specific qualitative guidance, not a safe operating limit.",
+        "The Clinch River access guide warns that high flows may be challenging between Blackford Bridge and Puckett's Hole. Treat that as route-specific qualitative guidance, not a safe operating limit.",
         'Virginia DWR lists Blackford Bridge as a gravel access and Puckett’s Hole as a shoreline access. Inspect the carry, wetted-edge entry/exit, parking, and bank stability; use only the documented public access and do not trespass on private banks.',
         'Wear a fitted PFD, dress for immersion, carry communication and rescue supplies, and cancel for rapidly rising water, storms, debris, poor visibility, cold exposure, or conditions beyond the group’s moving-water skills.',
         'The Clinch is a sensitive fish and mussel river. Minimize bottom contact, do not collect or disturb wildlife, and follow current DWR rules and all posted closures or access restrictions.',
@@ -1853,7 +1853,7 @@ export const virginiaRoutes: River[] = [
       seasonMonths: [3, 4, 5, 6, 7, 8, 9, 10, 11],
       seasonNotes: 'The upper Clinch responds to rainfall and can change quickly. Check USGS 03524000 discharge/stage and trend, recent and forecast rainfall, debris, water temperature, daylight, and both access areas immediately before launch.',
       difficulty: 'moderate',
-      difficultyNotes: "The named 7.3-mile float has public access at both ends but remains a moving-water trip with changing current, strainers, cold water, private banks, and high-flow consequences. It is not a beginner outing when conditions are elevated.",
+      difficultyNotes: "This float has public access at both ends but remains a moving-water trip with changing current, strainers, cold water, private banks, and high-flow consequences. It is not a beginner outing when conditions are elevated.",
       confidenceNotes: "High corridor and access confidence from the official Clinch River access guide and Virginia DWR endpoint inventory, with direct same-river USGS telemetry. The absence of a station-specific numeric threshold and the access-area coordinate uncertainty keep this route planning-only.",
     },
     putIn: {
@@ -1867,8 +1867,8 @@ export const virginiaRoutes: River[] = [
       longitude: -82.0137,
     },
     logistics: {
-      distanceLabel: '7.3 river miles',
-      estimatedPaddleTime: 'Allow 3–5 hours depending on flow, group pace, scouting, breaks, and shuttle timing; do not rely on an unverified travel-time estimate.',
+      distanceLabel: 'About 8.9 river miles',
+      estimatedPaddleTime: 'Plan for the full mapped distance at your group’s pace. Allow extra time for scouting, breaks and the shuttle.',
       shuttle: "Stage the downstream vehicle at Puckett's Hole, then drive to Blackford Bridge. Confirm current parking, the gravel/shoreline carry, gates, road conditions, and both access areas before unloading.",
       permits: 'No route-specific permit is published. Follow current Virginia boating and PFD law, DWR access rules, posted parking and closure notices, and private-property boundaries.',
       camping: 'Camping is prohibited at the DWR access points and no on-route camping is assumed. Clinch River State Park currently has day-use launches and no overnight facilities; use separate lawful regional lodging or a designated campground only.',
@@ -1900,7 +1900,7 @@ export const virginiaRoutes: River[] = [
         name: "Puckett's Hole Virginia DWR shoreline access",
         latitude: 36.9699,
         longitude: -82.0137,
-        mileFromStart: 7.3,
+        mileFromStart: 8.9,
         segmentKind: 'transition',
         note: "Virginia DWR public shoreline access; camping is prohibited and the current carry, parking, wetted-edge exit, and legal boundary must be confirmed before relying on it as a take-out.",
       },
@@ -1908,8 +1908,8 @@ export const virginiaRoutes: River[] = [
     evidenceNotes: [
       {
         label: 'Named public moving-water corridor',
-        value: "Clinch River Blackford Bridge to Puckett's Hole; 7.3 miles",
-        note: 'The official Clinch River access guide names the exact float and identifies high flows as potentially challenging.',
+        value: "Clinch River Blackford Bridge to Puckett's Hole, about 8.9 river miles",
+        note: 'The local access guide lists 7.3 miles. The USGS river line between the two Virginia DWR accesses measures about 8.9 miles, so the trip planner and downloads use that longer estimate.',
         sourceUrl: clinchRiverAccessUrl,
       },
       {

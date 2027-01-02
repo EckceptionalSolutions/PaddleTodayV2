@@ -372,7 +372,9 @@ describe('Virginia corridor-first expansion', () => {
     expect(route?.safetyProfile?.hazards).toEqual(expect.arrayContaining(['low_water', 'fast_rise', 'strainers', 'cold_water', 'private_banks', 'access_uncertain']));
     expect(route?.safetyProfile?.reviewStatus).toBe('reviewed');
     expect(route?.logistics?.campingClassification).toBe('none');
-    expect(route?.logistics?.distanceLabel).toContain('7.3 river miles');
+    expect(route?.logistics?.distanceLabel).toBe('About 8.9 river miles');
+    expect(route?.accessPoints?.at(-1)?.mileFromStart).toBe(8.9);
+    expect(route?.evidenceNotes[0].note).toContain('7.3 miles');
     expect(route?.accessPoints).toHaveLength(2);
     expect(trip?.putIn.name).toContain('Blackford');
     expect(trip?.takeOut.name).toContain("Puckett's Hole");
