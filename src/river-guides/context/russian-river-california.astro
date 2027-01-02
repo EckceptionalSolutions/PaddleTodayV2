@@ -11,14 +11,14 @@ const russianRiverSections = [
     slugs: ['russian-river-asti-alexander', 'russian-river-alexander-healdsburg'],
   },
   {
-    title: 'Middle river: Healdsburg to Forestville',
-    description: 'California Creeks names an 8.9-mile Healdsburg–Wohler run and a 10.1-mile alternate ending at Mirabel. Both use its 300–1,500 cfs Healdsburg-gauge guidance; Wohler has a seasonal permit/key, 4WD recommendation, and short portage.',
-    slugs: ['russian-river-healdsburg-wohler', 'russian-river-healdsburg-mirabel'],
+    title: 'Middle river: Healdsburg to Wohler',
+    description: 'Finish at Wohler Bridge before Mirabel Dam. Verify seasonal access, the permit and gate key, and the carry from the river before leaving Healdsburg.',
+    slugs: ['russian-river-healdsburg-wohler'],
   },
   {
     title: 'Lower river: Forestville to Guerneville',
     description: 'This lower reach uses the Hacienda Bridge water-level information. Dreamflows lists 500–2,500 cfs triggers for its Healdsburg–Guerneville reach at that gauge. Steelhead–Sunset is a shorter beach-to-beach option; long combinations retain their individual endpoints and bailout choices in the trip list.',
-    slugs: ['russian-river-steelhead-sunset', 'russian-river-healdsburg-guerneville'],
+    slugs: ['russian-river-steelhead-sunset', 'russian-river-forestville-guerneville'],
   },
 ].map((section) => ({
   ...section,
@@ -32,7 +32,7 @@ const russianRiverSections = [
   titleId="russian-river-sections-title"
   eyebrow="Russian River sections"
   heading="Choose a reach before comparing routes"
-  note="The 37 trip combinations cross upper, middle, and lower stretches with different access and gauge references."
+  note="Discard old Mirabel directions and GPX files. The old park pin marks the dam. Do not land, launch or follow a track across it."
 >
   <div class="river-hub-context__grid">
     {russianRiverSections.map((section) => (

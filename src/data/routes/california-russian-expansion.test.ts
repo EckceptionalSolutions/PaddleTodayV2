@@ -6,7 +6,15 @@ import { californiaRussianExpansionRoutes } from './california-russian-expansion
 describe('California Russian River expansion routes', () => {
   it('publishes distinct cards with reviewed access and safety metadata', () => {
     expect(californiaRussianExpansionRoutes).toHaveLength(16);
+    const available = californiaRussianExpansionRoutes.filter(route => route.safetyProfile?.reviewStatus === 'reviewed');
+    expect(available).toHaveLength(11);
     for (const route of californiaRussianExpansionRoutes) {
+      if (!available.includes(route)) {
+        expect(route.id).toContain('monte-rio');
+        expect(route.safetyProfile?.reviewStatus).toBe('needs_review');
+        expect(publicRivers.some(candidate => candidate.id === route.id)).toBe(false);
+        continue;
+      }
       expect(publicRivers.some((candidate) => candidate.id === route.id)).toBe(true);
       expect(route.state).toBe('California');
       if (route.id === 'russian-river-del-rio-healdsburg' || route.id === 'russian-river-alexander-healdsburg' || route.id === 'russian-river-alexander-del-rio') {

@@ -1,3 +1,4 @@
+import { mirabelHolds } from './routes/mirabel-holds.js';
 import { tailwaterEast } from './routes/iowa-dam-holds.js';
 import { oatka } from './routes/oatka-hold.js';
 import { wilmington } from './routes/new-york-track-holds.js';
@@ -12,7 +13,7 @@ import photos from './reviewed-route-photos.json';
 it('keeps local photos credited and assigns each reviewed trip once', () => {
   const routes = new Map(listRivers().map(route => [route.slug, route]));
   // Keep the reviewed photos and attribution on the withdrawn study records.
-  const studies = new Set([hadley, middleville, wilmington, oatka, tailwaterEast]);
+  const studies = new Set([hadley, middleville, wilmington, oatka, tailwaterEast, ...Object.keys(mirabelHolds)]);
   const inventory = new Map(listAllRiversForAudit().map(route => [route.slug, route]));
   for (const slug of studies) {
     expect(routes.has(slug)).toBe(false);

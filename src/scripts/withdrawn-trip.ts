@@ -1,3 +1,4 @@
+import { mirabelHolds } from '../data/routes/mirabel-holds.js';
 import { amana, amanaNotice, amanaPair, tailwaterEast, tailwaterNotice, tailwaterPair } from '../data/routes/iowa-dam-holds.js';
 import { oatka, oatkaNotice } from '../data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../data/routes/mcadenville-hold.js';
@@ -15,11 +16,19 @@ import { refreshLegacyGpx } from './legacy-gpx-cache';
 
 export function showWithdrawnTrip() {
   const path = location.pathname.replace(/\/$/, '');
-  const slug = [amana, tailwaterEast, oatka, mcadenville, ...Object.keys(rancocasHolds), ...Object.keys(pawcatuckHolds), wilmington, forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
+  const slug = [...Object.keys(mirabelHolds), amana, tailwaterEast, oatka, mcadenville, ...Object.keys(rancocasHolds), ...Object.keys(pawcatuckHolds), wilmington, forestport, hadley, ridgway, middleville, westForkSlug, southHoricon, riverbank, ...Object.keys(pascagoulaBridgeHolds)].find(id => path === '/rivers/' + id);
   if (!slug) return;
   const title = document.querySelector('#not-found-title');
   const message = document.querySelector('[data-missing-description]');
   if (!title || !message) return;
+  if (Object.hasOwn(mirabelHolds, slug)) {
+    title.textContent = 'Russian River trip withdrawn at Mirabel Dam';
+    document.title = title.textContent + ' | Paddle Today';
+    message.textContent = mirabelHolds[slug];
+    const download = '/api/rivers/' + slug + '/trip.gpx';
+    void refreshLegacyGpx([download, download + '?putin=&takeout='], message, 'withdrawn');
+    return;
+  }
   if (Object.hasOwn(rancocasHolds, slug)) {
     title.textContent = 'Rancocas Creek trip withdrawn';
     document.title = title.textContent + ' | Paddle Today';

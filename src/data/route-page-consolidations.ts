@@ -1,3 +1,4 @@
+import { mirabelHolds } from './routes/mirabel-holds.js';
 import { reviewedHubOptionTargets, reviewedResearchTargets } from './route-guide-publication-reviews';
 
 const willimanticRouteSlugs = [
@@ -1125,7 +1126,7 @@ const consolidatedRouteTargets = new Map<string, string>(
     ] as const),
     ...willametteConsolidatedRouteSlugs.map((slug) => [slug, willametteHubPath] as const),
     ...broadRiverConsolidatedRouteSlugs.map((slug) => [slug, `${broadRiverHubPath}#trip-${slug}`] as const),
-    ...russianRiverConsolidatedRouteSlugs.map((slug) => [slug, `/rivers/by-river/russian-river-california/#trip-${slug}`] as const),
+    ...russianRiverConsolidatedRouteSlugs.filter(slug => !Object.hasOwn(mirabelHolds, slug)).map((slug) => [slug, `/rivers/by-river/russian-river-california/#trip-${slug}`] as const),
     ...blackfootConsolidatedRouteSlugs.map((slug) => [slug, `${blackfootHubPath}#trip-${slug}`] as const),
     ...blackfootLegacyRouteAliases.map(([legacySlug, currentSlug]) => [legacySlug, `${blackfootHubPath}#trip-${currentSlug}`] as const),
     ...greenRiverConsolidatedRouteSlugs.map((slug) => [slug, greenRiverHubPath] as const),

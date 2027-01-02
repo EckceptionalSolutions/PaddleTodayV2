@@ -1,3 +1,4 @@
+import { mirabelHolds } from '../data/routes/mirabel-holds.js';
 import { fertile, fertileNotice, amana, amanaNotice, tailwaterEast, tailwaterNotice } from '../data/routes/iowa-dam-holds.js';
 import { oatka, oatkaNotice } from '../data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../data/routes/mcadenville-hold.js';
@@ -90,6 +91,7 @@ export const routeGeometryReviewHolds = new Map([
   ...Object.entries(roughCreekHolds),
   ...Object.entries(bruneauHolds),
   ...Object.entries(garvinsFallsHolds),
+  ...Object.entries(mirabelHolds),
   // Removed from the catalog assets, but older deployments can still serve these flowlines.
   ['jump-south-fork-little-falls-big-falls', 'The old track does not confirm a landing at Big Falls. Do not follow it. The route outline and GPX are unavailable.'],
   ['big-fork-river-highway-1-highway-6-south', 'The old track does not show the complete Muldoon and Little American Falls portages. Do not follow it. The route outline and GPX are unavailable.'],
