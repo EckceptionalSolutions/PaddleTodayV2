@@ -30,8 +30,9 @@ export function SavedCallFilters({ counts, active, onChange }: {
   const { colors } = useAppTheme();
   const { width, fontScale } = useWindowDimensions();
   const columns = counts.unavailable ? 4 : 3;
-  const stack = width / fontScale < 114 * columns;
-  return <View style={styles.filters}>
+  const twoRows = columns === 4 && width / fontScale < 265;
+  const stack = !twoRows && width / fontScale < 114 * columns;
+  return <View style={[styles.filters, twoRows && styles.wrap]}>
     {(['paddle', 'watch', 'skip', 'unavailable'] as const).map(call => {
       const count = counts[call];
       if (call === 'unavailable' && !count && active !== call) return null;
@@ -42,7 +43,7 @@ export function SavedCallFilters({ counts, active, onChange }: {
       return <Pressable key={call} accessibilityRole="button" accessibilityLabel={names[call] + ', ' + count + (count === 1 ? ' route' : ' routes')}
         disabled={disabled} accessibilityState={{ selected, disabled }} aria-pressed={selected}
         accessibilityHint={selected ? 'Show all saved routes' : 'Filter saved routes'}
-        style={[styles.filter, stack && styles.stack, { backgroundColor: tone.backgroundColor, borderColor: selected ? tone.textColor : 'transparent' }]}
+        style={[styles.filter, stack && styles.stack, twoRows && styles.half, { backgroundColor: tone.backgroundColor, borderColor: selected ? tone.textColor : 'transparent' }]}
         onPress={() => onChange(selected ? null : call)}>
         <Text style={[styles.count, { color: tone.textColor }]}>{count}</Text>
         <Text style={[styles.label, { color: tone.textColor }]}>{names[call]}</Text>
@@ -205,6 +206,8 @@ export function SavedOptions({ route, unlisted, onClose, onEdit, onOpen }: {
 const createStyles = (colors: AppColors) => StyleSheet.create({
   filters: { flexDirection: 'row', gap: 6, marginVertical: 2 },
   filter: { flex: 1, minHeight: 49, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-around', gap: 3, borderRadius: 13, borderWidth: 2, paddingHorizontal: 5 },
+  wrap: { flexWrap: 'wrap' },
+  half: { flexBasis: '46%', flexGrow: 1, justifyContent: 'center', gap: 8 },
   stack: { flexDirection: 'column', justifyContent: 'center', paddingVertical: 5, gap: 1 },
   count: { fontSize: 20, fontWeight: '800' },
   label: { fontSize: 12, fontWeight: '700', textAlign: 'center' },

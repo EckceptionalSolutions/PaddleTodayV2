@@ -34,6 +34,7 @@ import { useWindowDimensions, Keyboard, KeyboardAvoidingView, Platform, TextInpu
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useCreateRiverAlertMutation, useRiverSummaryQuery } from '../api/queries';
 import { AppLoadingState, AppRefreshNotice } from '../components/app-state';
+import { BoardText } from '../components/board-text';
 import { SavedCallFilters, SavedWatchRow, SavedOptions, type SavedCall } from '../components/saved-watchlist';
 import { SectionCard } from '../components/section-card';
 import { alertMutationMessage, alertThresholdLabel } from '../lib/alerts';
@@ -532,7 +533,7 @@ function SavedTabButton({
       accessibilityState={{ selected: active }}
     >
       {width / Math.max(1, fontScale) >= 360 ? <MaterialCommunityIcons name={icon as never} color={active ? colors.onAccent : colors.accent} size={18} /> : null}
-      <Text style={[styles.tabButtonText, active ? styles.tabButtonTextActive : null]}>{label === 'Saved routes' ? 'Routes' : label}</Text>
+      <BoardText style={[styles.tabButtonText, active ? styles.tabButtonTextActive : null]}>{label === 'Saved routes' ? 'Routes' : label}</BoardText>
     </Pressable>
   );
 }
