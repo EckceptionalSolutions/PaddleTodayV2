@@ -2673,6 +2673,10 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints).toHaveLength(2);
     expect(route?.accessPoints?.[0]?.name).toContain('Spruce Mountain');
     expect(route?.accessPoints?.[1]?.name).toContain('First Brook');
+    expect(route?.accessPoints?.[1]?.mileFromStart).toBe(7.9);
+    expect(route?.logistics?.distanceLabel).toBe('About 7.9 river miles');
+    expect(route?.safetyProfile?.hazards).toContain('portage');
+    expect(route?.statusText).toContain('First Brook landing above Rainbow Falls');
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('strainers');
     expect(route?.safetyProfile?.hazards).toContain('remote');
