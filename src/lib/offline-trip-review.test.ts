@@ -420,3 +420,14 @@ it.each(['chenango-river-greene-chenango-forks', 'chenango-river-chenango-forks-
   expect(offlineReview(target, { putIn, takeOut, geometry })).toBe('landing');
   expect(offlineReview(target, { putIn, takeOut, geometry: { ...geometry, source: 'USGS NHD and access review - Chenango Forks channel' } })).toBeUndefined();
 });
+
+it('keeps the old Lakeview trip out of the Lorraine Gulf offline map', () => {
+  const routeSlug = 'south-sandy-creek-route-95-route-11';
+  const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  const packet = { target, putIn, takeOut, missing: [], segment: { distanceMiles: 12 },
+    facts: [{ label: 'Full route distance', text: 'About 12 river miles' }] } as unknown as OfflineTrip;
+  expect(offlineReview(target, packet)).toBeUndefined();
+  const old = { ...packet, takeOut: { ...takeOut, latitude: 43.710084, longitude: -76.182183 } };
+  expect(reviewOfflineTrip(old)).toMatchObject({ review: 'landing', geometry: null, segment: undefined });
+});

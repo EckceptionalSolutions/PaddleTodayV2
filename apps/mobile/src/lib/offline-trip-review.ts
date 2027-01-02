@@ -54,6 +54,10 @@ function reviewedReach(a: typeof plum, b: typeof plum, miles: number) {
 const corrected = new Map<string, {
   start: string; end: string; pins: number[]; miles: number; distanceLabel?: string;
 }>([
+  ['south-sandy-creek-route-95-route-11', {
+    start: 'County Route 95 (Diamond Road) bridge area', end: 'US 11 bridge area on South Sandy Creek',
+    pins: [43.787683, -75.89488, 43.774526, -76.036739], miles: 12,
+  }],
   ['broad-river-us281-us172', {
     start: 'GA 281 bridge area on the Broad River', end: 'GA 172 bridge area on the Broad River',
     pins: [34.181834421871585, -83.14652526139137, 34.1569, -83.0834], miles: 5.6,

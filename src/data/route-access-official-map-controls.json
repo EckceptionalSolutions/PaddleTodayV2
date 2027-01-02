@@ -5998,42 +5998,34 @@
     },
     {
       "id": "south_sandy_creek_route_95_route_11",
-      "name": "South Sandy Creek Route 95 to Route 11 public paddling access",
+      "name": "South Sandy Creek Lorraine Gulf bridge references",
       "state": "New York",
-      "sourceUrl": "https://dec.ny.gov/sites/default/files/2026-02/pfrssandyck.pdf",
+      "sourceUrl": "https://gis.dot.ny.gov/hostingny/rest/services/Roadways/Roadway/FeatureServer/3",
       "sourceType": "official-and-community-access-listing",
       "sourceDocumentDate": null,
       "sourceSha256": null,
-      "coordinateRole": "authoritative-water-entry",
-      "method": "American Whitewater publishes the named 11.6-mile Route 95-to-Route 11 Lorraine Gulf reach and identifies the route-specific access corridor. NYSDEC publishes public fishing-rights mapping for the Route 95/Bullock Corners area and a current Lakeview Wildlife Management Area cartop launch on South Sandy Creek. The upper point is retained as a conditional access-area anchor pending field confirmation; the lower point is the DEC launch anchor.",
+      "coordinateRole": "authoritative-area-anchor",
+      "method": "Intersect the NYSDOT Diamond Road (CR 95) and US 11 centerlines with the named USGS NHD South Sandy Creek line at the boundaries of American Whitewater reach 1424. The crossings are planning references only. Verify lawful access and parking in person.",
       "controls": [
         {
           "featureId": "route-95-south-sandy-creek-access",
-          "name": "County Route 95 South Sandy Creek access-area anchor",
-          "aliases": [
-            "South Sandy Creek Route 95 put-in",
-            "Bullock Corners South Sandy access",
-            "Lorraine Gulf Route 95 access"
-          ],
+          "name": "County Route 95 (Diamond Road) bridge area",
+          "aliases": [],
           "waterbody": "South Sandy Creek",
-          "latitude": 43.78694,
-          "longitude": -75.8975,
-          "uncertaintyFeet": 900,
-          "coordinateText": "Map-derived County Route 95 bridge/access-area anchor supported by AW reach mapping and DEC public-rights mapping; public parking and water entry require field verification"
+          "latitude": 43.787683,
+          "longitude": -75.89488,
+          "uncertaintyFeet": 200,
+          "coordinateText": "Mapped bridge crossing on South Sandy Creek. The bank, carry and parking require field verification."
         },
         {
-          "featureId": "lakeview-wma-south-sandy-creek-launch",
-          "name": "NYSDEC Lakeview WMA South Sandy Creek cartop launch",
-          "aliases": [
-            "South Sandy Creek Lakeview WMA launch",
-            "Lakeview Wildlife Management Area South Sandy access",
-            "South Sandy Creek Route 11 take-out"
-          ],
+          "featureId": "south-sandy-us11-bridge",
+          "name": "US 11 bridge area on South Sandy Creek",
+          "aliases": [],
           "waterbody": "South Sandy Creek",
-          "latitude": 43.710084,
-          "longitude": -76.182183,
+          "latitude": 43.774526,
+          "longitude": -76.036739,
           "uncertaintyFeet": 200,
-          "coordinateText": "NYSDEC Jefferson County public hand-launch coordinate; gravel cartop launch and current WMA conditions require verification"
+          "coordinateText": "Mapped bridge crossing on South Sandy Creek. The bank, carry and parking require field verification."
         }
       ]
     },
