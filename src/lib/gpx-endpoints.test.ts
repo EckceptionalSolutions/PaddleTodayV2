@@ -41,6 +41,7 @@ it('keeps access illustrations out of GPX and distinguishes them from reviewed c
 it.each([
   'kinderhook-creek-east-nassau-valatie',
   'salmon-creek-ludlowville-cayuga-lake',
+  'south-branch-grass-river-spruce-first-brook',
   'anthony-kill-round-lake-mechanicville',
   'erie-canal-lyons-seneca-county-line',
   'erie-canal-st-johnsville-canajoharie',

@@ -666,7 +666,6 @@ export const mileageExceptions: [string, number | null][] = [
   ["snake-river-lower-salmon-falls-bliss",7.5],
   ["snake-river-pittsburg-heller-bar",46],
   ["south-branch-black-river-south-lake-out-and-back",null],
-  ["south-branch-grass-river-spruce-first-brook",6.5],
   ["south-branch-moose-river-rock-dam-mckeever",22.1],
   ["south-branch-west-canada-creek-fayle-nobleboro",5.3],
   ["south-fork-holston-route58-alvarado",3.8],

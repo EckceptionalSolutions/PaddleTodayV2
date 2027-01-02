@@ -5,6 +5,7 @@ export const wilmingtonNotice = 'Discard the old GPX and directions. Do not laun
 
 /** @type {Readonly<Record<string, string>>} */
 export const newYorkTrackHolds = {
+  'south-branch-grass-river-spruce-first-brook': 'Discard the old GPX. It follows the river through Copper Rock Falls and misses the portages. Verify each carry and the First Brook landing above Rainbow Falls before launching.',
   [wilmington]: wilmingtonNotice,
   'kinderhook-creek-east-nassau-valatie': 'Discard the old GPX. It cuts across bends from East Nassau to Valatie. Verify the channel, legal landings and carries.',
   'salmon-creek-ludlowville-cayuga-lake': 'Discard the old GPX. It starts in Ludlowville Falls whitewater and omits the carry. Avoid the pool. Skip this trip unless you verify a legal carry and launch below the falls.',

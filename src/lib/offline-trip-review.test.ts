@@ -25,6 +25,7 @@ it('rejects the inland Dry Canyon pin and hides any saved Gila Box line', () => 
 it.each([
   ['kinderhook-creek-east-nassau-valatie', 'East Nassau', 18.7],
   ['salmon-creek-ludlowville-cayuga-lake', 'Ludlowville Falls', 1.6],
+  ['south-branch-grass-river-spruce-first-brook', 'Copper Rock Falls', 7.9],
   ['anthony-kill-round-lake-mechanicville', 'Mechanicville City Dock', 7],
   ['erie-canal-lyons-seneca-county-line', 'Lock E26', 14.4],
   ['erie-canal-st-johnsville-canajoharie', 'Lock E15', 10.4],
@@ -338,6 +339,7 @@ it.each([
   ['kennebec-river-augusta-hallowell', 6, 2.4],
   ['kennebec-river-augusta-chelsea', 8, 2.9],
   ['clinch-river-blackford-pucketts-hole', 7.3, 8.9],
+  ['south-branch-grass-river-spruce-first-brook', 6.5, 7.9],
   ['chenango-river-greene-chenango-forks', 12, 16],
   ['chenango-river-chenango-forks-port-crane', 5, 5.6],
   ['north-branch-au-sable-lovells-kelloggs', 8, 11.3],
