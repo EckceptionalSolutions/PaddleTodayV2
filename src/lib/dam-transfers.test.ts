@@ -10,6 +10,25 @@ import { handleRiverTripPack } from '../server/routes/trip-pack';
 import { acceptsRouteGeometry, routeGeometryReviewHolds } from './route-geometry-review-holds.js';
 
 const cases = [
+  ['russian-river-healdsburg-mirabel', 'Mirabel Dam', 38.60392, 38.50001],
+  ['russian-river-wohler-mirabel', 'Mirabel Dam', 38.50741, 38.50001],
+  ['russian-river-mirabel-steelhead', 'Mirabel Dam', 38.50001, 38.5],
+  ['russian-river-mirabel-sunset', 'Mirabel Dam', 38.50001, 38.50366],
+  ['russian-river-mirabel-forestville', 'Mirabel Dam', 38.50001, 38.5107],
+  ['russian-river-mirabel-guerneville', 'Mirabel Dam', 38.50001, 38.5003206],
+  ['russian-river-healdsburg-steelhead', 'Mirabel Dam', 38.60392, 38.5],
+  ['russian-river-healdsburg-sunset', 'Mirabel Dam', 38.60392, 38.50366],
+  ['russian-river-healdsburg-forestville', 'Mirabel Dam', 38.60392, 38.5107],
+  ['russian-river-healdsburg-guerneville', 'Mirabel Dam', 38.60392, 38.5003206],
+  ['russian-river-wohler-steelhead', 'Mirabel Dam', 38.50741, 38.5],
+  ['russian-river-wohler-sunset', 'Mirabel Dam', 38.50741, 38.50366],
+  ['russian-river-wohler-forestville', 'Mirabel Dam', 38.50741, 38.5107],
+  ['russian-river-wohler-guerneville', 'Mirabel Dam', 38.50741, 38.5003206],
+  ['russian-river-healdsburg-monte-rio-planning', 'Mirabel Dam', 38.60392, 38.4672],
+  ['russian-river-alexander-monte-rio', 'Mirabel Dam', 38.65867, 38.4672],
+  ['russian-river-del-rio-monte-rio', 'Mirabel Dam', 38.62, 38.4672],
+  ['russian-river-asti-monte-rio', 'Mirabel Dam', 38.764574, 38.4672],
+  ['russian-river-cloverdale-monte-rio', 'Mirabel Dam', 38.82307, 38.4672],
   ['iowa-river-tailwater-east-sturgis-ferry', 'Burlington Street Dam', 41.720904434727316, 41.64132],
   ['iowa-river-marengo-amana', 'Amana Millrace Diversion Dam', 41.813, 41.7884],
   ['oatka-creek-mumford-scottsville', 'Sabin', 42.996981480623, 43.0184697],
@@ -34,6 +53,16 @@ const cases = [
   ['androscoggin-river-turner-durham', 'Deer Rips', 44.2573, 44.014],
   ['penobscot-river-t3r11-medway', 'Dolby', 45.8761, 45.61483],
 ] as const;
+
+it('keeps the trips clear of Mirabel Dam available and removes the spill-response pin from public access', () => {
+  expect(getRiverBySlug('russian-river-healdsburg-wohler')).toBeDefined();
+  expect(getRiverBySlug('russian-river-steelhead-sunset')).toBeDefined();
+  for (const route of publicRivers.filter(r => r.riverId === 'russian-river-california')) {
+    for (const point of [route.putIn, route.takeOut, ...(route.accessPoints ?? [])]) {
+      expect(point?.latitude === 38.50001 && point?.longitude === -122.88607, route.slug).toBe(false);
+    }
+  }
+});
 
 it.each(cases)('retains the original endpoints but withholds %s across every public route collection', (slug, barrier, start, end) => {
   const source = listAllRiversForAudit().find(route => route.slug === slug);

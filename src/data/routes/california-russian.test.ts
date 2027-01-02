@@ -9,12 +9,16 @@ describe('California Russian River starter routes', () => {
     expect(californiaRussianRoutes).toHaveLength(21);
     const scored = californiaRussianRoutes.filter(route => route.scoreEligibility === 'scored');
     const planning = californiaRussianRoutes.filter(route => route.scoreEligibility === 'planning');
-    expect(scored).toHaveLength(17);
-    expect(planning).toHaveLength(4);
+    expect(scored).toHaveLength(4);
+    expect(planning).toHaveLength(17);
+    const available = californiaRussianRoutes.filter(route => route.safetyProfile?.reviewStatus === 'reviewed');
+    expect(available).toHaveLength(7);
     expect(scored.every(route => ['11464000', '11467000'].includes(route.gaugeSource?.siteId ?? ''))).toBe(true);
     expect(scored.every(route => rivers.some(candidate => candidate.id === route.id))).toBe(true);
     expect(planning.every(route => !rivers.some(candidate => candidate.id === route.id))).toBe(true);
-    expect(californiaRussianRoutes.every(route => listRivers().some(candidate => candidate.id === route.id))).toBe(true);
-    expect(auditRouteSafety(californiaRussianRoutes)).toEqual([]);
+    for (const route of californiaRussianRoutes) {
+      expect(listRivers().some(candidate => candidate.id === route.id)).toBe(available.includes(route));
+    }
+    expect(auditRouteSafety(available)).toEqual([]);
   });
 });

@@ -293,7 +293,7 @@ export const guides: Partial<Record<string, RiverGuide>> = {
   'russian-river-california': {
     title: 'Russian River, California | Paddling Sections & Access',
     description: 'Compare Russian River trips from Asti and Healdsburg through Forestville and Guerneville. Check the right flow gauge for each stretch, seasonal access, and current dam notices.',
-    whereToPaddle: 'Start with the named Asti–Alexander and Alexander Valley–Healdsburg upper runs, the Healdsburg–Wohler or Mirabel middle reach, or a lower beach-to-beach trip. The hub keeps every endpoint combination available so you can choose a shorter exit or a longer day.',
+    whereToPaddle: 'Choose the upper runs to Healdsburg, finish at Wohler Bridge upstream of Mirabel Dam, or plan a separate lower trip starting at Steelhead Beach. Check seasonal launch access first.',
     checkingLevels: 'Use the guide for your exact stretch. California Creeks ties its 300–1,500 cfs guidance for Healdsburg-to-near-Forestville and Alexander-to-Healdsburg runs to the Healdsburg gauge. Dreamflows separately lists 500–2,500 cfs triggers for Healdsburg-to-Guerneville at Hacienda Bridge. These are community flow indicators, not safe limits; the Asti reach has separate seasonal guidance.',
     routeOptions: count => `Compare all ${count} trip options here. Every trip page provides its mileage, access, shuttle, and hazard notes. The upper, middle, and lower reaches use different guide and gauge references.`,
   },

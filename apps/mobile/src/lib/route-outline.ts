@@ -1,3 +1,4 @@
+import { mirabelHolds } from '../../../../src/data/routes/mirabel-holds.js';
 import { fertile, fertileNotice, amana, amanaNotice, tailwaterEast, tailwaterNotice } from '../../../../src/data/routes/iowa-dam-holds.js';
 import { oatka, oatkaNotice } from '../../../../src/data/routes/oatka-hold.js';
 import { mcadenville, mcadenvilleNotice } from '../../../../src/data/routes/mcadenville-hold.js';
@@ -52,6 +53,7 @@ const notices = new Map([
   ...Object.entries(rancocasHolds),
   ...Object.entries(pawcatuckHolds),
   ...Object.entries(newYorkTrackHolds),
+  ...Object.entries(mirabelHolds),
   ...Object.entries(cueroGeometryHolds),
   ...Object.entries(lowerDelawareHolds),
   ...Object.entries(northBranchPotomacHolds),
