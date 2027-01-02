@@ -5,6 +5,8 @@ import { Alert, AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform,
 import { useHeaderHeight } from '@react-navigation/elements';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect, useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';
+import { SavedTripDrafts } from '../components/saved-trip-drafts';
+import { SavedOfflineTrips } from '../components/offline-trip-actions';
 import { router } from 'expo-router';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Crypto from 'expo-crypto';
@@ -604,6 +606,10 @@ export function TripWorkspace({ params }: { params: { id?: string; invite?: stri
       <Pressable accessibilityRole="button" accessibilityLabel="Discard draft" disabled={busy} onPress={() => confirm('Discard this unfinished draft?', clearEditorDraft)} style={styles.draftDiscard}><MaterialCommunityIcons name="trash-can-outline" size={20} color={colors.textMuted} /></Pressable>
     </View> : null}
     {message ? <View style={styles.notice} accessibilityLiveRegion="polite"><MaterialCommunityIcons name="information-outline" size={18} color={colors.accentDeep} /><Text style={styles.noticeText}>{message}</Text></View> : null}
+    {overview && !tracking && !searchTerm && (!repo || tab === 'upcoming') && <>
+      <SavedTripDrafts inTrips />
+      <SavedOfflineTrips hideEmpty />
+    </>}
     {!repo && overview ? <PlanPaddleCard guest>
       <View style={styles.welcomeActions}>
         <AppButton label="Choose a route" icon="magnify" onPress={() => startPlanning(undefined, 'search')} style={styles.welcomeAction} />

@@ -1,6 +1,7 @@
 import { useBoardTopInset } from '../components/board-top-inset';
 import { useSearchIndex } from '../api/route-search';
 import { useRouteCatalogReady } from '../lib/deferred-route-catalog';
+import { exactStateName } from '../lib/state-labels';
 import { prepareHomeSearch } from '../lib/home-search';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { ManualLocationModal } from '../components/manual-location-modal';
@@ -90,6 +91,8 @@ export default function ExploreScreen() {
     return {
       ...savedFilters,
       state: nationwide ? '' : savedFilters.state,
+      maxDriveMinutes: location ? savedFilters.maxDriveMinutes : undefined,
+      maxTotalMinutes: location ? savedFilters.maxTotalMinutes : undefined,
       distance: 'any' as const,
       sort: !location && savedFilters.sort === 'nearest' ? 'best' as const : savedFilters.sort,
     };
@@ -152,8 +155,9 @@ export default function ExploreScreen() {
     : JSON.stringify(draftScope) === JSON.stringify(discoveryScope);
 
   const rivers = summaryQuery.data?.rivers ?? [];
-  const routeCounts = useMemo(() => summaryQuery.data?.groupCounts
-    ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts]);
+  // A river group can include reaches outside the time budget. Open the qualifying reach directly.
+  const routeCounts = useMemo(() => filters.maxDriveMinutes || filters.maxTotalMinutes ? new Map<string, number>() : summaryQuery.data?.groupCounts
+    ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts, filters.maxDriveMinutes, filters.maxTotalMinutes]);
   const states = useMemo(
     () => summaryQuery.data?.states ?? [...new Set(rivers.map((river) => river.river.state))].sort(),
     [rivers, summaryQuery.data?.states]
@@ -262,6 +266,10 @@ export default function ExploreScreen() {
       transientIntentFiltersRef.current = intentFilters;
     }
     setSelectedSlug(null);
+    if (requestedIntent === 'time-budget') {
+      setViewMode('list');
+      setFiltersOpen(true);
+    }
     setFilters(intentFilters);
     setDraftFilters(intentFilters);
   }, [locationReady, params.transientIntent, preferencesHydrated, requestedIntent, requestedIntentKey]);
@@ -275,7 +283,7 @@ export default function ExploreScreen() {
     appliedStateRef.current = requestedStateKey;
     const stateFilters = {
       ...defaultFilters,
-      state: requestedState,
+      state: requestedState, status: 'any' as const, distance: 'any' as const,
     };
     setSelectedSlug(null);
     setFilters(stateFilters);
@@ -320,7 +328,9 @@ export default function ExploreScreen() {
   }, [results, selectedSlug]);
 
   if (status === 'loading') return <AppLoadingState title="Loading explore map" body="Loading routes and filters." />;
-  if ((preferencesHydrated && navigationFiltersApplied) || summaryQuery.isError) {
+  const stateMatch = exactStateName(searchQuery);
+  const loadingRoutes = summaryQuery.isPending && summaryQuery.fetchStatus !== 'paused';
+  if (!loadingRoutes && ((preferencesHydrated && navigationFiltersApplied) || summaryQuery.isError)) {
     const placeholder = boardPlaceholder(summaryQuery, 'Loading explore map', 'Loading routes and filters.', 'Explore did not load');
     if (placeholder) return placeholder;
   }
@@ -428,6 +438,7 @@ export default function ExploreScreen() {
   return (
     <>
       <FullScreenExploreMap
+        loadingRoutes={loadingRoutes}
         preferenceNotice={<>
           {preferenceSaveError ? <AppButton label="Filters not saved · Retry" accessibilityLabel="Retry saving Explore filters"
             hint="Your filters are applied, but could not be saved on this device." variant="secondary" onPress={savePreferences} /> : null}
@@ -437,7 +448,15 @@ export default function ExploreScreen() {
         nationwide={nationwide}
         searchQuery={searchQuery}
         onSearchSubmit={applySearch}
-        searchArea={searchQuery.trim().length >= 2 ? (
+        searchArea={stateMatch ? (
+          <AppButton label={'Browse ' + stateMatch + ' routes'} icon="map-marker-outline"
+            onPress={() => {
+              Keyboard.dismiss();
+              setSelectedSlug(null);
+              setNationwide(false);
+              setFilters({ ...defaultFilters, state: stateMatch, status: 'any' });
+            }} />
+        ) : searchQuery.trim().length >= 2 ? (
           <AppButton label={`Search around “${searchQuery.trim().slice(0, 40)}”`} icon="map-marker-outline"
             variant="secondary" onPress={() => setPickerQuery(searchQuery.trim())} />
         ) : null}

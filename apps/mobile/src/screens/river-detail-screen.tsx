@@ -361,6 +361,19 @@ export default function RiverDetailScreen() {
     ...(segmentLine && selectedPutIn?.id && selectedTakeOut?.id
       ? { landings: { putin: selectedPutIn.id, takeout: selectedTakeOut.id } } : {}),
   };
+  function openTrip(offline: boolean) {
+    if (needsReview) return;
+    if (!offline) trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
+    setOfflineFirst(offline);
+    setPrepareTripVisible(true);
+  }
+  const compactActions = height / fontScale < 640;
+  const tripTools = !needsReview && (
+    <View style={styles.tripTools}>
+      <AppButton label="Plan trip" icon="calendar-outline" style={styles.tripTool} onPress={() => openTrip(false)} />
+      <AppButton label="Save offline" icon="download-outline" variant="secondary" style={styles.tripTool} onPress={() => openTrip(true)} />
+    </View>
+  );
   const exitWarning = !needsReview && takeOutWarning(selectedTakeOut?.name, detail.river.safetyProfile?.hazards.includes('access_uncertain'));
   const landmarkLink = landmarks.some(point => point.id === params.putin || point.id === params.takeout);
   const missingLanding = !routePoints.some(p => p.id === params.putin) || !routePoints.some(p => p.id === params.takeout);
@@ -443,11 +456,7 @@ export default function RiverDetailScreen() {
               {shareCopy ? <TextInput accessibilityLabel="Route summary to copy" value={shareCopy} editable={false} multiline autoFocus selectTextOnFocus style={styles.shareCopy} /> : null}
             </View>
           ) : null}
-          onTrip={needsReview ? undefined : (offline) => {
-            if (!offline) trackAppEvent('prepare_trip_opened', { slug: riverSlug, put_in_id: selectedPutIn?.id, take_out_id: selectedTakeOut?.id });
-            setOfflineFirst(offline);
-            setPrepareTripVisible(true);
-          }}
+          onTrip={needsReview ? undefined : openTrip}
           onAlert={isPlanningRoute ? undefined : () => {
             trackAppEvent('route_alert_sheet_opened', { slug: riverSlug, source: 'hero' });
             setAlertSheetVisible(true);
@@ -494,6 +503,7 @@ export default function RiverDetailScreen() {
             segmentEndpoints={segmentLine && selectedPutIn && selectedTakeOut ? [selectedPutIn.name, selectedTakeOut.name] : undefined}
             onTitleLayout={height => { titleHeight.current = height; }} />
           {exitWarning ? <Text style={styles.heroFooterWarning}>{exitWarning}</Text> : null}
+          {!compactActions && tripTools}
           <RoutePhotoCard river={detail.river} header />
           <View style={[styles.overview, height < 600 && styles.shortOverview]}
             onLayout={nativeTiming && (() => nativeTiming?.finish('detail', slug))}>
@@ -557,6 +567,7 @@ export default function RiverDetailScreen() {
               ) : null}
             </View>
           ) : null}
+          {compactActions && tripTools}
           {activeSection === 'Today' ? (
             <View style={styles.sectionStack}>
               <TodaySection detail={detail} detailQuery={detailQuery} isStaleSnapshot={isStaleSnapshot}
@@ -593,7 +604,11 @@ export default function RiverDetailScreen() {
           putIn={selectedPutIn}
           takeOut={selectedTakeOut}
           accessPoints={routePoints}
-          onClose={() => { setPrepareTripVisible(false); setOfflineFirst(false); }}
+          onClose={navigating => {
+            setPrepareTripVisible(false);
+            setOfflineFirst(false);
+            if (!navigating && routeSource === 'trips' && prepareRequest && router.canGoBack()) router.back();
+          }}
           onAction={(action) => trackAppEvent('prepare_trip_action', {
             slug: riverSlug,
             action,

@@ -94,6 +94,15 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   const { slides, recommendedCount } = useMemo(
     () => todaySlides(nearbyPicks, includeColdWaterTrips), [nearbyPicks, includeColdWaterTrips]
   );
+  // Warm only the first visible detail on native after Today has settled.
+  const leadSlug = slides[0]?.route.river.slug;
+  const readyForDetail = focused && !searchOpen && !locationSearchOpen && summaryQuery.data != null && !summaryQuery.isError &&
+    summaryQuery.data?.snapshotStatus !== 'stale' && !summaryQuery.isFetching;
+  useEffect(() => {
+    if (Platform.OS === 'web' || !readyForDetail || !leadSlug) return;
+    const timer = setTimeout(() => void queryClient.prefetchQuery(riverDetailQueryOptions(leadSlug)), 1800);
+    return () => clearTimeout(timer);
+  }, [leadSlug, readyForDetail, queryClient]);
   // Count every eligible route before the carousel groups them by river and category.
   const snapshot = useMemo(() => {
     const board = buildBoardSnapshot(snapshotRoutes);
@@ -198,6 +207,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
               snapshot={snapshot}
               onOpen={openBoardRoute}
               onOpenStatus={(statusIntent) => openExploreIntent(statusIntent)}
+              onBudget={() => openExploreIntent('time-budget')}
               onWeekend={() => router.push('/weekend')}
             />
           </MotionReveal>
@@ -226,6 +236,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
               <Text style={styles.optionNote}>Changes trip suggestions only. Watch warnings stay visible.</Text>
             </View>
           )}
+          {(!slides.length || snapshot.paddleable > 0) && <AppButton label="Set drive and total time" icon="clock-outline" variant="secondary" onPress={() => openExploreIntent('time-budget')} />}
           <ExploreActionStrip hasPaddle={snapshot.paddleable > 0} onOpenIntent={openExploreIntent} />
         </> : <>
           <AppButton label="Search for a river or route" icon="magnify" variant="secondary" onPress={() => setSearchOpen(true)} />
@@ -246,7 +257,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
         <Text style={styles.feedbackText}>How can we improve PaddleToday?</Text>
       </Pressable>
       {searchOpen !== undefined && <HomeRouteSearch visible={searchOpen} focused={focused}
-        states={summaryQuery.data?.states} topInset={Math.max(insets.top, 0)}
+        nearby={summaryQuery.data} states={summaryQuery.data?.states} topInset={Math.max(insets.top, 0)}
         bottomInset={bottomContentInset} onClose={() => setSearchOpen(false)} />}
       {locationSearchOpen !== undefined && <ManualLocationModal
         visible={locationSearchOpen}
@@ -278,6 +289,7 @@ function BoardHero({
   snapshot,
   onOpen,
   onOpenStatus,
+  onBudget,
   onWeekend,
 }: {
   refreshNotice: boolean;
@@ -286,6 +298,7 @@ function BoardHero({
   snapshot: ReturnType<typeof buildBoardSnapshot>;
   onOpen: (river: NearbyRiverPick) => void;
   onOpenStatus: (intent: ExploreIntentId) => void;
+  onBudget: () => void;
   onWeekend: () => void;
 }) {
   const styles = useThemedStyles(createStyles);
@@ -307,10 +320,16 @@ function BoardHero({
           <Text accessibilityRole="header" style={styles.watchTitle}>No recommended trips nearby{'\u00a0'}today</Text>
         </View>
         <Text style={styles.watchReason}>{watchExplanation(slides)}</Text>
+        <View style={styles.watchActions}>
         <Pressable accessibilityRole="button" accessibilityLabel="Check Weekend" style={styles.weekendLink} onPress={onWeekend}>
           <Text style={styles.weekendLabel}>Check Weekend</Text>
-          <MaterialCommunityIcons name="chevron-right" size={19} color={colors.accentDeep} />
+          {width / fontScale >= 360 && <MaterialCommunityIcons name="chevron-right" size={19} color={colors.accentDeep} />}
         </Pressable>
+        <Pressable accessibilityRole="button" accessibilityLabel="Set drive and total time" style={styles.weekendLink} onPress={onBudget}>
+          <MaterialCommunityIcons name="clock-outline" size={18} color={colors.accentDeep} />
+          <Text style={styles.weekendLabel}>Time limits</Text>
+        </Pressable>
+        </View>
       </View>}
       {slides.length > 0 && <TodayPager slides={slides} onOpen={onOpen} />}
       {(hasCalls || snapshot.unavailable > 0) && (
@@ -526,6 +545,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   watchTitleRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   watchTitle: { flex: 1, color: colors.fair, fontSize: 16, lineHeight: 20, fontWeight: '800' },
   watchReason: { color: colors.text, fontSize: 13, lineHeight: 18 },
+  watchActions: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.md },
   weekendLink: { alignSelf: 'flex-start', minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: spacing.xs },
   weekendLabel: { color: colors.accentDeep, fontSize: 15, fontWeight: '800' },
   locationSetup: {

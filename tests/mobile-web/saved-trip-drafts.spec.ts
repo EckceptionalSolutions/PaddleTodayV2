@@ -20,6 +20,8 @@ test('multiple drafts expand, identify their access points and remove only the c
   const fulfillMobile = await installMobileBoardFixtures(page);
   await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { rivers: [] } }));
   await page.route('**/api/rivers/rice-creek-peltier-to-long-lake.json', route => route.fulfill({ json: fixture }));
+  await page.goto('/trips');
+  await expect(page.getByRole('button', { name: /^Resume trip draft for Rice Creek:/ })).toHaveCount(3);
   await page.goto('/saved');
   await page.getByRole('tab', { name: 'Offline', exact: true }).click();
   const resumes = page.getByRole('button', { name: /^Resume trip draft for Rice Creek:/ });

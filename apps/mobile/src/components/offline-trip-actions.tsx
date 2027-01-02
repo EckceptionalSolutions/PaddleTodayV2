@@ -173,7 +173,7 @@ function OfflinePacketCard({ packet, freshness, draft, disabled = false, onRemov
   </View>;
 }
 
-export function SavedOfflineTrips() {
+export function SavedOfflineTrips({ hideEmpty = false }: { hideEmpty?: boolean } = {}) {
   const styles = useThemedStyles(createStyles);
   const [records, setRecords] = useState<OfflineTripSummary[]>([]), [drafts, setDrafts] = useState<TripDraftRecord[]>([]), [error, setError] = useState(''), [draftsReadable, setDraftsReadable] = useState(true), [loading, setLoading] = useState(true);
   const epoch = useRef(0);
@@ -190,8 +190,9 @@ export function SavedOfflineTrips() {
   }, []);
   useFocusEffect(useCallback(() => { void refresh(); return () => { epoch.current++; }; }, [refresh]));
   const empty = !loading && !records.length && !error;
+  if (hideEmpty && !records.length && !error) return null;
   return <SectionCard title={empty ? 'No downloads yet' : 'Offline trips'}
-    subtitle={empty ? 'Choose Download trip from a route’s ••• menu to save it without live conditions.' : 'Downloaded trips don’t include live conditions.'}>
+    subtitle={empty ? 'Choose Save offline on a route to keep a copy in Trips without live conditions.' : 'Downloaded trips don’t include live conditions.'}>
     {loading ? <Text style={styles.body}>Loading offline trips…</Text> : null}
     {empty && <AppButton label="Find a route" onPress={() => router.push('/explore')} />}
     {error ? <><Text accessibilityLiveRegion="polite" style={styles.body}>{error}</Text><AppButton label="Retry offline trips" busy={loading} variant="secondary" onPress={() => void refresh()} /></> : null}

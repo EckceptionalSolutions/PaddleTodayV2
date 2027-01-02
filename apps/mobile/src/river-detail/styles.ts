@@ -347,6 +347,8 @@ export const createStyles = (colors: AppColors) => StyleSheet.create({
     fontSize: 14,
     lineHeight: 20,
   },
+  tripTools: { paddingHorizontal: spacing.md, paddingVertical: spacing.sm, flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  tripTool: { flexGrow: 1, flexBasis: 142 },
   heroFooterWarning: {
     color: colors.noGo,
     fontSize: 13,

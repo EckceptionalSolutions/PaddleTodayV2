@@ -10,6 +10,7 @@ export interface ExploreRiver extends RiverSummaryApiItem {
   distanceMiles: number | null;
   travelLabel: string | null;
   selectedSegment: RouteSegment | null;
+  timeNote?: string;
 }
 
 export interface ExploreMapPoint extends RoutePlotPoint {

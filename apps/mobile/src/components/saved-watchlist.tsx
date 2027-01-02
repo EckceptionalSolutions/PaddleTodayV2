@@ -1,7 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { routeAccessPoints, routeSelectionFacts, type RiverSummaryApiItem, type UnlistedRoute, type savedRouteDelta } from '@paddletoday/api-contract';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BoardText as Text } from './board-text';
 import { savedCaution, unavailableCopy } from '../lib/saved-display';
 import { boardReason } from '../lib/board-reason';
 import { normalizeApiText } from '../lib/format';
@@ -65,7 +66,8 @@ export function SavedWatchRow({ item, unlisted, loading, record, change, compari
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const { width, fontScale } = useWindowDimensions();
-  const scoreStyle = [styles.score, width / fontScale < 300 && { width: 74 }];
+  const stacked = width / fontScale < 300;
+  const scoreStyle = [styles.score, stacked && styles.wideScore];
   const menu = (label: string) => !comparison && <Pressable style={styles.corner} accessibilityRole="button"
     accessibilityLabel={'Route options: ' + label} onPress={onMenu}>
     <MaterialCommunityIcons name="dots-horizontal" size={23} color={colors.textMuted} />
@@ -75,7 +77,7 @@ export function SavedWatchRow({ item, unlisted, loading, record, change, compari
     const status = loading ? 'Loading route details…' : unavailableCopy(unlisted);
     const description = comparison ? 'Unavailable for comparison' : status;
     return <View style={[styles.row, first && styles.first, last && styles.last]}>
-      <Pressable style={styles.main} accessibilityRole={comparison ? 'button' : 'link'}
+      <Pressable style={[styles.main, stacked && styles.stacked]} accessibilityRole={comparison ? 'button' : 'link'}
         disabled={!!comparison} accessibilityState={{ disabled: !!comparison }}
         accessibilityLabel={`${comparison ? 'Unavailable for comparison' : unlisted ? 'Browse alternatives for' : 'Open'} ${record.name}: ${record.reach}`}
         accessibilityHint={description} onPress={onOpen} android_ripple={foregroundRipple}>
@@ -83,7 +85,7 @@ export function SavedWatchRow({ item, unlisted, loading, record, change, compari
           <Text style={[styles.value, { color: colors.text }]}>—</Text>
           <Text style={[styles.call, { color: colors.text }]}>{loading ? 'Loading' : 'No call'}</Text>
         </View>
-        <View style={styles.copy}>
+        <View style={[styles.copy, stacked && { flex: 0 }]}>
           <Text style={styles.name}>{record.name}</Text>
           <Text style={styles.reach}>{record.reach}</Text>
           <Text style={styles.reason}>{description}</Text>
@@ -126,7 +128,7 @@ export function SavedWatchRow({ item, unlisted, loading, record, change, compari
   const hint = [decision.description, segment, gauge, time, delta, rise && 'Gauge higher by ' + increase.slice(2),
     ...caution, showReason && reason, warning, item.confidence?.label && 'Evidence ' + item.confidence.label].filter(Boolean).join('. ');
   const row = <View style={[styles.row, first && styles.first, last && styles.last, selected && styles.selected, disabled && styles.disabled]}>
-    <Pressable onPress={press} android_ripple={foregroundRipple} style={styles.main}
+    <Pressable onPress={press} android_ripple={foregroundRipple} style={[styles.main, stacked && styles.stacked]}
       accessibilityRole={comparison ? 'checkbox' : 'button'}
       accessibilityLabel={comparison ? 'Compare route: ' + river.name + ': ' + reach : 'Open route: ' + label}
       accessibilityHint={disabled ? 'Remove a route from the comparison to choose another.' : hint}
@@ -136,7 +138,7 @@ export function SavedWatchRow({ item, unlisted, loading, record, change, compari
         <Text style={[styles.value, { color: tone.textColor }]}>{decision.score ?? '—'}</Text>
         <Text style={[styles.call, { color: tone.textColor }]}>{names[decision.call]}</Text>
       </View>
-      <View style={styles.copy}>
+      <View style={[styles.copy, stacked && { flex: 0 }]}>
         <Text style={styles.name}>{river.name}</Text>
         <Text style={styles.reach}>{reach}</Text>
         {!!segment && <Text style={styles.segment}>{segment}</Text>}
@@ -212,9 +214,11 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   selected: { backgroundColor: colors.accentSoft, borderColor: colors.accent, borderTopWidth: 1 },
   disabled: { opacity: 0.6 },
   main: { flexDirection: 'row', alignItems: 'flex-start', gap: 11, padding: 12 },
+  stacked: { flexDirection: 'column', alignItems: 'stretch', gap: 6 },
+  wideScore: { width: 'auto', maxWidth: '80%', alignSelf: 'flex-start', flexDirection: 'row', gap: 9, paddingHorizontal: 12, minHeight: 44 },
   score: { alignItems: 'center', justifyContent: 'center', width: 58, minHeight: 59, borderRadius: 13, paddingVertical: 6 },
   value: { fontWeight: '800', fontSize: 25 },
-  call: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
+  call: { flexShrink: 1, fontSize: 12, fontWeight: '700', textAlign: 'center' },
   copy: { flex: 1, gap: 4 },
   name: { fontSize: 17, fontWeight: '800', color: colors.text, paddingRight: 32 },
   reach: { fontSize: 13, color: colors.textMuted, paddingRight: 20 },
@@ -227,7 +231,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   neutral: { backgroundColor: colors.canvasMuted, color: colors.textMuted },
   up: { backgroundColor: colors.strongSoft, color: colors.accentDeep },
   down: { backgroundColor: colors.noGoSoft, color: colors.noGo },
-  reason: { fontSize: 12, lineHeight: 17, color: colors.textMuted },
+  reason: { fontSize: 14, lineHeight: 20, color: colors.text },
   caution: { fontSize: 13, fontWeight: '600', color: colors.degraded },
   corner: { position: 'absolute', top: 0, right: 0, width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   note: { marginLeft: 81, marginRight: 12, paddingBottom: 10 },

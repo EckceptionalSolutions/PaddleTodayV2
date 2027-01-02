@@ -74,6 +74,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
   const [openPanel, setOpenPanel] = useState<'filters' | 'location' | null>(null);
   const filtersOpen = openPanel === 'filters';
   const [showMap, setShowMap] = useState(false);
+  const [choices, setChoices] = useState<string[]>([]);
   const [comparing, setComparing] = useState(false);
   const { width, fontScale } = useWindowDimensions();
   const compactTools = width / fontScale < 370;
@@ -331,7 +332,7 @@ const WeekendContent = memo(function WeekendContent({ weekendQuery, distanceLimi
         }}
         ListEmptyComponent={!showing ? browse : null}
       />
-      {comparing && compareAvailable && <WeekendComparison routes={weekendMapRoutes}
+      {comparing && compareAvailable && <WeekendComparison routes={weekendMapRoutes} choices={choices} setChoices={setChoices}
         onClose={() => setComparing(false)} onOpen={route => { setComparing(false); openWeekend(route); }} />}
       <ManualLocationModal visible={locationSearchOpen}
         subtitle="Enter a city or ZIP code to plan weekend routes and estimate drive times."

@@ -37,7 +37,7 @@ export function ExploreCard({ river, saved, routeCount, segmentLabel, segmentEnd
   const warning = exploreWarning(river, decision.call === 'unavailable' && river.river.scoreEligibility !== 'planning'
     ? river.readiness.reason : undefined);
   const group = routeCount > 1 ? routeCount + ' routes' : null;
-  const hint = [decision.description, segmentLabel, segmentEndpointLabel, drive && 'Drive ' + drive, duration && 'Paddle ' + duration, warning].filter(Boolean).join('. ');
+  const hint = [decision.description, river.timeNote, segmentLabel, segmentEndpointLabel, drive && 'Drive ' + drive, duration && 'Paddle ' + duration, warning].filter(Boolean).join('. ');
 
   return (
     <View style={styles.card}>
@@ -66,6 +66,7 @@ export function ExploreCard({ river, saved, routeCount, segmentLabel, segmentEnd
                 <Text style={styles.meta}>{duration}</Text>
               </View> : null}
             </View>
+            {river.timeNote && <Text style={styles.meta}>{river.timeNote}</Text>}
             {group && <View style={styles.group}>
               <Text style={styles.link}>See all {group}</Text>
               <MaterialCommunityIcons name="chevron-right" size={17} color={colors.accent} />

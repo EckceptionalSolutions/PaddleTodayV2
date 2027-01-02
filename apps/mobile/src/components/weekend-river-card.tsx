@@ -6,6 +6,7 @@ import { useRiverDetailQuery } from '../api/queries';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { callForRating } from '../lib/format';
 import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-facts';
+import { weekendDays } from '../lib/weekend-days';
 import { matchingRange, weekendBrief } from '../lib/weekend-display';
 import { foregroundRipple, radius, type AppColors } from '../theme/tokens';
 import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
@@ -92,7 +93,7 @@ export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, 
     <Pressable onPress={onPress} android_ripple={foregroundRipple} accessibilityRole="button"
       accessibilityLabel={river.name + ', ' + river.reach + ', ' + (isStale ? 'saved forecast, update needed, ' : '') + label}
       accessibilityHint={[drive && 'Drive ' + drive, duration && 'Paddle ' + duration, !isStale && weekend.confidence + ' confidence',
-        reason, facts, !isStale && weather, caution, remind && 'Recheck before driving', 'Opens the weekend outlook.'].filter(Boolean).join('. ')}>
+        reason, facts, !isStale && weekendDays(weekend.days), !isStale && weather, caution, remind && 'Recheck before driving', 'Opens the weekend outlook.'].filter(Boolean).join('. ')}>
       {hero && <WeekendPhoto route={route}><Text style={styles.tag}>{tag}</Text></WeekendPhoto>}
       <View style={styles.body}>
         <View style={styles.row}>
@@ -118,8 +119,9 @@ export function WeekendRiverCard({ river: route, saved, isStale, onToggleSaved, 
           {isStale ? <View style={styles.facts}><Text style={styles.value}>Previous outlook</Text>
             {rated(route) && <Text style={styles.muted}>Previous estimate {weekend.score}/100</Text>}</View>
             : featured ? <WeekendConfidence route={route} /> : null}
-          {weather && <Text style={styles.muted}>{[!featured && !isStale && weekend.confidence && weekend.confidence + ' confidence', weather.replace(/ (\d+) mph/g, '\u00a0$1\u00a0mph')].filter(Boolean).join(' · ')}</Text>}
-          {!weather && !featured && !isStale && weekend.confidence && <Text style={styles.muted}>{weekend.confidence} confidence</Text>}
+          {!isStale && <Text style={styles.muted}>{weekendDays(weekend.days)}</Text>}
+          {weather && (isStale || !weekend.days?.length) && <Text style={styles.muted}>{[!featured && !isStale && weekend.confidence && weekend.confidence + ' confidence', weather.replace(/ (\d+) mph/g, '\u00a0$1\u00a0mph')].filter(Boolean).join(' · ')}</Text>}
+          {(!weather || !!weekend.days?.length) && !featured && !isStale && weekend.confidence && <Text style={styles.muted}>{weekend.confidence} confidence</Text>}
           {caution && <Text style={styles.warning}>{caution}</Text>}
         </View>
         {featured && <View style={[styles.title, !remind && styles.actionOnly]}>

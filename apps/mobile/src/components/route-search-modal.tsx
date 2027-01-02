@@ -2,6 +2,7 @@ import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useRef } from 'react';
 import { KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { exactStateName } from '../lib/state-labels';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { routePreviewFactItems } from '../lib/route-facts';
 import { routeDecisionPresentation } from '../lib/map-decision';
@@ -53,6 +54,7 @@ export function RouteSearchModal({
   const styles = useThemedStyles(createStyles);
   const reducedMotion = useReducedMotion();
   const inputRef = useRef<TextInput>(null);
+  const stateMatch = !onCreateCustom && exactStateName(query);
   const active = query.trim().length > 0;
 
   return (
@@ -114,7 +116,9 @@ export function RouteSearchModal({
                 <AppButton label="Retry route search" onPress={() => onRetry?.()} />
               </View>
             ) : null}
-            {loading ? (
+            {stateMatch && <AppButton label={'Browse ' + stateMatch + ' routes'} icon="map-marker-outline"
+              onPress={() => onExploreState(stateMatch)} />}
+            {loading && !results.length ? (
               <View style={styles.searchModalEmpty}>
                 <Text style={styles.searchModalEmptyText}>Loading all routes…</Text>
               </View>
@@ -144,11 +148,14 @@ export function RouteSearchModal({
               </>
             ) : results.length > 0 ? (
               <View style={styles.knownSearchResults}>
+                {loading && <Text style={styles.knownSearchMeta}>Nearby matches · Searching all routes…</Text>}
+                {stateMatch && <Text style={styles.knownSearchMeta}>River and place matches in any state</Text>}
                 {results.map(result => {
                   const { entry, details, routeCount } = result;
                   const river = details?.river ?? entry;
-                  const decision = details && routeDecisionPresentation(details);
-                  const tone = details && searchScoreTone(details, colors);
+                  const group = !onCreateCustom && routeCount > 1 && !entry.onlyMatch;
+                  const decision = !group && details ? routeDecisionPresentation(details) : undefined;
+                  const tone = !group && details && searchScoreTone(details, colors);
                   const disabled = Boolean(onCreateCustom && !details);
                   return (
                     <Pressable accessibilityRole="button" accessibilityLabel={`${onCreateCustom ? 'Choose' : 'View'} ${river.name}: ${river.reach}`} disabled={disabled} accessibilityState={{ disabled }}
@@ -163,11 +170,11 @@ export function RouteSearchModal({
                         </View>
                         <Text style={styles.knownSearchMeta}>
                           {[stateLabel(river.state), river.region,
-                            routeCount > 1 ? [decision?.scoreLabel, entry.onlyMatch ? '1 matching route' : `${routeCount} routes`].filter(Boolean).join(' · ') : '1 route',
+                            routeCount > 1 ? [decision && decision.scoreLabel, entry.onlyMatch ? '1 matching route' : `${routeCount} routes`].filter(Boolean).join(' · ') : '1 route',
                           ].filter(Boolean).join(' - ')}
                         </Text>
-                        <Text style={styles.knownSearchReach}>{river.reach}</Text>
-                        {details ? <View style={styles.knownSearchFacts}>
+                        <Text style={styles.knownSearchReach}>{group ? 'Compare routes on this river' : river.reach}</Text>
+                        {group ? null : details ? <View style={styles.knownSearchFacts}>
                           {routePreviewFactItems(details.river).map(fact => <Text key={fact} style={styles.knownSearchFact}>{fact}</Text>)}
                         </View> : <Text style={styles.knownSearchMeta}>{loadingDetails ? 'Loading route details…' : 'Route details unavailable'}</Text>}
                       </View>

@@ -19,6 +19,8 @@ import { RouteSafetyPanel } from './route-facts';
 import { GaugeTrendChart } from './gauges';
 import { ScoreExplanationCard, routeSourceLabels, OutlookRows } from './decision';
 
+import { weekendDays } from '../lib/weekend-days';
+
 export function OutlookSection({
   weekendLabel, detail, historyQuery, isStaleSnapshot, currentScoreUnavailable, weatherView, alertStatus,
   setAlertSheetVisible, retry, cameraViewportCheck, gaugeContextViewportCheck,
@@ -49,6 +51,9 @@ export function OutlookSection({
         title={isStaleSnapshot ? "Saved outlook" : "Upcoming outlook"}
         subtitle={isStaleSnapshot ? "Forecasts from the saved update. Refresh before using them to plan." : undefined}
       >
+        {fromWeekend && !isStaleSnapshot && detail.weather?.weekend && <Text style={styles.decisionBulletText}>
+          {detail.weather.weekend.label} · Weather by day{'\n'}{weekendDays(detail.weather.weekend.days)}
+        </Text>}
         <OutlookRows outlooks={detail.outlooks} isStale={isStaleSnapshot} weekendLabel={weekendLabel} />
         {fromWeekend && currentCaution ? (
           <Text style={styles.decisionBulletText}>Today · {routeConditionText(currentCaution)}</Text>

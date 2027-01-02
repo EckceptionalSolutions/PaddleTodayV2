@@ -26,7 +26,7 @@ import { useAppTheme, useThemedStyles } from '../theme/theme-provider';
 import { useAccountStatus } from '../hooks/use-account-status';
 import { accountSupportSubtitle } from '../lib/account-status';
 
-type Panel = 'appearance' | 'safety' | 'rivers' | 'help' | 'diagnostics';
+type Panel = 'scores' | 'appearance' | 'safety' | 'rivers' | 'help' | 'diagnostics';
 type DiagnosticState = 'idle' | 'checking' | 'ok' | 'error';
 
 const FREQUENT_SOURCES = [
@@ -239,6 +239,13 @@ function SupportContent() {
 
       <Text accessibilityRole="header" style={styles.groupTitle}>On the water</Text>
       <View style={styles.group} onLayout={event => revealGroup('safety', 'rivers', event)}>
+        <SettingsRow icon="chart-bar" title="How scores work" expanded={panel === 'scores'} onPress={() => toggle('scores')} />
+        {panel === 'scores' && <View style={styles.details}>
+          <Text style={styles.rowBody}>The score combines river and weather conditions. Start with the route call. A Watch or Skip can still apply when the gauge looks good.</Text>
+          <Text style={styles.rowBody}>Easy describes the route. Check hazards, access, the observation times and the reason for today’s call before you go.</Text>
+          <SettingsRow icon="information-outline" title="See the app tour" onPress={() => router.push('/tour' as never)} />
+        </View>}
+        <View style={styles.divider} />
         <SettingsRow icon="shield-check-outline" title="Before you launch" hint="Safety checklist and official sources"
           expanded={panel === 'safety'} onPress={() => toggle('safety')} />
         {panel === 'safety' ? <View style={styles.details}>

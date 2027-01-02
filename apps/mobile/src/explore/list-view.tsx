@@ -23,6 +23,7 @@ export function ExploreListView({
   searchQuery,
   searchArea, previewControl,
   onSearchSubmit,
+  loadingRoutes,
   refreshNotice,
   groupedResults,
   resultLabel,
@@ -46,6 +47,7 @@ export function ExploreListView({
   searchArea: ReactNode;
   previewControl: ReactNode;
   onSearchSubmit: () => void;
+  loadingRoutes: boolean;
   refreshNotice: ReactNode;
   groupedResults: ExploreRiver[];
   resultLabel: string;
@@ -108,7 +110,8 @@ export function ExploreListView({
             </View>
           </View>
         )}
-        ListEmptyComponent={(
+        keyboardShouldPersistTaps="handled"
+        ListEmptyComponent={loadingRoutes ? null : (
           <View style={styles.exploreListEmpty}>
             <ExploreEmptyResults callRecovery={callRecovery} query={filters.query} onClear={() => onSearchChange('')} onFilterPress={onFilterPress} />
           </View>

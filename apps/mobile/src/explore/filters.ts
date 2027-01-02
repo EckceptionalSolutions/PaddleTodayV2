@@ -1,3 +1,4 @@
+import { tripBudget } from '../lib/trip-budget';
 import { exploreSegmentMatch } from '../lib/explore-segments';
 import {
   createRouteSearch, routeSearchText,
@@ -15,7 +16,7 @@ import {
   statusMatches,
   type ExploreFilters,
 } from '../components/explore-filter-sheet';
-import { distanceMiles, distancePenalty, formatTravelTime } from '../lib/location';
+import { distanceMiles, distancePenalty, estimateTravelMinutes, formatTravelTime } from '../lib/location';
 import type { ExploreRiver } from '../lib/explore-map-model';
 import { isRecord } from '../lib/storage';
 
@@ -37,10 +38,10 @@ export function applyExploreFilters(
   indexedMatches?: ReadonlySet<string>,
 ): ExploreRiver[] {
   const results: ExploreRiver[] = [];
-  visitExploreMatches(rivers, filters, location, (river, miles, selectedSegment) => {
+  visitExploreMatches(rivers, filters, location, (river, miles, selectedSegment, timeNote) => {
     results.push({
-      ...river, distanceMiles: miles, selectedSegment,
-      travelLabel: miles === null ? null : formatTravelTime(estimateDriveMinutes(miles)),
+      ...river, distanceMiles: miles, selectedSegment, timeNote,
+      travelLabel: miles === null ? null : formatTravelTime(estimateTravelMinutes(miles)),
     });
   }, indexedMatches);
   return results.sort((left, right) => compareExploreRivers(left, right, filters.sort));
@@ -51,7 +52,7 @@ export function visitExploreMatches(
   rivers: RiverSummaryApiItem[],
   filters: ExploreFilters,
   location: { latitude: number; longitude: number } | null,
-  onMatch?: (river: RiverSummaryApiItem, miles: number | null, segment: RouteSegment | null) => void,
+  onMatch?: (river: RiverSummaryApiItem, miles: number | null, segment: RouteSegment | null, timeNote?: string) => void,
   indexedMatches?: ReadonlySet<string>,
 ) {
   const query = filters.query && createRouteSearch(filters.query);
@@ -73,14 +74,16 @@ export function visitExploreMatches(
       && !paddleTimeMatches(river.river.estimatedPaddleTime, filters.paddleTime, river.river.logistics?.campingClassification)) continue;
     if (query && !indexedMatches?.has(river.river.slug) && !query.matches(searchBlob(river), river.river.state, river.river.reach)) continue;
 
-    const miles = location && (onMatch || distanceLimit !== null)
+    const miles = location && (onMatch || distanceLimit !== null || filters.maxDriveMinutes || filters.maxTotalMinutes)
       ? distanceMiles(location.latitude, location.longitude, river.river.latitude, river.river.longitude)
       : null;
     if (distanceLimit !== null && (miles === null || miles > distanceLimit)) continue;
     const { matches, selectedSegment } = exploreSegmentMatch(river.river, segmentFilters);
     if (filters.paddleTime !== 'full-day' && !matches) continue;
+    const budget = tripBudget(filters, miles === null ? null : estimateTravelMinutes(miles), river.river.estimatedPaddleTime, selectedSegment);
+    if (!budget.matches) continue;
     count++;
-    onMatch?.(river, miles, selectedSegment);
+    onMatch?.(river, miles, selectedSegment, budget.note);
   }
   return count;
 }
@@ -130,7 +133,7 @@ function recommendationRank(river: ExploreRiver) {
   const call = callStateForDecision(river.rating, river.readiness.status);
   const callBonus = call === 'paddle' ? 600 : call === 'watch' ? 400 : call === 'unavailable' ? 200 : 0;
   const confidenceBonus = (confidenceRank[river.confidence.label] ?? 0) * 4;
-  const travelPenalty = river.distanceMiles === null ? 0 : distancePenalty(estimateDriveMinutes(river.distanceMiles));
+  const travelPenalty = river.distanceMiles === null ? 0 : distancePenalty(estimateTravelMinutes(river.distanceMiles));
   const statusPenalty = river.liveData.overall === 'offline' ? 12 : river.liveData.overall === 'degraded' ? 4 : 0;
   return callBonus + river.score + confidenceBonus - travelPenalty - statusPenalty;
 }
@@ -155,10 +158,6 @@ function searchBlob(river: RiverSummaryApiItem) {
     .join(' '));
   searchTextByRoute.set(river, text);
   return text;
-}
-
-function estimateDriveMinutes(miles: number) {
-  return Math.max(5, Math.round(((miles / 50) * 60) / 5) * 5);
 }
 
 function nullableNumber(value: number | null) {

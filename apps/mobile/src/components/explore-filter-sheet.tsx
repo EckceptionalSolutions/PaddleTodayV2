@@ -20,7 +20,9 @@ export type PaddleTimeFilter = 'any' | 'up-to-3' | '3-to-5' | '5-to-7' | 'full-d
 export type PaddleLengthFilter = 'any' | Exclude<SharedPaddleLengthFilter, ''>;
 export type CampingFilter = 'any' | 'supported' | 'overnight';
 
-export interface ExploreFilters {
+import { driveLimits, totalLimits, validTripLimits, type TripLimits } from '../lib/trip-budget';
+
+export interface ExploreFilters extends TripLimits {
   sort: ExploreSort;
   query: string;
   state: string;
@@ -282,6 +284,19 @@ function FilterPanel({
         ))}
       </FilterGroup>
 
+      {locationReady && <>
+        <FilterGroup title="Drive each way">
+          {[0, ...driveLimits].map(minutes => <ChoiceChip key={minutes}
+            label={minutes ? minutes + ' min' : 'Any drive'} selected={(filters.maxDriveMinutes ?? 0) === minutes}
+            onPress={() => onChange({ ...filters, maxDriveMinutes: minutes || undefined })} />)}
+        </FilterGroup>
+        <FilterGroup title="Total time away">
+          {[0, ...totalLimits].map(minutes => <ChoiceChip key={minutes}
+            label={minutes ? minutes / 60 + ' hr' : 'Any total'} selected={(filters.maxTotalMinutes ?? 0) === minutes}
+            onPress={() => onChange({ ...filters, maxTotalMinutes: minutes || undefined })} />)}
+        </FilterGroup>
+        <Text style={styles.selectorLabel}>Total includes two estimated drives and the longer paddle estimate. Check the remaining time for shuttle, setup and breaks.</Text>
+      </>}
       <FilterGroup title="Distance (mi)" wrap={false}>
         {locationReady ? (
           <DistanceSelector
@@ -539,6 +554,8 @@ export function countNonDefaultFilters(filters: ExploreFilters) {
     filters.routeType !== defaultFilters.routeType,
     filters.status !== defaultFilters.status,
     filters.rating !== defaultFilters.rating,
+    filters.maxDriveMinutes,
+    filters.maxTotalMinutes,
     filters.distance !== defaultFilters.distance,
     filters.paddleTime !== defaultFilters.paddleTime,
     filters.paddleLength !== defaultFilters.paddleLength,
@@ -550,6 +567,8 @@ export function activeFilterLabels(filters: ExploreFilters, locationReady: boole
   const labels: string[] = [];
   if (filters.query.trim()) labels.push(`Search: ${filters.query.trim()}`);
   if (filters.state) labels.push(filters.state);
+  if (filters.maxDriveMinutes) labels.push(filters.maxDriveMinutes + ' min each way');
+  if (filters.maxTotalMinutes) labels.push(filters.maxTotalMinutes / 60 + ' hr total · Verify shuttle');
   if (filters.status === 'clean') labels.push('Paddle');
   if (filters.status === 'watch') labels.push('Watch closely');
   if (filters.status === 'no-call') labels.push('No call');
@@ -587,6 +606,7 @@ export function isExploreFilters(value: unknown): value is ExploreFilters {
     isRouteTypeFilter(value.routeType) &&
     (value.status === undefined || isStatusFilter(value.status)) &&
     isRatingFilter(value.rating) &&
+    validTripLimits(value as TripLimits) &&
     isDistanceFilter(value.distance) &&
     isPaddleTimeFilter(value.paddleTime) &&
     (value.paddleLength === undefined || isPaddleLengthFilter(value.paddleLength)) &&

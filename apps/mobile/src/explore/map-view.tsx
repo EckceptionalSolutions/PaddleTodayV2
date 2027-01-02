@@ -54,6 +54,7 @@ export function FullScreenExploreMap({
   topInset,
   userLocation,
   routeCounts,
+  loadingRoutes,
   refreshNotice,
   onFilterPress,
   onOpenRiverRoutes,
@@ -85,6 +86,7 @@ export function FullScreenExploreMap({
   topInset: number;
   userLocation: StoredLocation | null;
   routeCounts: ReadonlyMap<string, number>;
+  loadingRoutes: boolean;
   refreshNotice: ReactNode;
   onFilterPress: () => void;
   onOpenRiverRoutes: (route: ExploreRiver) => void;
@@ -115,8 +117,9 @@ export function FullScreenExploreMap({
     () => viewMode === 'map' ? buildExploreMapPoints(results, routeCounts, results, true) : [],
     [routeCounts, results, viewMode]
   );
-  const groupedResults = useMemo(() => dedupeExploreRoutes(results), [results]);
-  const routeTotal = results.length + (results.length === 1 ? ' route' : ' routes');
+  const individual = !!(filters.maxDriveMinutes || filters.maxTotalMinutes);
+  const groupedResults = useMemo(() => individual ? results : dedupeExploreRoutes(results), [individual, results]);
+  const routeTotal = loadingRoutes ? 'Loading routes…' : results.length + (results.length === 1 ? ' route' : ' routes');
   const [anchorSlug, setAnchorSlug] = useState<string | null>(null);
   const selectedMapPointId = useMemo(
     () => selectedSlug ? points.find(point => point.routeSlug === selectedSlug)?.id ?? null : null,
@@ -162,7 +165,7 @@ export function FullScreenExploreMap({
     filters.paddleLength,
     filters.distance,
     filters.camping,
-    filters.sort,
+    filters.sort, filters.maxDriveMinutes, filters.maxTotalMinutes,
   ].join('|');
   const cameraContext = `${filterFocusSignature}|${userLocation?.latitude ?? ''}|${userLocation?.longitude ?? ''}`;
 
@@ -180,6 +183,7 @@ export function FullScreenExploreMap({
         searchQuery={searchQuery}
         searchArea={searchArea}
         onSearchSubmit={onSearchSubmit}
+        loadingRoutes={loadingRoutes}
         refreshNotice={refreshNotice}
         groupedResults={groupedResults}
         resultLabel={routeTotal}
@@ -260,7 +264,7 @@ export function FullScreenExploreMap({
         </View>
         </>}
       </View>
-      {!results.length && (
+      {!loadingRoutes && !results.length && (
         <EmptyPanel style={{ marginTop: spacing.md, maxHeight: scrollControls ? undefined : remainingHeight }}
           {...(scrollControls ? {} : { keyboardShouldPersistTaps: 'handled' as const })}>
           <View style={styles.fullMapEmptyCanvas}>
