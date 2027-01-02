@@ -370,14 +370,14 @@ export default function ExploreScreen() {
     <View style={styles.locationRow} pointerEvents="box-none">
       <Pressable style={[styles.originButton, viewMode === 'map' && styles.floating]} accessibilityRole="button"
         accessibilityLabel={`Change planning location, ${origin}`}
-        accessibilityHint={[area !== city && area, range, summary].filter(Boolean).join(', ') || undefined} onPress={() => setPickerQuery('')}>
+        accessibilityHint={[area !== city && area, range, summary, filters.state && 'Choose the starting city for drive estimates'].filter(Boolean).join(', ') || undefined} onPress={() => setPickerQuery('')}>
         <MaterialCommunityIcons name="map-marker-outline" color={colors.accent} size={17} />
         <View style={styles.originCopy}>
           <View style={styles.originLine}>
             <View style={styles.areaCopy}>
               <Text numberOfLines={2} style={styles.fullMapLocationText}>{area}</Text>
               {range ? <Text style={styles.range}>{range}{filters.state ? ' of ' + city : ''}</Text>
-                : filters.state ? <Text style={styles.range}>{location ? 'Drive from ' + city + ' · Edit' : 'Set starting city'}</Text>
+                : filters.state ? <Text style={styles.range}>{location ? 'Drive from ' + city : 'Set starting city'}</Text>
                 : location && nationwide ? <Text style={styles.range}>Drive from {city}</Text> : null}
             </View>
             {summary && <Text style={styles.count} accessibilityLiveRegion="polite">{summary}</Text>}
@@ -385,7 +385,7 @@ export default function ExploreScreen() {
           {location?.source === 'device' && (staleFix || location.approximate) &&
             <Text style={styles.fixTime}>{staleFix ? deviceFixDescription(location, status) : 'Approximate'}</Text>}
         </View>
-        <MaterialCommunityIcons name="chevron-down" color={colors.accent} size={17} />
+        <MaterialCommunityIcons name={filters.state ? 'pencil-outline' : 'chevron-down'} color={colors.accent} size={17} accessible={false} />
       </Pressable>
       {viewMode === 'map' && <Pressable style={[styles.locateButton, styles.floating]} disabled={requesting} onPress={() => void locate()}
         accessibilityRole="button" accessibilityState={{ disabled: requesting, busy: requesting }} aria-busy={requesting}

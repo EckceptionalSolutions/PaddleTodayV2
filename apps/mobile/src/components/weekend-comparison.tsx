@@ -47,11 +47,14 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
     return <View style={styles.row}>{pair.map((r, i) => <View key={i} style={styles.cell}>{children(r,i)}</View>)}</View>;
   }
   function metric(title: string, get: (route: RankedWeekendRoute) => string | null | undefined, advantage?: RankedWeekendRoute) {
-    return row(r => <View accessible accessibilityLabel={`${label(r)}, ${title}, ${get(r) || 'Unavailable'}`}
-      style={[styles.metric, r === advantage && styles.highlight]}>
-      <Text style={styles.muted}>{title}</Text>
-      <Text style={[styles.value, r === advantage && styles.best]}>{get(r) || 'Unavailable'}</Text>
-    </View>);
+    return row(r => {
+      const value = get(r) || 'Unavailable';
+      return <View accessible accessibilityLabel={`${label(r)}, ${title}, ${value}`}
+        style={[styles.metric, r === advantage && styles.highlight]}>
+        <Text style={styles.muted}>{title}</Text>
+        <Text style={[styles.value, r === advantage && styles.best]}>{value}</Text>
+      </View>;
+    });
   }
   return <Modal visible animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={close}>
     <View testID="weekend-comparison" style={[styles.page, { paddingTop: inset.top + 8, paddingBottom: inset.bottom }]}>

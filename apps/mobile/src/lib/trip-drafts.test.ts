@@ -27,7 +27,9 @@ describe('device trip drafts', () => {
     const resumed = createTripDraftSession(storage, target, defaults);
     await resumed.load();
     const draft = resumed.getSnapshot().draft;
-    expect(crewProgress(draft)).toContain('2 of 3 confirmed');
+    expect(crewProgress(draft)).toContain('2 of 3 confirmed · Awaiting 1');
+    expect(crewProgress({ ...draft, driver: '', vehicle: '' })).not.toMatch(/driver|vehicle/);
+    expect(crewProgress({ ...draft, driver: '' })).toContain('driver');
     expect(groupDetails(draft)).toBe('Meet at Park · 2030-05-01 23:45 (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')\nShuttle driver · Lee');
     resumed.update({ launch: '2030-05-02 09:00' });
     expect(crewProgress(resumed.getSnapshot().draft)).toContain('0 of 3 confirmed');
