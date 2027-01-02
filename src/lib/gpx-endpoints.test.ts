@@ -45,6 +45,8 @@ it.each([
   'yampa-river-juniper-canyon-maybell-bridge',
   'kansas-river-lecompton-lawrence-riverfront',
   'anthony-kill-round-lake-mechanicville',
+  'erie-canal-macedon-newark',
+  'erie-canal-newark-lyons',
   'erie-canal-lyons-seneca-county-line',
   'erie-canal-st-johnsville-canajoharie',
   'erie-canal-canajoharie-fultonville',
@@ -78,6 +80,36 @@ it.each([
     const response = { writeHead(code: number) { status = code; }, end() {} } as unknown as ServerResponse;
     await handleRiverTripPack(new URL(path, 'https://example.test'), response, 'fixture', true, slug, 'gpx');
     expect(status).toBe(409);
+  }
+});
+
+it.each([
+  ['erie-canal-newark-lyons', 'Abbey Park', '7.5', ['lock-28b', 'lock-28a']],
+  ['erie-canal-macedon-newark', 'Widewaters Canal Park', '10.2', ['lock-60', 'lock-29', 'harrison']],
+] as const)('uses the corrected Erie Canal landings in %s calendars', async (slug, finish, miles, controls) => {
+  const [start] = routeAccessPoints(getRiverBySlug(slug)!);
+  async function calendar(putin?: string, takeout?: string) {
+    const url = new URL('https://example.test/trip.ics?start=2027-06-01T12:00:00Z&end=2027-06-01T18:00:00Z');
+    if (putin && takeout) {
+      url.searchParams.set('putin', putin);
+      url.searchParams.set('takeout', takeout);
+    }
+    let status = 0, body = '';
+    const response = {
+      writeHead(code: number) { status = code; },
+      end(value: Buffer) { body = String(value); },
+    } as unknown as ServerResponse;
+    await handleRiverTripPack(url, response, 'fixture', true, slug, 'ics');
+    return { status, body };
+  }
+  const current = await calendar();
+  expect(current.status).toBe(200);
+  expect(current.body).toContain(finish);
+  expect(current.body).toContain(miles + ' mi');
+  expect(current.body).not.toContain('Southside');
+  expect((await calendar(start.id, slug + '-take-out')).status).toBe(400);
+  for (const control of controls) {
+    expect((await calendar(start.id, slug + '-' + control)).status).toBe(409);
   }
 });
 

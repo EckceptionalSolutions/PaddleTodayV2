@@ -50,6 +50,8 @@ export const heldGeometryIds = [
   "erie-canal-fultonville-amsterdam",
   "erie-canal-lock-e7-waterford-flight",
   "erie-canal-lyons-seneca-county-line",
+  "erie-canal-macedon-newark",
+  "erie-canal-newark-lyons",
   "erie-canal-rotterdam-junction-freemans-bridge",
   "erie-canal-st-johnsville-canajoharie",
   "erie-canal-waterford-flight",

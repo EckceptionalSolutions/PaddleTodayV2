@@ -5,6 +5,8 @@ export const wilmingtonNotice = 'Discard the old GPX and directions. Do not laun
 
 /** @type {Readonly<Record<string, string>>} */
 export const newYorkTrackHolds = {
+  'erie-canal-newark-lyons': 'Discard the old GPX and directions. Stop at Abbey Park before Lock E27. The old track passes the lock and uses the wrong Widewaters pin.',
+  'erie-canal-macedon-newark': 'Discard the old GPX and directions. The Widewaters pin was inland and the track does not verify passage at Lock E29.',
   'south-branch-grass-river-spruce-first-brook': 'Discard the old GPX. It follows the river through Copper Rock Falls and misses the portages. Verify each carry and the First Brook landing above Rainbow Falls before launching.',
   [wilmington]: wilmingtonNotice,
   'kinderhook-creek-east-nassau-valatie': 'Discard the old GPX. It cuts across bends from East Nassau to Valatie. Verify the channel, legal landings and carries.',
