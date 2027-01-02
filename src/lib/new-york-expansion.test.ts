@@ -1668,7 +1668,7 @@ describe('New York strategic expansion', () => {
     expect(route?.accessPoints).toHaveLength(8);
     expect(route?.accessPoints?.[2]?.name).toContain('Lock E29');
     expect(route?.accessPoints?.[4]?.name).toContain('Port of Palmyra');
-    expect(route?.accessPoints?.[7]?.name).toContain('Widewaters');
+    expect(route?.accessPoints?.[7]).toMatchObject({ name: 'Widewaters Canal Park', latitude: 43.05083, longitude: -77.131421 });
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');
     expect(route?.safetyProfile?.hazards).toContain('mandatory_takeout');
@@ -3315,12 +3315,13 @@ describe('New York strategic expansion', () => {
 
     expect(route?.gaugeSource.kind).toBe('proxy');
     expect(route?.gaugeSource.siteId).toBe('04218700');
-    expect(route?.accessPoints).toHaveLength(6);
+    expect(route?.accessPoints).toHaveLength(5);
     expect(route?.accessPoints?.[1]?.name).toContain('Port of Newark');
     expect(route?.accessPoints?.[2]?.name).toContain('E28B');
     expect(route?.accessPoints?.[3]?.name).toContain('E28A');
     expect(route?.accessPoints?.[4]?.name).toContain('Abbey');
-    expect(route?.accessPoints?.[5]?.name).toContain('Lyons');
+    expect(route?.accessPoints?.[4]).toMatchObject({ latitude: 43.06329, longitude: -77.00266, mileFromStart: 7.5 });
+    expect(route?.accessPoints?.[0]).toMatchObject({ latitude: 43.05083, longitude: -77.131421 });
     expect(route?.accessPoints?.[3]?.latitude).toBe(43.06249);
     expect(route?.logistics?.campingClassification).toBe('nearby_basecamp');
     expect(route?.safetyProfile?.hazards).toContain('dam');

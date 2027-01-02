@@ -183,6 +183,17 @@ export const needsLandingCheck = (slug: string) => slug === gilaBoxRoute || corr
 
 export function offlineReview(target: TripDraftTarget, packet?: Pick<OfflineTrip, 'putIn' | 'takeOut' | 'segment'> & { facts?: OfflineTrip['facts']; geometry?: OfflineTrip['geometry'] }): OfflineReview | undefined {
   const { routeSlug, putInId, takeOutId } = target;
+  if (routeSlug === 'erie-canal-newark-lyons') {
+    if (putInId === routeSlug + '-put-in' || takeOutId === routeSlug + '-take-out') return 'landing';
+    // Saved Port of Newark to Abbey Park plans can retain the old shuttle beyond E27.
+    if (packet && takeOutId === routeSlug + '-abbey') {
+      const distance = packet.facts?.find(f => f.label === 'Full route distance')?.text;
+      const miles = putInId === routeSlug + '-port' ? 5.4 : 7.5;
+      if ((distance && /\b7\.2\b|Southside/i.test(distance)) ||
+        (packet.segment?.distanceMiles != null && packet.segment.distanceMiles !== miles)) return 'landing';
+    }
+  }
+  if (routeSlug === 'erie-canal-macedon-newark' && takeOutId === routeSlug + '-take-out') return 'landing';
   if (routeSlug === 'deerfield-river-wilcox-hollow-stillwater' &&
     [putInId, takeOutId].includes(routeSlug + '-portage')) return 'landing';
   if (withheld.has(routeSlug)) return 'withdrawn';

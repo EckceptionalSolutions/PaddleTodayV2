@@ -10446,7 +10446,7 @@
       "sourceDocumentDate": null,
       "sourceSha256": null,
       "coordinateRole": "authoritative-water-entry",
-      "method": "The official Erie Canalway Section 11 stewardship inventory and Rochester-to-Syracuse guide identify Lock E30 Macedon, Enlarged Lock 60, Lock E29/Pal-Mac, Port of Palmyra, Palmyra Boat Launch, Harrison/Ganargua spillway context, and Widewaters Canal Park as the corridor’s public or near-water access chain. Stored points require current confirmation of public launch rights, carries, parking, marina permission, lock and spillway exclusion zones, channel conditions, and Widewaters park rules.",
+      "method": "Use the Erie Canalway guide for the Macedon to Widewaters reach. Historic Lock 60, E29 and Harrison Spillway are navigation landmarks only. Use NYSDEC for the Widewaters ramp (https://dec.ny.gov/things-to-do/boating/launch-sites/wayne-county). Confirm current access, lock operations and legal carries before launch.",
       "controls": [
         {
           "featureId": "erie-canal-macedon-newark-put-in",
@@ -10554,7 +10554,7 @@
           "coordinateText": "Erie Canalway Rochester-to-Syracuse guide coordinate context for the Ganargua Creek spillway warning near Palmyra"
         },
         {
-          "featureId": "erie-canal-macedon-newark-take-out",
+          "featureId": "erie-canal-macedon-newark-widewaters",
           "name": "Widewaters Canal Park",
           "aliases": [
             "Widewaters launch",
@@ -10562,11 +10562,11 @@
             "E Mile 228.78"
           ],
           "waterbody": "Erie Canal",
-          "latitude": 43.045085,
-          "longitude": -77.13073,
+          "latitude": 43.05083,
+          "longitude": -77.131421,
           "riverMile": 10.2,
           "uncertaintyFeet": 150,
-          "coordinateText": "Erie Canalway Rochester-to-Syracuse guide coordinate for Widewaters Canal Park’s concrete ramps, launch slide, and facilities"
+          "coordinateText": "NYSDEC Wayne County boat launches, Widewaters Canal Park hard surface ramp in Arcadia"
         }
       ]
     },
@@ -10579,10 +10579,10 @@
       "sourceDocumentDate": null,
       "sourceSha256": null,
       "coordinateRole": "authoritative-water-entry",
-      "method": "The official Erie Canalway Section 12 stewardship inventory and Rochester-to-Syracuse guide identify Widewaters Canal Park, Port of Newark, Lock E28B, Lock E28A/Lyons Dry Dock, Abbey Park, and Lyons Southside Canal Park/Lyons Dock as the corridor’s public or near-water access chain. Stored points require current confirmation of public launch rights, carries, parking, marina permission, lock and dry-dock exclusion zones, channel conditions, and park rules.",
+      "method": "Use the Erie Canalway guide from Widewaters E228.78 to Abbey Park E221.33. Stop here before Lock E27 at E220.99. E28B and E28A are navigation landmarks only. Use NYSDEC for the Widewaters ramp (https://dec.ny.gov/things-to-do/boating/launch-sites/wayne-county). Confirm current access, lock operations and legal carries before launch.",
       "controls": [
         {
-          "featureId": "erie-canal-newark-lyons-put-in",
+          "featureId": "erie-canal-newark-lyons-widewaters",
           "name": "Widewaters Canal Park",
           "aliases": [
             "Widewaters launch",
@@ -10590,11 +10590,11 @@
             "E Mile 228.78"
           ],
           "waterbody": "Erie Canal",
-          "latitude": 43.045085,
-          "longitude": -77.13073,
+          "latitude": 43.05083,
+          "longitude": -77.131421,
           "riverMile": 0,
           "uncertaintyFeet": 150,
-          "coordinateText": "Erie Canalway Rochester-to-Syracuse guide coordinate for Widewaters Canal Park’s concrete ramps, launch slide, and facilities"
+          "coordinateText": "NYSDEC Wayne County boat launches, Widewaters Canal Park hard surface ramp in Arcadia"
         },
         {
           "featureId": "erie-canal-newark-lyons-port",
@@ -10652,24 +10652,9 @@
           "waterbody": "Erie Canal",
           "latitude": 43.06329,
           "longitude": -77.00266,
-          "riverMile": 6.7,
+          "riverMile": 7.5,
           "uncertaintyFeet": 200,
           "coordinateText": "Erie Canalway Rochester-to-Syracuse guide coordinate for Abbey Park’s fixed dock, gravel ramp, water, and restrooms"
-        },
-        {
-          "featureId": "erie-canal-newark-lyons-take-out",
-          "name": "Lyons Southside Canal Park / Lyons Dock",
-          "aliases": [
-            "Lyons Southside Park",
-            "Lyons Dock",
-            "E Mile 220.80"
-          ],
-          "waterbody": "Erie Canal",
-          "latitude": 43.06116,
-          "longitude": -76.99406,
-          "riverMile": 7.2,
-          "uncertaintyFeet": 150,
-          "coordinateText": "Erie Canalway Rochester-to-Syracuse guide coordinate for the Lyons Southside Canal Park boat dock and Lyons Dock terminal access"
         }
       ]
     },

@@ -7,6 +7,19 @@ import { allowsUnverifiedTrace } from './gpx-segments';
 import { distanceReview } from './route-estimate-review';
 import { getRiverBySlug, listRivers, WITHHELD_ROUTE_SLUGS } from './rivers';
 
+it('retires the inland Widewaters and downstream Lyons plans including the old Abbey mileage', () => {
+  const routeSlug = 'erie-canal-newark-lyons';
+  const [wide, putIn, , , takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
+  const target = { routeSlug, putInId: putIn.id, takeOutId: takeOut.id };
+  expect(offlineReview({ ...target, putInId: routeSlug + '-put-in' })).toBe('landing');
+  expect(offlineReview({ ...target, takeOutId: routeSlug + '-take-out' })).toBe('landing');
+  const facts = [{ label: 'Full route distance', text: 'About 7.2 official Canalway miles one way to Lyons Southside' }];
+  expect(offlineReview(target, { putIn, takeOut, facts })).toBe('landing');
+  expect(offlineReview({ ...target, putInId: wide.id }, { putIn: wide, takeOut })).toBeUndefined();
+  const upstream = 'erie-canal-macedon-newark';
+  expect(offlineReview({ routeSlug: upstream, putInId: upstream + '-put-in', takeOutId: upstream + '-take-out' })).toBe('landing');
+});
+
 it('rejects the inland Dry Canyon pin and hides any saved Gila Box line', () => {
   const routeSlug = 'gila-river-old-safford-dry-canyon';
   const [putIn, takeOut] = routeAccessPoints(getRiverBySlug(routeSlug)!);
