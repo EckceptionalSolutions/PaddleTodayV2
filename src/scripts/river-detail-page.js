@@ -5192,6 +5192,21 @@ window.addEventListener('hashchange', () => {
 });
 bindScoreFeedbackButtons();
 trackEvent('Route view', routeAnalyticsProperties());
+// On narrow screens the actions rail follows the map and safety details.
+// Keep one control so validation and the selected landings stay in sync.
+const saveRail = favoriteButton?.parentElement;
+const routeHeading = root.querySelector('.river-detail__hero-title-block h1');
+if (favoriteButton && saveRail && routeHeading) {
+  const desktopActions = window.matchMedia('(min-width: 1181px)');
+  function placeSaveButton() {
+    const focused = document.activeElement === favoriteButton;
+    if (!desktopActions.matches) routeHeading.after(favoriteButton);
+    else if (favoriteButton.parentElement !== saveRail) saveRail.prepend(favoriteButton);
+    if (focused) favoriteButton.focus({ preventScroll: true });
+  }
+  placeSaveButton();
+  desktopActions.addEventListener('change', placeSaveButton);
+}
 bindFavoriteButtons(document, {
   onToggle({ saved }) {
     setRouteActionStatus(saved ? 'Route saved. ' : 'Removed from Saved routes.', 'success');

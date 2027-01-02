@@ -2655,3 +2655,29 @@ html body.page-route-detail [data-river-detail] .route-gallery--empty > .route-c
     grid-row: auto;
   }
 }
+
+@media (width < 1181px) {
+  html body.page-route-detail [data-river-detail] .river-detail__hero-title-block:has(> [data-favorite-button]) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 0.5rem;
+  }
+  .page-route-detail .river-detail__hero-title-block > :is(.eyebrow, h1) {
+    grid-column: 1;
+    overflow-wrap: anywhere;
+  }
+  .page-route-detail .river-detail__hero-title-block > :is(.route-seo-intro, .muted) {
+    grid-column: 1 / -1;
+  }
+  .page-route-detail .river-detail__hero-title-block > [data-favorite-button] {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    align-self: start;
+    min-height: 44px;
+    padding: 0.5rem 0.65rem;
+    font-size: 0.84rem;
+  }
+  .page-route-detail .river-detail__hero-title-block [data-favorite-label] {
+    display: inline;
+  }
+}
