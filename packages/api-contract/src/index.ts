@@ -402,7 +402,18 @@ export interface GaugeReading {
   gaugeInterpretationRanges?: string[];
 }
 
+// Daily weather is context only. The call and confidence cover the weekend.
+export interface WeekendDay {
+  date: string;
+  hours: number;
+  rain: number | null;
+  wind: number | null;
+  gust: number | null;
+  storm: boolean;
+}
+
 export interface ForecastWindow {
+  days?: WeekendDay[];
   label: string;
   startDate: string | null;
   endDate: string | null;
@@ -682,6 +693,7 @@ export interface WeekendSummaryApiItem {
   };
   weekend: {
     label: string;
+    days?: WeekendDay[];
     forecastStartDate?: string | null;
     forecastEndDate?: string | null;
     score: number;

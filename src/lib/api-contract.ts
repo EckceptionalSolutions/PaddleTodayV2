@@ -157,6 +157,7 @@ function weekendFromCheckedResult(result: RiverScoreResult, river?: RiverSummary
     },
     weekend: {
       label: weekend.label,
+      days: result.weather?.weekend?.days,
       forecastStartDate: result.weather?.weekend?.startDate ?? null,
       forecastEndDate: result.weather?.weekend?.endDate ?? null,
       score: weekend.score,

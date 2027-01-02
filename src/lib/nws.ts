@@ -490,7 +490,7 @@ function buildTomorrowWindow(
   return buildForecastWindow('Tomorrow', tomorrowPeriods, gustValues);
 }
 
-function buildWeekendWindow(
+export function buildWeekendWindow(
   periods: NwsPeriod[],
   referenceTime: string,
   timeZone: string | null,
@@ -508,10 +508,20 @@ function buildWeekendWindow(
     return dateKey === weekend.saturday || dateKey === weekend.sunday;
   });
 
-  return buildForecastWindow(
+  const window = buildForecastWindow(
     `Weekend (${formatForecastDateKey(weekend.saturday)}-${formatForecastDateKey(weekend.sunday)})`,
     weekendPeriods, gustValues
   );
+  if (!window) return null;
+  // Split the same hourly periods by the river's calendar date. Never assign
+  // a weekend maximum to a day with no forecast coverage.
+  window.days = [weekend.saturday, weekend.sunday].map(date => {
+    const hours = weekendPeriods.filter(period => forecastDateKey(period.startTime!, timeZone) === date);
+    const day = buildForecastWindow(date, hours, gustValues);
+    return { date, hours: hours.length, rain: day?.precipProbabilityMax ?? null, wind: day?.windMphMax ?? null,
+      gust: day?.gustMphMax ?? null, storm: day?.stormRisk ?? false };
+  });
+  return window;
 }
 
 function buildForecastWindow(label: string, periods: NwsPeriod[], gustValues: NwsGridValue[]): ForecastWindow | null {
