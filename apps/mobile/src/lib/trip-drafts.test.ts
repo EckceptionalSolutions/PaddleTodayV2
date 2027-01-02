@@ -17,6 +17,18 @@ describe('device trip drafts', () => {
     expect(localTripTime(suggestedLaunch(new Date(2030, 11, 31, 23, 15), true))).toBe('2031-01-01 10:00');
     expect(localTripTime(suggestedLaunch(new Date(2030, 11, 31, 9, 15), false))).toBe('2030-12-31 10:00');
   });
+  it('creates an untouched draft only when explicitly requested', async () => {
+    const storage = memory();
+    const session = createTripDraftSession(storage, target, defaults);
+    await session.load();
+    await session.save();
+    expect(session.getSnapshot().savedAt).toBeNull();
+    expect(await session.save(true)).toBe(true);
+    const resumed = createTripDraftSession(storage, target, defaults);
+    await resumed.load();
+    expect(resumed.getSnapshot().savedAt).toBeTruthy();
+    expect(resumed.getSnapshot().draft.launch).toBe(defaults.launch);
+  });
   it('restores the meeting, resets replies when rescheduled and keeps counts out of messages', async () => {
     const storage = memory();
     const session = createTripDraftSession(storage, target, defaults);
@@ -27,13 +39,13 @@ describe('device trip drafts', () => {
     const resumed = createTripDraftSession(storage, target, defaults);
     await resumed.load();
     const draft = resumed.getSnapshot().draft;
-    expect(crewProgress(draft)).toContain('2 of 3 confirmed · Awaiting 1');
+    expect(crewProgress(draft)).toContain('2 of 3 confirmed · 1 remaining');
     expect(crewProgress({ ...draft, driver: '', vehicle: '' })).not.toMatch(/driver|vehicle/);
     expect(crewProgress({ ...draft, driver: '' })).toContain('driver');
-    expect(groupDetails(draft)).toBe('Meet at Park · 2030-05-01 23:45 (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')\nShuttle driver · Lee');
+    expect(groupDetails(draft)).toBe('Meet at Park · May 1, 2030, 11:45 PM (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')\nShuttle driver · Lee');
     resumed.update({ launch: '2030-05-02 09:00' });
     expect(crewProgress(resumed.getSnapshot().draft)).toContain('0 of 3 confirmed');
-    expect(meetingLine(resumed.getSnapshot().draft)).toContain('08:30');
+    expect(meetingLine(resumed.getSnapshot().draft)).toContain('8:30 AM');
     expect(compareOfflineTripDraftValues({ draft }, resumed.getSnapshot().draft).state).toBe('differs');
     expect(meetingLine({ ...draft, launch: '' })).toBe('Park · Confirm time');
   });

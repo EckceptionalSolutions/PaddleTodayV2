@@ -1,3 +1,4 @@
+import { RouteStatus } from './route-status';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { routeAccessPoints, routeSelectionFacts, type RiverSummaryApiItem, type UnlistedRoute, type savedRouteDelta } from '@paddletoday/api-contract';
 import { Modal, Pressable, ScrollView, StyleSheet, View, useWindowDimensions } from 'react-native';
@@ -135,15 +136,12 @@ export function SavedWatchRow({ item, unlisted, loading, record, change, compari
       accessibilityHint={disabled ? 'Remove a route from the comparison to choose another.' : hint}
       disabled={disabled} accessibilityState={comparison ? { checked: selected, disabled } : undefined}
       aria-checked={comparison ? selected : undefined} {...(comparison ? selectionKeyboardProps(press, disabled) : {})}>
-      <View style={[scoreStyle, { backgroundColor: tone.backgroundColor }]}>
-        <Text style={[styles.value, { color: tone.textColor }]}>{decision.score ?? '—'}</Text>
-        <Text style={[styles.call, { color: tone.textColor }]}>{names[decision.call]}</Text>
-      </View>
       <View style={[styles.copy, stacked && { flex: 0 }]}>
         <Text style={styles.name}>{river.name}</Text>
         <Text style={styles.reach}>{reach}</Text>
         {!!segment && <Text style={styles.segment}>{segment}</Text>}
         <View style={styles.facts}>
+          <RouteStatus label={names[decision.call]} score={decision.score} tone={tone} />
           {!!gauge && <View style={styles.fact}><MaterialCommunityIcons name="waves" size={15} color={colors.accent} /><Text style={styles.meta}>{gauge}</Text></View>}
           {!!increase && <Text style={styles.delta}>{increase}</Text>}
           {!!time && <View style={styles.fact}><MaterialCommunityIcons name="clock-outline" size={14} color={colors.accent} /><Text style={styles.meta}>{time}</Text></View>}

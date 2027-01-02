@@ -76,9 +76,9 @@ test('First paddle keeps a reviewed short route and excludes a restricted landin
   await expect(page.getByText('Private Creek', { exact: true })).toHaveCount(0);
   await expect(page.getByText('Skip Creek', { exact: true })).toHaveCount(0);
   await page.getByRole('textbox', { name: 'Search routes' }).fill('Skip Creek');
-  await expect(page.getByText('No first paddle matches today')).toBeVisible();
+  await expect(page.getByText('No beginner matches today')).toBeVisible();
   await expect(page.getByText(/Skip Creek · Skip/)).toHaveCount(0);
-  await page.getByRole('button', { name: 'Review for another day' }).click();
+  await page.getByRole('button', { name: 'See routes for another day' }).click();
   await expect(page.getByText(/Skip Creek · Skip/)).toBeVisible();
   await expect(page.getByText('0 routes', { exact: true })).toBeVisible();
 });

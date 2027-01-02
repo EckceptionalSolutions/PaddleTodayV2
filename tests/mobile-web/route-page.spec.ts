@@ -142,11 +142,11 @@ test('a narrow screen offers direct access without losing the reach or the selec
   expect(banner.y + banner.height).toBeLessThanOrEqual((await page.getByTestId('route-decision-summary').boundingBox())!.y);
   await expect(call.getByRole('heading')).toHaveCSS('font-size', '24px');
   const identity = page.getByTestId('route-identity');
-  const compare = page.getByTestId('route-bar').getByRole('button', { name: 'Compare 2 routes on ' + name });
+  const compare = page.getByTestId('route-bar').getByRole('button', { name: 'View 2 routes on ' + name });
   await expect(compare).toBeInViewport({ ratio: 1 });
   expect((await compare.boundingBox())!.height).toEqual(44);
   expect((await page.getByTestId('route-bar').boundingBox())!.height).toBe(48);
-  await expect(compare).toHaveText(/Compare/);
+  await expect(compare).toHaveText(/View|Routes/);
   const title = identity.getByTestId('route-detail-title');
   await expect(title).toHaveAccessibleName(river.reach);
   for (const point of river.reach.split(' to ')) {
@@ -169,8 +169,8 @@ test('a narrow screen offers direct access without losing the reach or the selec
   await expect(call).toHaveCount(0);
   await expect(page.getByTestId('route-bar').getByRole('button', { name: /^Bookmark route/ })).toBeInViewport();
   await expect(page.getByTestId('route-decision-summary')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Download trip', exact: true })).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Plan this route' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Download offline copy', exact: true })).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Plan trip', exact: true })).toHaveCount(1);
   await expect(page.getByRole('heading', { name: 'Map and directions' })).toBeInViewport();
   await expect(page.getByRole('button', { name: 'Show Access section' }).first()).toHaveAttribute('aria-pressed', 'true');
 });
@@ -202,8 +202,8 @@ test('the header collapses and a single tab row stays pinned across long and sho
   await page.goto('/river/' + river.slug);
   const identity = page.getByTestId('route-identity');
   const bar = page.getByTestId('route-bar');
-  const compare = bar.getByRole('button', { name: 'Compare 2 routes on ' + river.name });
-  await expect(compare).toHaveText(/Compare 2 routes/);
+  const compare = bar.getByRole('button', { name: 'View 2 routes on ' + river.name });
+  await expect(compare).toHaveText(/View 2 routes/);
   await expect(page.getByRole('heading', { name: 'River conditions' })).toBeVisible();
   await expect(page.getByText(fixture.result.liveData.summary, { exact: true })).toHaveCount(0);
   await expect(bar.getByText('Back', { exact: true })).toBeVisible();
@@ -322,8 +322,7 @@ test('changing a landing keeps its note, map coordinates and shuttle direction t
     const params = new URL(localStorage.getItem('qa:opened')!).searchParams;
     return [params.get('origin'), params.get('destination')];
   })).toEqual([coords(takeOut), coords(putIn)]);
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await button('Plan this route').click();
+  await button('Plan trip').click();
   await expect(page.getByRole('dialog')).toContainText(putIn.name);
   await expect(page.getByRole('dialog')).toContainText(takeOut.name);
 });
@@ -428,12 +427,10 @@ test('the actions menu leaves save visible and reveals trip actions, alerts and 
   await expect(menu).toHaveAttribute('aria-expanded', 'false');
   await expect(alert).toBeHidden();
   await expect(share).toBeHidden();
-  const trips = page.getByRole('button', { name: /^(Plan this route|Download trip)$/ });
-  await expect(trips).toHaveCount(0);
-  await menu.press('Space');
+  const trips = page.getByRole('button', { name: /^(Plan trip|Download offline copy)$/ });
   await expect(trips).toHaveCount(2);
-  await expect(trips.first()).toBeInViewport();
-  await expect(trips.last()).toBeInViewport();
+  await menu.press('Space');
+  await expect(page.getByRole('dialog').getByRole('button', { name: /^(Plan trip|Download offline copy)$/ })).toHaveCount(0);
   await expect(alert).toBeVisible();
   await expect(share).toBeVisible();
   await page.keyboard.press('Escape');

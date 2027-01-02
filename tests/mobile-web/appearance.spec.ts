@@ -120,7 +120,7 @@ test('updates the open sheet and Today controls when switching between themes', 
 
   const count = page.getByRole('button', { name: /^\d+ Recommended routes?$/ });
   const best = page.getByRole('heading', { name: 'Best Today' });
-  const badge = page.getByText('Paddle today', { exact: true }).first();
+  const badge = page.getByText('Paddle today', { exact: true }).first().locator('..');
   const next = page.getByRole('button', { name: /^View conditions for Second river/ });
   await page.getByRole('button', { name: 'Find a different trip' }).click();
   const plan = page.getByRole('button', { name: 'Full day', exact: true });

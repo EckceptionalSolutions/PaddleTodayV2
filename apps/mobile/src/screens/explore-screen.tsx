@@ -17,6 +17,7 @@ import {
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
+import { eligibleTodayPick } from '../lib/ranking';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
 import { Keyboard, Pressable, View, useWindowDimensions } from 'react-native';
@@ -65,7 +66,7 @@ export default function ExploreScreen() {
   const queryClient = useQueryClient();
   const isFocused = useIsFocused();
   const navigationPendingRef = useRef(false);
-  const params = useLocalSearchParams<{ intent?: string; intentKey?: string; reset?: string; state?: string; transientIntent?: string }>();
+  const params = useLocalSearchParams<{ intent?: string; intentKey?: string; reset?: string; state?: string; transientIntent?: string; recommendations?: string }>();
   const insets = useSafeAreaInsets();
   const topInset = useBoardTopInset();
   const { height: windowHeight } = useWindowDimensions();
@@ -121,6 +122,7 @@ export default function ExploreScreen() {
   }, []);
   const [preferencesHydrated, setPreferencesHydrated] = useState(false);
   const appliedStoredLocationDefaultRef = useRef(false);
+  const [todayFilters, setTodayFilters] = useState<ExploreFilters | null>(null);
   const appliedIntentRef = useRef<string | null>(null);
   const transientIntentFiltersRef = useRef<ExploreFilters | null>(null);
   const appliedResetRef = useRef<string | null>(null);
@@ -161,10 +163,16 @@ export default function ExploreScreen() {
     ? draftScope.radiusMiles <= discoveryScope.radiusMiles
     : JSON.stringify(draftScope) === JSON.stringify(discoveryScope);
 
-  const rivers = summaryQuery.data?.rivers ?? [];
+  // Limit a Today handoff to eligible picks until the user changes the filters.
+  const fromToday = requestedIntent === 'clean-now' && params.recommendations && savedFilters === todayFilters;
+  const rivers = useMemo(() => {
+    const rows = summaryQuery.data?.rivers ?? [];
+    return fromToday && !filters.query.trim() && !filtersOpen
+      ? rows.filter(row => eligibleTodayPick(row, params.recommendations === 'cold')) : rows;
+  }, [summaryQuery.data?.rivers, fromToday, filters.query, params.recommendations, filtersOpen]);
   // A river group can include reaches outside the time budget. Open the qualifying reach directly.
-  const routeCounts = useMemo(() => filters.firstPaddle || filters.maxDriveMinutes || filters.maxTotalMinutes ? new Map<string, number>() : summaryQuery.data?.groupCounts
-    ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts, filters.firstPaddle, filters.maxDriveMinutes, filters.maxTotalMinutes]);
+  const routeCounts = useMemo(() => filters.query.trim() || filters.firstPaddle || filters.maxDriveMinutes || filters.maxTotalMinutes ? new Map<string, number>() : summaryQuery.data?.groupCounts
+    ? new Map(Object.entries(summaryQuery.data.groupCounts)) : buildRouteGroupMeta(rivers), [rivers, summaryQuery.data?.groupCounts, filters.query, filters.firstPaddle, filters.maxDriveMinutes, filters.maxTotalMinutes]);
   const states = useMemo(
     () => summaryQuery.data?.states ?? [...new Set(rivers.map((river) => river.river.state))].sort(),
     [rivers, summaryQuery.data?.states]
@@ -283,6 +291,7 @@ export default function ExploreScreen() {
       setViewMode('list');
       setFiltersOpen(true);
     }
+    setTodayFilters(requestedIntent === 'clean-now' ? intentFilters : null);
     setFilters(intentFilters);
     setDraftFilters(intentFilters);
   }, [locationReady, params.transientIntent, preferencesHydrated, requestedIntent, requestedIntentKey]);
@@ -294,6 +303,7 @@ export default function ExploreScreen() {
 
     setNationwide(false);
     appliedStateRef.current = requestedStateKey;
+    setViewMode('list');
     const stateFilters = {
       ...defaultFilters,
       state: requestedState, status: 'any' as const, distance: 'any' as const,

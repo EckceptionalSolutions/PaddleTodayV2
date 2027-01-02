@@ -1,6 +1,7 @@
 import { BoardTopInset } from '../components/board-top-inset';
-import { apiClient } from '../api/client';
-import { rememberPhoneAlert, stopPhoneAlert } from '../lib/phone-alert-management';
+import { PhoneAlertChoices } from '../components/phone-alert-choices';
+import { turnOffPhoneAlert } from '../lib/turn-off-alert';
+import { rememberPhoneAlert } from '../lib/phone-alert-management';
 import { unavailableCopy } from '../lib/saved-display';
 import { savedTabSummarySlugs } from '../lib/saved-summary-scope';
 import { MotionReveal } from '../components/motion-reveal';
@@ -250,18 +251,7 @@ export default function SavedScreen() {
     setStatusSlug(riverSlug);
     setAlertStatus('Turning off ' + label + '…');
     try {
-      const stopped = Platform.OS !== 'web' && await stopPhoneAlert(riverSlug, threshold, input => apiClient.unsubscribeRiverAlert(input));
-      if (!stopped) {
-        setAlertStatus(Platform.OS === 'web' ? 'Use the phone that received this alert to turn it off.'
-          : 'Open the next ' + label + ' notification on this phone to enable removal, then return here.');
-        return;
-      }
-      await removeRouteAlert(alert);
-      setAlertStatus(label + ' phone alert turned off.');
-    } catch (error) {
-      setAlertStatus(error instanceof PaddleTodayApiError && error.status === 401
-        ? 'Open the latest notification on this phone to manage this alert.'
-        : 'Could not confirm the change. Your saved choice is still here. Try again.');
+      setAlertStatus(await turnOffPhoneAlert(alert, removeRouteAlert));
     } finally {
       alertSubmissionInFlight.current = false;
       setPendingAlertKey(null);
@@ -354,7 +344,7 @@ export default function SavedScreen() {
       </SectionCard> : null}
       {savedRivers.length === 0 && !hasLoadError ? <View style={styles.emptyPanel}>
         <View style={styles.emptyIcon}><MaterialCommunityIcons name="bookmark-outline" color={colors.accent} size={26} /></View>
-        <Text style={styles.emptyTitle}>No saved routes yet</Text><Text style={styles.emptyBody}>Save repeat routes here, then turn on alerts for the conditions you care about.</Text>
+        <Text style={styles.emptyTitle}>No saved routes yet</Text><Text style={styles.emptyBody}>Save routes to follow conditions and set alerts. Download a separate copy for offline use.</Text>
         <View style={styles.emptyActions}><Pressable accessibilityRole="button" style={styles.primaryButton} onPress={() => router.push('/')}><Text style={styles.primaryButtonText}>Find today's picks</Text></Pressable>
           <Pressable accessibilityRole="button" style={styles.secondaryButton} onPress={() => router.push('/explore')}><Text style={styles.secondaryButtonText}>Open map</Text></Pressable></View>
       </View> : null}
@@ -446,7 +436,7 @@ export default function SavedScreen() {
         </SectionCard>
       ))}
       {activeTab === 'alerts' && conditionSlugs.length === 0 && alertsHydrated && !alertsLoadError && !hasLoadError ? <SectionCard
-        title="No route alerts recorded" subtitle="Open a route to choose Good or Strong alerts. Manage nearby alerts in notification settings.">
+        title="No route alerts yet" subtitle="Open a route to choose Good or Strong alerts. Manage nearby alerts in notification settings.">
         <AppButton label="Browse routes for alerts" variant="secondary" onPress={() => router.push('/explore')} />
       </SectionCard> : null}
       {activeTab === 'alerts' ? <AppButton label="Open notification settings" variant="secondary"
@@ -569,13 +559,7 @@ function SavedAlertRow({
   const styles = useThemedStyles(createStyles);
   const { colors } = useAppTheme();
   const [expanded, setExpanded] = useState(false);
-  const [confirm, setConfirm] = useState<SavedRouteAlertRecord | null>(null);
-  const { fontScale } = useWindowDimensions();
-  // Reserve label space before wrapping. Android can clip the last word
-  // when the button is sized solely from its text's intrinsic width.
-  const confirmButton = { flexGrow: 1, flexBasis: 116 * Math.max(1, fontScale) };
   const summary = recordedAlertSummary(alerts);
-  const hasPhone = alerts.some(alert => alert.deliveryMethod === 'push');
   const canAdd = !!river && river.river.scoreEligibility !== 'planning';
   const name = river?.river.name ?? saved?.name ?? slug.replace(/-/g, ' ');
   const reach = river?.river.reach ?? saved?.reach;
@@ -592,41 +576,15 @@ function SavedAlertRow({
       </Pressable>
       {(canAdd || !!summary) && preferencesReady ? <Pressable style={[styles.bellButton, expanded && styles.bellExpanded]}
         accessibilityRole="button" accessibilityLabel={'Phone alerts for ' + label} accessibilityState={{ expanded }}
-        aria-expanded={expanded} onPress={() => { setConfirm(null); setExpanded(value => !value); }}>
+        aria-expanded={expanded} onPress={() => { setExpanded(value => !value); }}>
         <MaterialCommunityIcons name={expanded ? 'chevron-up' : summary ? 'bell-outline' : 'bell-plus-outline'}
           size={21} color={colors.accentDeep} />
       </Pressable> : <MaterialCommunityIcons name="chevron-right" size={20} color={colors.textMuted} />}
       {expanded && preferencesReady && <View style={styles.savedAlertActions}>
-        {confirm && alerts.includes(confirm) ? <>
-          <Text style={styles.alertPrompt}>Turn off {alertThresholdLabel(confirm.threshold)} alerts on this phone for {name}?</Text>
-          <AppButton label="Keep alert" style={confirmButton} variant="secondary" disabled={!!pendingAlertKey} onPress={() => setConfirm(null)} />
-          <AppButton label="Turn off" style={confirmButton} disabled={!!pendingAlertKey} onPress={() => { onTurnOff(confirm); setConfirm(null); }} />
-        </> : <>
-          {(canAdd || hasPhone) && <Text style={styles.alertPrompt}>
-            {hasPhone ? 'Tap a saved phone alert for removal options.' : 'Choose one or both phone alerts.'}
-          </Text>}
-          {(['good', 'strong'] as const).map(threshold => {
-            const pending = pendingAlertKey === slug + ':' + threshold;
-            const savedPhone = alerts.find(alert => alert.threshold === threshold && alert.deliveryMethod === 'push');
-            if (!savedPhone && !canAdd) return null;
-            const selected = !!savedPhone;
-            return (
-              <Pressable key={threshold} accessibilityRole="button"
-                style={[styles.alertMiniButton, selected && styles.alertMiniButtonSelected, !!pendingAlertKey && styles.alertMiniButtonDisabled]}
-                accessibilityLabel={`${alertThresholdLabel(threshold)} phone alert for ${label}`}
-                accessibilityHint={selected ? 'Review turning this alert off' : 'Set up this alert'}
-                accessibilityState={{ disabled: !!pendingAlertKey, busy: pending, selected }}
-                aria-busy={pending} aria-pressed={selected} disabled={!!pendingAlertKey}
-                onPress={() => savedPhone ? setConfirm(savedPhone) : onSubmitAlert(threshold)}>
-                <Text style={[styles.alertMiniButtonText, selected && styles.alertMiniButtonTextSelected]}>
-                  {pending ? '…' : alertThresholdLabel(threshold) + (selected ? ' · Saved' : '')}
-                </Text>
-              </Pressable>
-            );
-          })}
-          {alerts.some(alert => alert.deliveryMethod === 'email') &&
-            <Text style={styles.alertStatus}>{recordedAlertSummary(alerts.filter(alert => alert.deliveryMethod === 'email'))}. Use the unsubscribe link in the email to stop delivery.</Text>}
-        </>}
+        <PhoneAlertChoices slug={slug} name={name} label={label} alerts={alerts} canAdd={canAdd}
+          pendingAlertKey={pendingAlertKey} onTurnOff={onTurnOff} onSubmitAlert={onSubmitAlert} />
+        {alerts.some(alert => alert.deliveryMethod === 'email') &&
+          <Text style={styles.alertStatus}>{recordedAlertSummary(alerts.filter(alert => alert.deliveryMethod === 'email'))}. Use the unsubscribe link in the email to stop delivery.</Text>}
       </View>}
       {!!status && <Text accessibilityLiveRegion="polite" style={styles.alertStatus}>{status}</Text>}
     </View>
@@ -719,7 +677,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   },
   bellButton: { width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' },
   bellExpanded: { borderWidth: 1, borderColor: colors.accent },
-  alertPrompt: { width: '100%', color: colors.text, fontSize: 13, fontWeight: '700' },
   savedAlertRow: {
     borderTopWidth: 1, borderColor: colors.border, paddingVertical: spacing.sm,
     flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.sm,
@@ -733,32 +690,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     flexWrap: 'wrap',
     flexDirection: 'row',
     gap: 6,
-  },
-  alertMiniButton: {
-    flexGrow: 1, flexBasis: 105,
-    minHeight: 44,
-    borderRadius: radius.pill,
-    borderWidth: 1,
-    borderColor: colors.border,
-    backgroundColor: colors.surfaceStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 8,
-  },
-  alertMiniButtonSelected: {
-    borderColor: colors.accent,
-    backgroundColor: colors.accent,
-  },
-  alertMiniButtonDisabled: {
-    opacity: 0.6,
-  },
-  alertMiniButtonText: {
-    color: colors.accent,
-    fontSize: 12,
-    fontWeight: '900',
-  },
-  alertMiniButtonTextSelected: {
-    color: colors.onAccent,
   },
   alertStatus: {
     width: '100%',
@@ -805,6 +736,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     marginTop: spacing.sm,
   },
   primaryButton: {
+    minHeight: 44, justifyContent: 'center',
     borderRadius: radius.pill,
     backgroundColor: colors.accent,
     paddingHorizontal: 15,
@@ -816,6 +748,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
     fontWeight: '900',
   },
   secondaryButton: {
+    minHeight: 44, justifyContent: 'center',
     borderRadius: radius.pill,
     borderWidth: 1,
     borderColor: colors.border,

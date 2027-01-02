@@ -117,9 +117,11 @@ export function FullScreenExploreMap({
     () => viewMode === 'map' ? buildExploreMapPoints(results, routeCounts, results, true) : [],
     [routeCounts, results, viewMode]
   );
-  const individual = !!(filters.firstPaddle || filters.maxDriveMinutes || filters.maxTotalMinutes);
+  const individual = !!(filters.query.trim() || filters.firstPaddle || filters.maxDriveMinutes || filters.maxTotalMinutes);
   const groupedResults = useMemo(() => individual ? results : dedupeExploreRoutes(results), [individual, results]);
-  const routeTotal = loadingRoutes ? 'Loading routes…' : results.length + (results.length === 1 ? ' route' : ' routes');
+  const routeTotal = loadingRoutes ? 'Loading routes…'
+    : callRecovery && filters.query.trim() && !filters.firstPaddle ? 'Filtered results'
+    : results.length + (results.length === 1 ? ' route' : ' routes');
   const [anchorSlug, setAnchorSlug] = useState<string | null>(null);
   const selectedMapPointId = useMemo(
     () => selectedSlug ? points.find(point => point.routeSlug === selectedSlug)?.id ?? null : null,

@@ -1,3 +1,4 @@
+import { RouteStatus } from '../components/route-status';
 import { exploreWarning } from './caution';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { Image, Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
@@ -54,9 +55,7 @@ export function ExploreCard({ river, saved, routeCount, segmentLabel, segmentEnd
             <Text style={styles.reach}>{[segmentEndpointLabel || reach, stateAbbreviation(state)].filter(Boolean).join(' · ')}</Text>
             {segmentLabel ? <Text style={styles.link}>{segmentLabel}</Text> : null}
             <View style={styles.facts}>
-              <Text style={[styles.call, { backgroundColor: tone.backgroundColor, color: tone.textColor }]}>
-                {call}{decision.score !== null && <Text accessibilityLabel={'Score ' + decision.score + ' out of 100'}> · {decision.score}</Text>}
-              </Text>
+              <RouteStatus label={call} score={decision.score} tone={tone} />
               {drive ? <View style={styles.fact}>
                 <Text style={styles.meta}>Drive {drive}</Text>
               </View> : null}
@@ -92,7 +91,7 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   save: { position: 'absolute', top: 3, right: 3 },
   name: { fontSize: 17, fontWeight: '900', color: colors.text, paddingRight: 42 },
   reach: { fontSize: 13, color: colors.textMuted, paddingRight: 38 },
-  call: { fontSize: 12, fontWeight: '800', paddingHorizontal: 8, paddingVertical: 4, borderRadius: radius.pill },
+
   facts: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6, marginTop: 2 },
   fact: { flexDirection: 'row', maxWidth: '100%', alignItems: 'center', gap: 3 },
   meta: { flexShrink: 1, fontSize: 13, color: colors.text, fontWeight: '600' },

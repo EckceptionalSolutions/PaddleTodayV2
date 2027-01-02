@@ -24,9 +24,9 @@ for (const viewMode of ['map', 'list']) {
     const fulfillMobile = await installMobileBoardFixtures(page);
     await page.route('**/api/mobile/{summary,explore}.json**', route => fulfillMobile(route, { json: { generatedAt, rivers } }));
     await page.goto('/explore');
-    await expect(page.getByRole('heading', { name: 'No Paddle calls match', exact: true })).toBeVisible();
-    await expect(page.getByText('1 matching route has other calls. Show all calls to review them.', { exact: true })).toBeVisible();
-    await expect(page.getByText('0 routes', { exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '1 route matches “Rice”', exact: true })).toBeVisible();
+    await expect(page.getByText('Hidden by the Paddle filter. Show all statuses to review conditions.', { exact: true })).toBeVisible();
+    await expect(page.getByText('0 routes', { exact: true })).toHaveCount(0);
     const broaden = page.getByRole('button', { name: 'Show 1 route', exact: true });
     await broaden.scrollIntoViewIfNeeded();
     await expect(broaden).toBeInViewport({ ratio: 1 });
@@ -42,7 +42,7 @@ for (const viewMode of ['map', 'list']) {
     await expect(page.getByText('1 route', { exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '1 active filter', exact: true })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Search routes', exact: true })).toHaveValue('Rice');
-    await expect(page.getByRole('heading', { name: 'No Paddle calls match', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('heading', { name: '1 route matches “Rice”', exact: true })).toHaveCount(0);
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:explore-preferences:v4')!).filters.status)).toBe('any');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('paddletoday:explore-preferences:v4')!).filters.state)).toBe('Minnesota');
     await page.reload();

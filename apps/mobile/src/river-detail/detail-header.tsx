@@ -115,12 +115,12 @@ export function RouteBar({ river, siblingRouteCount, compact, children }: {
         ) : null}
         {showCompare ? (
           <Pressable style={[styles.routeBarAction, styles.compareAction]} accessibilityRole="button" android_ripple={foregroundRipple}
-            accessibilityLabel={`Compare ${siblingRouteCount} routes on ${name}`}
+            accessibilityLabel={`View ${siblingRouteCount} routes on ${name}`}
             onPress={() => router.push({ pathname: '/river-hub/[riverId]', params: { riverId, reach: slug, compare: '1' } })}>
             <MaterialCommunityIcons name="sign-direction" color={routeInk} size={19} />
             {!compact && availableWidth >= 240 ? (
               <MotionReveal reducedMotion={reducedMotion}>
-                <Text style={styles.routeBarLabel}>{availableWidth >= 350 ? `Compare ${siblingRouteCount} routes` : 'Compare'}</Text>
+                <Text style={styles.routeBarLabel}>{availableWidth >= 350 ? `View ${siblingRouteCount} routes` : 'Routes'}</Text>
               </MotionReveal>
             ) : null}
           </Pressable>
@@ -268,8 +268,8 @@ export function RouteActions({ children, onTrip, onAlert, onShare, sharePending,
                 <ScrollView bounces={false} style={styles.menuScroll}>
                   {onTrip ? (
                     <>
-                      {item('calendar-outline', 'Plan this route', () => openSheet(() => onTrip(false)), 'Timing, notes and float plan')}
-                      {item('download-outline', 'Download trip', () => openSheet(() => onTrip(true)), 'Save or update an offline copy')}
+                      {item('calendar-outline', 'Plan trip', () => openSheet(() => onTrip(false)), 'Timing, notes and float plan')}
+                      {item('download-outline', 'Download offline copy', () => openSheet(() => onTrip(true)), 'Save or update an offline copy')}
                       {onAlert || onShare ? <View style={styles.menuDivider} /> : null}
                     </>
                   ) : null}

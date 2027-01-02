@@ -279,7 +279,7 @@ test('Weekend explains the shorter trip when the next pick scores slightly highe
   const card = page.getByRole('button', { name: /^Near Creek,.*score 79$/ });
   await expect(card.getByText(/Similar score, .* closer than the next pick/)).toBeVisible();
   await expect(page.getByText('3h–4h+', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Compare trips' }).click();
+  await page.getByRole('button', { name: 'Compare weekend routes' }).click();
   await expect(page.getByText(/Near Creek saves .* each way/)).toBeVisible();
 });
 
@@ -302,7 +302,7 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   await page.goto('/weekend');
   const button = (name: string | RegExp) => page.getByRole('button', { name, exact: true });
   await expect(page.getByText('Rain 10% · Wind to 9 mph · Gusts 20 mph')).toBeVisible();
-  await button('Compare trips').click();
+  await button('Compare weekend routes').click();
   const comparison = page.getByTestId('weekend-comparison');
   await expect(comparison.getByText(/Storm risk · Sunday.*Partial forecast · Sat 24h, Sun 8h/s)).toBeVisible();
   await expect(comparison.getByText('5% rain · 7 mph wind', { exact: true })).toBeVisible();
@@ -322,14 +322,14 @@ test('Weekend compares two distinct shortlist entries and pages across the same 
   await button('Map').click();
   const preview = (river: string) => button(new RegExp('^' + river + ',.*weekend estimate, score'));
   await expect(preview('Pine')).toBeVisible();
-  await button('Compare trips').click();
+  await button('Compare weekend routes').click();
   await expect(button(/^Change route 2, Willow,/)).toBeVisible();
   await button('Add third route').click();
   await button(/^Choose Cedar,/).click();
   await expect(button(/^Change route 3, Cedar,/)).toBeVisible();
   await button('Done').click();
   await button('List').click();
-  await button('Compare trips').click();
+  await button('Compare weekend routes').click();
   await expect(button(/^Change route 3, Cedar,/)).toBeVisible();
   await button('Remove third route').click();
   await button('Done').click();

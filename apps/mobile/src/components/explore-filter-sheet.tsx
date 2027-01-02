@@ -246,7 +246,7 @@ export function ExploreFilterSheet({
               <Text style={styles.sheetResetText}>Clear filters</Text>
             </Pressable>
             <Pressable style={styles.sheetShowButton} onPress={onApply} accessibilityRole="button">
-              <Text style={styles.sheetShowText}>{matchCount === null ? 'Show routes' : `Show ${matchCount} ${matchCount === 1 ? 'route' : 'routes'}`}</Text>
+              <Text style={styles.sheetShowText}>{matchCount === null ? 'Show routes' : matchCount === 0 ? 'Apply filters' : `Show ${matchCount} ${matchCount === 1 ? 'route' : 'routes'}`}</Text>
             </Pressable>
           </View>
         </Animated.View>
@@ -279,10 +279,10 @@ function FilterPanel({
           ? { ...filters, firstPaddle: false, status: 'any', routeType: 'all', difficulty: 'any', paddleTime: 'any' }
           : { ...filters, ...firstPaddleFilters })} />
         <Text style={styles.sheetSubtitle}>{filters.firstPaddle
-          ? 'Easy recreational routes up to 3 hours with a Paddle call and named landings. Changing these choices turns off First paddle.'
-          : 'Easy describes the route. Today’s call can still be Watch or Skip.'}</Text>
+          ? 'Easy recreational routes up to 3 hours rated Paddle with named landings. Changing these choices turns off First paddle.'
+          : 'Easy describes difficulty. Today’s recommendation can still be Watch or Skip.'}</Text>
       </View>
-      <FilterGroup title="Route call">
+      <FilterGroup title="Route status">
         {filters.status === 'no-call' && <ChoiceChip label="No call" selected
           onPress={() => onChange({ ...filters, status: 'any', rating: 'any' })} />}
         {callQualityOptions.map((option) => (

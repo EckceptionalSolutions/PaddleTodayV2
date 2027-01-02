@@ -106,7 +106,7 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   // Count every eligible route before the carousel groups them by river and category.
   const snapshot = useMemo(() => {
     const board = buildBoardSnapshot(snapshotRoutes);
-    return { ...board, paddleable: recommendedCount, unavailable: board.unavailable + board.paddleable - recommendedCount };
+    return { ...board, paddleable: recommendedCount, excluded: board.paddleable - recommendedCount };
   }, [snapshotRoutes, recommendedCount]);
   const snapshotContext = location
     ? `Within ${HOME_NEARBY_DISTANCE_MILES} mi of ${locationDescription(location, status)}`
@@ -214,8 +214,6 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
           {showNextSteps && (
             <View style={styles.zeroReadyActions}>
               <AppButton label="Check Weekend" variant={snapshot.watch ? 'secondary' : 'primary'} onPress={() => router.push('/weekend')} />
-              {!snapshot.watch && !snapshot.skip && <AppButton label="Review routes without a call"
-                variant="secondary" onPress={() => openExploreIntent('no-call')} />}
             </View>
           )}
           {locationOutOfRange && (
@@ -278,7 +276,8 @@ const HomeContent = memo(function HomeContent({ summaryQuery }: {
   }
 
   function openExploreIntent(intent: ExploreIntentId) {
-    router.push({ pathname: '/explore', params: { intent, intentKey: Date.now().toString() } });
+    router.push({ pathname: '/explore', params: { intent, intentKey: Date.now().toString(),
+      ...(intent === 'clean-now' ? { recommendations: includeColdWaterTrips ? 'cold' : 'standard' } : {}) } });
   }
 });
 
@@ -295,7 +294,7 @@ function BoardHero({
   refreshNotice: boolean;
   emptyHeadline?: { title: string; reason: string };
   slides: TodaySlide[];
-  snapshot: ReturnType<typeof buildBoardSnapshot>;
+  snapshot: ReturnType<typeof buildBoardSnapshot> & { excluded: number };
   onOpen: (river: NearbyRiverPick) => void;
   onOpenStatus: (intent: ExploreIntentId) => void;
   onBudget: () => void;
@@ -305,7 +304,8 @@ function BoardHero({
   const { colors } = useAppTheme();
   const { width, fontScale } = useWindowDimensions();
   const stackCounts = width / fontScale < 305;
-  const hasCalls = snapshot.paddleable + snapshot.watch + snapshot.skip > 0;
+  const hasCalls = snapshot.paddleable + snapshot.watch + snapshot.skip + snapshot.excluded > 0;
+  const total = snapshot.paddleable + snapshot.watch + snapshot.skip + snapshot.unavailable + snapshot.excluded;
   const watchOnly = slides.length > 0 && snapshot.paddleable === 0;
 
   return (
@@ -332,14 +332,22 @@ function BoardHero({
         </View>
       </View>}
       {slides.length > 0 && <TodayPager slides={slides} onOpen={onOpen} />}
-      {(hasCalls || snapshot.unavailable > 0) && (
+      {total > 0 && (
         <View style={styles.snapshotSummary}>
-          <Text accessibilityRole="header" style={styles.snapshotTitle}>All nearby routes</Text>
+          <Text accessibilityRole="header" style={styles.snapshotTitle}>All nearby routes · {total}</Text>
           <View style={[styles.snapshotRow, stackCounts && styles.stackedCounts]}>
             <SnapshotPill label="Recommended" value={hasCalls ? snapshot.paddleable : null} tone={styles.snapshotStrong} onPress={() => onOpenStatus('clean-now')} />
             <SnapshotPill label="Watch" value={hasCalls ? snapshot.watch : null} tone={styles.snapshotFair} onPress={() => onOpenStatus('watch')} />
             <SnapshotPill label="Skip" value={hasCalls ? snapshot.skip : null} tone={styles.snapshotNoGo} onPress={() => onOpenStatus('skip')} />
           </View>
+          {snapshot.excluded > 0 && <Text style={styles.emptyText}>
+            {snapshot.excluded} outside today’s trip recommendations
+          </Text>}
+          {snapshot.unavailable > 0 && <Pressable accessibilityRole="button" style={styles.weekendLink}
+            onPress={() => onOpenStatus('no-call')}>
+            <Text style={styles.weekendLabel}>{snapshot.unavailable} without a current assessment</Text>
+            <MaterialCommunityIcons name="chevron-right" size={18} color={colors.accentDeep} />
+          </Pressable>}
         </View>
       )}
     </View>
@@ -468,7 +476,7 @@ function OutOfRangeState({
       </Text>
       <View style={styles.emptyActions}>
         <Pressable accessibilityRole="button" style={styles.emptyPrimaryButton} onPress={onRequestRoute}>
-          <Text style={styles.emptyPrimaryButtonText}>Request a Route</Text>
+          <Text style={styles.emptyPrimaryButtonText}>Request a route</Text>
         </Pressable>
         <Pressable accessibilityRole="button" style={styles.emptySecondaryButton} onPress={onBrowseRoutes}>
           <Text style={styles.emptySecondaryButtonText}>Browse all rivers</Text>

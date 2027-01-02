@@ -14,13 +14,12 @@ test('route details open planning and start comparison with the current reach', 
     },
   } }));
   await page.goto('/river/' + river.slug);
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
   const sheet = page.getByRole('dialog');
   await expect(sheet.getByLabel('Check-in date and time', { exact: true })).toBeVisible();
   await sheet.getByRole('button', { name: 'Close prepare trip' }).click();
-  await page.getByRole('button', { name: 'Compare 2 routes on ' + river.name }).click();
-  await expect(page.getByRole('button', { name: 'Compare 1 selected routes' })).toBeDisabled();
+  await page.getByRole('button', { name: 'View 2 routes on ' + river.name }).click();
+  await expect(page.getByRole('button', { name: 'Compare 1 selected route' })).toBeDisabled();
   await page.getByRole('button', { name: 'Add to comparison: Other reach' }).click();
   await page.getByRole('button', { name: 'Compare 2 selected routes' }).click();
   await expect(sheet.getByText(river.reach, { exact: true }).first()).toBeVisible();
@@ -89,7 +88,7 @@ for (const stale of [false, true]) {
     await page.goto('/river-hub/rice-creek');
     const add = (number: number) => page.getByRole('button', { name: `Add to comparison: Reach ${number} with a descriptive access name`, exact: true });
     await add(1).click();
-    await expect(page.getByRole('button', { name: 'Compare 1 selected routes', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: 'Compare 1 selected route', exact: true })).toBeDisabled();
     await add(2).press('Enter');
     if (!stale) {
       // Reproduce Escape arriving before the new selection count has rendered.

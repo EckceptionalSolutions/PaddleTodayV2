@@ -1,3 +1,4 @@
+import { RouteStatus } from './route-status';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from '@react-navigation/native';
 import { callStateForRating, type RankedWeekendRoute } from '@paddletoday/api-contract';
@@ -43,10 +44,7 @@ export function WeekendCall({ route, stale }: { route: RankedWeekendRoute; stale
     {stale ? 'Saved forecast · update needed' : 'Forecast unavailable'}
   </Text>;
   const tone = ratingColors(callStateForRating(rating) === 'paddle' ? 'Strong' : rating, colors);
-  return <View style={[styles.badge, { backgroundColor: tone.backgroundColor }]}>
-    <Text style={[styles.label, { color: tone.textColor }]}>{callForRating(rating, 'weekend', true)}</Text>
-    <Text accessibilityLabel={'Score ' + score + ' out of 100'} style={[styles.score, { color: tone.textColor }]}>{score}</Text>
-  </View>;
+  return <RouteStatus label={callForRating(rating, 'weekend', true)} score={score} tone={tone} />;
 }
 
 export function ratedWeekend(route: RankedWeekendRoute) {
@@ -168,9 +166,6 @@ const createStyles = (colors: AppColors) => StyleSheet.create({
   reason: { color: colors.accentDeep, fontSize: 13, lineHeight: 18, fontWeight: '700' },
   unit: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%', gap: 4 },
   value: { color: colors.text, fontWeight: '700', flexShrink: 1, fontSize: 13 },
-  badge: { flexDirection: 'row', gap: 5, alignItems: 'center', paddingHorizontal: 8, paddingVertical: 4, borderRadius: 9, maxWidth: '100%' },
-  label: { fontSize: 12, fontWeight: '800', flexShrink: 1 },
-  score: { fontSize: 15, fontWeight: '900' },
   confidence: { fontSize: 13, color: colors.text, fontWeight: '800' },
   muted: { fontSize: 12, lineHeight: 17, color: colors.textMuted, flexShrink: 1 },
   daySummary: { color: colors.text, fontSize: 14, lineHeight: 20, fontWeight: '700' },

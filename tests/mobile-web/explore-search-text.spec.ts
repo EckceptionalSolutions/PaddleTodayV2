@@ -41,3 +41,21 @@ test('Explore matches accents and repeated spaces without changing the typed que
   await page.getByRole('button', { name: /Search around.*Cedar Rapids/ }).click();
   await expect(page.getByRole('textbox', { name: 'City, state, or ZIP code' })).toHaveValue('Cedar Rapids');
 });
+
+test('a named river search lists each matching section and opens the selected one', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('paddletoday:welcome-completed:v1', '1'));
+  await page.route('**/api/**', route => route.fulfill({ status: 503, json: {} }));
+  const fulfill = await installMobileBoardFixtures(page);
+  const board = { generatedAt: new Date().toISOString(), rivers: ['North landing', 'South landing'].map((reach, i) => ({
+    ...fixture.result, river: { ...fixture.result.river, name: 'Rice Creek', riverId: 'rice', slug: 'rice-' + i, reach },
+    summary: { gaugeNow: 'No reading', shortExplanation: 'Check source' },
+    liveData: { overall: 'offline', summary: 'No reading' },
+  })) };
+  await page.route('**/api/mobile/{summary,explore}.json**', route => fulfill(route, { json: board }));
+  await page.goto('/explore?intent=all-routes');
+  await page.getByRole('tab', { name: 'list view', exact: true }).click();
+  await page.getByRole('textbox', { name: 'Search routes' }).fill('Rice');
+  await expect(page.getByRole('button', { name: /^Open route: Rice Creek,/ })).toHaveCount(2);
+  await page.getByRole('button', { name: 'Open route: Rice Creek, South landing' }).click();
+  await expect(page).toHaveURL(/\/river\/rice-1/);
+});

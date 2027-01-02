@@ -60,7 +60,7 @@ export function WeekendComparison({ routes, onOpen, onClose, choices, setChoices
   return <Modal visible animationType={reducedMotion ? 'none' : 'slide'} onRequestClose={close}>
     <View testID="weekend-comparison" style={[styles.page, { paddingTop: inset.top + 8, paddingBottom: inset.bottom }]}>
       <View style={styles.heading}>
-        <Text accessibilityRole="header" style={styles.title}>{picker === null ? 'Compare trips' : 'Choose a route'}</Text>
+        <Text accessibilityRole="header" style={styles.title}>{picker === null ? 'Compare weekend routes' : 'Choose a route'}</Text>
         <Pressable accessibilityRole="button" onPress={close} style={styles.close}>
           <Text style={styles.link}>{picker === null ? 'Done' : 'Cancel'}</Text>
         </Pressable>

@@ -50,7 +50,7 @@ test('an empty Alerts tab explains how to start without claiming bookmarks are r
   });
   await page.route('**/api/**', route => route.fulfill({ status: 503, json: { error: 'offline' } }));
   await page.goto('/saved?tab=alerts');
-  await expect(page.getByText('No route alerts recorded', { exact: true })).toBeVisible();
+  await expect(page.getByText('No route alerts yet', { exact: true })).toBeVisible();
   await expect(page.getByText('No saved routes yet', { exact: true })).toHaveCount(0);
   await page.getByRole('button', { name: 'Browse routes for alerts', exact: true }).click();
   await expect(page).toHaveURL(/\/explore$/);

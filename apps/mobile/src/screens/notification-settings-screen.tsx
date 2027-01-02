@@ -57,7 +57,7 @@ function NotificationSettingsContent() {
       </AreaNotificationCard>
 
       <SettingsGroup title="More settings">
-        <SettingsRow icon="bookmark-outline" title="Route alerts" subtitle="Set Good or Strong thresholds in Saved."
+        <SettingsRow icon="bookmark-outline" title="Route alerts" subtitle="Manage alerts for individual routes in Saved."
           accessibilityLabel="Manage route alerts" onPress={() => router.push({ pathname: '/saved', params: { tab: 'alerts' } })} />
         <SettingsDivider />
         <SettingsRow icon="cellphone-cog" title="Device settings" subtitle="Permissions, sounds and delivery."

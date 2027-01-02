@@ -20,11 +20,11 @@ test('GPX distinguishes missing geometry, throttling and connection failure befo
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
   await page.getByRole('button', { name: /^Select Put-in, currently / }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Put-in: Baldwin Lake carry-in', exact: true }).click();
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await page.getByRole('button', { name: 'Plan this route', exact: true }).click();
+  await page.getByRole('button', { name: 'Plan trip', exact: true }).click();
   const sheet = page.getByRole('dialog');
   const note = sheet.getByRole('textbox', { name: 'Note for your group (optional)', exact: true });
   await note.fill('QA shuttle notes stay in the draft.');
+  await sheet.getByRole('button', { name: 'Calendar and navigation' }).click();
   const gpx = sheet.getByRole('button', { name: 'Check GPX availability', exact: true });
   for (const [code, message] of [
     [409, 'A GPX track is not available for these access points yet.'],

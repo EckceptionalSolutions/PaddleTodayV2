@@ -47,7 +47,7 @@ for (const [routeSlug, title, withdrawn] of [
     await page.context().setOffline(true);
     await expect(page.getByText(title, { exact: false })).toBeVisible();
     await expect(page.getByText(/Ready for offline reference/)).toHaveCount(0);
-    const retry = page.getByRole('button', { name: 'Retry geometry download' });
+    const retry = page.getByRole('button', { name: 'Retry route outline' });
     await expect(retry).toHaveCount(withdrawn ? 0 : 1);
     await page.getByRole('button', { name: /Open offline trip for Old trip/ }).click();
     const dialog = page.getByRole('dialog');

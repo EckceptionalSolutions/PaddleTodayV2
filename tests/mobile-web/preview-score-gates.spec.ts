@@ -74,7 +74,7 @@ for (const scenario of ['withheld', 'expired', 'ready'] as const) {
     const card = page.getByRole('button', { name: /^Open route: Rice Creek/ });
     await expect(card).toBeVisible();
     if (scenario === 'ready') {
-      await expect(card.getByText('Paddle · 95', { exact: true })).toBeVisible();
+      await expect(card.getByText('Paddle', { exact: true })).toBeVisible();
       await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toBeVisible();
     } else {
       await expect(card.getByLabel('Score 95 out of 100', { exact: true })).toHaveCount(0);

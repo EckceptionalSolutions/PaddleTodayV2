@@ -8,6 +8,7 @@ import { Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View, typ
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { RiverCatalogItem } from '@paddletoday/api-contract';
 import { useRiverCatalogQuery } from '../api/queries';
+import { AppButton } from '../components/app-button';
 import { SectionCard } from '../components/section-card';
 import { SettingsRow } from '../components/settings-row';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
@@ -243,7 +244,6 @@ function SupportContent() {
         {panel === 'scores' && <View style={styles.details}>
           <Text style={styles.rowBody}>The score combines river and weather conditions. Start with the route call. A Watch or Skip can still apply when the gauge looks good.</Text>
           <Text style={styles.rowBody}>Easy describes the route. Check hazards, access, the observation times and the reason for today’s call before you go.</Text>
-          <SettingsRow icon="information-outline" title="See the app tour" onPress={() => router.push('/tour' as never)} />
         </View>}
         <View style={styles.divider} />
         <SettingsRow icon="shield-check-outline" title="Before you launch" hint="Safety checklist and official sources"
@@ -317,6 +317,10 @@ function SupportContent() {
                     <Text style={styles.supportedStateTitle}>{stateLabel(activeSupportedState.state)}</Text>
                     <Text style={styles.supportedStateCount}>{activeSupportedState.rivers.length} {activeSupportedState.rivers.length === 1 ? 'river' : 'rivers'}</Text>
                   </View>
+                  <AppButton label={'Explore ' + stateLabel(activeSupportedState.state) + ' routes'}
+                    onPress={() => router.push({ pathname: '/explore', params: {
+                      state: activeSupportedState.state, intentKey: Date.now().toString(),
+                    } })} />
                   <View style={styles.supportedRiverList}>
                     {activeSupportedState.rivers.map((river) => {
                       const routeCount = routeGroupMetaForRoute(river, routeCounts).routeCount;

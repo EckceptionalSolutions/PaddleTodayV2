@@ -67,12 +67,10 @@ test('cached route details stay usable during a failed refresh and explicit retr
   await expect(retry).toBeDisabled();
   await expect(retry).toHaveAttribute('aria-busy', 'true');
   await page.getByRole('button', { name: 'Show Access section', exact: true }).first().click();
-  await page.getByRole('button', { name: 'More route actions' }).click();
-  await expect(page.getByRole('button', { name: 'Plan this route', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Plan trip', exact: true })).toBeVisible();
   await expect.poll(() => retries).toBe(1);
   await pending!.fulfill({ json: fixture });
-  await expect(page.getByRole('button', { name: 'Plan this route', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Close route actions' }).click();
+  await expect(page.getByRole('button', { name: 'Plan trip', exact: true })).toBeVisible();
   await expect(retry).toBeHidden();
 });
 
@@ -90,7 +88,7 @@ for (const hasCount of [true, false]) {
       return route.fulfill({ json: { ...fixture, result: { routes: [fixture.result, fixture.result, fixture.result] } } });
     });
     await page.goto('/river/' + river.slug);
-    await expect(page.getByRole('button', { name: 'Compare 3 routes on ' + river.name })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'View 3 routes on ' + river.name })).toBeVisible();
     expect(groupRequests).toBe(hasCount ? 0 : 1);
   });
 }
@@ -111,6 +109,6 @@ test('opening a legacy detail from Explore reuses its catalog count across reach
   await page.goto('/explore?intent=no-call');
   await page.getByRole('button', { name: /^Rice Creek,.*Call unavailable/ }).first().press('Enter');
   await page.getByRole('button', { name: 'Open route: ' + river.name + ', ' + river.reach }).first().click();
-  await expect(page.getByRole('button', { name: 'Compare 2 routes on ' + river.name })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'View 2 routes on ' + river.name })).toBeVisible();
   expect(groupRequests).toBe(0);
 });

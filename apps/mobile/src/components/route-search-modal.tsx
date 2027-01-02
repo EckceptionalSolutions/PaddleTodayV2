@@ -173,7 +173,7 @@ export function RouteSearchModal({
                             routeCount > 1 ? [decision && decision.scoreLabel, entry.onlyMatch ? '1 matching route' : `${routeCount} routes`].filter(Boolean).join(' · ') : '1 route',
                           ].filter(Boolean).join(' - ')}
                         </Text>
-                        <Text style={styles.knownSearchReach}>{group ? 'Compare routes on this river' : river.reach}</Text>
+                        <Text style={styles.knownSearchReach}>{group ? 'View routes on this river' : river.reach}</Text>
                         {group ? null : details ? <View style={styles.knownSearchFacts}>
                           {routePreviewFactItems(details.river).map(fact => <Text key={fact} style={styles.knownSearchFact}>{fact}</Text>)}
                         </View> : <Text style={styles.knownSearchMeta}>{loadingDetails ? 'Loading route details…' : 'Route details unavailable'}</Text>}

@@ -43,7 +43,7 @@ for (const width of [320, 390]) {
     const previous = page.getByRole('button', { name: 'Previous river' });
     await expect(page.getByRole('heading', { name: 'Best Today' })).toBeInViewport({ ratio: 1 });
     await expect(page.getByRole('heading', { name: 'More trips today' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'All nearby routes' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: /^All nearby routes · \d+$/ })).toBeVisible();
     await expect(pager.getByText('Rice Creek')).toHaveCount(0);
     await expect(closest.getByText('Closest', { exact: true })).toBeInViewport({ ratio: 1 });
     await expect(previous).toBeDisabled();

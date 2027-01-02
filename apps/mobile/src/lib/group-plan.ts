@@ -1,5 +1,5 @@
 import type { TripDraft } from './trip-draft-storage';
-import { localTripTime, parseTripTime } from './trip-time';
+import { parseTripTime } from './trip-time';
 
 export function meetingLine(draft: TripDraft) {
   const place = draft.meeting?.trim();
@@ -7,7 +7,10 @@ export function meetingLine(draft: TripDraft) {
   const launch = parseTripTime(draft.launch);
   const minutes = Number(draft.leadMinutes ?? 30);
   if (!launch || ![15, 30, 60].includes(minutes)) return place + ' · Confirm time';
-  return place + ' · ' + localTripTime(new Date(launch.getTime() - minutes * 60_000)) + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')';
+  const time = new Date(launch.getTime() - minutes * 60_000);
+  const date = time.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const clock = time.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).replace(/\s+/g, ' ');
+  return place + ' · ' + date + ', ' + clock + ' (' + Intl.DateTimeFormat().resolvedOptions().timeZone + ')';
 }
 
 export function groupDetails(draft: TripDraft) {
@@ -34,6 +37,6 @@ export function crewProgress(draft: TripDraft) {
     driver && !vehicle && 'vehicle', !draft.checkIn.trim() && 'check-in time'].filter(Boolean);
   const count = confirmationCount(draft);
   const left = size - count;
-  return [size ? count + ' of ' + size + ' confirmed' + (left ? ' · Awaiting ' + left : '') : 'Add group size to track replies',
+  return [size ? count + ' of ' + size + ' confirmed' + (left ? ' · ' + left + ' remaining' : '') : 'Add group size to count confirmed paddlers',
     missing.length && 'Still to confirm · ' + missing.join(', ')].filter(Boolean).join('\n');
 }
