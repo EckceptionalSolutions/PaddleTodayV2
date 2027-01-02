@@ -19,7 +19,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useIsFocused } from '@react-navigation/native';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react';
-import { Keyboard, Pressable, Text, View, useWindowDimensions } from 'react-native';
+import { Keyboard, Pressable, View, useWindowDimensions } from 'react-native';
+import { BoardText as Text } from '../components/board-text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {
   riverDetailQueryOptions,

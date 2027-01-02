@@ -1,7 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { RankedWeekendRoute } from '@paddletoday/api-contract';
 import { useState, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BoardText as Text } from './board-text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { campingFact, compactPaddleTime, routeDifficulty } from '../lib/route-facts';
 import { weekendBrief, weekendDriveDifference } from '../lib/weekend-display';

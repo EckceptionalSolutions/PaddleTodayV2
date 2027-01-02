@@ -1,7 +1,8 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useIsFocused } from '@react-navigation/native';
 import { callStateForRating, type RankedWeekendRoute } from '@paddletoday/api-contract';
-import { ImageBackground, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { ImageBackground, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { BoardText as Text } from './board-text';
 import { useRiverDetailQuery } from '../api/queries';
 import { useRoutePhoto } from '../hooks/use-route-photo';
 import { callForRating } from '../lib/format';

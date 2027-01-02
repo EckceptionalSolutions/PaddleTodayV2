@@ -3,7 +3,8 @@ import { confirmationCount, crewProgress, groupDetails, meetingLine, partyCount 
 import { trackAppEvent } from '../lib/observability';
 import { useReducedMotion } from '../hooks/use-reduced-motion';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, Share, StyleSheet, TextInput, View } from 'react-native';
+import { BoardText as Text } from './board-text';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import type { RiverDetailApiResult, RiverRouteAccessPoint, RiverAccessPoint } from '@paddletoday/api-contract';
 import { landingCoordinates, takeOutWarning } from '../river-detail/linked-landings';

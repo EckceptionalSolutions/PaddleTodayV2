@@ -1,5 +1,6 @@
 import type { ComponentProps } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { BoardText as Text } from './board-text';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import type { Trip } from '@paddletoday/api-contract';
 import { AppButton } from './app-button';

@@ -1,7 +1,8 @@
 import { BoardTopInset, useBoardTopInset } from '../components/board-top-inset';
 import { discardSharedTrip, readSharedTrip } from '../lib/shared-trip-entry';
 import { useEffect, useLayoutEffect, useState, useCallback, useMemo, useRef } from 'react';
-import { Alert, AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, Text, TextInput, View } from 'react-native';
+import { Alert, AppState, BackHandler, FlatList, KeyboardAvoidingView, Platform, Pressable, ScrollView, Share, TextInput, View } from 'react-native';
+import { BoardText as Text } from '../components/board-text';
 import { useHeaderHeight } from '@react-navigation/elements';
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useFocusEffect, useIsFocused, useNavigation, usePreventRemove } from '@react-navigation/native';

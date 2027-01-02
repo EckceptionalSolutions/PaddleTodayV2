@@ -1,6 +1,7 @@
 import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Keyboard, KeyboardAvoidingView, Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
+import { BoardText as Text } from './board-text';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useStoredLocation } from '../hooks/use-stored-location';
 import { openDeviceSettings } from '../lib/external-links';
