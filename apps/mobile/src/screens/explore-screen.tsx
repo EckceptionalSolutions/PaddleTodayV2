@@ -1,3 +1,4 @@
+import { firstPaddleReview } from '../lib/first-paddle';
 import { useBoardTopInset } from '../components/board-top-inset';
 import { useSearchIndex } from '../api/route-search';
 import { useRouteCatalogReady } from '../lib/deferred-route-catalog';
@@ -181,10 +182,15 @@ export default function ExploreScreen() {
     () => applyExploreFilters(rivers, filters, location, indexedMatches),
     [rivers, filters, location, indexedMatches]
   );
+  const forLater = useMemo(() => !filters.firstPaddle || results.length ? [] :
+    applyExploreFilters(rivers, { ...filters, firstPaddle: false, status: 'any' }, location, indexedMatches)
+      .filter(route => !route.selectedSegment && firstPaddleReview(route)).slice(0, 3),
+  [rivers, filters, location, results.length, indexedMatches]);
   const otherCallCount = useMemo(() => results.length || filters.status === 'any' ? 0
     : visitExploreMatches(rivers, { ...filters, firstPaddle: false, status: 'any' }, location, undefined, indexedMatches),
   [rivers, filters, location, results.length, indexedMatches]);
-  const callRecovery: CallRecovery | null = otherCallCount ? { count: otherCallCount, label: callFilterLabel(filters.status),
+  const callRecovery: CallRecovery | null = otherCallCount ? {
+    forLater, onReview: openExploreRoute, count: otherCallCount, label: callFilterLabel(filters.status),
     onShowAll: () => setFilters(current => ({ ...current, firstPaddle: false, status: 'any' })) } : null;
   const draftMatchCount = useMemo(() => {
     if (!filtersOpen || !draftMatchesLoadedScope || summaryQuery.isPending) return null;

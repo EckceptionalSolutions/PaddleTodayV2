@@ -20,17 +20,26 @@ function namedLanding(point?: RiverAccessPoint) {
 
 // A conservative discovery filter only. Never change the underlying call or
 // apply the full route's rating to a shorter, separately selected segment.
-export function firstPaddleMatch(row: RiverSummaryApiItem) {
-  const { river, readiness, liveData } = row;
+export function firstPaddleShape(row: RiverSummaryApiItem) {
+  const { river } = row;
   const safety = river.safetyProfile;
   const duration = boundedPaddleTimeHours(river.estimatedPaddleTime);
   return river.difficulty === 'easy' && river.routeType === 'recreational'
     && river.scoreEligibility !== 'planning' && !!duration && duration.max > 0 && duration.max <= 3
-    && !row.winter && readiness.status === 'ready' && !readiness.reviewRequired && liveData.overall === 'live'
-    && routeDecisionCall(row) === 'paddle'
-    && ['High', 'Medium'].includes(row.confidence.label) && safety?.reviewStatus === 'reviewed' && safety.riskLevel !== 'advanced'
+    && !row.readiness.reviewRequired && safety?.reviewStatus === 'reviewed' && safety.riskLevel !== 'advanced'
     && !safety.hazards.some(hazard => ['access_uncertain', 'dam', 'low_head_dam', 'mandatory_takeout', 'whitewater',
       'waterfall', 'portage', 'dam_release'].includes(hazard))
     && !!namedLanding(river.putIn) && !!namedLanding(river.takeOut)
     && (river.putIn?.latitude !== river.takeOut?.latitude || river.putIn?.longitude !== river.takeOut?.longitude);
+}
+
+export function firstPaddleReview(row: RiverSummaryApiItem) {
+  const call = routeDecisionCall(row);
+  return (call === 'watch' || call === 'skip') && firstPaddleShape(row);
+}
+
+export function firstPaddleMatch(row: RiverSummaryApiItem) {
+  return firstPaddleShape(row) && !row.winter && row.readiness.status === 'ready'
+    && row.liveData.overall === 'live' && ['High', 'Medium'].includes(row.confidence.label)
+    && routeDecisionCall(row) === 'paddle';
 }

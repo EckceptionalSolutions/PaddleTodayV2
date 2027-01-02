@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import type { RiverSummaryApiItem } from '@paddletoday/api-contract';
-import { firstPaddleMatch, keepsFirstPaddle, firstPaddleFilters } from './first-paddle';
+import { firstPaddleMatch, firstPaddleReview, keepsFirstPaddle, firstPaddleFilters } from './first-paddle';
 import type { ExploreFilters } from '../components/explore-filter-sheet';
 
 const candidate = {
@@ -16,6 +16,14 @@ it('selects a full easy recreational route with a current call and named landing
   expect(keepsFirstPaddle({ ...firstPaddleFilters, distance: '50' } as ExploreFilters)).toBe(true);
   expect(keepsFirstPaddle({ ...firstPaddleFilters, status: 'any' } as ExploreFilters)).toBe(false);
 });
+it('keeps planning ideas separate from good calls and excludes uncertain landings', () => {
+  expect(firstPaddleReview(candidate)).toBe(false);
+  const skip = { ...candidate, rating: 'No-go' as const, readiness: { ...candidate.readiness, status: 'skip' as const } };
+  expect(firstPaddleReview(skip)).toBe(true);
+  expect(firstPaddleReview({ ...skip, river: { ...skip.river, putIn: undefined } })).toBeFalsy();
+  expect(firstPaddleReview({ ...skip, readiness: { ...skip.readiness, status: 'withheld' } })).toBe(false);
+});
+
 it.each([
   { scoreEligibility: 'planning' }, { difficulty: 'moderate' }, { routeType: 'whitewater' },
   { estimatedPaddleTime: '2–4 hours' }, { estimatedPaddleTime: 'Unknown' }, { takeOut: undefined },
